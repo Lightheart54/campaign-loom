@@ -10,6 +10,7 @@
 </head>
 <body>
     <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
+    <div id="blazor-error-ui" role="alert">Something went wrong and this page stopped working. Your saved work is safe. <a href="">Reload the page</a></div>
     <script>
         window.studio = {
             toEnd: e => { if (e) e.scrollTop = e.scrollHeight; },

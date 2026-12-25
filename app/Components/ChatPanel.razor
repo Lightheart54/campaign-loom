@@ -57,7 +57,11 @@
     private bool busy;
     private CancellationTokenSource? cancel;
 
-    protected override void OnInitialized() => chat = ChatLog.Load(Campaign.Folder, Session.Id, Step);
+    protected override void OnInitialized()
+    {
+        chat = ChatLog.Load(Campaign.Folder, Session.Id, Step);
+        draft = chat.Draft ?? "";
+    }
 
     private static MarkupString Html(string text) => new(Markdig.Markdown.ToHtml(text, Markdown));
     private static string Visible(string text) => text.Split("```propose")[0];
@@ -71,6 +75,8 @@
     {
         if (busy || string.IsNullOrWhiteSpace(text)) return;
         (busy, error, partial, draft) = (true, null, "", "");
+        chat.Draft = text.Trim();
+        chat.Save(Campaign.Folder, Session.Id, Step);
         chat.Messages.Add(new("gm", text.Trim()));
         cancel = new();
 
@@ -87,7 +93,7 @@
                     case ChatFailed f: error = f.Message; break;
                     case ChatDone d:
                         var (reply, block) = Proposals.Cut(d.Text);
-                        (chat.SessionId, chat.LastBrief) = (d.SessionId, brief);
+                        (chat.SessionId, chat.LastBrief, chat.Draft) = (d.SessionId, brief, null);
                         chat.Messages.Add(new("claude", reply, block is null ? 0 : OnProposal(block)));
                         chat.Save(Campaign.Folder, Session.Id, Step);
                         break;
@@ -110,5 +116,15 @@
     }
 
     private void Stop() => cancel?.Cancel();
-    public void Dispose() => cancel?.Cancel();
+
+    public void Dispose()
+    {
+        cancel?.Cancel();
+        if (busy || draft == (chat.Draft ?? "")) return;
+        // A lost connection is cleaned up late, so don't write over a conversation that has moved on since.
+        var saved = ChatLog.Load(Campaign.Folder, Session.Id, Step);
+        if (saved.Messages.Count != chat.Messages.Count) return;
+        saved.Draft = string.IsNullOrWhiteSpace(draft) ? null : draft;
+        saved.Save(Campaign.Folder, Session.Id, Step);
+    }
 }

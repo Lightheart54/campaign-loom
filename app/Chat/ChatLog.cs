@@ -11,6 +11,8 @@ public class ChatLog
 
     public string? SessionId { get; set; }
     public string? LastBrief { get; set; }
+    /// <summary>What the GM wrote but Claude hasn't answered, so leaving the page doesn't lose it.</summary>
+    public string? Draft { get; set; }
     public List<ChatMessage> Messages { get; set; } = [];
 
     private static string PathFor(string folder, string session, string step) =>

@@ -54,3 +54,5 @@ button.link { background: none; border: 0; padding: 0; color: var(--teal); text-
 .draft dl { margin: 0 0 .8rem; } .draft dt { color: var(--quiet); font-size: .87rem; } .draft dd { margin: 0 0 .3rem; }
 .start { margin-top: 1rem; }
 .item textarea { field-sizing: content; min-height: 3.6rem; }
+#blazor-error-ui { display: none; position: fixed; inset: auto 0 0; z-index: 2; padding: 1rem 1.25rem; background: #3a2220; color: var(--rose); }
+@media (max-width: 760px) { .studio header { position: sticky; top: 0; z-index: 1; background: var(--bg); } }

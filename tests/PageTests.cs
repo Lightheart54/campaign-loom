@@ -1,0 +1,105 @@
+using GmStudio.Campaigns;
+using GmStudio.Chat;
+using GmStudio.Components;
+using GmStudio.Components.Pages;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.FileProviders;
+using Microsoft.JSInterop;
+using Xunit;
+
+namespace GmStudio.Tests;
+
+/// <summary>
+/// Renders each page of a session in every planning state. A page that fails to render takes the
+/// connection down with it, which leaves every link on the screen dead.
+/// </summary>
+public sealed class PageTests : IDisposable
+{
+    private readonly string root = Directory.CreateTempSubdirectory("gmstudio").FullName;
+    private readonly CampaignStore store;
+
+    public PageTests()
+    {
+        Directory.CreateDirectory(Path.Combine(root, "my game", "threads"));
+        File.WriteAllText(Path.Combine(root, "my game", "threads", "a.md"), "---\ntitle: A\n---\n");
+        store = new CampaignStore(root);
+    }
+
+    public void Dispose()
+    {
+        store.Dispose();
+        Directory.Delete(root, true);
+    }
+
+    public static TheoryData<Type, string> Pages()
+    {
+        var data = new TheoryData<Type, string>();
+        foreach (var page in new[] { typeof(InterviewStep), typeof(ThreadsStep), typeof(ConceptStep), typeof(Debrief), typeof(Home) })
+        foreach (var state in new[] { "new", "unconfirmed", "confirmed", "picked", "approved" })
+            data.Add(page, state);
+        return data;
+    }
+
+    [Theory, MemberData(nameof(Pages))]
+    public async Task Every_page_renders_with_a_way_back_in_every_planning_state(Type page, string state)
+    {
+        var c = store.Load("my game")!;
+        var s = Planner.Next(c)!;
+        if (state != "new") s.Direction!.Tone = "Tense";
+        if (state is "confirmed" or "picked" or "approved") s.Direction!.Confirmed = true;
+        if (state is "picked" or "approved") Planner.Choose(s, "threads/a", PickState.Picked);
+        if (state == "approved")
+        {
+            Planner.AddPiece(c, s, "Piece", "threads/a", "gm");
+            s.Concept!.Pieces[0].Decision = Decision.Accepted;
+            s.Concept.Summary = "Summary";
+            Planner.Approve(c, s);
+        }
+        Assert.True(store.Create(c, s));
+
+        var html = await Render(page, page == typeof(Home) ? new() { ["Slug"] = "my game" }
+            : new() { ["Slug"] = "my game", ["SessionId"] = "s1" });
+        Assert.Contains(page == typeof(Home) ? "href=\"/\"" : "href=\"/c/my game\"", html);
+        Assert.DoesNotContain("wasn't found", html);
+    }
+
+    private async Task<string> Render(Type page, Dictionary<string, object?> parameters)
+    {
+        var services = new ServiceCollection().AddLogging()
+            .AddSingleton(store)
+            .AddSingleton<IConfiguration>(new ConfigurationBuilder().Build())
+            .AddSingleton<ClaudeCode>()
+            .AddSingleton<NavigationManager, FakeNavigation>()
+            .AddSingleton<IJSRuntime, FakeJs>()
+            .AddSingleton<IWebHostEnvironment, FakeHost>()
+            .BuildServiceProvider();
+        await using var renderer = new HtmlRenderer(services, services.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>());
+        return await renderer.Dispatcher.InvokeAsync(async () =>
+            (await renderer.RenderComponentAsync(page, ParameterView.FromDictionary(parameters))).ToHtmlString());
+    }
+
+    private sealed class FakeNavigation : NavigationManager
+    {
+        public FakeNavigation() => Initialize("http://localhost/", "http://localhost/");
+    }
+
+    private sealed class FakeJs : IJSRuntime
+    {
+        public ValueTask<T> InvokeAsync<T>(string identifier, object?[]? args) => default;
+        public ValueTask<T> InvokeAsync<T>(string identifier, CancellationToken token, object?[]? args) => default;
+    }
+
+    private sealed class FakeHost : IWebHostEnvironment
+    {
+        public string WebRootPath { get; set; } = "";
+        public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();
+        public string ApplicationName { get; set; } = "";
+        public IFileProvider ContentRootFileProvider { get; set; } = new NullFileProvider();
+        public string ContentRootPath { get; set; } = "";
+        public string EnvironmentName { get; set; } = "";
+    }
+}
