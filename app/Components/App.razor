@@ -11,7 +11,11 @@
 <body>
     <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
     <script>
-        window.studio = { toEnd: e => { if (e) e.scrollTop = e.scrollHeight; } };
+        window.studio = {
+            toEnd: e => { if (e) e.scrollTop = e.scrollHeight; },
+            // Stopped here because the server answers too late: the new line would arrive after the send.
+            enterSends: e => { if (e.key === "Enter" && !e.shiftKey && e.target.tagName === "TEXTAREA") e.preventDefault(); },
+        };
     </script>
     <script src="_framework/blazor.web.js"></script>
 </body>

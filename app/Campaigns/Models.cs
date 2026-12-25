@@ -15,6 +15,18 @@ public static class Outcome
     public static readonly string[] All = [Pending, Happened, Changed, NotYet, Dropped];
 }
 
+public static class PickState
+{
+    public const string Suggested = "suggested", Picked = "picked", Passed = "passed";
+    public static readonly string[] All = [Suggested, Picked, Passed];
+}
+
+public static class Decision
+{
+    public const string Pending = "pending", Accepted = "accepted", Idea = "idea", Dropped = "dropped";
+    public static readonly string[] All = [Pending, Accepted, Idea, Dropped];
+}
+
 public class Fact
 {
     public string Id { get; set; } = "";
@@ -43,6 +55,9 @@ public class CampaignThread
     public List<string> Links { get; set; } = [];
     public List<Fact> Facts { get; set; } = [];
 
+    /// <summary>Resolved and dropped threads stay on the board but are not planned around.</summary>
+    [YamlIgnore] public bool IsLive => Status is "open" or "dormant";
+
     [YamlIgnore] public string Key { get; set; } = "";
     [YamlIgnore] public string Body { get; set; } = "";
 }
@@ -64,6 +79,56 @@ public class DebriefItem
     public bool Codified { get; set; }
 }
 
+/// <summary>Where the GM wants the next session to go. Later steps read it only once it is confirmed.</summary>
+public class Direction
+{
+    public string? Tone { get; set; }
+    public List<string> Goals { get; set; } = [];
+    public List<string> MustHaves { get; set; } = [];
+    public List<string> Spotlight { get; set; } = [];
+    /// <summary>Questions the GM is leaving open. Claude is told not to settle them. Carried to the next session.</summary>
+    public List<string> Undecided { get; set; } = [];
+    public bool Confirmed { get; set; }
+
+    [YamlIgnore] public bool IsBlank => string.IsNullOrWhiteSpace(Tone) && Goals.Count + MustHaves.Count + Spotlight.Count == 0;
+}
+
+/// <summary>A thread considered for the session, and what the GM decided about it.</summary>
+public class ThreadPick
+{
+    public string Thread { get; set; } = "";
+    public string? Reason { get; set; }
+    public string State { get; set; } = PickState.Suggested;
+}
+
+public class ConceptDraft
+{
+    public string? Title { get; set; }
+    public string? Summary { get; set; }
+}
+
+/// <summary>One thing the concept adds to the campaign. Approving the concept turns it into a fact.</summary>
+public class ConceptPiece
+{
+    public string Id { get; set; } = "";
+    public string Text { get; set; } = "";
+    public string? Source { get; set; }
+    public string? Thread { get; set; }
+    public string Decision { get; set; } = Campaigns.Decision.Pending;
+    /// <summary>The fact it was saved as. Empty until the concept is approved.</summary>
+    public string? Fact { get; set; }
+}
+
+public class Concept
+{
+    public string? Title { get; set; }
+    public string? Summary { get; set; }
+    /// <summary>Claude's latest wording, waiting for the GM to use or dismiss it.</summary>
+    public ConceptDraft? Suggested { get; set; }
+    public List<ConceptPiece> Pieces { get; set; } = [];
+    public bool Approved { get; set; }
+}
+
 public class Session
 {
     public string Type { get; set; } = "session";
@@ -71,7 +136,15 @@ public class Session
     public string Title { get; set; } = "";
     public string? Date { get; set; }
     public string Step { get; set; } = "interview";
+    public Direction? Direction { get; set; }
+    /// <summary>Claude's latest direction, waiting for the GM to use or dismiss it.</summary>
+    public Direction? SuggestedDirection { get; set; }
+    public List<ThreadPick> Picks { get; set; } = [];
+    public Concept? Concept { get; set; }
     public List<DebriefItem> Items { get; set; } = [];
+
+    /// <summary>The number in the id, so s10 sorts after s9.</summary>
+    [YamlIgnore] public int Number => int.TryParse(Id.TrimStart('s'), out var n) ? n : 0;
 
     [YamlIgnore] public string Key { get; set; } = "";
     [YamlIgnore] public string Body { get; set; } = "";

@@ -1,6 +1,5 @@
 @page "/c/{Slug}/{SessionId}/debrief"
-@implements IDisposable
-@inject CampaignStore Store
+@inherits SessionPage
 
 @if (campaign is null || session is null)
 {
@@ -9,16 +8,7 @@
 }
 <PageTitle>@session.Title debrief</PageTitle>
 <div class="studio">
-    <header>
-        <a href="/c/@campaign.Slug">@campaign.Name</a>
-        <h1>@session.Title <small>@session.Id</small></h1>
-        <ol class="steps">
-            @foreach (var step in new[] { "Interview", "Threads", "Concept", "Prep", "Run", "Debrief" })
-            {
-                <li aria-current="@(step == "Debrief" ? "step" : null)">@step</li>
-            }
-        </ol>
-    </header>
+    <SessionHeader Campaign="campaign" Session="session" Current="Debrief" />
 
     <main class="review">
         <Problems Campaign="campaign" />
@@ -73,38 +63,23 @@
         </footer>
     </main>
 
-    <ChatPanel Campaign="campaign" Session="session" Step="debrief" OnProposals="AddProposals" />
+    <ChatPanel Campaign="campaign" Session="session" Step="debrief" Brief="() => Brief.Build(campaign, session)"
+        Intro="Tell Claude how the session went, or let it ask you. It only sees canon, your current prep and this list. Old and rejected ideas stay out."
+        StartLabel="Ask me about the session" StartPrompt="Start the debrief. Ask me your first question."
+        Placeholder="What happened at the table?" Added="Added {0} to your list to confirm." OnProposal="AddProposals" />
 </div>
 
 @code {
-    [Parameter] public string Slug { get; set; } = "";
-    [Parameter] public string SessionId { get; set; } = "";
-
     private static readonly Dictionary<string, string> Labels = new()
     {
         [Outcome.Happened] = "Happened", [Outcome.Changed] = "Happened differently",
         [Outcome.NotYet] = "Not yet", [Outcome.Dropped] = "Drop",
     };
 
-    private Campaign? campaign;
-    private Session? session;
     private string newItem = "";
-    private string? notice;
 
     private int Ready => session!.Items.Count(i => Codifier.IsReady(campaign!, i));
     private int Pending => session!.Items.Count(i => i.Outcome == Outcome.Pending);
-
-    protected override void OnInitialized() => Store.Changed += Refresh;
-
-    protected override void OnParametersSet()
-    {
-        campaign = Store.Load(Slug);
-        session = campaign?.Sessions.FirstOrDefault(s => s.Id == SessionId);
-    }
-
-    private void Refresh() => _ = InvokeAsync(() => { OnParametersSet(); StateHasChanged(); });
-
-    private string? ThreadTitle(string? key) => campaign!.Threads.FirstOrDefault(t => t.Key == key)?.Title;
 
     private static string SourceText(string? source) => source switch
     {
@@ -116,12 +91,6 @@
     {
         item.Outcome = item.Outcome == outcome ? Outcome.Pending : outcome;
         Save();
-    }
-
-    private void Save()
-    {
-        notice = null;
-        Store.Save(campaign!, session!);
     }
 
     private void Add(string text, string source, string? thread, string outcome)
@@ -138,23 +107,24 @@
         Save();
     }
 
-    private void AddProposals(IReadOnlyList<Proposal> proposals)
+    private int AddProposals(string block)
     {
+        var proposals = Proposals.Items(block);
         foreach (var p in proposals) Add(p.Text, "chat", p.Thread, Outcome.Pending);
-        Save();
+        if (proposals.Count > 0) Save();
+        return proposals.Count;
     }
 
     private void Codify()
     {
         // Start from the files, so an edit made elsewhere since the last refresh isn't overwritten.
-        OnParametersSet();
+        Reload();
         Store.Backup(campaign!);
         var result = Codifier.Apply(campaign!, session!);
         foreach (var t in result.Threads) Store.Save(campaign!, t);
-        Store.Save(campaign!, session!);
+        session!.Step = "debrief";
+        Store.Save(campaign!, session);
         notice = $"Codified {result.Applied}."
             + (result.Flagged.Count > 0 ? $" {result.Flagged.Count} related facts need a second look on the thread board." : "");
     }
-
-    public void Dispose() => Store.Changed -= Refresh;
 }

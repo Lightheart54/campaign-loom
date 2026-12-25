@@ -47,3 +47,10 @@ button.link { background: none; border: 0; padding: 0; color: var(--teal); text-
   .studio { display: block; height: auto; } .steps { margin-left: 0; }
   .chat { border-left: 0; border-top: 1px solid var(--line); height: 80dvh; }
 }
+
+.steps a { color: inherit; } .steps a:hover { color: var(--teal); }
+.field input, .field select { width: 100%; } .review > .field { margin-bottom: 1rem; }
+.draft { border: 1px solid var(--teal); margin-bottom: 1.2rem; } .draft h2 { margin-top: 0; }
+.draft dl { margin: 0 0 .8rem; } .draft dt { color: var(--quiet); font-size: .87rem; } .draft dd { margin: 0 0 .3rem; }
+.start { margin-top: 1rem; }
+.item textarea { field-sizing: content; min-height: 3.6rem; }

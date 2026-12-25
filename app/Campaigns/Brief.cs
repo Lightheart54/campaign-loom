@@ -2,18 +2,17 @@ using System.Text;
 
 namespace GmStudio.Campaigns;
 
-/// <summary>Decides what Claude is told. Ideas and retired facts are left out.</summary>
+/// <summary>Decides what Claude is told in each step. Ideas and retired facts are left out.</summary>
 public static class Brief
 {
+    /// <summary>Step 6: the whole campaign and the list being reviewed.</summary>
     public static string Build(Campaign c, Session session)
     {
-        var b = new StringBuilder($"Campaign: {c.Name}\nSession: {session.Id}, {session.Title}\n");
-        Section(b, c, "CANON: happened in play. Treat as fact.", f => f.State == FactState.Canon);
-        Section(b, c, "PREPPED: the GM's current plan. Not established, may change.", f => f.State == FactState.Prepped);
-
-        b.Append("\nTHREADS\n");
-        foreach (var t in c.Threads)
-            b.Append($"- {t.Key}: {t.Title} ({t.Status}, last touched {t.LastTouched ?? "never"})\n");
+        var b = Start(c, session);
+        Canon(b, c.Threads);
+        Prepped(b, c.Threads);
+        Board(b, c.Threads, session);
+        Undecided(b, session);
 
         b.Append("\nDEBRIEF LIST: unconfirmed unless the GM has given an outcome.\n");
         foreach (var i in session.Items)
@@ -25,17 +24,121 @@ public static class Brief
         return b.ToString();
     }
 
-    private static void Section(StringBuilder b, Campaign c, string title, Func<Fact, bool> include)
+    /// <summary>Step 1: what play established, and the direction so far.</summary>
+    public static string Interview(Campaign c, Session session)
+    {
+        var b = Start(c, session);
+        if (Planner.Previous(c, session) is { } last)
+            b.Append($"Last session: {last.Id}, {last.Title}. Facts marked {last.Id} were established there.\n");
+        Canon(b, c.Threads);
+        Prepped(b, c.Threads.Where(t => t.IsLive));
+        Board(b, c.Threads.Where(t => t.IsLive), session);
+        Undecided(b, session);
+        Direction(b, session, "DIRECTION SO FAR: the GM can still change it.");
+        return b.ToString();
+    }
+
+    /// <summary>Step 2: the confirmed direction and every thread that could be used.</summary>
+    public static string Threads(Campaign c, Session session)
+    {
+        var b = Start(c, session);
+        if (!Planner.CanPickThreads(session)) return b.ToString();
+        var live = c.Threads.Where(t => t.IsLive).ToList();
+        Direction(b, session, "DIRECTION: confirmed by the GM.");
+        Undecided(b, session);
+        Canon(b, c.Threads);
+        Prepped(b, live);
+        Board(b, live, session);
+        b.Append("\nPICKED BY THE GM\n");
+        var picked = Planner.PickedThreads(c, session).ToList();
+        foreach (var t in picked) b.Append($"- {t.Key}\n");
+        if (picked.Count == 0) b.Append("- none yet\n");
+        return b.ToString();
+    }
+
+    /// <summary>Step 3: the confirmed direction, the picked threads only, and the current draft.</summary>
+    public static string Concept(Campaign c, Session session)
+    {
+        var b = Start(c, session);
+        if (!Planner.CanDraftConcept(session)) return b.ToString();
+        var picked = Planner.PickedThreads(c, session).ToList();
+        var pieces = session.Concept?.Pieces ?? [];
+        Direction(b, session, "DIRECTION: confirmed by the GM.");
+        Undecided(b, session);
+
+        b.Append("\nPICKED THREADS: the reasons are suggestions, not facts.\n");
+        foreach (var t in picked)
+        {
+            var reason = session.Picks.First(p => p.Thread == t.Key).Reason;
+            b.Append($"- {t.Key}: {t.Title}{(reason is null ? "" : $". Reason: {reason}")}\n");
+        }
+        Canon(b, picked);
+        // The draft below has the GM's latest word on its own pieces, which may not be saved as facts yet.
+        Prepped(b, picked, (t, f) => !pieces.Any(p => p.Thread == t.Key && p.Fact == f.Id));
+
+        b.Append("\nCONCEPT DRAFT\n");
+        if (session.Concept is { } draft)
+        {
+            if (!string.IsNullOrWhiteSpace(draft.Title)) b.Append($"Title: {draft.Title}\n");
+            if (!string.IsNullOrWhiteSpace(draft.Summary)) b.Append($"Summary: {draft.Summary}\n");
+        }
+        var shown = pieces.Where(p => p.Decision is Decision.Accepted or Decision.Pending
+            && (p.Thread is null || picked.Any(t => t.Key == p.Thread))).ToList();
+        foreach (var p in shown)
+            b.Append($"- {p.Id} [{(p.Decision == Decision.Accepted ? "accepted by the GM" : "undecided")}] {p.Text} ({p.Thread ?? "no thread"})\n");
+        if (shown.Count == 0) b.Append("- no pieces yet\n");
+        return b.ToString();
+    }
+
+    private static StringBuilder Start(Campaign c, Session s) =>
+        new($"Campaign: {c.Name}\nSession: {s.Id}, {s.Title}\n");
+
+    private static void Canon(StringBuilder b, IEnumerable<CampaignThread> threads) =>
+        Section(b, threads, "CANON: happened in play. Treat as fact.", (_, f) => f.State == FactState.Canon);
+
+    private static void Prepped(StringBuilder b, IEnumerable<CampaignThread> threads, Func<CampaignThread, Fact, bool>? also = null) =>
+        Section(b, threads, "PREPPED: the GM's current plan. Not established, may change.",
+            (t, f) => f.State == FactState.Prepped && (also is null || also(t, f)));
+
+    private static void Board(StringBuilder b, IEnumerable<CampaignThread> threads, Session session)
+    {
+        b.Append("\nTHREADS\n");
+        foreach (var t in threads)
+        {
+            var ago = int.TryParse(t.LastTouched?.TrimStart('s'), out var n) && session.Number - n > 1
+                ? $", {session.Number - n} sessions ago" : "";
+            b.Append($"- {t.Key}: {t.Title} ({t.Status}, last touched {t.LastTouched ?? "never"}{ago})\n");
+        }
+    }
+
+    private static void Undecided(StringBuilder b, Session session)
+    {
+        if (session.Direction is not { Undecided.Count: > 0 } d) return;
+        b.Append("\nUNDECIDED: the GM is leaving these open on purpose. Do not answer them or build on one answer.\n");
+        foreach (var q in d.Undecided) b.Append($"- {q}\n");
+    }
+
+    private static void Direction(StringBuilder b, Session session, string title)
+    {
+        b.Append($"\n{title}\n");
+        if (session.Direction is not { IsBlank: false } d) { b.Append("- nothing yet\n"); return; }
+        if (!string.IsNullOrWhiteSpace(d.Tone)) b.Append($"Tone: {d.Tone}\n");
+        foreach (var (name, lines) in new[] { ("Goals", d.Goals), ("Must have", d.MustHaves), ("Spotlight", d.Spotlight) })
+            if (lines.Count > 0) b.Append($"{name}: {string.Join("; ", lines)}\n");
+    }
+
+    private static void Section(StringBuilder b, IEnumerable<CampaignThread> threads, string title, Func<CampaignThread, Fact, bool> include)
     {
         b.Append($"\n{title}\n");
         var any = false;
-        foreach (var t in c.Threads)
-        foreach (var f in t.Facts.Where(include))
+        foreach (var t in threads)
+        foreach (var f in t.Facts.Where(f => include(t, f)))
         {
             any = true;
             b.Append($"- {f.Text} ({t.Key}");
             if (f.Session is not null) b.Append($", {f.Session}");
             if (!f.KnownBy.Contains("party")) b.Append(", party does not know");
+            if (f.Shelved) b.Append(", on the shelf: prepared but not used yet");
             if (f.Review) b.Append(", needs review: something it was built on changed");
             b.Append(")\n");
         }

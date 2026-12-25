@@ -2,6 +2,7 @@
 @page "/c/{Slug}"
 @implements IDisposable
 @inject CampaignStore Store
+@inject NavigationManager Nav
 
 <PageTitle>GM Studio</PageTitle>
 <main class="page">
@@ -23,11 +24,19 @@
         <h1>@campaign.Name</h1>
         <Problems Campaign="campaign" />
         <h2>Sessions</h2>
-        @foreach (var s in campaign.Sessions)
+        @foreach (var s in campaign.Sessions.OrderBy(s => s.Number))
         {
-            <a class="row" href="/c/@campaign.Slug/@s.Id/debrief"><strong>@s.Title</strong>
-                <span>@s.Id, @s.Items.Count(i => i.Outcome == Outcome.Pending) to review</span></a>
+            <a class="row" href="/c/@campaign.Slug/@s.Id/@PageFor(s)"><strong>@s.Title</strong>
+                <span>@s.Id, @Progress(s)</span></a>
         }
+        @if (Planner.Next(campaign) is { } next)
+        {
+            var left = campaign.Sessions.MaxBy(s => s.Number)?.Items.Count(i => !i.Codified) ?? 0;
+            <p class="start"><button class="primary" @onclick="() => StartSession(next)">Start planning session @next.Number</button>
+                @if (left > 0) { <span class="quiet">The last debrief still has @left to codify. Planning won't know about them.</span> }</p>
+        }
+        else { <p class="quiet">Debrief the last session to start planning the next one.</p> }
+        @if (problem is not null) { <p class="problem" role="alert">@problem</p> }
         <h2>Threads</h2>
         <div class="board">
             @foreach (var t in campaign.Threads)
@@ -63,6 +72,28 @@
     [Parameter] public string? Slug { get; set; }
     private Campaign? campaign;
     private bool showRetired;
+    private string? problem;
+
+    // Prep and Run have no page yet, so a planned session opens its concept.
+    private static string PageFor(Session s) => s.Step switch
+    {
+        "interview" or "threads" or "concept" => s.Step,
+        "prep" => "concept",
+        _ => "debrief",
+    };
+
+    private static string Progress(Session s) => s.Step switch
+    {
+        "interview" => "setting the direction", "threads" => "picking threads", "concept" => "shaping the concept",
+        "prep" => s.Concept is { Approved: true } ? "concept approved" : "concept changed since you approved it",
+        _ => $"{s.Items.Count(i => i.Outcome == Outcome.Pending)} to review",
+    };
+
+    private void StartSession(Session s)
+    {
+        if (Store.Create(campaign!, s)) Nav.NavigateTo($"/c/{campaign!.Slug}/{s.Id}/interview");
+        else problem = $"{s.Key}.md already exists but couldn't be read. Fix or move that file, then try again.";
+    }
 
     protected override void OnInitialized() => Store.Changed += Refresh;
     protected override void OnParametersSet() => campaign = Slug is null ? null : Store.Load(Slug);

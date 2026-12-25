@@ -1,0 +1,150 @@
+@page "/c/{Slug}/{SessionId}/concept"
+@inherits SessionPage
+
+@if (campaign is null || session is null)
+{
+    <main class="page"><p>That session wasn't found. <a href="/">Go to your campaigns</a></p></main>
+    return;
+}
+<PageTitle>@session.Title concept</PageTitle>
+<div class="studio">
+    <SessionHeader Campaign="campaign" Session="session" Current="Concept" />
+
+    @if (!Planner.CanDraftConcept(session))
+    {
+        <main class="review">
+            <p>The concept is built from your direction and the threads you pick, so finish those first.</p>
+            <a href="/c/@campaign.Slug/@session.Id/@(Planner.CanPickThreads(session) ? "threads" : "interview")">
+                @(Planner.CanPickThreads(session) ? "Pick threads" : "Go to the interview")</a>
+        </main>
+        return;
+    }
+
+    <main class="review">
+        <Problems Campaign="campaign" />
+        <p class="quiet">Shape the concept until it's right. Approving it saves what you use as prepped, never as canon.</p>
+
+        @if (C.Suggested is { } s)
+        {
+            <section class="card draft" aria-label="Claude's draft">
+                <h2>@(s.Title ?? "Claude's new summary")</h2>
+                <p>@s.Summary</p>
+                <div class="choices">
+                    <button class="primary" @onclick="UseDraft">Use this wording</button>
+                    <button @onclick="() => { C.Suggested = null; Save(); }">Dismiss</button>
+                </div>
+            </section>
+        }
+        <label class="field">Title
+            <input value="@C.Title" @onchange="e => Edit(c => c.Title = Text(e))" />
+        </label>
+        <label class="field">Summary
+            <textarea rows="5" value="@C.Summary" @onchange="e => Edit(c => c.Summary = Text(e))"></textarea>
+        </label>
+
+        <h2>What it adds</h2>
+        @if (C.Pieces.Count == 0) { <p class="quiet">Nothing yet. Ask Claude for a draft, or add your own.</p> }
+        @foreach (var p in C.Pieces)
+        {
+            var locked = Planner.IsLocked(campaign, p);
+            <article class="card item @(p.Decision is Decision.Idea or Decision.Dropped ? "codified" : "")" @key="p.Id">
+                @if (locked) { <p>@p.Text</p><p class="quiet">Already settled in play.</p> }
+                else
+                {
+                    <textarea rows="2" aria-label="Piece" value="@p.Text" @onchange="e => Reword(p, Text(e))"></textarea>
+                    <p class="quiet">@(p.Source == "claude" ? "Claude's idea." : "Your idea.") @(p.Fact is null ? "" : ThreadTitle(p.Thread))</p>
+                    <div class="choices" role="group" aria-label="Decision">
+                        @foreach (var (value, label) in Labels)
+                        {
+                            <button aria-pressed="@(p.Decision == value ? "true" : "false")" @onclick="() => Decide(p, value)">@label</button>
+                        }
+                    </div>
+                    @if (p.Fact is null && p.Decision != Decision.Dropped)
+                    {
+                        <label class="field">Thread
+                            <select value="@(p.Thread ?? "")" @onchange="e => Edit(_ => p.Thread = Text(e))">
+                                <option value="">Choose a thread</option>
+                                @foreach (var t in Planner.PickedThreads(campaign, session)) { <option value="@t.Key">@t.Title</option> }
+                            </select>
+                        </label>
+                    }
+                }
+            </article>
+        }
+        <form class="add" @onsubmit="AddOwn">
+            <input @bind="newPiece" @bind:event="oninput" placeholder="Something you want to add" aria-label="Something you want to add" />
+            <button disabled="@string.IsNullOrWhiteSpace(newPiece)">Add</button>
+        </form>
+        <footer>
+            <span role="status">@(notice ?? (C.Approved ? "Approved and saved as prepped" : Planner.Blocker(session) ?? "Ready to approve"))</span>
+            <button class="primary" disabled="@(C.Approved || Planner.Blocker(session) is not null)" @onclick="Approve">Approve concept</button>
+        </footer>
+    </main>
+
+    <ChatPanel Campaign="campaign" Session="session" Step="concept" Brief="() => Brief.Concept(campaign, session)"
+        Intro="Claude drafts from your direction and the threads you picked. Its ideas stay undecided until you choose."
+        StartLabel="Draft a concept" StartPrompt="Draft a concept for this session."
+        Placeholder="What should change?" Added="The draft is updated for you to decide on." OnProposal="AddDraft" />
+</div>
+
+@code {
+    private static readonly (string Value, string Label)[] Labels =
+        [(Decision.Accepted, "Use it"), (Decision.Idea, "Keep as an idea"), (Decision.Dropped, "Drop")];
+
+    private string newPiece = "";
+    private Concept C => session!.Concept ??= new();
+
+    private static string? Text(ChangeEventArgs e) => e.Value?.ToString()?.Trim() is { Length: > 0 } t ? t : null;
+
+    private void Edit(Action<Concept> change)
+    {
+        change(C);
+        C.Approved = false;
+        Save();
+    }
+
+    private void Reword(ConceptPiece p, string? text) => Edit(_ => p.Text = text ?? p.Text);
+
+    private void Decide(ConceptPiece p, string decision) =>
+        Edit(_ => p.Decision = p.Decision == decision ? Decision.Pending : decision);
+
+    private void AddOwn()
+    {
+        if (Planner.AddPiece(campaign!, session!, newPiece, null, "gm")) C.Pieces[^1].Decision = Decision.Accepted;
+        newPiece = "";
+        Save();
+    }
+
+    private int AddDraft(string block)
+    {
+        if (Proposals.Read<ConceptProposal>(block) is not { } p) return 0;
+        var changes = (p.Pieces ?? []).Count(i => i is not null
+            && Planner.AddPiece(campaign!, session!, i.Text, i.Thread, "claude", i.Replaces));
+        if (!string.IsNullOrWhiteSpace(p.Summary) || !string.IsNullOrWhiteSpace(p.Title))
+        {
+            C.Suggested = new() { Title = p.Title?.Trim(), Summary = p.Summary?.Trim() };
+            changes++;
+        }
+        if (changes > 0) Save();
+        return changes;
+    }
+
+    private void UseDraft() => Edit(c =>
+    {
+        c.Title = string.IsNullOrWhiteSpace(c.Suggested!.Title) ? c.Title : c.Suggested.Title;
+        c.Summary = string.IsNullOrWhiteSpace(c.Suggested.Summary) ? c.Summary : c.Suggested.Summary;
+        c.Suggested = null;
+    });
+
+    private void Approve()
+    {
+        // Start from the files, so an edit made elsewhere since the last refresh isn't overwritten.
+        Reload();
+        Store.Backup(campaign!);
+        var result = Planner.Approve(campaign!, session!);
+        foreach (var t in result.Threads) Store.Save(campaign!, t);
+        Save();
+        if (result.Flagged.Count > 0)
+            notice = $"Approved. {result.Flagged.Count} related facts need a second look on the thread board.";
+    }
+}

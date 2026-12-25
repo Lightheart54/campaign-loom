@@ -1,0 +1,113 @@
+@page "/c/{Slug}/{SessionId}/interview"
+@inherits SessionPage
+
+@if (campaign is null || session is null)
+{
+    <main class="page"><p>That session wasn't found. <a href="/">Go to your campaigns</a></p></main>
+    return;
+}
+<PageTitle>@session.Title interview</PageTitle>
+<div class="studio">
+    <SessionHeader Campaign="campaign" Session="session" Current="Interview" />
+
+    <main class="review">
+        <Problems Campaign="campaign" />
+        <p class="quiet">Decide where this session should go. Let Claude interview you, or fill this in yourself.</p>
+
+        @if (session.SuggestedDirection is { } s)
+        {
+            <section class="card draft" aria-label="Claude's draft">
+                <h2>Claude's draft</h2>
+                <dl>
+                    @if (!string.IsNullOrWhiteSpace(s.Tone)) { <dt>Tone</dt><dd>@s.Tone</dd> }
+                    @foreach (var (name, lines) in Lists(s).Where(l => l.Lines.Count > 0))
+                    {
+                        <dt>@name</dt>
+                        @foreach (var line in lines) { <dd>@line</dd> }
+                    }
+                </dl>
+                <div class="choices">
+                    <button class="primary" @onclick="UseDraft">Use this draft</button>
+                    <button @onclick="() => { session.SuggestedDirection = null; Save(); }">Dismiss</button>
+                </div>
+                @if (session.Direction is { IsBlank: false }) { <p class="quiet">Using it replaces what's below. Your open questions are kept.</p> }
+            </section>
+        }
+
+        <label class="field">Tone
+            <input value="@D.Tone" @onchange="e => Edit(d => d.Tone = Text(e))" />
+        </label>
+        <label class="field">Goals <span class="quiet">One per line</span>
+            <textarea rows="3" value="@Join(D.Goals)" @onchange="e => Edit(d => d.Goals = Lines(e))"></textarea>
+        </label>
+        <label class="field">Must-haves <span class="quiet">One per line</span>
+            <textarea rows="3" value="@Join(D.MustHaves)" @onchange="e => Edit(d => d.MustHaves = Lines(e))"></textarea>
+        </label>
+        <label class="field">Who needs the spotlight <span class="quiet">One per line</span>
+            <textarea rows="2" value="@Join(D.Spotlight)" @onchange="e => Edit(d => d.Spotlight = Lines(e))"></textarea>
+        </label>
+        <label class="field">Questions to leave open <span class="quiet">One per line. Claude won't settle these. They carry over to later sessions until you remove them.</span>
+            <textarea rows="3" value="@Join(D.Undecided)" @onchange="e => Edit(d => d.Undecided = Lines(e))"></textarea>
+        </label>
+
+        <footer>
+            <span role="status">@(D.Confirmed ? "Direction confirmed" : D.IsBlank ? "Nothing here yet" : "Not confirmed yet")</span>
+            @if (D.Confirmed) { <button class="primary" @onclick='() => GoTo("threads")'>Go to threads</button> }
+            else { <button class="primary" disabled="@D.IsBlank" @onclick="Confirm">Confirm direction</button> }
+        </footer>
+    </main>
+
+    <ChatPanel Campaign="campaign" Session="session" Step="interview" Brief="() => Brief.Interview(campaign, session)"
+        Intro="Claude can interview you about the next session. It sees canon and your current prep. Old and rejected ideas stay out."
+        StartLabel="Interview me" StartPrompt="Start the interview. Ask me your first question."
+        Placeholder="What do you want from this session?" Added="Claude drafted a direction for you to check." OnProposal="AddDraft" />
+</div>
+
+@code {
+    private static readonly Direction Empty = new();
+    private Direction D => session!.Direction ?? Empty;
+
+    private static IEnumerable<(string Name, List<string> Lines)> Lists(Direction d) =>
+        [("Goals", d.Goals), ("Must-haves", d.MustHaves), ("Spotlight", d.Spotlight), ("Leave open", d.Undecided)];
+
+    private static string Join(List<string> lines) => string.Join("\n", lines);
+    private static string? Text(ChangeEventArgs e) => e.Value?.ToString()?.Trim() is { Length: > 0 } t ? t : null;
+    private static List<string> Lines(ChangeEventArgs e) => Proposals.Lines(e.Value?.ToString()?.Split('\n'));
+
+    private void Edit(Action<Direction> change)
+    {
+        var d = session!.Direction ??= new();
+        change(d);
+        d.Confirmed = false;
+        Save();
+    }
+
+    private int AddDraft(string block)
+    {
+        if (Proposals.Read<DirectionProposal>(block) is not { } p) return 0;
+        var d = new Direction
+        {
+            Tone = p.Tone, Goals = Proposals.Lines(p.Goals), MustHaves = Proposals.Lines(p.MustHaves),
+            Spotlight = Proposals.Lines(p.Spotlight), Undecided = Proposals.Lines(p.Undecided),
+        };
+        if (d.IsBlank && d.Undecided.Count == 0) return 0;
+        session!.SuggestedDirection = d;
+        Save();
+        return 1;
+    }
+
+    private void UseDraft()
+    {
+        Planner.UseSuggestedDirection(session!);
+        Save();
+    }
+
+    private void Confirm()
+    {
+        Reload();
+        D.Confirmed = true;
+        if (session!.Step == "interview") session.Step = "threads";
+        Save();
+        GoTo("threads");
+    }
+}

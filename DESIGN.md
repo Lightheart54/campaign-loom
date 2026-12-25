@@ -1,6 +1,6 @@
 # GM Studio: design draft
 
-Status: the debrief step (6) and a read-only thread board are built. Checked against parts of six chats from the Souls for Hire
+Status: steps 1 to 3 (interview, threads, concept), the debrief (6) and a thread board are built. Steps 4 and 5 are not. Checked against parts of six chats from the Souls for Hire
 and DC Souls projects. The projects' context files (13 and 7) have not been read.
 
 ## The problem
@@ -35,7 +35,7 @@ Rules:
 |:--|:--|
 | Claude guessed that Cassia's grandmother is Elder Maren; the next chat planned a Maren boss fight | `source: gm / claude / table`. Anything Claude invents starts as `idea` until the GM accepts it |
 | The blight's cause changed, which reframed Carrissa's item, the petrified citizens and Spindra's vision | `depends_on`. Changing a fact flags everything built on it for review |
-| Whether the thing hunting Petre is really gone: "even you don't know yet" | Open questions: a question with candidate answers. Claude is told not to settle it |
+| Whether the thing hunting Petre is really gone: "even you don't know yet" | Open questions. Claude is told not to settle them. Kept as plain lines in the session's direction and carried to the next session until the GM removes them |
 | The Heartwood Seed has three versions, depending on how the fight ends | Branches: prep tied to an outcome. Reconcile keeps one and retires the rest |
 | The Soul Warden stat block went unused, then was picked up again for the next fight | Unused prep returns to a shelf instead of being lost |
 | Vaeltharion / Vealtheron, Autumn Dusk / Autumndale | `aliases` on every named entity |
@@ -101,6 +101,20 @@ forward: a rejected concept from step 3 is simply not in what step 4 reads.
 | 4. Prep screen | Scenes, NPCs, stat blocks, clocks and outcome branches, laid out for the table | Approved concept | Session prep |
 | 5. Run | Prep screen beside a live chat that helps with changes | Session prep, canon, open questions | Table log |
 | 6. Debrief | Review and codify | Session prep, table log | Canon, updated threads and clocks, player recap |
+
+Steps 1 to 3 save to the session file, and each has its own gate:
+
+- A new session can start once the last one has been debriefed.
+- **Interview** saves `direction`. Claude's version waits in `suggested_direction` until the GM uses
+  it. Threads and Concept get nothing until the GM confirms the direction, and editing it later
+  takes the confirmation away.
+- **Threads** saves `picks`, each `suggested`, `picked` or `passed`, with Claude's reason. A reason is
+  a suggestion, not a fact. Claude can't reopen one the GM passed on. Concept is told only about
+  picked threads.
+- **Concept** saves a title, a summary and `pieces`. Each piece is one new thing the session adds, and
+  the GM chooses: use it (`prepped`), keep it (`idea`) or drop it (`retired`). Pieces become facts
+  only when the whole concept is approved, and none can be left undecided. The GM can change their
+  mind and approve again until the debrief has settled the piece.
 
 Step 5 has its own rules. Answers must be short enough to use mid-scene. Something Claude suggests
 is not canon because it was suggested; the GM marks what was actually said, with one tap or a quick

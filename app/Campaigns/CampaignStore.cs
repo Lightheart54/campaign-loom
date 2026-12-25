@@ -67,6 +67,12 @@ public sealed class CampaignStore : IDisposable
                 foreach (var i in s.Items)
                     if (!Outcome.All.Contains(i.Outcome))
                         throw new InvalidDataException($"item {i.Id} has unknown outcome '{i.Outcome}'");
+                foreach (var p in s.Picks)
+                    if (!PickState.All.Contains(p.State))
+                        throw new InvalidDataException($"pick {p.Thread} has unknown state '{p.State}'");
+                foreach (var p in s.Concept?.Pieces ?? [])
+                    if (!Decision.All.Contains(p.Decision))
+                        throw new InvalidDataException($"concept piece {p.Id} has unknown decision '{p.Decision}'");
                 (s.Key, s.Body) = (key, body);
                 campaign.Sessions.Add(s);
             });
@@ -77,7 +83,19 @@ public sealed class CampaignStore : IDisposable
     public void Save(Campaign c, CampaignThread t) => Write(c, t.Key, t, t.Body);
     public void Save(Campaign c, Session s) => Write(c, s.Key, s, s.Body);
 
-    /// <summary>Copies threads and sessions aside so a codify can be undone by hand.</summary>
+    /// <summary>Saves a new session. False if its file exists, even one that couldn't be read.</summary>
+    public bool Create(Campaign c, Session s)
+    {
+        lock (gate)
+        {
+            if (File.Exists(PathFor(c, s.Key))) return false;
+            Directory.CreateDirectory(Path.Combine(c.Folder, "sessions"));
+            Save(c, s);
+            return true;
+        }
+    }
+
+    /// <summary>Copies threads and sessions aside so a codify or an approval can be undone by hand.</summary>
     public string Backup(Campaign c)
     {
         lock (gate)
@@ -124,11 +142,14 @@ public sealed class CampaignStore : IDisposable
         }
     }
 
+    private static string PathFor(Campaign c, string key) =>
+        Path.Combine(c.Folder, key.Replace('/', Path.DirectorySeparatorChar) + ".md");
+
     private void Write(Campaign c, string key, object data, string body)
     {
         lock (gate)
         {
-            var path = Path.Combine(c.Folder, key.Replace('/', Path.DirectorySeparatorChar) + ".md");
+            var path = PathFor(c, key);
             var temp = path + ".tmp";
             File.WriteAllText(temp, $"---\n{Writer.Serialize(data).Replace("\r\n", "\n")}---\n{body}", new UTF8Encoding(false));
             File.Move(temp, path, overwrite: true);

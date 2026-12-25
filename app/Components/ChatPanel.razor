@@ -7,14 +7,14 @@
     <div class="log" @ref="log" aria-live="polite">
         @if (chat.Messages.Count == 0 && !busy)
         {
-            <p class="quiet">Tell Claude how the session went, or let it ask you. It only sees canon, your current prep and this list. Old and rejected ideas stay out.</p>
-            <button @onclick='() => Send("Start the debrief. Ask me your first question.")'>Ask me about the session</button>
+            <p class="quiet">@Intro</p>
+            <button @onclick="() => Send(StartPrompt)">@StartLabel</button>
         }
         @foreach (var m in chat.Messages)
         {
             <div class="msg @m.Role">
                 @if (m.Role == "gm") { @m.Text } else { @Html(m.Text) }
-                @if (m.Proposed > 0) { <p class="quiet">Added @m.Proposed to your list to confirm.</p> }
+                @if (m.Proposed > 0) { <p class="quiet">@string.Format(Added, m.Proposed)</p> }
             </div>
         }
         @if (busy)
@@ -23,9 +23,9 @@
         }
         @if (error is not null) { <div class="problem" role="alert">@error</div> }
     </div>
-    <form @onsubmit="() => Send(draft)">
-        <textarea rows="3" @bind="draft" @bind:event="oninput" @onkeydown="Key" @onkeydown:preventDefault="enter"
-            placeholder="What happened at the table?" aria-label="Message Claude"></textarea>
+    <form @onsubmit="() => Send(draft)" onkeydown="studio.enterSends(event)">
+        <textarea rows="3" @bind="draft" @bind:event="oninput" @onkeydown="Key"
+            placeholder="@Placeholder" aria-label="Message Claude"></textarea>
         @if (busy) { <button type="button" @onclick="Stop">Stop</button> }
         else { <button class="primary" disabled="@string.IsNullOrWhiteSpace(draft)">Send</button> }
     </form>
@@ -35,7 +35,17 @@
     [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
     [Parameter, EditorRequired] public Session Session { get; set; } = null!;
     [Parameter, EditorRequired] public string Step { get; set; } = "";
-    [Parameter] public EventCallback<IReadOnlyList<Proposal>> OnProposals { get; set; }
+    /// <summary>Everything Claude is told. Built from the saved files at the moment a message is sent.</summary>
+    [Parameter, EditorRequired] public Func<string> Brief { get; set; } = null!;
+    [Parameter, EditorRequired] public string Intro { get; set; } = "";
+    [Parameter, EditorRequired] public string StartLabel { get; set; } = "";
+    [Parameter, EditorRequired] public string StartPrompt { get; set; } = "";
+    [Parameter] public string Placeholder { get; set; } = "";
+    /// <summary>Shown under a reply that proposed something. {0} is how many proposals were taken.</summary>
+    [Parameter] public string Added { get; set; } = "";
+    /// <summary>Takes a proposal block and returns how many proposals it could use.</summary>
+    [Parameter, EditorRequired] public Func<string, int> OnProposal { get; set; } = null!;
+
 
     private static readonly Markdig.MarkdownPipeline Markdown =
         Markdig.MarkdownExtensions.DisableHtml(new Markdig.MarkdownPipelineBuilder()).Build();
@@ -44,7 +54,7 @@
     private ElementReference log;
     private string draft = "", partial = "";
     private string? error;
-    private bool busy, enter;
+    private bool busy;
     private CancellationTokenSource? cancel;
 
     protected override void OnInitialized() => chat = ChatLog.Load(Campaign.Folder, Session.Id, Step);
@@ -54,8 +64,7 @@
 
     private async Task Key(KeyboardEventArgs e)
     {
-        enter = e.Key == "Enter" && !e.ShiftKey;
-        if (enter) await Send(draft);
+        if (e.Key == "Enter" && !e.ShiftKey) await Send(draft);
     }
 
     private async Task Send(string text)
@@ -65,7 +74,7 @@
         chat.Messages.Add(new("gm", text.Trim()));
         cancel = new();
 
-        var brief = Brief.Build(Campaign, Session);
+        var brief = Brief();
         var prompt = brief == chat.LastBrief ? text : $"<campaign_brief>\n{brief}</campaign_brief>\n\n{text}";
         var instructions = await File.ReadAllTextAsync(Path.Combine(Env.ContentRootPath, "Steps", Step + ".md"));
         try
@@ -77,11 +86,10 @@
                     case ChatText t: partial += t.Text; break;
                     case ChatFailed f: error = f.Message; break;
                     case ChatDone d:
-                        var (reply, proposals) = Proposals.Split(d.Text);
+                        var (reply, block) = Proposals.Cut(d.Text);
                         (chat.SessionId, chat.LastBrief) = (d.SessionId, brief);
-                        chat.Messages.Add(new("claude", reply, proposals.Count));
+                        chat.Messages.Add(new("claude", reply, block is null ? 0 : OnProposal(block)));
                         chat.Save(Campaign.Folder, Session.Id, Step);
-                        if (proposals.Count > 0) await OnProposals.InvokeAsync(proposals);
                         break;
                 }
                 StateHasChanged();

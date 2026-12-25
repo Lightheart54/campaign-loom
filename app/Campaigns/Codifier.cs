@@ -78,7 +78,7 @@ public static class Codifier
     }
 
     /// <summary>Marks every live fact built on a changed one, and points it at the replacement.</summary>
-    private static void Flag(Campaign c, CampaignThread owner, string oldId, string? newId,
+    internal static void Flag(Campaign c, CampaignThread owner, string oldId, string? newId,
         HashSet<CampaignThread> touched, List<Fact> flagged)
     {
         foreach (var thread in c.Threads)
@@ -95,6 +95,6 @@ public static class Codifier
         }
     }
 
-    private static string NextId(CampaignThread t) =>
+    internal static string NextId(CampaignThread t) =>
         "f" + (t.Facts.Select(f => int.TryParse(f.Id.TrimStart('f'), out var n) ? n : 0).DefaultIfEmpty().Max() + 1);
 }
