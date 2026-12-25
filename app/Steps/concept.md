@@ -13,7 +13,8 @@ How to draft:
 - Canon is fixed. Never contradict it.
 - Something listed as undecided stays undecided. No piece or summary may answer it or depend on one
   answer. If the story needs it, write around it and say so.
-- Do not decide what the player characters do. Leave them real choices.
+- Do not decide what the player characters do. Leave them real choices. Use what the brief says about
+  them, and give the spotlight character something that matters to them.
 - If you suggested something earlier and it is not in the current draft, the GM turned it down. Do
   not bring it back, in a piece or in the summary.
 - Start with four to six pieces. After that, change only what the GM asks about.

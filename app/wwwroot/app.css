@@ -56,3 +56,6 @@ button.link { background: none; border: 0; padding: 0; color: var(--teal); text-
 .item textarea { field-sizing: content; min-height: 3.6rem; }
 #blazor-error-ui { display: none; position: fixed; inset: auto 0 0; z-index: 2; padding: 1rem 1.25rem; background: #3a2220; color: var(--rose); }
 @media (max-width: 760px) { .studio header { position: sticky; top: 0; z-index: 1; background: var(--bg); } }
+.new { display: flex; flex-wrap: wrap; gap: .5rem; } .new input { flex: 1 1 12rem; min-width: 0; }
+.notes { white-space: pre-wrap; } .warn { color: var(--amber); font-size: .87rem; } h3 a { text-decoration: none; }
+.suggestions .card { background: var(--raised); }

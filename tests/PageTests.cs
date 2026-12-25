@@ -67,6 +67,24 @@ public sealed class PageTests : IDisposable
         Assert.DoesNotContain("wasn't found", html);
     }
 
+    [Theory, InlineData(ThreadType.Story), InlineData(ThreadType.Pc), InlineData(ThreadType.Npc)]
+    public async Task A_thread_page_opens_with_no_session_and_offers_no_way_to_make_canon(string type)
+    {
+        var c = store.Load("my game")!;
+        var t = ThreadEditor.New(c, type, "Someone");
+        t.Links = ["threads/a"];
+        foreach (var state in FactState.All) t.Facts.Add(new() { Id = $"f{t.Facts.Count + 1}", Text = $"A {state} fact", State = state });
+        Assert.True(store.Create(c, t));
+
+        var html = await Render(typeof(ThreadPage), new() { ["Slug"] = "my game", ["Name"] = "someone" });
+        foreach (var state in FactState.All) Assert.Contains($"A {state} fact", html);
+        Assert.Contains("href=\"/c/my game\"", html);
+        Assert.Contains("href=\"/t/my%20game/a\"", html);
+        Assert.DoesNotContain("Make canon", html);
+        Assert.Equal(type == ThreadType.Pc, html.Contains(">Player\n") || html.Contains(">Player\r\n"));
+        Assert.Contains("wasn&#x27;t found", (await Render(typeof(ThreadPage), new() { ["Slug"] = "my game", ["Name"] = "nobody" })).Replace("wasn't", "wasn&#x27;t"));
+    }
+
     private async Task<string> Render(Type page, Dictionary<string, object?> parameters)
     {
         var services = new ServiceCollection().AddLogging()

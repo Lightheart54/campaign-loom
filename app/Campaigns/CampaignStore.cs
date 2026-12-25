@@ -56,6 +56,7 @@ public sealed class CampaignStore : IDisposable
             var campaign = new Campaign { Slug = slug, Name = ReadName(folder) ?? slug, Folder = folder };
             Read<CampaignThread>(campaign, "threads", (t, key, body) =>
             {
+                if (!ThreadType.All.Contains(t.Type)) throw new InvalidDataException($"unknown thread type '{t.Type}'");
                 foreach (var f in t.Facts)
                     if (!FactState.All.Contains(f.State))
                         throw new InvalidDataException($"fact {f.Id} has unknown state '{f.State}'");
@@ -83,14 +84,18 @@ public sealed class CampaignStore : IDisposable
     public void Save(Campaign c, CampaignThread t) => Write(c, t.Key, t, t.Body);
     public void Save(Campaign c, Session s) => Write(c, s.Key, s, s.Body);
 
-    /// <summary>Saves a new session. False if its file exists, even one that couldn't be read.</summary>
-    public bool Create(Campaign c, Session s)
+    /// <summary>Saves something new. False if its file exists, even one that couldn't be read.</summary>
+    public bool Create(Campaign c, Session s) => Create(c, s.Key, () => Save(c, s));
+    public bool Create(Campaign c, CampaignThread t) => Create(c, t.Key, () => Save(c, t));
+
+    private bool Create(Campaign c, string key, Action save)
     {
         lock (gate)
         {
-            if (File.Exists(PathFor(c, s.Key))) return false;
-            Directory.CreateDirectory(Path.Combine(c.Folder, "sessions"));
-            Save(c, s);
+            var path = PathFor(c, key);
+            if (File.Exists(path)) return false;
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            save();
             return true;
         }
     }

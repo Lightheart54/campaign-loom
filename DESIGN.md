@@ -1,6 +1,6 @@
 # GM Studio: design draft
 
-Status: steps 1 to 3 (interview, threads, concept), the debrief (6) and a thread board are built. Steps 4 and 5 are not. Checked against parts of six chats from the Souls for Hire
+Status: steps 1 to 3 (interview, threads, concept), the debrief (6) and threads that can be worked on at any time (story threads, player characters and NPCs) are built. Steps 4 and 5 are not. Checked against parts of six chats from the Souls for Hire
 and DC Souls projects. The projects' context files (13 and 7) have not been read.
 
 ## The problem
@@ -49,19 +49,22 @@ and the player recap had to leave it out. So there are two exports: a GM brief a
 ```
 campaigns/<campaign>/
   campaign.md
-  sessions/   threads/   npcs/   pcs/   factions/   locations/   shelf/
+  sessions/   threads/
 ```
+
+Player characters and NPCs are threads with a different `type`, in the same folder. Factions and
+locations can become types the same way.
 
 Each file is markdown with YAML front matter. Facts live in the front matter because one NPC
 usually has a mix of canon and tentative facts. The body is free-form notes, never treated as canon.
 
 ```markdown
 ---
-type: thread
+type: thread           # thread (a story) | pc | npc. A file without a type is a story
 title: Who really rules Autumn Dusk?
 status: open            # open | dormant | resolved | dropped
 last_touched: s15
-links: [npcs/vaeltharion, factions/cinders]
+links: [threads/vaeltharion]
 facts:
   - id: f1
     text: The Lord of Autumn Dusk is imprisoned in the Cinders stronghold.
@@ -82,6 +85,10 @@ facts:
 ---
 Loose notes go here.
 ```
+
+Any thread can also have `aliases` and a `summary`. A player character has a `player`, and an NPC has a
+`role`. The summary is the GM's own description, passed to Claude as a description and not as canon.
+Links work both ways, whichever file holds them.
 
 Thread status and fact certainty are separate: an open thread can hold canon facts.
 Factions also carry clocks. Each tick records its session and cause, and has a certainty state too,
@@ -122,6 +129,22 @@ note. The log is raw material for the debrief, not canon itself.
 
 Step 6 goes through each prepped item: *happened*, *happened differently*, *not yet* (to the shelf),
 or *drop*. Then it covers what was improvised, using the table log. Only this step creates canon.
+
+## Between sessions
+
+Every thread has a page that can be opened at any time, with no session in progress. The GM edits it
+there, and can talk it through with Claude.
+
+- That chat is told about the thread, the threads linked to it, open questions, and canon or prep
+  elsewhere that uses its name or an alias. It is the one place Claude hears ideas, and only that
+  thread's own. Retired facts are left out.
+- Claude's suggestions wait in the chat until the GM keeps or dismisses them. A kept one becomes an
+  `idea`. The GM can move a fact between `idea`, `prepped` and `retired`. Canon can't be made or
+  changed there; that stays with the debrief.
+- If a fact came from a session's concept, changing it here changes that plan too, so the two never
+  disagree.
+- Every session step is told who the player characters are and what is canon about them. Prep about
+  a character is used in the concept only if the GM picks that character's thread.
 
 ## Where the chat runs
 

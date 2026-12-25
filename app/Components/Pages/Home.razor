@@ -23,6 +23,7 @@
         <nav><a href="/">Campaigns</a></nav>
         <h1>@campaign.Name</h1>
         <Problems Campaign="campaign" />
+        @if (problem is not null) { <p class="problem" role="alert">@problem</p> }
         <h2>Sessions</h2>
         @foreach (var s in campaign.Sessions.OrderBy(s => s.Number))
         {
@@ -36,34 +37,46 @@
                 @if (left > 0) { <span class="quiet">The last debrief still has @left to codify. Planning won't know about them.</span> }</p>
         }
         else { <p class="quiet">Debrief the last session to start planning the next one.</p> }
-        @if (problem is not null) { <p class="problem" role="alert">@problem</p> }
-        <h2>Threads</h2>
-        <div class="board">
-            @foreach (var t in campaign.Threads)
-            {
-                <section class="card">
-                    <h3>@t.Title</h3>
-                    <p class="quiet">@t.Status, @(t.LastTouched is null ? "nothing confirmed in play yet" : $"last touched in {t.LastTouched}")</p>
-                    <ul class="facts">
-                        @foreach (var f in t.Facts.Where(f => showRetired || f.State != FactState.Retired))
-                        {
-                            <li class="@f.State">
-                                <span class="tag @f.State">@f.State</span>
-                                <span>@f.Text
-                                    @if (f.State == FactState.Canon && !f.KnownBy.Contains("party")) { <em>Party doesn't know.</em> }
-                                    @if (f.Shelved) { <em>On the shelf.</em> }
-                                    @if (f.Review)
-                                    {
-                                        <em class="warn">Something this was built on changed.</em>
-                                        <button class="link" @onclick="() => StillTrue(t, f)">Still true</button>
-                                    }
-                                </span>
-                            </li>
-                        }
-                    </ul>
-                </section>
-            }
-        </div>
+        <h2>New thread</h2>
+        <form class="new" @onsubmit="CreateThread">
+            <select @bind="newType" aria-label="Type">
+                @foreach (var type in ThreadType.All) { <option value="@type">@ThreadType.Label(type)</option> }
+            </select>
+            <input @bind="newTitle" @bind:event="oninput" placeholder="Name" aria-label="Name" />
+            <button disabled="@string.IsNullOrWhiteSpace(newTitle)">Create</button>
+        </form>
+        @foreach (var (type, heading) in Boards)
+        {
+            var threads = campaign.Threads.Where(t => t.Type == type).ToList();
+            if (threads.Count == 0) { continue; }
+            <h2>@heading</h2>
+            <div class="board">
+                @foreach (var t in threads)
+                {
+                    <section class="card">
+                        <h3><a href="@t.Url(campaign)">@t.Title</a></h3>
+                        <p class="quiet">@t.Status, @(t.LastTouched is null ? "nothing confirmed in play yet" : $"last touched in {t.LastTouched}")</p>
+                        <ul class="facts">
+                            @foreach (var f in t.Facts.Where(f => showRetired || f.State != FactState.Retired))
+                            {
+                                <li class="@f.State">
+                                    <span class="tag @f.State">@f.State</span>
+                                    <span>@f.Text
+                                        @if (f.State == FactState.Canon && !f.KnownBy.Contains("party")) { <em>Party doesn't know.</em> }
+                                        @if (f.Shelved) { <em>On the shelf.</em> }
+                                        @if (f.Review)
+                                        {
+                                            <em class="warn">Something this was built on changed.</em>
+                                            <button class="link" @onclick="() => StillTrue(t, f)">Still true</button>
+                                        }
+                                    </span>
+                                </li>
+                            }
+                        </ul>
+                    </section>
+                }
+            </div>
+        }
         <label class="check"><input type="checkbox" @bind="showRetired" /> Show retired facts</label>
     }
 </main>
@@ -73,6 +86,10 @@
     private Campaign? campaign;
     private bool showRetired;
     private string? problem;
+    private string newType = ThreadType.Story, newTitle = "";
+
+    private static readonly (string Type, string Heading)[] Boards =
+        [(ThreadType.Story, "Story threads"), (ThreadType.Pc, "Player characters"), (ThreadType.Npc, "NPCs")];
 
     // Prep and Run have no page yet, so a planned session opens its concept.
     private static string PageFor(Session s) => s.Step switch
@@ -93,6 +110,14 @@
     {
         if (Store.Create(campaign!, s)) Nav.NavigateTo($"/c/{campaign!.Slug}/{s.Id}/interview");
         else problem = $"{s.Key}.md already exists but couldn't be read. Fix or move that file, then try again.";
+    }
+
+    private void CreateThread()
+    {
+        if (string.IsNullOrWhiteSpace(newTitle)) return;
+        var t = ThreadEditor.New(campaign!, newType, newTitle);
+        if (Store.Create(campaign!, t)) Nav.NavigateTo(t.Url(campaign!));
+        else problem = $"{t.Key}.md already exists but couldn't be read. Fix or move that file, then try again.";
     }
 
     protected override void OnInitialized() => Store.Changed += Refresh;

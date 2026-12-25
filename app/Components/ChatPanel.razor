@@ -21,6 +21,22 @@
         {
             <div class="msg claude">@if (partial.Length == 0) { <span class="quiet">Thinking…</span> } else { @Html(Visible(partial)) }</div>
         }
+        @if (OnKeep is not null && chat.Suggestions.Count > 0)
+        {
+            <section class="suggestions" aria-label="Ideas to keep">
+                <p class="quiet">Keep any you like. They're saved as ideas, never as canon.</p>
+                @foreach (var p in chat.Suggestions)
+                {
+                    <div class="card item" @key="p">
+                        <p>@p.Text</p>
+                        <div class="choices">
+                            <button @onclick="() => Answer(p, true)">Keep as an idea</button>
+                            <button @onclick="() => Answer(p, false)">Dismiss</button>
+                        </div>
+                    </div>
+                }
+            </section>
+        }
         @if (error is not null) { <div class="problem" role="alert">@error</div> }
     </div>
     <form @onsubmit="() => Send(draft)" onkeydown="studio.enterSends(event)">
@@ -33,7 +49,9 @@
 
 @code {
     [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
-    [Parameter, EditorRequired] public Session Session { get; set; } = null!;
+    /// <summary>Names the saved conversation, such as "s16-interview".</summary>
+    [Parameter, EditorRequired] public string Conversation { get; set; } = "";
+    /// <summary>The name of the Steps file with Claude's instructions.</summary>
     [Parameter, EditorRequired] public string Step { get; set; } = "";
     /// <summary>Everything Claude is told. Built from the saved files at the moment a message is sent.</summary>
     [Parameter, EditorRequired] public Func<string> Brief { get; set; } = null!;
@@ -44,8 +62,9 @@
     /// <summary>Shown under a reply that proposed something. {0} is how many proposals were taken.</summary>
     [Parameter] public string Added { get; set; } = "";
     /// <summary>Takes a proposal block and returns how many proposals it could use.</summary>
-    [Parameter, EditorRequired] public Func<string, int> OnProposal { get; set; } = null!;
-
+    [Parameter] public Func<string, int>? OnProposal { get; set; }
+    /// <summary>If set, ideas wait here in the chat, and this saves the ones the GM keeps.</summary>
+    [Parameter] public Action<Proposal>? OnKeep { get; set; }
 
     private static readonly Markdig.MarkdownPipeline Markdown =
         Markdig.MarkdownExtensions.DisableHtml(new Markdig.MarkdownPipelineBuilder()).Build();
@@ -59,7 +78,7 @@
 
     protected override void OnInitialized()
     {
-        chat = ChatLog.Load(Campaign.Folder, Session.Id, Step);
+        chat = ChatLog.Load(Campaign.Folder, Conversation);
         draft = chat.Draft ?? "";
     }
 
@@ -76,7 +95,7 @@
         if (busy || string.IsNullOrWhiteSpace(text)) return;
         (busy, error, partial, draft) = (true, null, "", "");
         chat.Draft = text.Trim();
-        chat.Save(Campaign.Folder, Session.Id, Step);
+        chat.Save(Campaign.Folder, Conversation);
         chat.Messages.Add(new("gm", text.Trim()));
         cancel = new();
 
@@ -87,6 +106,8 @@
         {
             await foreach (var e in Claude.Send(prompt, instructions, Campaign.Folder, chat.SessionId, cancel.Token))
             {
+                // The GM may have left while this was on its way.
+                if (cancel.IsCancellationRequested) break;
                 switch (e)
                 {
                     case ChatText t: partial += t.Text; break;
@@ -94,8 +115,8 @@
                     case ChatDone d:
                         var (reply, block) = Proposals.Cut(d.Text);
                         (chat.SessionId, chat.LastBrief, chat.Draft) = (d.SessionId, brief, null);
-                        chat.Messages.Add(new("claude", reply, block is null ? 0 : OnProposal(block)));
-                        chat.Save(Campaign.Folder, Session.Id, Step);
+                        chat.Messages.Add(new("claude", reply, Take(block)));
+                        chat.Save(Campaign.Folder, Conversation);
                         break;
                 }
                 StateHasChanged();
@@ -115,6 +136,25 @@
         }
     }
 
+    private int Take(string? block)
+    {
+        if (block is null) return 0;
+        if (OnKeep is null) return OnProposal?.Invoke(block) ?? 0;
+        var ideas = Proposals.Items(block).Where(i => chat.Suggestions.All(s => s.Text != i.Text)).ToList();
+        chat.Suggestions.AddRange(ideas);
+        return ideas.Count;
+    }
+
+    private void Answer(Proposal idea, bool keep)
+    {
+        if (keep) OnKeep!(idea);
+        chat.Suggestions.Remove(idea);
+        // Saved without the message being answered, which isn't part of the conversation yet.
+        var saved = ChatLog.Load(Campaign.Folder, Conversation);
+        saved.Suggestions = chat.Suggestions;
+        saved.Save(Campaign.Folder, Conversation);
+    }
+
     private void Stop() => cancel?.Cancel();
 
     public void Dispose()
@@ -122,9 +162,9 @@
         cancel?.Cancel();
         if (busy || draft == (chat.Draft ?? "")) return;
         // A lost connection is cleaned up late, so don't write over a conversation that has moved on since.
-        var saved = ChatLog.Load(Campaign.Folder, Session.Id, Step);
+        var saved = ChatLog.Load(Campaign.Folder, Conversation);
         if (saved.Messages.Count != chat.Messages.Count) return;
         saved.Draft = string.IsNullOrWhiteSpace(draft) ? null : draft;
-        saved.Save(Campaign.Folder, Session.Id, Step);
+        saved.Save(Campaign.Folder, Conversation);
     }
 }

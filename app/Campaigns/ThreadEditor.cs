@@ -1,0 +1,107 @@
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace GmStudio.Campaigns;
+
+public record ThreadChange(IReadOnlyCollection<CampaignThread> Threads, IReadOnlyCollection<Session> Sessions);
+
+/// <summary>What the GM can do to a thread at any time, outside a session. Nothing here creates or changes canon.</summary>
+public static class ThreadEditor
+{
+    private static readonly ThreadChange Nothing = new([], []);
+
+    public static CampaignThread New(Campaign c, string type, string title)
+    {
+        var name = FileName(title);
+        var key = $"threads/{name}";
+        for (var n = 2; c.Threads.Any(t => t.Key.Equals(key, StringComparison.OrdinalIgnoreCase)); n++) key = $"threads/{name}-{n}";
+        return new() { Key = key, Type = type, Title = title.Trim() };
+    }
+
+    /// <summary>Adds an idea. False if the thread already says the same thing.</summary>
+    public static bool AddIdea(CampaignThread t, string? text, string source)
+    {
+        text = text?.Trim();
+        if (string.IsNullOrEmpty(text)
+            || t.Facts.Any(f => f.State != FactState.Retired && f.Text.Equals(text, StringComparison.OrdinalIgnoreCase))) return false;
+        t.Facts.Add(new() { Id = Codifier.NextId(t), Text = text, Source = source });
+        return true;
+    }
+
+    /// <summary>Only the debrief makes canon, and a replaced fact stays in the past.</summary>
+    public static bool CanSetState(CampaignThread t, Fact f, string state) =>
+        f.State != FactState.Canon && f.State != state
+        && state is (FactState.Idea or FactState.Prepped or FactState.Retired)
+        && (f.State != FactState.Retired || !t.Facts.Any(o => o.Replaces == f.Id));
+
+    public static ThreadChange SetState(Campaign c, CampaignThread t, Fact f, string state)
+    {
+        if (!CanSetState(t, f, state)) return Nothing;
+        var wasPrepped = f.State == FactState.Prepped;
+        f.State = state;
+        f.Review = false;
+        if (state != FactState.Prepped) f.Shelved = false;
+        return Changed(c, t, f, flag: wasPrepped);
+    }
+
+    public static ThreadChange Reword(Campaign c, CampaignThread t, Fact f, string? text)
+    {
+        text = text?.Trim();
+        if (string.IsNullOrEmpty(text) || text == f.Text || f.State is FactState.Canon or FactState.Retired) return Nothing;
+        f.Text = text;
+        return Changed(c, t, f, flag: true);
+    }
+
+    public static void Link(CampaignThread t, string? other)
+    {
+        if (!string.IsNullOrEmpty(other) && other != t.Key && !t.Links.Contains(other)) t.Links.Add(other);
+    }
+
+    /// <summary>Removes a link whichever of the two threads holds it. Returns the threads that changed.</summary>
+    public static IReadOnlyList<CampaignThread> Unlink(CampaignThread t, CampaignThread other) =>
+        new[] { (From: t, To: other), (From: other, To: t) }.Where(p => p.From.Links.Remove(p.To.Key)).Select(p => p.From).ToList();
+
+    /// <summary>Links work both ways, whichever thread they were added from.</summary>
+    public static IReadOnlyList<CampaignThread> Linked(Campaign c, CampaignThread t) =>
+        c.Threads.Where(o => o != t && (t.Links.Contains(o.Key) || o.Links.Contains(t.Key))).ToList();
+
+    /// <summary>True if the text uses the thread's name or an alias as whole words.</summary>
+    public static bool Mentions(CampaignThread t, string text) =>
+        t.Aliases.Prepend(t.Title)
+            .Select(n => n.StartsWith("The ", StringComparison.OrdinalIgnoreCase) ? n[4..].Trim() : n.Trim())
+            .Where(n => n.Length > 2)
+            .Any(n => Regex.IsMatch(text, $@"(?<!\w){Regex.Escape(n)}(?!\w)", RegexOptions.IgnoreCase));
+
+    /// <summary>Keeps session plans in step with the GM's latest word, and flags what was built on the fact.</summary>
+    private static ThreadChange Changed(Campaign c, CampaignThread t, Fact f, bool flag)
+    {
+        var threads = new HashSet<CampaignThread> { t };
+        if (flag) Codifier.Flag(c, t, f.Id, null, threads, []);
+
+        var sessions = new HashSet<Session>();
+        foreach (var s in c.Sessions)
+        foreach (var piece in s.Concept?.Pieces.Where(p => p.Thread == t.Key && p.Fact == f.Id) ?? [])
+        {
+            piece.Text = f.Text;
+            piece.Decision = f.State switch
+            {
+                FactState.Prepped => Decision.Accepted,
+                FactState.Idea => Decision.Idea,
+                _ => Decision.Dropped,
+            };
+            sessions.Add(s);
+        }
+        return new(threads, sessions);
+    }
+
+    private static string FileName(string title)
+    {
+        var plain = new string(title.Normalize(NormalizationForm.FormD)
+            .Where(ch => CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark).ToArray()).ToLowerInvariant();
+        var name = Regex.Replace(plain.Replace("'", ""), "[^a-z0-9]+", "-").Trim('-');
+        if (name.Length > 60) name = name[..60].Trim('-');
+        // Windows reserves a few names, such as con and nul.
+        return name.Length == 0 ? "thread" : Regex.IsMatch(name, "^(con|prn|aux|nul|com[0-9]|lpt[0-9])$") ? $"{name}-1" : name;
+    }
+}

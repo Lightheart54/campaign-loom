@@ -2,7 +2,7 @@ using System.Text;
 
 namespace GmStudio.Campaigns;
 
-/// <summary>Decides what Claude is told in each step. Ideas and retired facts are left out.</summary>
+/// <summary>Decides what Claude is told. Retired facts are always left out, and ideas in every session step.</summary>
 public static class Brief
 {
     /// <summary>Step 6: the whole campaign and the list being reviewed.</summary>
@@ -11,6 +11,7 @@ public static class Brief
         var b = Start(c, session);
         Canon(b, c.Threads);
         Prepped(b, c.Threads);
+        Characters(b, c);
         Board(b, c.Threads, session);
         Undecided(b, session);
 
@@ -30,6 +31,7 @@ public static class Brief
         var b = Start(c, session);
         if (Planner.Previous(c, session) is { } last)
             b.Append($"Last session: {last.Id}, {last.Title}. Facts marked {last.Id} were established there.\n");
+        Characters(b, c);
         Canon(b, c.Threads);
         Prepped(b, c.Threads.Where(t => t.IsLive));
         Board(b, c.Threads.Where(t => t.IsLive), session);
@@ -46,6 +48,7 @@ public static class Brief
         var live = c.Threads.Where(t => t.IsLive).ToList();
         Direction(b, session, "DIRECTION: confirmed by the GM.");
         Undecided(b, session);
+        Characters(b, c);
         Canon(b, c.Threads);
         Prepped(b, live);
         Board(b, live, session);
@@ -56,7 +59,7 @@ public static class Brief
         return b.ToString();
     }
 
-    /// <summary>Step 3: the confirmed direction, the picked threads only, and the current draft.</summary>
+    /// <summary>Step 3: the confirmed direction, the player characters, the picked threads only, and the current draft.</summary>
     public static string Concept(Campaign c, Session session)
     {
         var b = Start(c, session);
@@ -66,13 +69,15 @@ public static class Brief
         Direction(b, session, "DIRECTION: confirmed by the GM.");
         Undecided(b, session);
 
+        Characters(b, c);
         b.Append("\nPICKED THREADS: the reasons are suggestions, not facts.\n");
         foreach (var t in picked)
         {
             var reason = session.Picks.First(p => p.Thread == t.Key).Reason;
-            b.Append($"- {t.Key}: {t.Title}{(reason is null ? "" : $". Reason: {reason}")}\n");
+            b.Append($"- {t.Key}: {Describe(t)}{(reason is null ? "" : $" Reason: {reason}")}\n");
         }
-        Canon(b, picked);
+        // What happened to a player character is true whether or not their own thread is picked.
+        Canon(b, c.Threads.Where(t => picked.Contains(t) || t is { Type: ThreadType.Pc, IsLive: true }));
         // The draft below has the GM's latest word on its own pieces, which may not be saved as facts yet.
         Prepped(b, picked, (t, f) => !pieces.Any(p => p.Thread == t.Key && p.Fact == f.Id));
 
@@ -88,6 +93,43 @@ public static class Brief
             b.Append($"- {p.Id} [{(p.Decision == Decision.Accepted ? "accepted by the GM" : "undecided")}] {p.Text} ({p.Thread ?? "no thread"})\n");
         if (shown.Count == 0) b.Append("- no pieces yet\n");
         return b.ToString();
+    }
+
+    /// <summary>A thread's own page: that thread, what it is linked to, and what is said about it elsewhere.</summary>
+    public static string Ideation(Campaign c, CampaignThread thread)
+    {
+        var linked = ThreadEditor.Linked(c, thread);
+        var b = new StringBuilder($"Campaign: {c.Name}\n\nTHIS THREAD\n- {thread.Key}: {Describe(thread)} ({thread.Status})\n");
+        b.Append("\nLINKED THREADS\n");
+        foreach (var t in linked) b.Append($"- {t.Key}: {Describe(t)} ({t.Status})\n");
+        if (linked.Count == 0) b.Append("- none\n");
+        Undecided(b, c.Sessions.Where(s => s.Direction is not null).MaxBy(s => s.Number));
+
+        bool Relevant(CampaignThread t, Fact f) => t == thread || linked.Contains(t) || ThreadEditor.Mentions(thread, f.Text);
+        Section(b, c.Threads, "CANON: happened in play. Treat as fact.", (t, f) => f.State == FactState.Canon && Relevant(t, f));
+        Section(b, c.Threads, "PREPPED: the GM's current plan. Not established, may change.",
+            (t, f) => f.State == FactState.Prepped && (t == thread || t.IsLive) && Relevant(t, f));
+        // This is the one place Claude hears ideas: the GM opened this thread to work on them.
+        Section(b, [thread], "IDEAS FOR THIS THREAD: only possibilities. They may contradict each other.", (_, f) => f.State == FactState.Idea);
+        return b.ToString();
+    }
+
+    private static void Characters(StringBuilder b, Campaign c)
+    {
+        b.Append("\nPLAYER CHARACTERS: the players decide what they do.\n");
+        var pcs = c.Threads.Where(t => t is { Type: ThreadType.Pc, IsLive: true }).ToList();
+        foreach (var t in pcs) b.Append($"- {t.Key}: {Describe(t)}\n");
+        if (pcs.Count == 0) b.Append("- the GM has not added any yet\n");
+    }
+
+    private static string Describe(CampaignThread t)
+    {
+        var about = new List<string> { ThreadType.Label(t.Type).ToLowerInvariant() };
+        if (t.Type == ThreadType.Pc && !string.IsNullOrWhiteSpace(t.Player)) about.Add($"played by {t.Player}");
+        if (t.Type == ThreadType.Npc && !string.IsNullOrWhiteSpace(t.Role)) about.Add(t.Role);
+        if (t.Aliases.Count > 0) about.Add($"also called {string.Join(", ", t.Aliases)}");
+        var summary = string.IsNullOrWhiteSpace(t.Summary) ? "" : $" GM's description: {t.Summary.ReplaceLineEndings(" ")}";
+        return $"{t.Title} [{string.Join("; ", about)}].{summary}";
     }
 
     private static StringBuilder Start(Campaign c, Session s) =>
@@ -107,13 +149,13 @@ public static class Brief
         {
             var ago = int.TryParse(t.LastTouched?.TrimStart('s'), out var n) && session.Number - n > 1
                 ? $", {session.Number - n} sessions ago" : "";
-            b.Append($"- {t.Key}: {t.Title} ({t.Status}, last touched {t.LastTouched ?? "never"}{ago})\n");
+            b.Append($"- {t.Key}: {Describe(t)} ({t.Status}, last touched {t.LastTouched ?? "never"}{ago})\n");
         }
     }
 
-    private static void Undecided(StringBuilder b, Session session)
+    private static void Undecided(StringBuilder b, Session? session)
     {
-        if (session.Direction is not { Undecided.Count: > 0 } d) return;
+        if (session?.Direction is not { Undecided.Count: > 0 } d) return;
         b.Append("\nUNDECIDED: the GM is leaving these open on purpose. Do not answer them or build on one answer.\n");
         foreach (var q in d.Undecided) b.Append($"- {q}\n");
     }

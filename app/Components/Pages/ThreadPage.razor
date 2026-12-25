@@ -1,0 +1,191 @@
+@page "/t/{Slug}/{Name}"
+@inherits CampaignPage
+
+@if (campaign is null || thread is null)
+{
+    <main class="page"><p>That thread wasn't found. <a href="@(campaign is null ? "/" : $"/c/{campaign.Slug}")">Go back</a></p></main>
+    return;
+}
+<PageTitle>@thread.Title</PageTitle>
+<div class="studio" @key="thread.Key">
+    <header>
+        <a href="/c/@campaign.Slug">← Back to @campaign.Name</a>
+        <h1>@thread.Title <small>@ThreadType.Label(thread.Type)</small></h1>
+    </header>
+
+    <main class="review">
+        <Problems Campaign="campaign" />
+        <label class="field">Name
+            <input value="@thread.Title" @onchange="e => Edit(t => t.Title = Text(e) ?? t.Title)" />
+        </label>
+        <label class="field">Type
+            <select value="@thread.Type" @onchange="e => Edit(t => t.Type = Text(e) ?? t.Type)">
+                @foreach (var type in ThreadType.All) { <option value="@type">@ThreadType.Label(type)</option> }
+            </select>
+        </label>
+        @if (thread.Type == ThreadType.Pc)
+        {
+            <label class="field">Player
+                <input value="@thread.Player" @onchange="e => Edit(t => t.Player = Text(e))" />
+            </label>
+        }
+        @if (thread.Type == ThreadType.Npc)
+        {
+            <label class="field">Role
+                <input value="@thread.Role" placeholder="Such as: elder of the village" @onchange="e => Edit(t => t.Role = Text(e))" />
+            </label>
+        }
+        <label class="field">Also called <span class="quiet">Separate names with commas</span>
+            <input value="@string.Join(", ", thread.Aliases)" @onchange="e => Edit(t => t.Aliases = Proposals.Lines(Text(e)?.Split(',')))" />
+        </label>
+        <label class="field">Summary
+            <textarea rows="4" value="@thread.Summary" @onchange="e => Edit(t => t.Summary = Text(e))"></textarea>
+        </label>
+        @if (!string.IsNullOrWhiteSpace(thread.Body))
+        {
+            <h2>File notes</h2>
+            <p class="notes">@thread.Body.Trim()</p>
+            <p class="quiet">Claude doesn't see these.</p>
+        }
+
+        @foreach (var (state, title, about) in Groups)
+        {
+            var facts = thread.Facts.Where(f => f.State == state).ToList();
+            if (facts.Count == 0 && state != FactState.Idea) { continue; }
+            <h2>@title</h2>
+            <p class="quiet">@about</p>
+            @foreach (var f in facts)
+            {
+                <article class="card item @(state == FactState.Retired ? "codified" : "")" @key="f.Id">
+                    @if (state is FactState.Idea or FactState.Prepped)
+                    {
+                        <textarea rows="2" aria-label="@state" value="@f.Text" @onchange="e => Apply(f, x => ThreadEditor.Reword(campaign, thread, x, Text(e)))"></textarea>
+                    }
+                    else { <p>@f.Text</p> }
+                    <p class="quiet">@Source(f)</p>
+                    @if (f.Review) { <p class="warn">Something this was built on changed. <button class="link" @onclick="() => StillTrue(f)">Still true</button></p> }
+                    <div class="choices">
+                        @foreach (var (to, label) in Moves(f))
+                        {
+                            <button @onclick="() => Apply(f, x => ThreadEditor.SetState(campaign, thread, x, to))">@label</button>
+                        }
+                    </div>
+                </article>
+            }
+            @if (state == FactState.Idea)
+            {
+                <form class="add" @onsubmit="AddOwn">
+                    <input @bind="newIdea" @bind:event="oninput" placeholder="An idea of your own" aria-label="An idea of your own" />
+                    <button disabled="@string.IsNullOrWhiteSpace(newIdea)">Add</button>
+                </form>
+            }
+        }
+
+        <h2>Linked threads</h2>
+        <p class="quiet">Claude sees these when you talk about this one.</p>
+        @foreach (var other in ThreadEditor.Linked(campaign, thread))
+        {
+            <div class="row"><a href="@other.Url(campaign)">@other.Title</a>
+                <button class="link" aria-label="Unlink @other.Title" @onclick="() => Unlink(other)">Unlink</button></div>
+        }
+        <label class="field">Link another thread
+            <select value="" @onchange="LinkTo">
+                <option value="">Choose a thread</option>
+                @foreach (var t in Unlinked) { <option value="@t.Key">@t.Title</option> }
+            </select>
+        </label>
+    </main>
+
+    <ChatPanel Campaign="campaign" Conversation="@($"thread-{thread.Name}")" Step="ideate" Brief="() => Brief.Ideation(campaign, thread)"
+        Intro="Think out loud with Claude about this thread. It sees this thread, the ones linked to it and related canon. Retired facts stay out."
+        StartLabel="Explore this thread" StartPrompt="Help me explore this. What possibilities do you see?"
+        Placeholder="@($"Talk about {thread.Title}")" Added="{0} to consider below." OnKeep="Keep" />
+</div>
+
+@code {
+    [Parameter] public string Name { get; set; } = "";
+
+    private static readonly (string State, string Title, string About)[] Groups =
+    [
+        (FactState.Canon, "Canon", "Happened in play. Only a debrief adds to this."),
+        (FactState.Prepped, "Prepped", "Your current plan. Session prep uses it."),
+        (FactState.Idea, "Ideas", "Possibilities. Session prep doesn't see these until you prep them."),
+        (FactState.Retired, "Retired", "Dropped or replaced. Claude never sees these."),
+    ];
+
+    private CampaignThread? thread;
+    private string newIdea = "";
+
+    private IEnumerable<CampaignThread> Unlinked =>
+        campaign!.Threads.Except(ThreadEditor.Linked(campaign, thread!)).Where(t => t != thread).OrderBy(t => t.Title);
+
+    protected override void OnParametersSet()
+    {
+        var before = thread?.Key;
+        base.OnParametersSet();
+        if (thread?.Key != before) newIdea = "";
+    }
+
+    protected override void Reload()
+    {
+        base.Reload();
+        thread = campaign?.Threads.FirstOrDefault(t => t.Name.Equals(Name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static string? Text(ChangeEventArgs e) => e.Value?.ToString()?.Trim() is { Length: > 0 } t ? t : null;
+
+    private static string Source(Fact f)
+    {
+        var from = f.Source switch { "claude" => "Claude's idea.", "gm" => "Your idea.", "table" => "From your session notes.", "chat" => "From the chat.", _ => "" };
+        if (f.State == FactState.Canon)
+        {
+            var session = f.Session is null ? "" : "From " + f.Session + ".";
+            return f.KnownBy.Contains("party") ? session : session + " The party doesn't know.";
+        }
+        return f.Shelved ? $"{from} On the shelf." : from;
+    }
+
+    private IEnumerable<(string State, string Label)> Moves(Fact f) =>
+        new[]
+        {
+            (FactState.Prepped, "Make prepped"),
+            (FactState.Idea, f.State == FactState.Retired ? "Bring back as an idea" : "Back to an idea"),
+            (FactState.Retired, "Drop"),
+        }.Where(m => ThreadEditor.CanSetState(thread!, f, m.Item1) && (f.State != FactState.Retired || m.Item1 == FactState.Idea));
+
+    private void Edit(Action<CampaignThread> change)
+    {
+        change(thread!);
+        Store.Save(campaign!, thread!);
+    }
+
+    private void Apply(Fact f, Func<Fact, ThreadChange> change)
+    {
+        var result = change(f);
+        foreach (var t in result.Threads) Store.Save(campaign!, t);
+        foreach (var s in result.Sessions) Store.Save(campaign!, s);
+    }
+
+    private void StillTrue(Fact f) => Edit(_ => f.Review = false);
+
+    private void AddOwn()
+    {
+        if (ThreadEditor.AddIdea(thread!, newIdea, "gm")) Store.Save(campaign!, thread!);
+        newIdea = "";
+    }
+
+    private void Keep(Proposal p)
+    {
+        // Claude can only point at this thread or one it was told about.
+        var target = ThreadEditor.Linked(campaign!, thread!).FirstOrDefault(t => t.Key == p.Thread) ?? thread!;
+        if (ThreadEditor.AddIdea(target, p.Text, "claude")) Store.Save(campaign!, target);
+        StateHasChanged();
+    }
+
+    private void LinkTo(ChangeEventArgs e) => Edit(t => ThreadEditor.Link(t, Text(e)));
+
+    private void Unlink(CampaignThread other)
+    {
+        foreach (var t in ThreadEditor.Unlink(thread!, other)) Store.Save(campaign!, t);
+    }
+}

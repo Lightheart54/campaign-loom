@@ -26,9 +26,9 @@
             {
                 var pick = PickOf(t);
                 <article class="card item @(pick?.State == PickState.Passed ? "codified" : "")" @key="t.Key">
-                    <h3>@t.Title</h3>
+                    <h3><a href="@t.Url(campaign)">@t.Title</a></h3>
                     @if (pick?.Reason is not null) { <p>@pick.Reason</p> }
-                    <p class="quiet">@(pick?.Reason is null ? "" : "Suggested by Claude. ")@(t.LastTouched is null ? "Nothing confirmed in play yet." : $"Last touched in {t.LastTouched}.")</p>
+                    <p class="quiet">@ThreadType.Label(t.Type). @(pick?.Reason is null ? "" : "Suggested by Claude. ")@(t.LastTouched is null ? "Nothing confirmed in play yet." : $"Last touched in {t.LastTouched}.")</p>
                     <div class="choices" role="group" aria-label="@t.Title">
                         <button aria-pressed="@Pressed(pick, PickState.Picked)" @onclick="() => Choose(t, PickState.Picked)">Pick</button>
                         <button aria-pressed="@Pressed(pick, PickState.Passed)" @onclick="() => Choose(t, PickState.Passed)">Not this time</button>
@@ -41,7 +41,7 @@
             </footer>
         </main>
 
-        <ChatPanel Campaign="campaign" Session="session" Step="threads" Brief="() => Brief.Threads(campaign, session)"
+        <ChatPanel @key="session.Id" Campaign="campaign" Conversation="@($"{session.Id}-threads")" Step="threads" Brief="() => Brief.Threads(campaign, session)"
             Intro="Claude can suggest threads that fit your direction and say why. You choose which ones to use."
             StartLabel="Suggest threads" StartPrompt="Suggest the threads that fit this direction."
             Placeholder="Ask about a thread" Added="Suggestions are in your list." OnProposal="AddSuggestions" />

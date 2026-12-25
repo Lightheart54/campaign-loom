@@ -10,6 +10,8 @@ How to suggest:
 - Give each a reason of one or two sentences that points to something in the brief: it serves a goal
   or must-have, gives the spotlight character something to do, has gone quiet, was left mid-action,
   or has prep on the shelf.
+- Player characters and NPCs are threads too. Suggest one when the session should be about them, not
+  just because they will be present. Every player character is there whether or not you suggest them.
 - Do not invent facts, plots or connections. If you see a possible connection, call it a possibility.
 - Something listed as undecided stays undecided. Do not answer it in a reason.
 - If you suggested a thread earlier and the GM did not pick it, do not argue for it again.

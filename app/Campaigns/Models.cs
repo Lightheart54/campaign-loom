@@ -15,6 +15,15 @@ public static class Outcome
     public static readonly string[] All = [Pending, Happened, Changed, NotYet, Dropped];
 }
 
+/// <summary>Player characters and NPCs are threads too. A file without a type is a story thread.</summary>
+public static class ThreadType
+{
+    public const string Story = "thread", Pc = "pc", Npc = "npc";
+    public static readonly string[] All = [Story, Pc, Npc];
+
+    public static string Label(string type) => type switch { Pc => "Player character", Npc => "NPC", _ => "Story thread" };
+}
+
 public static class PickState
 {
     public const string Suggested = "suggested", Picked = "picked", Passed = "passed";
@@ -48,14 +57,23 @@ public class Fact
 
 public class CampaignThread
 {
-    public string Type { get; set; } = "thread";
+    public string Type { get; set; } = ThreadType.Story;
     public string Title { get; set; } = "";
+    public List<string> Aliases { get; set; } = [];
+    /// <summary>The GM's own description. It isn't a fact, so it has no certainty.</summary>
+    public string? Summary { get; set; }
+    /// <summary>Who plays them. Only for a player character.</summary>
+    public string? Player { get; set; }
+    /// <summary>What they are in a few words. Only for an NPC.</summary>
+    public string? Role { get; set; }
     public string Status { get; set; } = "open";
     public string? LastTouched { get; set; }
     public List<string> Links { get; set; } = [];
     public List<Fact> Facts { get; set; } = [];
 
     /// <summary>Resolved and dropped threads stay on the board but are not planned around.</summary>
+    /// <summary>The file name, which is also its address in the app.</summary>
+    [YamlIgnore] public string Name => Key[(Key.IndexOf('/') + 1)..];
     [YamlIgnore] public bool IsLive => Status is "open" or "dormant";
 
     [YamlIgnore] public string Key { get; set; } = "";
