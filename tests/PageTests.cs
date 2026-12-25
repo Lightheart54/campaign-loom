@@ -38,7 +38,7 @@ public sealed class PageTests : IDisposable
     public static TheoryData<Type, string> Pages()
     {
         var data = new TheoryData<Type, string>();
-        foreach (var page in new[] { typeof(InterviewStep), typeof(ThreadsStep), typeof(ConceptStep), typeof(Debrief), typeof(Home) })
+        foreach (var page in new[] { typeof(InterviewStep), typeof(ThreadsStep), typeof(ConceptStep), typeof(Debrief), typeof(SessionNotes), typeof(Home) })
         foreach (var state in new[] { "new", "unconfirmed", "confirmed", "picked", "approved" })
             data.Add(page, state);
         return data;
@@ -85,13 +85,26 @@ public sealed class PageTests : IDisposable
         Assert.Contains("wasn&#x27;t found", (await Render(typeof(ThreadPage), new() { ["Slug"] = "my game", ["Name"] = "nobody" })).Replace("wasn't", "wasn&#x27;t"));
     }
 
-    private async Task<string> Render(Type page, Dictionary<string, object?> parameters)
+    [Theory]
+    [InlineData("Nobody", null, "What should it be?"), InlineData("Twin", "threads/a", "Always use this one"), InlineData("", null, "no name")]
+    [InlineData("A", "threads/gone", "This page has that name")]
+    public async Task A_link_that_leads_nowhere_or_to_several_pages_asks(string name, string? from, string expected)
+    {
+        foreach (var file in new[] { "x", "y" }) File.WriteAllText(Path.Combine(root, "my game", "threads", file + ".md"), "---\ntitle: Twin\n---\n");
+        var html = await Render(typeof(LinkPage), new() { ["Slug"] = "my game" },
+            $"link/my%20game?name={Uri.EscapeDataString(name)}{(from is null ? "" : $"&from={Uri.EscapeDataString(from)}")}");
+        Assert.Contains(expected, html);
+        Assert.Contains("href=\"/", html);
+    }
+
+    private async Task<string> Render(Type page, Dictionary<string, object?> parameters, string url = "")
     {
         var services = new ServiceCollection().AddLogging()
             .AddSingleton(store)
             .AddSingleton<IConfiguration>(new ConfigurationBuilder().Build())
             .AddSingleton<ClaudeCode>()
-            .AddSingleton<NavigationManager, FakeNavigation>()
+            .AddSingleton<NavigationManager>(new FakeNavigation(url))
+            .AddSupplyValueFromQueryProvider()
             .AddSingleton<IJSRuntime, FakeJs>()
             .AddSingleton<IWebHostEnvironment, FakeHost>()
             .BuildServiceProvider();
@@ -102,7 +115,8 @@ public sealed class PageTests : IDisposable
 
     private sealed class FakeNavigation : NavigationManager
     {
-        public FakeNavigation() => Initialize("http://localhost/", "http://localhost/");
+        public FakeNavigation(string url) => Initialize("http://localhost/", "http://localhost/" + url);
+        protected override void SetNavigationLockState(bool value) { }
     }
 
     private sealed class FakeJs : IJSRuntime

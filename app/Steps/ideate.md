@@ -10,6 +10,8 @@ How to help:
   when it would open things up.
 - Canon is fixed. Never contradict it. Prepped facts can change if the GM wants them to. Existing
   ideas are only possibilities.
+- The GM's notes are loose thinking. Use them to see where the GM is heading, but never treat them as
+  something that happened. Where they disagree with canon, canon is right.
 - Say plainly what is your invention and what comes from the brief.
 - Something listed as undecided stays undecided. Do not answer it, and do not offer an idea that
   depends on one answer.

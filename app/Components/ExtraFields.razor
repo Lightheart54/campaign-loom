@@ -1,0 +1,47 @@
+@inject CampaignStore Store
+
+<h2>Your own fields</h2>
+<p class="quiet">Anything you want to track, such as pronouns, home or voice. Claude doesn't see these.</p>
+@foreach (var f in Page.Extra)
+{
+    <div class="pair" @key="f.Name">
+        <span>@f.Name</span>
+        @if (f.Value is not null) { <input value="@f.Value" aria-label="@f.Name" @onchange="e => Set(f, e.Value?.ToString())" /> }
+        else { <pre title="Change this one in the file">@f.Raw.Trim()</pre> }
+        <button class="link" aria-label="Remove @f.Name" @onclick="() => Remove(f)">Remove</button>
+    </div>
+}
+<form class="new" @onsubmit="Add">
+    <input @bind="name" @bind:event="oninput" placeholder="Field" aria-label="Field name" />
+    <input @bind="value" @bind:event="oninput" placeholder="Value" aria-label="Field value" />
+    <button disabled="@(!CampaignStore.CanAddField(Page, name))">Add field</button>
+</form>
+@if (name.Trim().Length > 0 && !CampaignStore.CanAddField(Page, name)) { <p class="warn">That name is already in use.</p> }
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter, EditorRequired] public IPage Page { get; set; } = null!;
+    private string name = "", value = "";
+
+    private void Add()
+    {
+        if (!CampaignStore.CanAddField(Page, name)) return;
+        Page.Extra.Add(CampaignStore.Field(name, value.Trim()));
+        (name, value) = ("", "");
+        Store.Save(Campaign, Page);
+    }
+
+    private void Set(ExtraField f, string? text)
+    {
+        var at = Page.Extra.IndexOf(f);
+        if (at < 0) return;
+        Page.Extra[at] = CampaignStore.Field(f.Name, text?.Trim() ?? "");
+        Store.Save(Campaign, Page);
+    }
+
+    private void Remove(ExtraField f)
+    {
+        Page.Extra.Remove(f);
+        Store.Save(Campaign, Page);
+    }
+}

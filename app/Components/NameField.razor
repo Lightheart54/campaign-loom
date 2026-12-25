@@ -1,0 +1,71 @@
+@inject CampaignStore Store
+
+<label class="field">Name
+    <input value="@(wanted ?? Page.Title)" @onchange="Change" />
+</label>
+@if (wanted is not null)
+{
+    <section class="card draft" aria-label="Rename">
+        <p>@(broken.Count == 1 ? "1 link uses" : $"{broken.Count} links use") the name "@Page.Title":</p>
+        <ul class="links">
+            @foreach (var r in broken) { <li><strong>@r.From.Title</strong><p>@r.Line</p></li> }
+        </ul>
+        <div class="choices">
+            <button class="primary" @onclick="UpdateLinks">Rename and update links</button>
+            @if (Page is CampaignThread) { <button @onclick="KeepOld">Rename and keep the old name as an alias</button> }
+            <button @onclick="() => wanted = null">Cancel</button>
+        </div>
+        <p class="quiet">Canon keeps its wording either way. Only where its links lead changes.</p>
+    </section>
+}
+@if (problem is not null) { <p class="problem" role="alert">@problem</p> }
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter, EditorRequired] public IPage Page { get; set; } = null!;
+
+    private string? wanted, problem, key;
+    private IReadOnlyList<LinkRef> broken = [];
+
+    protected override void OnParametersSet()
+    {
+        if (key != Page.Key) (key, wanted, problem) = (Page.Key, null, null);
+        if (wanted is not null) broken = Links.BrokenByRename(Campaign, Page, wanted);
+    }
+
+    private void Change(ChangeEventArgs e)
+    {
+        (wanted, problem) = (null, null);
+        var name = e.Value?.ToString()?.Trim();
+        if (string.IsNullOrEmpty(name) || name == Page.Title) return;
+        broken = Links.BrokenByRename(Campaign, Page, name);
+        if (broken.Count > 0) { wanted = name; return; }
+        Page.Title = name;
+        Store.Save(Campaign, Page);
+    }
+
+    private void KeepOld()
+    {
+        var thread = (CampaignThread)Page;
+        thread.Aliases.Add(thread.Title);
+        thread.Title = wanted!;
+        wanted = null;
+        Store.Save(Campaign, thread);
+    }
+
+    private void UpdateLinks()
+    {
+        // Start from the files, so notes saved a moment ago are included.
+        var c = Store.Load(Campaign.Slug)!;
+        if (c.Pages.FirstOrDefault(p => p.Key == Page.Key) is not { } page) return;
+        Store.Backup(c);
+        var before = c.Pages.ToDictionary(p => p, p => p.Body);
+        var (notes, pages) = Links.Rename(c, page, wanted!);
+        Page.Title = page.Title;
+        wanted = null;
+        Store.Save(c, page);
+        foreach (var p in pages.Where(p => p != page)) Store.Save(c, p);
+        var missed = notes.Where(n => Store.SaveNotes(c, n.Page, n.Notes, before[n.Page]) is not null).Select(n => n.Page.Title).ToList();
+        if (missed.Count > 0) problem = $"The notes changed while renaming, so these links still use the old name: {string.Join(", ", missed)}.";
+    }
+}

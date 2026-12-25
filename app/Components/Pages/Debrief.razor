@@ -19,7 +19,7 @@
             @foreach (var item in group)
             {
                 <article class="card item @(item.Codified ? "codified" : "")" @key="item.Id">
-                    <p>@item.Text</p>
+                    <p><LinkedText Campaign="campaign" Text="@item.Text" /></p>
                     <p class="quiet">@SourceText(item.Source)@(item.Codified ? $" Codified as {Labels[item.Outcome].ToLower()}." : "")</p>
                     @if (!item.Codified)
                     {

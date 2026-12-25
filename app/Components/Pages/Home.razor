@@ -8,7 +8,7 @@
 <main class="page">
     @if (Slug is null)
     {
-        <h1>Campaigns</h1>
+        <nav class="top"><h1>Campaigns</h1><FindButton /></nav>
         @foreach (var c in Store.List())
         {
             <a class="row" href="/c/@c.Slug"><strong>@c.Name</strong><span>@c.Threads.Count threads, @c.Sessions.Count sessions</span></a>
@@ -20,7 +20,7 @@
     }
     else
     {
-        <nav><a href="/">Campaigns</a></nav>
+        <nav class="top"><a href="/">Campaigns</a><FindButton /></nav>
         <h1>@campaign.Name</h1>
         <Problems Campaign="campaign" />
         @if (problem is not null) { <p class="problem" role="alert">@problem</p> }
@@ -61,7 +61,7 @@
                             {
                                 <li class="@f.State">
                                     <span class="tag @f.State">@f.State</span>
-                                    <span>@f.Text
+                                    <span><LinkedText Campaign="campaign" Text="@f.Text" From="t" />
                                         @if (f.State == FactState.Canon && !f.KnownBy.Contains("party")) { <em>Party doesn't know.</em> }
                                         @if (f.Shelved) { <em>On the shelf.</em> }
                                         @if (f.Review)

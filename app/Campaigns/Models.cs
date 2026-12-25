@@ -55,7 +55,30 @@ public class Fact
     public bool Review { get; set; }
 }
 
-public class CampaignThread
+/// <summary>A field the app doesn't know, kept exactly as it is written in the file.</summary>
+public class ExtraField
+{
+    public string Name { get; init; } = "";
+    /// <summary>The field's own lines of YAML, name included.</summary>
+    public string Raw { get; init; } = "";
+    /// <summary>The value, or null if it is a list or something else that has to be edited in the file.</summary>
+    public string? Value { get; init; }
+}
+
+/// <summary>Anything with a page of its own that can be linked to: a thread, a player character, an NPC or a session.</summary>
+public interface IPage
+{
+    /// <summary>Its file inside the campaign folder, without ".md".</summary>
+    string Key { get; }
+    string Title { get; set; }
+    /// <summary>The GM's free-form notes. They are never treated as facts.</summary>
+    string Body { get; set; }
+    List<ExtraField> Extra { get; set; }
+    /// <summary>What a link can call it.</summary>
+    IEnumerable<string> Names { get; }
+}
+
+public class CampaignThread : IPage
 {
     public string Type { get; set; } = ThreadType.Story;
     public string Title { get; set; } = "";
@@ -71,13 +94,15 @@ public class CampaignThread
     public List<string> Links { get; set; } = [];
     public List<Fact> Facts { get; set; } = [];
 
-    /// <summary>Resolved and dropped threads stay on the board but are not planned around.</summary>
     /// <summary>The file name, which is also its address in the app.</summary>
     [YamlIgnore] public string Name => Key[(Key.IndexOf('/') + 1)..];
+    /// <summary>Resolved and dropped threads stay on the board but are not planned around.</summary>
     [YamlIgnore] public bool IsLive => Status is "open" or "dormant";
 
     [YamlIgnore] public string Key { get; set; } = "";
     [YamlIgnore] public string Body { get; set; } = "";
+    [YamlIgnore] public List<ExtraField> Extra { get; set; } = [];
+    [YamlIgnore] public IEnumerable<string> Names => Aliases.Prepend(Title);
 }
 
 public class DebriefItem
@@ -147,7 +172,7 @@ public class Concept
     public bool Approved { get; set; }
 }
 
-public class Session
+public class Session : IPage
 {
     public string Type { get; set; } = "session";
     public string Id { get; set; } = "";
@@ -166,6 +191,9 @@ public class Session
 
     [YamlIgnore] public string Key { get; set; } = "";
     [YamlIgnore] public string Body { get; set; } = "";
+    [YamlIgnore] public List<ExtraField> Extra { get; set; } = [];
+    [YamlIgnore] public IEnumerable<string> Names =>
+        new[] { Title, Id, $"Session {Number}" }.Distinct(StringComparer.OrdinalIgnoreCase);
 }
 
 public class Campaign
@@ -175,6 +203,7 @@ public class Campaign
     public string Folder { get; init; } = "";
     public List<CampaignThread> Threads { get; } = [];
     public List<Session> Sessions { get; } = [];
+    public IEnumerable<IPage> Pages => Threads.Concat<IPage>(Sessions);
     /// <summary>Files that could not be read. They are never written to.</summary>
     public List<string> Errors { get; } = [];
 }

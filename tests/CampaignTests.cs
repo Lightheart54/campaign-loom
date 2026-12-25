@@ -110,7 +110,7 @@ public class CampaignTests
     }
 
     [Fact]
-    public void Files_round_trip_and_unknown_keys_are_reported_not_lost()
+    public void Files_round_trip_and_unknown_keys_in_a_fact_are_reported_not_lost()
     {
         var root = Directory.CreateTempSubdirectory("gmstudio").FullName;
         try
@@ -119,7 +119,7 @@ public class CampaignTests
             File.WriteAllText(Path.Combine(threads, "ok.md"),
                 "---\r\ntype: thread\r\ntitle: \"Yes: no\"\r\nfacts:\r\n- {id: f1, text: Hi, state: idea}\r\n---\r\nNotes\r\n---\r\nmore\r\n");
             var odd = Path.Combine(threads, "odd.md");
-            File.WriteAllText(odd, "---\ntitle: Odd\nmood: grim\n---\n");
+            File.WriteAllText(odd, "---\ntitle: Odd\nfacts:\n- {id: f1, text: Hi, mood: grim}\n---\n");
             using var store = new CampaignStore(root);
             var c = store.Load("c")!;
             Assert.Contains("odd.md", Assert.Single(c.Errors));

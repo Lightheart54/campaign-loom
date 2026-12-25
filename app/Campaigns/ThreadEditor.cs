@@ -66,6 +66,14 @@ public static class ThreadEditor
     public static IReadOnlyList<CampaignThread> Linked(Campaign c, CampaignThread t) =>
         c.Threads.Where(o => o != t && (t.Links.Contains(o.Key) || o.Links.Contains(t.Key))).ToList();
 
+    /// <summary>Threads joined to this one by a link in either file, or by a [[link]] in what either one says.</summary>
+    public static IReadOnlyList<CampaignThread> Related(Campaign c, CampaignThread t)
+    {
+        var refs = Links.All(c).Where(r => r.Targets.Count == 1).ToList();
+        return c.Threads.Where(o => o != t && (t.Links.Contains(o.Key) || o.Links.Contains(t.Key)
+            || refs.Any(r => (r.From == t && r.Targets[0] == o) || (r.From == o && r.Targets[0] == t)))).ToList();
+    }
+
     /// <summary>True if the text uses the thread's name or an alias as whole words.</summary>
     public static bool Mentions(CampaignThread t, string text) =>
         t.Aliases.Prepend(t.Title)
@@ -74,7 +82,7 @@ public static class ThreadEditor
             .Any(n => Regex.IsMatch(text, $@"(?<!\w){Regex.Escape(n)}(?!\w)", RegexOptions.IgnoreCase));
 
     /// <summary>Keeps session plans in step with the GM's latest word, and flags what was built on the fact.</summary>
-    private static ThreadChange Changed(Campaign c, CampaignThread t, Fact f, bool flag)
+    internal static ThreadChange Changed(Campaign c, CampaignThread t, Fact f, bool flag)
     {
         var threads = new HashSet<CampaignThread> { t };
         if (flag) Codifier.Flag(c, t, f.Id, null, threads, []);

@@ -1,6 +1,6 @@
 # GM Studio: design draft
 
-Status: steps 1 to 3 (interview, threads, concept), the debrief (6) and threads that can be worked on at any time (story threads, player characters and NPCs) are built. Steps 4 and 5 are not. Checked against parts of six chats from the Souls for Hire
+Status: steps 1 to 3 (interview, threads, concept), the debrief (6) and threads that can be worked on at any time (story threads, player characters and NPCs) are built. So are links between pages and free-form notes. Steps 4 and 5 are not. Checked against parts of six chats from the Souls for Hire
 and DC Souls projects. The projects' context files (13 and 7) have not been read.
 
 ## The problem
@@ -90,6 +90,29 @@ Any thread can also have `aliases` and a `summary`. A player character has a `pl
 `role`. The summary is the GM's own description, passed to Claude as a description and not as canon.
 Links work both ways, whichever file holds them.
 
+### Links and notes
+
+Obsidian does this well, and it was considered as a replacement. The decision was to keep this app and
+these files, and build the linking here.
+
+- `[[Name]]` and `[[Name|shown text]]` work in notes, summaries and facts. A name is a title, an alias, a
+  session's id or a file name, in any case. Titles and aliases win over file names.
+- Backlinks are worked out from the files each time, never stored, so they can't go stale. Links in
+  retired facts and in code blocks don't count.
+- A name that several pages share is never guessed. The GM picks, and can settle it for that page, which
+  writes the file into the link: `[[threads/maren|Gran]]`. A name nothing has offers to create the page.
+- Renaming a page lists the links that would break, then updates them or keeps the old name as an alias.
+  Canon keeps its wording: `[[New name|Old name]]`.
+- Notes are saved on their own, as the GM types, without rewriting the front matter. If the notes in the
+  file changed in the meantime, both versions are shown and nothing is overwritten.
+- Notes are not facts. Only the chat on that thread's own page gets them, marked as unconfirmed. Session
+  steps never do. Claude gets links as plain words.
+- A `[[link]]` between two threads joins them for the idea chat, like an entry in `links`.
+- Fields the app doesn't know are kept word for word, and the GM can add simple ones. This is only for the
+  top level of a file: an unknown key inside a fact still makes the file unreadable, and it is left alone.
+- A campaign folder holds everything about the campaign and refers to nothing outside it, so it could
+  become its own repository. In Obsidian, links by title don't resolve, because it goes by file name.
+
 Thread status and fact certainty are separate: an open thread can hold canon facts.
 Factions also carry clocks. Each tick records its session and cause, and has a certainty state too,
 since an off-screen move the players haven't felt can still be changed.
@@ -135,7 +158,7 @@ or *drop*. Then it covers what was improvised, using the table log. Only this st
 Every thread has a page that can be opened at any time, with no session in progress. The GM edits it
 there, and can talk it through with Claude.
 
-- That chat is told about the thread, the threads linked to it, open questions, and canon or prep
+- That chat is told about the thread, its notes, the threads linked to it, open questions, and canon or prep
   elsewhere that uses its name or an alias. It is the one place Claude hears ideas, and only that
   thread's own. Retired facts are left out.
 - Claude's suggestions wait in the chat until the GM keeps or dismisses them. A kept one becomes an

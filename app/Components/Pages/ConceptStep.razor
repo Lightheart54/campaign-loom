@@ -48,7 +48,7 @@
             {
                 var locked = Planner.IsLocked(campaign, p);
                 <article class="card item @(p.Decision is Decision.Idea or Decision.Dropped ? "codified" : "")" @key="p.Id">
-                    @if (locked) { <p>@p.Text</p><p class="quiet">Already settled in play.</p> }
+                    @if (locked) { <p><LinkedText Campaign="campaign" Text="@p.Text" /></p><p class="quiet">Already settled in play.</p> }
                     else
                     {
                         <textarea rows="2" aria-label="Piece" value="@p.Text" @onchange="e => Reword(p, Text(e))"></textarea>

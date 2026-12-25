@@ -1,0 +1,15 @@
+@foreach (var (text, target) in Links.Parts(Text))
+{
+    if (target is null) { @text }
+    else
+    {
+        var found = Links.Resolve(Campaign, target);
+        <a class="@Links.Class(found)" href="@Urls.LinkUrl(Campaign, target, found, From)">@text</a>
+    }
+}
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter] public string? Text { get; set; }
+    /// <summary>The page the text is on, so an unclear link can be settled there.</summary>
+    [Parameter] public IPage? From { get; set; }
+}

@@ -1,0 +1,134 @@
+@implements IDisposable
+@inject CampaignStore Store
+@inject NavigationManager Nav
+@inject IJSRuntime Js
+
+<div class="section">
+    <h2>Notes</h2>
+    @if (editing) { <button @onclick="Done">Done</button> } else { <button @onclick="Edit">Edit</button> }
+    <span class="quiet" role="status">@status</span>
+</div>
+<p class="quiet">@Hint @(editing ? "Type [[ to link to a page." : "")</p>
+@if (theirs is not null)
+{
+    <section class="card draft" aria-label="Two versions">
+        <p><strong>These notes were changed somewhere else while you were writing.</strong> Yours aren't saved yet. This is the version in the file:</p>
+        <div class="prose">@Html(theirs)</div>
+        <div class="choices">
+            <button class="primary" @onclick="KeepMine">Keep mine</button>
+            <button @onclick="UseTheirs">Use the file's version</button>
+        </div>
+    </section>
+}
+@if (editing)
+{
+    <div class="editor"><textarea @ref="box" aria-label="Notes" spellcheck="true"></textarea></div>
+}
+else if (string.IsNullOrWhiteSpace(Page.Body)) { <p class="quiet">No notes yet.</p> }
+else { <div class="prose">@Html(Page.Body)</div> }
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter, EditorRequired] public IPage Page { get; set; } = null!;
+    [Parameter] public string Hint { get; set; } = "";
+
+    private ElementReference box;
+    private DotNetObjectReference<NotesEditor>? self;
+    private IDisposable? leaving;
+    private bool editing, opened;
+    /// <summary>The notes the GM's text started from. A save only goes ahead if the file still says this.</summary>
+    private string basis = "";
+    private string status = "";
+    private string? theirs;
+
+    private string DraftKey => $"{Campaign.Slug}/{Page.Key}";
+
+    private MarkupString Html(string text) =>
+        new(Links.Html(Campaign, text, (target, found) => Urls.LinkUrl(Campaign, target, found, Page)));
+
+    protected override void OnInitialized() => leaving = Nav.RegisterLocationChangingHandler(async _ => await Flush());
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (first && !editing)
+        {
+            // Text that never reached the file, such as after a reload or a lost connection.
+            self = DotNetObjectReference.Create(this);
+            if (await Js.InvokeAsync<bool>("notes.hasDraft", DraftKey)) { Edit(); StateHasChanged(); }
+            return;
+        }
+        if (!editing) return;
+        if (!opened)
+        {
+            opened = true;
+            var draft = await Js.InvokeAsync<Draft?>("notes.open", box, self, DraftKey, basis, Names());
+            if (draft is not null) { basis = draft.Basis; await Js.InvokeVoidAsync("notes.flush", box); }
+            return;
+        }
+        await Js.InvokeVoidAsync("notes.names", box, Names());
+        // Someone else changed the file. Follow it, unless the GM has written something since.
+        if (Page.Body != basis && theirs is null && await Js.InvokeAsync<bool>("notes.follow", box, Page.Body)) basis = Page.Body;
+    }
+
+    private object[] Names() => Campaign.Pages
+        .Where(p => p != Page)
+        .SelectMany(p => p.Names.Select(n => (Page: p, Name: n)))
+        .Where(p => !string.IsNullOrWhiteSpace(p.Name))
+        .Select(p => (object)new { name = p.Name, kind = p.Page.Kind(), link = Links.Write(Links.TargetFor(Campaign, p.Page, p.Name), p.Name) })
+        .ToArray();
+
+    private void Edit() => (editing, opened, basis, status, theirs) = (true, false, Page.Body, "", null);
+
+    private async Task Done()
+    {
+        await Flush();
+        if (theirs is null && status != Unsaved) { editing = false; status = ""; }
+    }
+
+    private const string Unsaved = "Not saved. Your text is kept in this browser.";
+
+    private async Task Flush()
+    {
+        if (!editing || !opened) return;
+        try { await Js.InvokeVoidAsync("notes.flush", box); }
+        catch (Exception e) when (e is JSDisconnectedException or TaskCanceledException) { }
+    }
+
+    /// <summary>Called from the browser shortly after the GM stops typing. True once the text is in the file.</summary>
+    [JSInvokable]
+    public bool Save(string text)
+    {
+        if (theirs is not null) return false;
+        try
+        {
+            theirs = Store.SaveNotes(Campaign, Page, text, basis);
+            if (theirs is null) (basis, status) = (text, "Saved");
+            else status = Unsaved;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException) { status = Unsaved; }
+        StateHasChanged();
+        return status == "Saved";
+    }
+
+    private async Task KeepMine()
+    {
+        Store.Backup(Campaign);
+        (basis, theirs) = (theirs!, null);
+        await Js.InvokeVoidAsync("notes.flush", box, true);
+    }
+
+    private async Task UseTheirs()
+    {
+        (basis, theirs, status) = (theirs!, null, "");
+        await Js.InvokeVoidAsync("notes.replace", box, basis);
+        Page.Body = basis;
+    }
+
+    public void Dispose()
+    {
+        leaving?.Dispose();
+        self?.Dispose();
+    }
+
+    public record Draft(string Text, string Basis);
+}

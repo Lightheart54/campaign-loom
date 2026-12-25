@@ -22,7 +22,7 @@ public static class Brief
             if (i.Outcome == Outcome.Changed) b.Append($" What happened instead: {i.Actual}");
             b.Append('\n');
         }
-        return b.ToString();
+        return Links.Plain(b.ToString());
     }
 
     /// <summary>Step 1: what play established, and the direction so far.</summary>
@@ -37,14 +37,14 @@ public static class Brief
         Board(b, c.Threads.Where(t => t.IsLive), session);
         Undecided(b, session);
         Direction(b, session, "DIRECTION SO FAR: the GM can still change it.");
-        return b.ToString();
+        return Links.Plain(b.ToString());
     }
 
     /// <summary>Step 2: the confirmed direction and every thread that could be used.</summary>
     public static string Threads(Campaign c, Session session)
     {
         var b = Start(c, session);
-        if (!Planner.CanPickThreads(session)) return b.ToString();
+        if (!Planner.CanPickThreads(session)) return Links.Plain(b.ToString());
         var live = c.Threads.Where(t => t.IsLive).ToList();
         Direction(b, session, "DIRECTION: confirmed by the GM.");
         Undecided(b, session);
@@ -56,14 +56,14 @@ public static class Brief
         var picked = Planner.PickedThreads(c, session).ToList();
         foreach (var t in picked) b.Append($"- {t.Key}\n");
         if (picked.Count == 0) b.Append("- none yet\n");
-        return b.ToString();
+        return Links.Plain(b.ToString());
     }
 
     /// <summary>Step 3: the confirmed direction, the player characters, the picked threads only, and the current draft.</summary>
     public static string Concept(Campaign c, Session session)
     {
         var b = Start(c, session);
-        if (!Planner.CanDraftConcept(session)) return b.ToString();
+        if (!Planner.CanDraftConcept(session)) return Links.Plain(b.ToString());
         var picked = Planner.PickedThreads(c, session).ToList();
         var pieces = session.Concept?.Pieces ?? [];
         Direction(b, session, "DIRECTION: confirmed by the GM.");
@@ -92,13 +92,13 @@ public static class Brief
         foreach (var p in shown)
             b.Append($"- {p.Id} [{(p.Decision == Decision.Accepted ? "accepted by the GM" : "undecided")}] {p.Text} ({p.Thread ?? "no thread"})\n");
         if (shown.Count == 0) b.Append("- no pieces yet\n");
-        return b.ToString();
+        return Links.Plain(b.ToString());
     }
 
     /// <summary>A thread's own page: that thread, what it is linked to, and what is said about it elsewhere.</summary>
     public static string Ideation(Campaign c, CampaignThread thread)
     {
-        var linked = ThreadEditor.Linked(c, thread);
+        var linked = ThreadEditor.Related(c, thread);
         var b = new StringBuilder($"Campaign: {c.Name}\n\nTHIS THREAD\n- {thread.Key}: {Describe(thread)} ({thread.Status})\n");
         b.Append("\nLINKED THREADS\n");
         foreach (var t in linked) b.Append($"- {t.Key}: {Describe(t)} ({t.Status})\n");
@@ -111,7 +111,9 @@ public static class Brief
             (t, f) => f.State == FactState.Prepped && (t == thread || t.IsLive) && Relevant(t, f));
         // This is the one place Claude hears ideas: the GM opened this thread to work on them.
         Section(b, [thread], "IDEAS FOR THIS THREAD: only possibilities. They may contradict each other.", (_, f) => f.State == FactState.Idea);
-        return b.ToString();
+        if (!string.IsNullOrWhiteSpace(thread.Body))
+            b.Append($"\nGM'S NOTES ON THIS THREAD: unconfirmed. Not canon and not a plan, even if they sound certain.\n{thread.Body.Trim()}\n");
+        return Links.Plain(b.ToString());
     }
 
     private static void Characters(StringBuilder b, Campaign c)

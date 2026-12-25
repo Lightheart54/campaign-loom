@@ -11,13 +11,13 @@
     <header>
         <a href="/c/@campaign.Slug">← Back to @campaign.Name</a>
         <h1>@thread.Title <small>@ThreadType.Label(thread.Type)</small></h1>
+        <FindButton />
     </header>
 
     <main class="review">
         <Problems Campaign="campaign" />
-        <label class="field">Name
-            <input value="@thread.Title" @onchange="e => Edit(t => t.Title = Text(e) ?? t.Title)" />
-        </label>
+        <NameField Campaign="campaign" Page="thread" />
+        <NotesEditor Campaign="campaign" Page="thread" Hint="Never treated as fact. Claude sees them only in this page's chat, marked as unconfirmed." />
         <label class="field">Type
             <select value="@thread.Type" @onchange="e => Edit(t => t.Type = Text(e) ?? t.Type)">
                 @foreach (var type in ThreadType.All) { <option value="@type">@ThreadType.Label(type)</option> }
@@ -36,18 +36,12 @@
             </label>
         }
         <label class="field">Also called <span class="quiet">Separate names with commas</span>
-            <input value="@string.Join(", ", thread.Aliases)" @onchange="e => Edit(t => t.Aliases = Proposals.Lines(Text(e)?.Split(',')))" />
+            <input value="@string.Join(", ", thread.Aliases)" @onchange="SetAliases" />
         </label>
+        @if (lost is not null) { <p class="warn" role="status">@lost</p> }
         <label class="field">Summary
             <textarea rows="4" value="@thread.Summary" @onchange="e => Edit(t => t.Summary = Text(e))"></textarea>
         </label>
-        @if (!string.IsNullOrWhiteSpace(thread.Body))
-        {
-            <h2>File notes</h2>
-            <p class="notes">@thread.Body.Trim()</p>
-            <p class="quiet">Claude doesn't see these.</p>
-        }
-
         @foreach (var (state, title, about) in Groups)
         {
             var facts = thread.Facts.Where(f => f.State == state).ToList();
@@ -61,7 +55,7 @@
                     {
                         <textarea rows="2" aria-label="@state" value="@f.Text" @onchange="e => Apply(f, x => ThreadEditor.Reword(campaign, thread, x, Text(e)))"></textarea>
                     }
-                    else { <p>@f.Text</p> }
+                    else { <p><LinkedText Campaign="campaign" Text="@f.Text" From="thread" /></p> }
                     <p class="quiet">@Source(f)</p>
                     @if (f.Review) { <p class="warn">Something this was built on changed. <button class="link" @onclick="() => StillTrue(f)">Still true</button></p> }
                     <div class="choices">
@@ -81,23 +75,18 @@
             }
         }
 
-        <h2>Linked threads</h2>
-        <p class="quiet">Claude sees these when you talk about this one.</p>
-        @foreach (var other in ThreadEditor.Linked(campaign, thread))
-        {
-            <div class="row"><a href="@other.Url(campaign)">@other.Title</a>
-                <button class="link" aria-label="Unlink @other.Title" @onclick="() => Unlink(other)">Unlink</button></div>
-        }
+        <PageLinks Campaign="campaign" Page="thread" OnUnlink="Unlink" />
         <label class="field">Link another thread
             <select value="" @onchange="LinkTo">
                 <option value="">Choose a thread</option>
                 @foreach (var t in Unlinked) { <option value="@t.Key">@t.Title</option> }
             </select>
         </label>
+        <ExtraFields Campaign="campaign" Page="thread" />
     </main>
 
     <ChatPanel Campaign="campaign" Conversation="@($"thread-{thread.Name}")" Step="ideate" Brief="() => Brief.Ideation(campaign, thread)"
-        Intro="Think out loud with Claude about this thread. It sees this thread, the ones linked to it and related canon. Retired facts stay out."
+        Intro="Think out loud with Claude about this thread. It sees this thread and your notes, the threads linked to it and related canon. Retired facts stay out."
         StartLabel="Explore this thread" StartPrompt="Help me explore this. What possibilities do you see?"
         Placeholder="@($"Talk about {thread.Title}")" Added="{0} to consider below." OnKeep="Keep" />
 </div>
@@ -115,6 +104,7 @@
 
     private CampaignThread? thread;
     private string newIdea = "";
+    private string? lost;
 
     private IEnumerable<CampaignThread> Unlinked =>
         campaign!.Threads.Except(ThreadEditor.Linked(campaign, thread!)).Where(t => t != thread).OrderBy(t => t.Title);
@@ -123,7 +113,7 @@
     {
         var before = thread?.Key;
         base.OnParametersSet();
-        if (thread?.Key != before) newIdea = "";
+        if (thread?.Key != before) (newIdea, lost) = ("", null);
     }
 
     protected override void Reload()
@@ -159,6 +149,15 @@
         Store.Save(campaign!, thread!);
     }
 
+    private void SetAliases(ChangeEventArgs e)
+    {
+        var next = Proposals.Lines(Text(e)?.Split(','));
+        var gone = thread!.Aliases.Where(a => a != thread.Title && !next.Contains(a, StringComparer.OrdinalIgnoreCase)
+            && Links.Using(campaign!, thread, a).Count > 0).ToList();
+        lost = gone.Count == 0 ? null : $"Some links still use {string.Join(", ", gone)} and no longer lead here. Add the name back to fix them.";
+        Edit(t => t.Aliases = next);
+    }
+
     private void Apply(Fact f, Func<Fact, ThreadChange> change)
     {
         var result = change(f);
@@ -177,7 +176,7 @@
     private void Keep(Proposal p)
     {
         // Claude can only point at this thread or one it was told about.
-        var target = ThreadEditor.Linked(campaign!, thread!).FirstOrDefault(t => t.Key == p.Thread) ?? thread!;
+        var target = ThreadEditor.Related(campaign!, thread!).FirstOrDefault(t => t.Key == p.Thread) ?? thread!;
         if (ThreadEditor.AddIdea(target, p.Text, "claude")) Store.Save(campaign!, target);
         StateHasChanged();
     }

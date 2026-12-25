@@ -59,3 +59,22 @@ button.link { background: none; border: 0; padding: 0; color: var(--teal); text-
 .new { display: flex; flex-wrap: wrap; gap: .5rem; } .new input { flex: 1 1 12rem; min-width: 0; }
 .notes { white-space: pre-wrap; } .warn { color: var(--amber); font-size: .87rem; } h3 a { text-decoration: none; }
 .suggestions .card { background: var(--raised); }
+
+.top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: .6rem; }
+.wiki.missing { color: var(--rose); text-decoration-style: dashed; } .wiki.unclear { color: var(--amber); text-decoration-style: dotted; }
+.section { display: flex; align-items: baseline; gap: .8rem; flex-wrap: wrap; margin: 1.5rem 0 .4rem; } .section h2 { margin: 0; } .section [role=status] { margin-left: auto; }
+.prose { overflow-wrap: anywhere; } .prose h1 { font-size: 1.3rem; margin: 1rem 0 .4rem; } .prose h2, .prose h3 { margin: .9rem 0 .4rem; } .prose pre { white-space: pre-wrap; }
+.prose blockquote { margin: 0 0 .5rem; padding-left: .9rem; border-left: 3px solid var(--line); color: var(--quiet); } .prose img { max-width: 100%; }
+.editor { position: relative; } .editor textarea { min-height: 14rem; field-sizing: content; max-height: 70dvh; line-height: 1.6; }
+.suggest { position: absolute; z-index: 3; margin: 0; padding: .3rem; list-style: none; width: min(20rem, 100%); max-height: 15rem; overflow-y: auto; background: var(--raised); border: 1px solid var(--teal); border-radius: 8px; }
+.suggest li { display: flex; justify-content: space-between; gap: .8rem; padding: .35rem .6rem; border-radius: 6px; cursor: pointer; } .suggest li[aria-selected=true] { background: var(--line); }
+.suggest span, .results span { color: var(--quiet); font-size: .87rem; }
+.links { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: .6rem; } .links p { margin: 0; color: var(--quiet); font-size: .87rem; overflow-wrap: anywhere; }
+.pair { display: grid; grid-template-columns: minmax(6rem, 10rem) 1fr auto; gap: .6rem; align-items: center; margin-bottom: .5rem; } .pair pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pair input { min-width: 0; } .pair > span { overflow-wrap: anywhere; }
+dialog { width: min(34rem, calc(100vw - 2rem)); margin-top: 12dvh; padding: 1rem; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+dialog::backdrop { background: rgb(0 0 0 / .6); } dialog input { width: 100%; }
+.results { margin-top: .6rem; max-height: 50dvh; overflow-y: auto; } .results a { display: flex; justify-content: space-between; gap: 1rem; padding: .5rem .6rem; border-radius: 8px; color: inherit; text-decoration: none; }
+.results a.active, .results a:hover { background: var(--raised); }
+.plain { grid-template-columns: minmax(0, 1fr); } .plain .review { width: 100%; max-width: 900px; margin: 0 auto; }
+.review { padding-bottom: 2rem; } .review:has(> footer) { padding-bottom: 0; }

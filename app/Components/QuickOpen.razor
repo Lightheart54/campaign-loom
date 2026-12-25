@@ -1,0 +1,85 @@
+@implements IDisposable
+@inject CampaignStore Store
+@inject NavigationManager Nav
+@inject IJSRuntime Js
+
+<dialog id="find" onkeydown="studio.keepCaret(event)" aria-label="Search">
+    <input value="@text" @oninput="Type" @onfocus="Load" @onkeydown="Key"
+        placeholder="Find a thread, character or session" aria-label="Find a thread, character or session" autocomplete="off" />
+    <div class="results">
+        @for (var n = 0; n < results.Count; n++)
+        {
+            var r = results[n];
+            <a class="@(n == active ? "active" : "")" href="@r.Url" @onclick="Close"><strong>@r.Name</strong><span>@r.About</span></a>
+        }
+        @if (results.Count == 0) { <p class="quiet">Nothing has that name.</p> }
+    </div>
+</dialog>
+
+@code {
+    private record Result(string Name, string About, string Url);
+
+    private List<Campaign> campaigns = [];
+    private List<Result> results = [];
+    private string text = "";
+    private int active;
+
+    protected override void OnInitialized() => Nav.LocationChanged += Moved;
+
+    private void Moved(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(Close);
+
+    private void Load()
+    {
+        // The campaign being looked at, or all of them from the front page.
+        var path = Nav.ToBaseRelativePath(Nav.Uri).Split('?')[0].Split('/');
+        var current = path.Length > 1 ? Store.Load(Uri.UnescapeDataString(path[1])) : null;
+        campaigns = current is null ? [.. Store.List()] : [current];
+        Search();
+    }
+
+    private void Type(ChangeEventArgs e)
+    {
+        text = e.Value?.ToString() ?? "";
+        Search();
+    }
+
+    private void Search()
+    {
+        var q = text.Trim();
+        active = 0;
+        results = campaigns.SelectMany(c => c.Pages.Select(p =>
+            {
+                var name = p.Names.Where(n => n.Contains(q, StringComparison.OrdinalIgnoreCase)).OrderBy(n => Rank(n, q)).FirstOrDefault();
+                return (Campaign: c, Page: p, Match: name);
+            }))
+            .Where(r => r.Match is not null)
+            .OrderBy(r => Rank(r.Match!, q)).ThenBy(r => r.Page.Title).Take(20)
+            .Select(r => new Result(r.Page.Title,
+                (r.Match == r.Page.Title ? "" : $"{r.Match}, ") + r.Page.Kind() + (campaigns.Count > 1 ? $", {r.Campaign.Name}" : ""),
+                r.Page.Url(r.Campaign)))
+            .ToList();
+        if (q.Length > 0 && campaigns is [var only] && Links.Resolve(only, q).Count == 0)
+            results.Add(new($"Create \"{q}\"", "New page", Urls.LinkUrl(only, q, [], null)));
+    }
+
+    private static int Rank(string name, string q) =>
+        name.Equals(q, StringComparison.OrdinalIgnoreCase) ? 0 : name.StartsWith(q, StringComparison.OrdinalIgnoreCase) ? 1 : 2;
+
+    private void Key(KeyboardEventArgs e)
+    {
+        if (results.Count == 0) return;
+        if (e.Key == "ArrowDown") active = (active + 1) % results.Count;
+        if (e.Key == "ArrowUp") active = (active + results.Count - 1) % results.Count;
+        if (e.Key == "Enter") Nav.NavigateTo(results[active].Url);
+    }
+
+    private async Task Close()
+    {
+        (text, results) = ("", []);
+        StateHasChanged();
+        try { await Js.InvokeVoidAsync("studio.closeFind"); }
+        catch (Exception e) when (e is JSDisconnectedException or TaskCanceledException) { }
+    }
+
+    public void Dispose() => Nav.LocationChanged -= Moved;
+}

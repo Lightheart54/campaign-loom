@@ -1,4 +1,5 @@
 using System.Text;
+using YamlDotNet.RepresentationModel;
 using YamlDotNet.Serialization;
 using YamlDotNet.Serialization.NamingConventions;
 
@@ -7,7 +8,8 @@ namespace GmStudio.Campaigns;
 /// <summary>Reads and writes campaign folders: markdown files with YAML front matter.</summary>
 public sealed class CampaignStore : IDisposable
 {
-    // Unknown keys are an error on purpose. Ignoring them would delete them on the next save.
+    // Unknown keys at the top of a file are kept as extra fields. Any deeper, such as inside a fact, they
+    // are an error on purpose: ignoring them would delete them on the next save.
     private static readonly IDeserializer Reader = new DeserializerBuilder()
         .WithNamingConvention(UnderscoredNamingConvention.Instance).Build();
 
@@ -81,21 +83,60 @@ public sealed class CampaignStore : IDisposable
         }
     }
 
-    public void Save(Campaign c, CampaignThread t) => Write(c, t.Key, t, t.Body);
-    public void Save(Campaign c, Session s) => Write(c, s.Key, s, s.Body);
-
-    /// <summary>Saves something new. False if its file exists, even one that couldn't be read.</summary>
-    public bool Create(Campaign c, Session s) => Create(c, s.Key, () => Save(c, s));
-    public bool Create(Campaign c, CampaignThread t) => Create(c, t.Key, () => Save(c, t));
-
-    private bool Create(Campaign c, string key, Action save)
+    /// <summary>Saves everything except the notes, which are only written by <see cref="SaveNotes"/>.</summary>
+    public void Save(Campaign c, IPage page)
     {
         lock (gate)
         {
-            var path = PathFor(c, key);
+            // The notes may have been saved since this page was loaded, so the file has the latest.
+            var path = PathFor(c, page.Key);
+            var body = File.Exists(path) ? Split(File.ReadAllText(path)).Body : page.Body;
+            Write(path, Writer.Serialize(page).Replace("\r\n", "\n") + string.Concat(page.Extra.Select(e => e.Raw)), body);
+        }
+    }
+
+    /// <summary>
+    /// Saves a page's notes and leaves the rest of its file as it is. If the notes in the file are not the
+    /// ones the GM started from, nothing is written and the file's version is returned.
+    /// </summary>
+    public string? SaveNotes(Campaign c, IPage page, string text, string basedOn)
+    {
+        lock (gate)
+        {
+            text = text.Replace("\r\n", "\n");
+            var path = PathFor(c, page.Key);
+            var (yaml, body) = Split(File.ReadAllText(path));
+            if (body != text)
+            {
+                if (body != basedOn) return body;
+                Write(path, yaml, text);
+            }
+            page.Body = text;
+            return null;
+        }
+    }
+
+    /// <summary>True if a field with this name can be added without clashing with one the app uses.</summary>
+    public static bool CanAddField(IPage page, string? name) =>
+        !string.IsNullOrWhiteSpace(name)
+        && !Known(page.GetType()).Contains(name.Trim(), StringComparer.OrdinalIgnoreCase)
+        && !page.Extra.Any(e => e.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    public static ExtraField Field(string name, string value) => new()
+    {
+        Name = name.Trim(), Value = value,
+        Raw = Writer.Serialize(new Dictionary<string, string> { [name.Trim()] = value }).Replace("\r\n", "\n"),
+    };
+
+    /// <summary>Saves something new. False if its file exists, even one that couldn't be read.</summary>
+    public bool Create(Campaign c, IPage page)
+    {
+        lock (gate)
+        {
+            var path = PathFor(c, page.Key);
             if (File.Exists(path)) return false;
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            save();
+            Save(c, page);
             return true;
         }
     }
@@ -128,7 +169,42 @@ public sealed class CampaignStore : IDisposable
         return (text[4..Math.Max(4, end + 1)], end + 5 <= text.Length ? text[(end + 5)..] : "");
     }
 
-    private static void Read<T>(Campaign c, string kind, Action<T, string, string> add)
+    private static HashSet<string> Known(Type type) =>
+        type.GetProperties().Where(p => p.CanWrite && !p.IsDefined(typeof(YamlIgnoreAttribute), true))
+            .Select(p => UnderscoredNamingConvention.Instance.Apply(p.Name)).ToHashSet();
+
+    /// <summary>Takes the fields the app doesn't know out of the front matter, word for word.</summary>
+    private static (string Yaml, List<ExtraField> Extra) TakeExtra(string yaml, Type type)
+    {
+        var root = Parse(yaml);
+        if (root is null) return (yaml, []);
+        var known = Known(type);
+        var fields = root.Children.Select(p => (Name: (p.Key as YamlScalarNode)?.Value ?? "", p.Value, Line: (int)p.Key.Start.Line - 1)).ToList();
+        if (fields.All(f => known.Contains(f.Name))) return (yaml, []);
+
+        var lines = yaml.TrimEnd('\n').Split('\n');
+        var (rest, extra) = (string.Concat(lines.Take(fields[0].Line).Select(l => l + "\n")), new List<ExtraField>());
+        for (var n = 0; n < fields.Count; n++)
+        {
+            var end = n + 1 < fields.Count ? fields[n + 1].Line : lines.Length;
+            if (end <= fields[n].Line) throw new InvalidDataException("put each field on a line of its own");
+            var raw = string.Concat(lines[fields[n].Line..end].Select(l => l + "\n"));
+            if (known.Contains(fields[n].Name)) { rest += raw; continue; }
+            // Fails here, rather than on a later save, if the field leans on something elsewhere in the file.
+            Parse(raw);
+            extra.Add(new() { Name = fields[n].Name, Raw = raw, Value = (fields[n].Value as YamlScalarNode)?.Value });
+        }
+        return (rest, extra);
+    }
+
+    private static YamlMappingNode? Parse(string yaml)
+    {
+        var stream = new YamlStream();
+        stream.Load(new StringReader(yaml));
+        return stream.Documents.FirstOrDefault()?.RootNode as YamlMappingNode;
+    }
+
+    private static void Read<T>(Campaign c, string kind, Action<T, string, string> add) where T : class, IPage, new()
     {
         var folder = Path.Combine(c.Folder, kind);
         if (!Directory.Exists(folder)) return;
@@ -138,7 +214,11 @@ public sealed class CampaignStore : IDisposable
             try
             {
                 var (yaml, body) = Split(File.ReadAllText(file));
-                add(Reader.Deserialize<T>(yaml) ?? throw new InvalidDataException("empty front matter"), key, body);
+                (yaml, var extra) = TakeExtra(yaml, typeof(T));
+                var page = Reader.Deserialize<T>(yaml) ?? (extra.Count > 0 ? new T() : throw new InvalidDataException("empty front matter"));
+                page.Extra = extra;
+                if (string.IsNullOrWhiteSpace(page.Title)) page.Title = Path.GetFileNameWithoutExtension(file);
+                add(page, key, body);
             }
             catch (Exception e)
             {
@@ -150,15 +230,11 @@ public sealed class CampaignStore : IDisposable
     private static string PathFor(Campaign c, string key) =>
         Path.Combine(c.Folder, key.Replace('/', Path.DirectorySeparatorChar) + ".md");
 
-    private void Write(Campaign c, string key, object data, string body)
+    private static void Write(string path, string yaml, string body)
     {
-        lock (gate)
-        {
-            var path = PathFor(c, key);
-            var temp = path + ".tmp";
-            File.WriteAllText(temp, $"---\n{Writer.Serialize(data).Replace("\r\n", "\n")}---\n{body}", new UTF8Encoding(false));
-            File.Move(temp, path, overwrite: true);
-        }
+        var temp = path + ".tmp";
+        File.WriteAllText(temp, $"---\n{yaml}---\n{body}", new UTF8Encoding(false));
+        File.Move(temp, path, overwrite: true);
     }
 
     private static string? ReadName(string folder)

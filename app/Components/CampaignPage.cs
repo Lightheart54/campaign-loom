@@ -21,8 +21,19 @@ public abstract class CampaignPage : ComponentBase, IDisposable
     public void Dispose() => Store.Changed -= Refresh;
 }
 
-public static class Links
+public static class Urls
 {
-    public static string Url(this CampaignThread t, Campaign c) =>
-        $"/t/{Uri.EscapeDataString(c.Slug)}/{Uri.EscapeDataString(t.Name)}";
+    public static string Url(this IPage page, Campaign c) => page switch
+    {
+        CampaignThread t => $"/t/{Uri.EscapeDataString(c.Slug)}/{Uri.EscapeDataString(t.Name)}",
+        Session s => $"/c/{Uri.EscapeDataString(c.Slug)}/{Uri.EscapeDataString(s.Id)}/notes",
+        _ => $"/c/{Uri.EscapeDataString(c.Slug)}",
+    };
+
+    /// <summary>Where a [[link]] goes. One that leads nowhere, or to several pages, opens a page that asks.</summary>
+    public static string LinkUrl(Campaign c, string target, IReadOnlyList<IPage> found, IPage? from) =>
+        found.Count == 1 ? found[0].Url(c)
+            : $"/link/{Uri.EscapeDataString(c.Slug)}?name={Uri.EscapeDataString(target)}{(from is null ? "" : $"&from={Uri.EscapeDataString(from.Key)}")}";
+
+    public static string Kind(this IPage page) => page is CampaignThread t ? ThreadType.Label(t.Type) : "Session";
 }

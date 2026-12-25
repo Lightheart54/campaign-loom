@@ -1,0 +1,244 @@
+using System.Text.RegularExpressions;
+using Markdig;
+using Markdig.Helpers;
+using Markdig.Parsers;
+using Markdig.Parsers.Inlines;
+using Markdig.Renderers;
+using Markdig.Renderers.Html;
+using Markdig.Syntax;
+using Markdig.Syntax.Inlines;
+
+namespace GmStudio.Campaigns;
+
+/// <summary>A [[link]] found in a page. Targets is empty if nothing has that name, and longer than one if several do.</summary>
+public record LinkRef(IPage From, string Target, string Line, string Where, IReadOnlyList<IPage> Targets);
+
+/// <summary>[[Name]] and [[Name|shown text]]. Always worked out from the files, so there is no list to go stale.</summary>
+public static partial class Links
+{
+    public const string InNotes = "notes", InSummary = "summary";
+
+    [GeneratedRegex(@"\[\[([^\[\]|\r\n]+)(?:\|([^\[\]\r\n]*))?\]\]")]
+    private static partial Regex Pattern();
+
+    private static readonly MarkdownPipeline Pipeline =
+        new MarkdownPipelineBuilder().UsePreciseSourceLocation().DisableHtml().Use<LinkExtension>().Build();
+
+    /// <summary>Every page a link could mean. A title or alias wins over a file name.</summary>
+    public static IReadOnlyList<IPage> Resolve(Campaign c, string target)
+    {
+        target = target.Trim();
+        if (Match(c, target) is { Count: > 0 } found) return found;
+        // Obsidian writes [[Name#Heading]]. The page is what matters here.
+        var hash = target.IndexOf('#');
+        return hash > 0 ? Match(c, target[..hash].Trim()) : [];
+    }
+
+    private static List<IPage> Match(Campaign c, string target)
+    {
+        bool Same(string a) => a.Trim().Equals(target, StringComparison.OrdinalIgnoreCase);
+        var found = c.Pages.Where(p => Same(p.Key)).ToList();
+        if (found.Count == 0) found = c.Pages.Where(p => p.Names.Any(Same)).ToList();
+        if (found.Count == 0) found = c.Pages.Where(p => Same(p.Key[(p.Key.IndexOf('/') + 1)..])).ToList();
+        return found;
+    }
+
+    /// <summary>What to write between the brackets so the link leads to this page and no other.</summary>
+    public static string TargetFor(Campaign c, IPage page, string name) =>
+        name.IndexOfAny(['[', ']', '|', '#']) < 0 && Resolve(c, name) is [var only] && only == page ? name : page.Key;
+
+    public static string Write(string target, string shown) => target == shown ? $"[[{target}]]" : $"[[{target}|{shown}]]";
+
+    /// <summary>All links in the campaign's notes, summaries and facts. Retired facts are in the past, so theirs don't count.</summary>
+    public static IReadOnlyList<LinkRef> All(Campaign c)
+    {
+        var refs = new List<LinkRef>();
+        foreach (var page in c.Pages)
+        {
+            Add(page, InNotes, page.Body, Find(page.Body));
+            if (page is not CampaignThread t) continue;
+            Add(t, InSummary, t.Summary ?? "", FindPlain(t.Summary));
+            foreach (var f in t.Facts.Where(f => f.State != FactState.Retired)) Add(t, f.State, f.Text, FindPlain(f.Text));
+        }
+        return refs;
+
+        void Add(IPage from, string where, string text, IEnumerable<Found> links)
+        {
+            foreach (var l in links) refs.Add(new(from, l.Target, LineAt(text, l.Start), where, Resolve(c, l.Target)));
+        }
+    }
+
+    /// <summary>Links that lead to a page from other pages, including ones that might mean something else.</summary>
+    public static IReadOnlyList<LinkRef> To(Campaign c, IPage page) =>
+        All(c).Where(r => r.From != page && r.Targets.Contains(page)).ToList();
+
+    /// <summary>The links that would lead nowhere, or somewhere else, if the page lost this name.</summary>
+    public static IReadOnlyList<LinkRef> Using(Campaign c, IPage page, string name) =>
+        All(c).Where(r => r.Targets.Count == 1 && r.Targets[0] == page && Uses(r.Target, name)).ToList();
+
+    /// <summary>The links that renaming the page would break. Empty if it can still be found by its old name.</summary>
+    public static IReadOnlyList<LinkRef> BrokenByRename(Campaign c, IPage page, string name)
+    {
+        var old = page.Title;
+        var refs = Using(c, page, old);
+        page.Title = name.Trim();
+        var stillWorks = page.Names.Contains(old, StringComparer.OrdinalIgnoreCase);
+        page.Title = old;
+        return stillWorks ? [] : refs;
+    }
+
+    private static bool Uses(string target, string name) =>
+        target.Trim().Equals(name.Trim(), StringComparison.OrdinalIgnoreCase)
+        || target.Trim().StartsWith(name.Trim() + "#", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Renames a page and points the links that used its old name at the new one. Canon keeps its wording:
+    /// only where the link leads changes. Nothing is saved here.
+    /// </summary>
+    public static (IReadOnlyList<(IPage Page, string Notes)> Notes, IReadOnlySet<IPage> Pages) Rename(Campaign c, IPage page, string name)
+    {
+        var old = page.Title;
+        var from = Using(c, page, old).Select(r => r.From).Distinct().ToList();
+        page.Title = name.Trim();
+        return Point(c, from, old, page, page.Title);
+    }
+
+    /// <summary>Points every link in one page that uses a name at the page the GM meant.</summary>
+    public static (IReadOnlyList<(IPage Page, string Notes)> Notes, IReadOnlySet<IPage> Pages) Settle(Campaign c, IPage from, string name, IPage to) =>
+        Point(c, [from], name, to, name);
+
+    private static (IReadOnlyList<(IPage, string)>, IReadOnlySet<IPage>) Point(Campaign c, IEnumerable<IPage> from, string old, IPage to, string name)
+    {
+        var target = TargetFor(c, to, name);
+        string New(Found l, bool keepWords)
+        {
+            var heading = l.Target[Math.Min(old.Trim().Length, l.Target.Length)..];
+            return Write(target + heading, l.Shown ?? (keepWords ? l.Target : name + heading));
+        }
+        var notes = new List<(IPage, string)>();
+        var changed = new HashSet<IPage>();
+        foreach (var page in from)
+        {
+            var body = Replace(page.Body, Find(page.Body), old, l => New(l, false));
+            if (body != page.Body) notes.Add((page, body));
+            if (page is not CampaignThread t) continue;
+
+            var summary = Replace(t.Summary ?? "", FindPlain(t.Summary), old, l => New(l, false));
+            if (summary != (t.Summary ?? "")) { t.Summary = summary; changed.Add(t); }
+            foreach (var f in t.Facts.Where(f => f.State != FactState.Retired))
+            {
+                var text = Replace(f.Text, FindPlain(f.Text), old, l => New(l, f.State == FactState.Canon));
+                if (text == f.Text) continue;
+                f.Text = text;
+                changed.Add(t);
+                // Canon came from a debrief, and the plan it started as is history.
+                if (f.State != FactState.Canon) changed.UnionWith(ThreadEditor.Changed(c, t, f, flag: false).Sessions);
+            }
+        }
+        return (notes, changed);
+    }
+
+    private static string Replace(string text, IEnumerable<Found> links, string old, Func<Found, string> write)
+    {
+        foreach (var l in links.Where(l => Uses(l.Target, old)).OrderByDescending(l => l.Start).ToList())
+            text = text[..l.Start] + write(l) + text[(l.Start + l.Length)..];
+        return text;
+    }
+
+    /// <summary>The text without brackets, for Claude.</summary>
+    public static string Plain(string text) => Pattern().Replace(text, m =>
+        m.Groups[2].Value.Trim() is { Length: > 0 } shown && !shown.Equals(m.Groups[1].Value.Trim(), StringComparison.OrdinalIgnoreCase)
+            ? $"{shown} ({m.Groups[1].Value.Trim()})" : m.Groups[1].Value.Trim());
+
+    /// <summary>Notes as a web page, with each link sent through <paramref name="url"/>.</summary>
+    public static string Html(Campaign c, string markdown, Func<string, IReadOnlyList<IPage>, string> url)
+    {
+        var doc = Markdown.Parse(markdown, Pipeline);
+        foreach (var l in doc.Descendants<WikiLink>().ToList())
+        {
+            var found = Resolve(c, l.Target);
+            (l.Url, l.Class) = (url(l.Target, found), Class(found));
+        }
+        return doc.ToHtml(Pipeline);
+    }
+
+    public static string Class(IReadOnlyList<IPage> found) => found.Count switch { 0 => "wiki missing", 1 => "wiki", _ => "wiki unclear" };
+
+    /// <summary>Splits a line of plain text around its links. Target is null for the parts between them.</summary>
+    public static IEnumerable<(string Text, string? Target)> Parts(string? text)
+    {
+        text ??= "";
+        var at = 0;
+        foreach (var l in FindPlain(text))
+        {
+            if (l.Start > at) yield return (text[at..l.Start], null);
+            yield return (l.Shown ?? l.Target, l.Target);
+            at = l.Start + l.Length;
+        }
+        if (at < text.Length) yield return (text[at..], null);
+    }
+
+    private readonly record struct Found(int Start, int Length, string Target, string? Shown);
+
+    // Read as Markdown, so an example inside a code block isn't a link.
+    private static IEnumerable<Found> Find(string markdown) => !markdown.Contains("[[") ? []
+        : Markdown.Parse(markdown, Pipeline).Descendants<WikiLink>().Select(l => new Found(l.Span.Start, l.Span.Length, l.Target, l.Shown)).ToList();
+
+    private static IEnumerable<Found> FindPlain(string? text) =>
+        Pattern().Matches(text ?? "").Where(m => m.Groups[1].Value.Trim().Length > 0).Select(m => new Found(m.Index, m.Length, m.Groups[1].Value.Trim(), Shown(m)));
+
+    private static string? Shown(Match m) => m.Groups[2].Value.Trim() is { Length: > 0 } s ? s : null;
+
+    private static string LineAt(string text, int at)
+    {
+        var start = at == 0 ? 0 : text.LastIndexOf('\n', at - 1) + 1;
+        var end = text.IndexOf('\n', at);
+        return text[start..(end < 0 ? text.Length : end)].Trim().TrimStart('#', '>', '-', '*', ' ');
+    }
+
+    private sealed class WikiLink : LeafInline
+    {
+        public string Target = "", Url = "", Class = "";
+        public string? Shown;
+    }
+
+    private sealed class LinkExtension : IMarkdownExtension
+    {
+        public void Setup(MarkdownPipelineBuilder pipeline) => pipeline.InlineParsers.InsertBefore<LinkInlineParser>(new Parser());
+
+        public void Setup(MarkdownPipeline pipeline, IMarkdownRenderer renderer)
+        {
+            if (renderer is HtmlRenderer html) html.ObjectRenderers.Insert(0, new Renderer());
+        }
+    }
+
+    private sealed class Parser : InlineParser
+    {
+        public Parser() => OpeningCharacters = ['['];
+
+        public override bool Match(InlineProcessor processor, ref StringSlice slice)
+        {
+            if (slice.PeekChar() != '[') return false;
+            var m = Pattern().Match(slice.Text, slice.Start, slice.End - slice.Start + 1);
+            if (!m.Success || m.Index != slice.Start || m.Groups[1].Value.Trim().Length == 0) return false;
+            var start = processor.GetSourcePosition(slice.Start, out var line, out var column);
+            processor.Inline = new WikiLink
+            {
+                Target = m.Groups[1].Value.Trim(), Shown = Links.Shown(m),
+                Span = new(start, start + m.Length - 1), Line = line, Column = column,
+            };
+            slice.Start += m.Length;
+            return true;
+        }
+    }
+
+    private sealed class Renderer : HtmlObjectRenderer<WikiLink>
+    {
+        protected override void Write(HtmlRenderer html, WikiLink l)
+        {
+            html.Write("<a class=\"").Write(l.Class).Write("\" href=\"").WriteEscapeUrl(l.Url).Write("\">");
+            html.WriteEscape(l.Shown ?? l.Target);
+            html.Write("</a>");
+        }
+    }
+}
