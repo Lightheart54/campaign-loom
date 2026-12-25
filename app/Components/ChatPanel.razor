@@ -1,0 +1,106 @@
+@implements IDisposable
+@inject ClaudeCode Claude
+@inject IWebHostEnvironment Env
+@inject IJSRuntime Js
+
+<aside class="chat">
+    <div class="log" @ref="log" aria-live="polite">
+        @if (chat.Messages.Count == 0 && !busy)
+        {
+            <p class="quiet">Tell Claude how the session went, or let it ask you. It only sees canon, your current prep and this list. Old and rejected ideas stay out.</p>
+            <button @onclick='() => Send("Start the debrief. Ask me your first question.")'>Ask me about the session</button>
+        }
+        @foreach (var m in chat.Messages)
+        {
+            <div class="msg @m.Role">
+                @if (m.Role == "gm") { @m.Text } else { @Html(m.Text) }
+                @if (m.Proposed > 0) { <p class="quiet">Added @m.Proposed to your list to confirm.</p> }
+            </div>
+        }
+        @if (busy)
+        {
+            <div class="msg claude">@if (partial.Length == 0) { <span class="quiet">Thinking…</span> } else { @Html(Visible(partial)) }</div>
+        }
+        @if (error is not null) { <div class="problem" role="alert">@error</div> }
+    </div>
+    <form @onsubmit="() => Send(draft)">
+        <textarea rows="3" @bind="draft" @bind:event="oninput" @onkeydown="Key" @onkeydown:preventDefault="enter"
+            placeholder="What happened at the table?" aria-label="Message Claude"></textarea>
+        @if (busy) { <button type="button" @onclick="Stop">Stop</button> }
+        else { <button class="primary" disabled="@string.IsNullOrWhiteSpace(draft)">Send</button> }
+    </form>
+</aside>
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter, EditorRequired] public Session Session { get; set; } = null!;
+    [Parameter, EditorRequired] public string Step { get; set; } = "";
+    [Parameter] public EventCallback<IReadOnlyList<Proposal>> OnProposals { get; set; }
+
+    private static readonly Markdig.MarkdownPipeline Markdown =
+        Markdig.MarkdownExtensions.DisableHtml(new Markdig.MarkdownPipelineBuilder()).Build();
+
+    private ChatLog chat = new();
+    private ElementReference log;
+    private string draft = "", partial = "";
+    private string? error;
+    private bool busy, enter;
+    private CancellationTokenSource? cancel;
+
+    protected override void OnInitialized() => chat = ChatLog.Load(Campaign.Folder, Session.Id, Step);
+
+    private static MarkupString Html(string text) => new(Markdig.Markdown.ToHtml(text, Markdown));
+    private static string Visible(string text) => text.Split("```propose")[0];
+
+    private async Task Key(KeyboardEventArgs e)
+    {
+        enter = e.Key == "Enter" && !e.ShiftKey;
+        if (enter) await Send(draft);
+    }
+
+    private async Task Send(string text)
+    {
+        if (busy || string.IsNullOrWhiteSpace(text)) return;
+        (busy, error, partial, draft) = (true, null, "", "");
+        chat.Messages.Add(new("gm", text.Trim()));
+        cancel = new();
+
+        var brief = Brief.Build(Campaign, Session);
+        var prompt = brief == chat.LastBrief ? text : $"<campaign_brief>\n{brief}</campaign_brief>\n\n{text}";
+        var instructions = await File.ReadAllTextAsync(Path.Combine(Env.ContentRootPath, "Steps", Step + ".md"));
+        try
+        {
+            await foreach (var e in Claude.Send(prompt, instructions, Campaign.Folder, chat.SessionId, cancel.Token))
+            {
+                switch (e)
+                {
+                    case ChatText t: partial += t.Text; break;
+                    case ChatFailed f: error = f.Message; break;
+                    case ChatDone d:
+                        var (reply, proposals) = Proposals.Split(d.Text);
+                        (chat.SessionId, chat.LastBrief) = (d.SessionId, brief);
+                        chat.Messages.Add(new("claude", reply, proposals.Count));
+                        chat.Save(Campaign.Folder, Session.Id, Step);
+                        if (proposals.Count > 0) await OnProposals.InvokeAsync(proposals);
+                        break;
+                }
+                StateHasChanged();
+                await Js.InvokeVoidAsync("studio.toEnd", log);
+            }
+        }
+        catch (JSDisconnectedException) { }
+        finally
+        {
+            // A failed turn never reached the conversation, so give the GM their words back.
+            if (error is not null || cancel.IsCancellationRequested)
+            {
+                chat.Messages.RemoveAt(chat.Messages.Count - 1);
+                draft = text;
+            }
+            busy = false;
+        }
+    }
+
+    private void Stop() => cancel?.Cancel();
+    public void Dispose() => cancel?.Cancel();
+}

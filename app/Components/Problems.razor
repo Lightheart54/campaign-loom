@@ -1,0 +1,8 @@
+@if (Campaign.Errors.Count > 0)
+{
+    <div class="problem" role="alert">
+        <strong>Some files couldn't be read, so they are left out and won't be changed.</strong>
+        <ul>@foreach (var e in Campaign.Errors) { <li>@e</li> }</ul>
+    </div>
+}
+@code { [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!; }

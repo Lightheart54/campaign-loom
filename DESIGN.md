@@ -1,0 +1,142 @@
+# GM Studio: design draft
+
+Status: the debrief step (6) and a read-only thread board are built. Checked against parts of six chats from the Souls for Hire
+and DC Souls projects. The projects' context files (13 and 7) have not been read.
+
+## The problem
+
+Prep that never gets said at the table isn't true yet. Long chats lose that distinction: an idea
+from three weeks ago reads the same as something the players witnessed. GM Studio records how
+settled each piece of information is, and uses that to decide what Claude gets told.
+
+## Certainty
+
+Every fact has one state. These are named states rather than a percentage, because each one
+changes what the tool does with the fact.
+
+| State | Meaning | What Claude is told |
+|:--|:--|:--|
+| `idea` | A possibility. May contradict other ideas. | Left out unless asked for |
+| `prepped` | The current working truth. Free to change. | Included, labelled as changeable |
+| `canon` | Established in play. Records the session. | Included as fact |
+| `retired` | Dropped or replaced. Kept for history. | Left out |
+
+Rules:
+
+1. Only something that happened in play makes a fact canon. Claude can suggest it; the GM confirms it.
+2. Changing canon is a retcon: the old fact is retired and linked to its replacement.
+3. Being said is different from being true. If an NPC lies, it is canon that they said it. Whether
+   it is true is a separate fact with its own state.
+4. `known_by` records who knows a fact. A secret can be prepped, or canon and still unknown to the party.
+
+## What the real campaigns added
+
+| Seen in the chats | Change to the model |
+|:--|:--|
+| Claude guessed that Cassia's grandmother is Elder Maren; the next chat planned a Maren boss fight | `source: gm / claude / table`. Anything Claude invents starts as `idea` until the GM accepts it |
+| The blight's cause changed, which reframed Carrissa's item, the petrified citizens and Spindra's vision | `depends_on`. Changing a fact flags everything built on it for review |
+| Whether the thing hunting Petre is really gone: "even you don't know yet" | Open questions: a question with candidate answers. Claude is told not to settle it |
+| The Heartwood Seed has three versions, depending on how the fight ends | Branches: prep tied to an outcome. Reconcile keeps one and retires the rest |
+| The Soul Warden stat block went unused, then was picked up again for the next fight | Unused prep returns to a shelf instead of being lost |
+| Vaeltharion / Vealtheron, Autumn Dusk / Autumndale | `aliases` on every named entity |
+| In a chat titled "Session 6 prep", Claude says it is on session 7 prep | Sessions have their own id and date; chat titles are never trusted |
+
+`known_by` held up as designed: Seravine being the client was still a GM secret after session 5,
+and the player recap had to leave it out. So there are two exports: a GM brief and a player recap.
+
+## Files
+
+```
+campaigns/<campaign>/
+  campaign.md
+  sessions/   threads/   npcs/   pcs/   factions/   locations/   shelf/
+```
+
+Each file is markdown with YAML front matter. Facts live in the front matter because one NPC
+usually has a mix of canon and tentative facts. The body is free-form notes, never treated as canon.
+
+```markdown
+---
+type: thread
+title: Who really rules Autumn Dusk?
+status: open            # open | dormant | resolved | dropped
+last_touched: s15
+links: [npcs/vaeltharion, factions/cinders]
+facts:
+  - id: f1
+    text: The Lord of Autumn Dusk is imprisoned in the Cinders stronghold.
+    state: canon
+    session: s15
+    source: table
+    known_by: [party]
+  - id: f2
+    text: The imprisoned Lord is Vaeltharion.
+    state: prepped
+    source: gm
+    replaces: f3
+    depends_on: [f1]
+  - id: f3
+    text: Vaeltharion is only a representative of the Autumn Dusk court.
+    state: retired
+    source: claude
+---
+Loose notes go here.
+```
+
+Thread status and fact certainty are separate: an open thread can hold canon facts.
+Factions also carry clocks. Each tick records its session and cause, and has a certainty state too,
+since an off-screen move the players haven't felt can still be changed.
+
+## The loop
+
+Every session goes through six steps. Each step saves its result to files, and the next one starts
+from those files instead of from the chat history. That is what keeps discarded ideas from leaking
+forward: a rejected concept from step 3 is simply not in what step 4 reads.
+
+| Step | What happens | Reads | Saves |
+|:--|:--|:--|:--|
+| 1. Interview | Claude asks the GM where the session should go: tone, goals, must-haves, who needs spotlight | Last debrief, open threads | Direction |
+| 2. Threads | Claude suggests threads that fit, and says why: gone quiet, due to pay off, tied to a PC, clock about to fill | Direction, thread board, shelf | Chosen threads |
+| 3. Concept | Review and iterate until the GM approves it | Direction, chosen threads, their facts | Approved concept as `prepped`; rejected ideas as `idea` or `retired` |
+| 4. Prep screen | Scenes, NPCs, stat blocks, clocks and outcome branches, laid out for the table | Approved concept | Session prep |
+| 5. Run | Prep screen beside a live chat that helps with changes | Session prep, canon, open questions | Table log |
+| 6. Debrief | Review and codify | Session prep, table log | Canon, updated threads and clocks, player recap |
+
+Step 5 has its own rules. Answers must be short enough to use mid-scene. Something Claude suggests
+is not canon because it was suggested; the GM marks what was actually said, with one tap or a quick
+note. The log is raw material for the debrief, not canon itself.
+
+Step 6 goes through each prepped item: *happened*, *happened differently*, *not yet* (to the shelf),
+or *drop*. Then it covers what was improvised, using the table log. Only this step creates canon.
+
+## Where the chat runs
+
+Inside the web app. The app runs the installed Claude Code in the background, one turn at a time,
+using the GM's own sign-in.
+
+- Each step has its own instructions (`app/Steps/<step>.md`) and its own conversation, so no step
+  inherits another step's chatter.
+- Claude gets no file tools. If it could read the folder it would find retired ideas; if it could
+  write, it could create canon. The app sends it a brief and takes back proposals the GM confirms.
+- This is for the GM's own use. Anthropic's terms don't let an app given to other people run on
+  claude.ai sign-ins, so a shared version needs API keys. Only `app/Chat/ClaudeCode.cs` would change.
+
+## First version
+
+- Campaign files, with a session that knows which of the six steps it is on
+- Skill instructions for each step
+- Web app: thread board, prep screen, table log, debrief checklist
+- GM brief and player recap
+
+Build order: 6, then 1 to 3, then 4 and 5. The debrief comes first because thread suggestions are
+only as good as the facts behind them. Debriefing a session that was already played also fills the
+campaign with real data for step 1.
+
+Later: Homebrewery export, then built-in AI.
+
+## Importing the existing campaigns
+
+Old chats don't reliably show what was played. Imported facts therefore start as `prepped` or
+`idea`, with a source link, and become canon only when the GM confirms them. Session recaps are
+the best source, but they mix what was played with Claude's own suggestions, so they need the
+same check.

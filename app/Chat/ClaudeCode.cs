@@ -1,0 +1,94 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Text;
+using System.Text.Json;
+
+namespace GmStudio.Chat;
+
+public abstract record ChatEvent;
+public record ChatText(string Text) : ChatEvent;
+public record ChatDone(string SessionId, string Text) : ChatEvent;
+public record ChatFailed(string Message) : ChatEvent;
+
+/// <summary>
+/// Runs the installed Claude Code for one turn at a time, using whatever sign-in it already has.
+/// It gets no tools, so it can only see the brief it is sent and cannot change files.
+/// </summary>
+public class ClaudeCode(IConfiguration config)
+{
+    public async IAsyncEnumerable<ChatEvent> Send(string prompt, string instructions, string folder,
+        string? resume, [EnumeratorCancellation] CancellationToken cancel)
+    {
+        var utf8 = new UTF8Encoding(false);
+        var start = new ProcessStartInfo(config["Claude:Path"] is { Length: > 0 } p ? p : "claude")
+        {
+            WorkingDirectory = folder,
+            RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
+            StandardInputEncoding = utf8, StandardOutputEncoding = utf8, StandardErrorEncoding = utf8,
+            UseShellExecute = false, CreateNoWindow = true,
+        };
+        string[] args = ["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
+            "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--system-prompt", instructions];
+        foreach (var a in args) start.ArgumentList.Add(a);
+        if (resume is not null) { start.ArgumentList.Add("--resume"); start.ArgumentList.Add(resume); }
+        if (config["Claude:Model"] is { Length: > 0 } model) { start.ArgumentList.Add("--model"); start.ArgumentList.Add(model); }
+
+        // Set when the app itself is started from a Claude Code session; the child must not inherit them.
+        start.Environment.Remove("CLAUDECODE");
+        start.Environment.Remove("CLAUDE_CODE_ENTRYPOINT");
+        // Personal memory would bring back the untracked context this app exists to keep out.
+        start.Environment["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1";
+
+        using var process = new Process { StartInfo = start };
+        string? startError = null;
+        try { process.Start(); }
+        catch (Win32Exception) { startError = "Claude Code was not found. Install it, or set Claude:Path in appsettings.json."; }
+        if (startError is not null) { yield return new ChatFailed(startError); yield break; }
+
+        using var stop = cancel.Register(() => { try { process.Kill(true); } catch (InvalidOperationException) { } });
+        var errors = process.StandardError.ReadToEndAsync(CancellationToken.None);
+        try
+        {
+            await process.StandardInput.WriteAsync(prompt);
+            process.StandardInput.Close();
+        }
+        catch (IOException) { /* It exited early; the reason is on stderr or in the result line. */ }
+
+        var finished = false;
+        while (await process.StandardOutput.ReadLineAsync(CancellationToken.None) is { } line)
+        {
+            if (Parse(line) is not { } e) continue;
+            finished |= e is not ChatText;
+            yield return e;
+        }
+        if (cancel.IsCancellationRequested || finished) yield break;
+        var detail = (await errors).Trim();
+        yield return new ChatFailed(detail.Length > 0 ? detail : "Claude Code stopped without an answer.");
+    }
+
+    public static ChatEvent? Parse(string line)
+    {
+        if (!line.StartsWith('{')) return null;
+        using var doc = JsonDocument.Parse(line);
+        var root = doc.RootElement;
+        switch (root.GetProperty("type").GetString())
+        {
+            case "stream_event":
+                return root.GetProperty("event") is var e
+                    && e.TryGetProperty("delta", out var delta)
+                    && delta.TryGetProperty("text", out var text)
+                    ? new ChatText(text.GetString() ?? "") : null;
+            case "result":
+                var message = root.TryGetProperty("result", out var r) ? r.GetString() ?? "" : "";
+                if (root.TryGetProperty("is_error", out var bad) && bad.GetBoolean())
+                    return new ChatFailed(message.Contains("not_found_error") && message.Contains("model")
+                        ? "This Claude model isn't available. Change Claude:Model in appsettings.json, then restart the app."
+                        : message.Contains("/login") || message.Contains("authentication")
+                        ? "Claude Code is signed out. Run claude in a terminal, type /login, then try again."
+                        : message.Length > 0 ? message : "Claude Code reported an error.");
+                return new ChatDone(root.GetProperty("session_id").GetString()!, message);
+            default: return null;
+        }
+    }
+}

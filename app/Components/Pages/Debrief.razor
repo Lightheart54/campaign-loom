@@ -1,0 +1,160 @@
+@page "/c/{Slug}/{SessionId}/debrief"
+@implements IDisposable
+@inject CampaignStore Store
+
+@if (campaign is null || session is null)
+{
+    <main class="page"><p>That session wasn't found. <a href="/">Go to your campaigns</a></p></main>
+    return;
+}
+<PageTitle>@session.Title debrief</PageTitle>
+<div class="studio">
+    <header>
+        <a href="/c/@campaign.Slug">@campaign.Name</a>
+        <h1>@session.Title <small>@session.Id</small></h1>
+        <ol class="steps">
+            @foreach (var step in new[] { "Interview", "Threads", "Concept", "Prep", "Run", "Debrief" })
+            {
+                <li aria-current="@(step == "Debrief" ? "step" : null)">@step</li>
+            }
+        </ol>
+    </header>
+
+    <main class="review">
+        <Problems Campaign="campaign" />
+        <p class="quiet">Mark what really happened. Nothing becomes canon until you codify it.</p>
+        @foreach (var group in session.Items.GroupBy(i => i.Thread))
+        {
+            <h2>@(ThreadTitle(group.Key) ?? "No thread yet")</h2>
+            @foreach (var item in group)
+            {
+                <article class="card item @(item.Codified ? "codified" : "")" @key="item.Id">
+                    <p>@item.Text</p>
+                    <p class="quiet">@SourceText(item.Source)@(item.Codified ? $" Codified as {Labels[item.Outcome].ToLower()}." : "")</p>
+                    @if (!item.Codified)
+                    {
+                        <div class="choices" role="group" aria-label="Outcome">
+                            @foreach (var (value, label) in Labels)
+                            {
+                                <button aria-pressed="@(item.Outcome == value ? "true" : "false")" @onclick="() => Choose(item, value)">@label</button>
+                            }
+                        </div>
+                        @if (item.Outcome == Outcome.Changed)
+                        {
+                            <label class="field">What happened instead?
+                                <textarea rows="2" value="@item.Actual" @onchange="e => { item.Actual = e.Value?.ToString(); Save(); }"></textarea>
+                            </label>
+                        }
+                        @if (item.Outcome is Outcome.Happened or Outcome.Changed)
+                        {
+                            <label class="check"><input type="checkbox" checked="@item.Secret"
+                                @onchange="e => { item.Secret = (bool)e.Value!; Save(); }" /> The party doesn't know this</label>
+                        }
+                        @if (ThreadTitle(item.Thread) is null)
+                        {
+                            <label class="field">Thread
+                                <select @onchange="e => { item.Thread = e.Value?.ToString(); Save(); }">
+                                    <option value="">Choose a thread</option>
+                                    @foreach (var t in campaign.Threads) { <option value="@t.Key">@t.Title</option> }
+                                </select>
+                            </label>
+                        }
+                    }
+                </article>
+            }
+        }
+        <form class="add" @onsubmit="AddOwn">
+            <input @bind="newItem" @bind:event="oninput" placeholder="Something else that happened" aria-label="Something else that happened" />
+            <button disabled="@string.IsNullOrWhiteSpace(newItem)">Add</button>
+        </form>
+        <footer>
+            <span role="status">@(notice ?? $"{Pending} still to review")</span>
+            <button class="primary" disabled="@(Ready == 0)" @onclick="Codify">Codify @Ready @(Ready == 1 ? "item" : "items")</button>
+        </footer>
+    </main>
+
+    <ChatPanel Campaign="campaign" Session="session" Step="debrief" OnProposals="AddProposals" />
+</div>
+
+@code {
+    [Parameter] public string Slug { get; set; } = "";
+    [Parameter] public string SessionId { get; set; } = "";
+
+    private static readonly Dictionary<string, string> Labels = new()
+    {
+        [Outcome.Happened] = "Happened", [Outcome.Changed] = "Happened differently",
+        [Outcome.NotYet] = "Not yet", [Outcome.Dropped] = "Drop",
+    };
+
+    private Campaign? campaign;
+    private Session? session;
+    private string newItem = "";
+    private string? notice;
+
+    private int Ready => session!.Items.Count(i => Codifier.IsReady(campaign!, i));
+    private int Pending => session!.Items.Count(i => i.Outcome == Outcome.Pending);
+
+    protected override void OnInitialized() => Store.Changed += Refresh;
+
+    protected override void OnParametersSet()
+    {
+        campaign = Store.Load(Slug);
+        session = campaign?.Sessions.FirstOrDefault(s => s.Id == SessionId);
+    }
+
+    private void Refresh() => _ = InvokeAsync(() => { OnParametersSet(); StateHasChanged(); });
+
+    private string? ThreadTitle(string? key) => campaign!.Threads.FirstOrDefault(t => t.Key == key)?.Title;
+
+    private static string SourceText(string? source) => source switch
+    {
+        "table" => "From your session notes.", "gm" => "You decided this.",
+        "claude" => "Claude's guess.", "chat" => "From the chat.", _ => "",
+    };
+
+    private void Choose(DebriefItem item, string outcome)
+    {
+        item.Outcome = item.Outcome == outcome ? Outcome.Pending : outcome;
+        Save();
+    }
+
+    private void Save()
+    {
+        notice = null;
+        Store.Save(campaign!, session!);
+    }
+
+    private void Add(string text, string source, string? thread, string outcome)
+    {
+        var next = session!.Items.Select(i => int.TryParse(i.Id.TrimStart('i'), out var n) ? n : 0).DefaultIfEmpty().Max() + 1;
+        session.Items.Add(new() { Id = $"i{next}", Text = text.Trim(), Source = source, Thread = ThreadTitle(thread) is null ? null : thread, Outcome = outcome });
+    }
+
+    private void AddOwn()
+    {
+        if (string.IsNullOrWhiteSpace(newItem)) return;
+        Add(newItem, "table", null, Outcome.Happened);
+        newItem = "";
+        Save();
+    }
+
+    private void AddProposals(IReadOnlyList<Proposal> proposals)
+    {
+        foreach (var p in proposals) Add(p.Text, "chat", p.Thread, Outcome.Pending);
+        Save();
+    }
+
+    private void Codify()
+    {
+        // Start from the files, so an edit made elsewhere since the last refresh isn't overwritten.
+        OnParametersSet();
+        Store.Backup(campaign!);
+        var result = Codifier.Apply(campaign!, session!);
+        foreach (var t in result.Threads) Store.Save(campaign!, t);
+        Store.Save(campaign!, session!);
+        notice = $"Codified {result.Applied}."
+            + (result.Flagged.Count > 0 ? $" {result.Flagged.Count} related facts need a second look on the thread board." : "");
+    }
+
+    public void Dispose() => Store.Changed -= Refresh;
+}

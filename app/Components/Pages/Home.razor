@@ -1,0 +1,79 @@
+@page "/"
+@page "/c/{Slug}"
+@implements IDisposable
+@inject CampaignStore Store
+
+<PageTitle>GM Studio</PageTitle>
+<main class="page">
+    @if (Slug is null)
+    {
+        <h1>Campaigns</h1>
+        @foreach (var c in Store.List())
+        {
+            <a class="row" href="/c/@c.Slug"><strong>@c.Name</strong><span>@c.Threads.Count threads, @c.Sessions.Count sessions</span></a>
+        }
+    }
+    else if (campaign is null)
+    {
+        <p>There is no campaign called "@Slug". <a href="/">Go to your campaigns</a></p>
+    }
+    else
+    {
+        <nav><a href="/">Campaigns</a></nav>
+        <h1>@campaign.Name</h1>
+        <Problems Campaign="campaign" />
+        <h2>Sessions</h2>
+        @foreach (var s in campaign.Sessions)
+        {
+            <a class="row" href="/c/@campaign.Slug/@s.Id/debrief"><strong>@s.Title</strong>
+                <span>@s.Id, @s.Items.Count(i => i.Outcome == Outcome.Pending) to review</span></a>
+        }
+        <h2>Threads</h2>
+        <div class="board">
+            @foreach (var t in campaign.Threads)
+            {
+                <section class="card">
+                    <h3>@t.Title</h3>
+                    <p class="quiet">@t.Status, @(t.LastTouched is null ? "nothing confirmed in play yet" : $"last touched in {t.LastTouched}")</p>
+                    <ul class="facts">
+                        @foreach (var f in t.Facts.Where(f => showRetired || f.State != FactState.Retired))
+                        {
+                            <li class="@f.State">
+                                <span class="tag @f.State">@f.State</span>
+                                <span>@f.Text
+                                    @if (f.State == FactState.Canon && !f.KnownBy.Contains("party")) { <em>Party doesn't know.</em> }
+                                    @if (f.Shelved) { <em>On the shelf.</em> }
+                                    @if (f.Review)
+                                    {
+                                        <em class="warn">Something this was built on changed.</em>
+                                        <button class="link" @onclick="() => StillTrue(t, f)">Still true</button>
+                                    }
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+        </div>
+        <label class="check"><input type="checkbox" @bind="showRetired" /> Show retired facts</label>
+    }
+</main>
+
+@code {
+    [Parameter] public string? Slug { get; set; }
+    private Campaign? campaign;
+    private bool showRetired;
+
+    protected override void OnInitialized() => Store.Changed += Refresh;
+    protected override void OnParametersSet() => campaign = Slug is null ? null : Store.Load(Slug);
+
+    private void Refresh() => _ = InvokeAsync(() => { OnParametersSet(); StateHasChanged(); });
+
+    private void StillTrue(CampaignThread t, Fact f)
+    {
+        f.Review = false;
+        Store.Save(campaign!, t);
+    }
+
+    public void Dispose() => Store.Changed -= Refresh;
+}

@@ -1,0 +1,26 @@
+bin/
+obj/
+.studio/
+.vs/
+*.user
+*.suo
+TestResults/
+*.log
+logs/
+
+# Unfinished campaign saves
+*.md.tmp
+
+# Local secrets
+.env
+.env.*
+secrets.json
+appsettings.*.local.json
+appsettings.Local.json
+*.pfx
+*.key
+*.pem
+
+# Local Claude state
+.claude/settings.local.json
+.claude/worktrees/
