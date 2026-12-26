@@ -206,10 +206,23 @@ From the GM's sketch:
 
 Added by the GM in the brainstorm: a debrief can create entries.
 
+Added by the GM when asked about the sketch:
+
+- The GM can chat with Claude about each element. The chat probably goes in a sidebar, where different
+  sections can be added as context and there can be different conversations, like Claude Code in VS Code.
+- The session interview and prep use a very similar interface. Each idea or thread can be explored on its
+  own, and the larger summary, the session prep, can be explored as a whole.
+- The left column is for getting around threads, characters and resources. The GM can organize it at least
+  somewhat organically.
+- Some of the summary is generated, and the GM can revise and edit it.
+- It should be possible to promote a selected piece of an entry. Maybe the entry is split or forked when
+  that happens.
+
 Proposed by Claude:
 
 - A debrief adds an entry to each thread it touched, so a thread reads as its own history.
-- Selecting text makes a fact from it, and the entry stays as it was written.
+- Selecting text makes a fact from it, and the entry stays as it was written. The GM is considering
+  splitting or forking instead, so this is open.
 
 ### How settled, and who knows
 
@@ -284,6 +297,13 @@ Proposed by Claude:
 
 ### Still open
 
+- When part of an entry is promoted, is the entry split, forked or left whole? Does status then belong to the
+  entry or to the piece? The sketch's options box also has two unlabeled boxes under the status.
+- Can a thread sit in more than one place in the left column?
+- When a generated summary is refreshed, what happens to the GM's edits?
+- Which sections can be added to a chat as context? Today each step's chat is kept from seeing ideas and
+  other steps' conversations, so that discarded ideas don't leak forward.
+- Does a session prepared this way still go through separate steps, each with its own gate?
 - Is taste tracked for the group, for each player, or both? Claude suggested the group, with optional notes
   on a player.
 - Does prep get a likelihood rating, or does the count of moments a secret explains do that job?
