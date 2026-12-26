@@ -215,8 +215,7 @@ Added by the GM when asked about the sketch:
 - The left column is for getting around threads, characters and resources. The GM can organize it at least
   somewhat organically.
 - Some of the summary is generated, and the GM can revise and edit it.
-- It should be possible to promote a selected piece of an entry. Maybe the entry is split or forked when
-  that happens.
+- It should be possible to promote a selected piece of an entry.
 
 Suggested by Claude, and agreed by the GM on 2026-12-26 as the starting point:
 
@@ -225,11 +224,23 @@ Suggested by Claude, and agreed by the GM on 2026-12-26 as the starting point:
 - This changes today's rule that a step's chat never sees ideas or other steps' work. The labels, and the GM
   choosing what to add, are what keep discarded ideas from leaking forward.
 
+Decided by the GM on 2026-12-26:
+
+- When a piece of an entry is promoted, the entry stays whole and that piece is marked as superseded. History
+  is kept, and an idea that was already taken, in part or in full, must not be added twice by accident.
+- At the table the GM wants a slimmer view, closer to the earlier session prep page (the tabbed viewer made by
+  the gm-prep-studio skill): the NPCs, secrets, quick notes, and chat about different elements.
+- Each campaign gets its own private repository. This is to be settled before journals are built, so the files
+  move only once. Nothing has been moved yet.
+- Resources start with maps, handouts, stat blocks and rules references. This is a first cut.
+- The GM wants to see an SVG mockup before anything is built: `docs/mockups/workspace.svg` and
+  `docs/mockups/table.svg`. The details in them are proposals until the GM accepts them.
+
 Proposed by Claude:
 
 - A debrief adds an entry to each thread it touched, so a thread reads as its own history.
-- Selecting text makes a fact from it, and the entry stays as it was written. The GM is considering
-  splitting or forking instead, so this is open.
+- The superseded piece links to what it became. Claude is told the new item and not the old wording. If the GM
+  promotes something close to an existing item, the app shows that item first.
 
 ### How settled, and who knows
 
@@ -290,6 +301,8 @@ The GM wants the debrief to ask what resonated with the players: what landed, wh
 kinds of presentation and play they like, and what the group is tiring of and needs varied, so the GM can
 pivot.
 
+Agreed by the GM on 2026-12-26: taste is tracked for the group, with optional notes on a player.
+
 Proposed by Claude:
 
 - Keep this apart from canon, because it is about the table and not the world.
@@ -304,13 +317,11 @@ Proposed by Claude:
 
 ### Still open
 
-- When part of an entry is promoted, is the entry split, forked or left whole? Does status then belong to the
-  entry or to the piece? The sketch's options box also has two unlabeled boxes under the status.
+- Does an entry have a status of its own, or only the pieces promoted from it? The sketch's options box also has
+  two unlabeled boxes under the status.
 - Can a thread sit in more than one place in the left column?
 - When a generated summary is refreshed, what happens to the GM's edits?
 - Does a session prepared this way still go through separate steps, each with its own gate?
-- Is taste tracked for the group, for each player, or both? Claude suggested the group, with optional notes
-  on a player.
 - Does prep get a likelihood rating, or does the count of moments a secret explains do that job?
 - Does something marked canon early get checked again at the debrief?
 - What carries back from an entry's sub-conversation to the interview? Today each step has one conversation.
