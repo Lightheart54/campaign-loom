@@ -1,6 +1,7 @@
 # GM Studio: design draft
 
-Status: steps 1 to 3 (interview, threads, concept), the debrief (6) and threads that can be worked on at any time (story threads, player characters and NPCs) are built. So are links between pages and free-form notes. Steps 4 and 5 are not. Checked against parts of six chats from the Souls for Hire
+Status: steps 1 to 3 (interview, threads, concept), the debrief (6) and threads that can be worked on at any time (story threads, player characters and NPCs) are built. So are links between pages and free-form notes. Steps 4 and 5 are not. Journal entries, working canon and
+table feedback are a draft only: see "Draft: journals and working canon". Checked against parts of six chats from the Souls for Hire
 and DC Souls projects. The projects' context files (13 and 7) have not been read.
 
 ## The problem
@@ -24,6 +25,7 @@ changes what the tool does with the fact.
 Rules:
 
 1. Only something that happened in play makes a fact canon. Claude can suggest it; the GM confirms it.
+   (The draft below would allow early canon, with a flag. Until it is adopted, this rule stands.)
 2. Changing canon is a retcon: the old fact is retired and linked to its replacement.
 3. Being said is different from being true. If an NPC lies, it is canon that they said it. Whether
    it is true is a separate fact with its own state.
@@ -180,6 +182,114 @@ using the GM's own sign-in.
   write, it could create canon. The app sends it a brief and takes back proposals the GM confirms.
 - This is for the GM's own use. Anthropic's terms don't let an app given to other people run on
   claude.ai sign-ins, so a shared version needs API keys. Only `app/Chat/ClaudeCode.cs` would change.
+
+## Draft: journals and working canon
+
+Nothing in this section is built or approved to build. It comes from the GM's handwritten "Thread UI"
+page and the brainstorm that followed, both on 2026-12-25. Everything above still describes the app as
+it is. Each part keeps what the GM said apart from what Claude proposed, and a proposal is not a
+decision.
+
+### Threads as journals
+
+From the GM's sketch:
+
+- The page has three columns: topics organized in folders, the active sheet, and connecting threads.
+- The active sheet has the front matter, then a summary, then entries with the newest first. Each entry has
+  a box that opens options, including a status.
+- Connecting threads are split into *mentioned* and *recommended*.
+- The goal is to write entries naturally, then select or edit them to become ideas, prep or canon.
+- Entries and threads can link to each other. Images can be embedded, generated or drawn in entries.
+- Characters and enemies can be generated from descriptions.
+- In session prep, each entry is an active idea being explored. It can have its own sub-conversation,
+  outside the larger context that drives the interview.
+
+Added by the GM in the brainstorm: a debrief can create entries.
+
+Proposed by Claude:
+
+- A debrief adds an entry to each thread it touched, so a thread reads as its own history.
+- Selecting text makes a fact from it, and the entry stays as it was written.
+
+### How settled, and who knows
+
+The GM said:
+
+- Something can be marked canon before it reaches the table. The app should flag it, because it is more
+  likely to be prep.
+- Some prep is a GM secret that informs how a character is played. Even if it is never mentioned, it is
+  effectively canon. Other prep won't live past the session.
+- "Canon, but the players don't know" is the working canon. It can change as long as nothing is
+  contradicted.
+- Still being considered: a rating on prep for how likely it is to become canon.
+
+Proposed by Claude: treat this as two separate questions.
+
+| How settled is it? | Meaning |
+|:--|:--|
+| Idea | A possibility |
+| Prep | Made for a session. Can lapse if unused |
+| Working canon | True in the world and shaping play. Can still change |
+| Canon | Established, usually at the table. Marking it early is allowed and flagged |
+
+*Who knows it* stays in `known_by`. A reveal changes who knows a fact, not whether it is true. To tell
+prep from working canon, ask: "If this never comes up, is it still true?"
+
+**This departs from the current rules.** Today only play creates canon, only the debrief can record it,
+and there is no working canon state. The GM wants early canon to be possible, so if this is adopted,
+rule 1 under Certainty, the debrief's "only this step creates canon" and the limits under Between
+sessions all need rewriting. The project's own canon rule says the same as rule 1 and would change too.
+
+### Changing something already true
+
+The GM said:
+
+- A proposed change should be rated on whether it fits the world, could be made to fit, or has a reasonable
+  explanation. The sketch asks for the same thing for ideas and prep: a rating of whether they fit the
+  story, with an explanation of the rating.
+- Working canon used to play a character can change if the new version still maps to the character's
+  behavior. If an NPC disliked the party for one reason, that can become another reason, provided the
+  players don't know the first one yet.
+- Hints, clues and guesses should be flagged, or the number of references counted, to show what has gained
+  traction.
+
+Proposed by Claude:
+
+- A verdict with reasons instead of a number: *fits*, *fits with an explanation* (with plausible ones
+  offered), or *breaks something* (naming what, and which threads rely on it).
+- A new link, `explains`, from a secret to each moment it was behind. A replacement is checked against
+  every one of those moments.
+- A secret gets firmer with each moment it explains. That count could replace the guessed likelihood rating.
+- A clue the players found counts as something they saw, so a new reason has to explain it. A guess is only
+  flagged, since players can be wrong.
+- The debrief asks "what was really behind that?", only for moments that seem to have a hidden reason.
+
+### What resonated
+
+The GM wants the debrief to ask what resonated with the players: what landed, what to pursue more, which
+kinds of presentation and play they like, and what the group is tiring of and needs varied, so the GM can
+pivot.
+
+Proposed by Claude:
+
+- Keep this apart from canon, because it is about the table and not the world.
+- Three signals: *traction* for a thread (how often it came up, and who raised it, with players raising it
+  unprompted counting for more), *resonance* for a moment (what landed or fell flat, and with whom), and
+  *table taste* (kinds of play the group enjoys or is tiring of, on its own page for each campaign).
+- Three debrief questions, all skippable: What did the players light up at, or keep talking about
+  afterwards? Where did the energy drop? Is anything starting to feel repetitive?
+- Prep uses the answers, for example by suggesting a chase after three sessions heavy on negotiation.
+- Claude treats all of it as the GM's impression. One quiet night doesn't mean someone is bored, and a
+  thread with little traction may only need a better way in.
+
+### Still open
+
+- Is taste tracked for the group, for each player, or both? Claude suggested the group, with optional notes
+  on a player.
+- Does prep get a likelihood rating, or does the count of moments a secret explains do that job?
+- Does something marked canon early get checked again at the debrief?
+- What carries back from an entry's sub-conversation to the interview? Today each step has one conversation.
+- Do entries replace the free-form notes, and how are they stored? Today notes are one block in the body.
 
 ## First version
 
