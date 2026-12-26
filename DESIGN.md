@@ -218,6 +218,13 @@ Added by the GM when asked about the sketch:
 - It should be possible to promote a selected piece of an entry. Maybe the entry is split or forked when
   that happens.
 
+Suggested by Claude, and agreed by the GM on 2026-12-26 as the starting point:
+
+- Anything can be added to a chat as context. Each piece is labeled as an idea, prep or canon. Retired facts
+  stay out unless the GM adds them.
+- This changes today's rule that a step's chat never sees ideas or other steps' work. The labels, and the GM
+  choosing what to add, are what keep discarded ideas from leaking forward.
+
 Proposed by Claude:
 
 - A debrief adds an entry to each thread it touched, so a thread reads as its own history.
@@ -301,8 +308,6 @@ Proposed by Claude:
   entry or to the piece? The sketch's options box also has two unlabeled boxes under the status.
 - Can a thread sit in more than one place in the left column?
 - When a generated summary is refreshed, what happens to the GM's edits?
-- Which sections can be added to a chat as context? Today each step's chat is kept from seeing ideas and
-  other steps' conversations, so that discarded ideas don't leak forward.
 - Does a session prepared this way still go through separate steps, each with its own gate?
 - Is taste tracked for the group, for each player, or both? Claude suggested the group, with optional notes
   on a player.
