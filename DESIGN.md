@@ -4,6 +4,8 @@ Status: steps 1 to 3 (interview, threads, concept), the debrief (6) and threads 
 table feedback are a draft only: see "Draft: journals and working canon". Checked against parts of six chats from the Souls for Hire
 and DC Souls projects. The projects' context files (13 and 7) have not been read.
 
+`docs/architecture.svg` shows how the parts fit together, and which exist and which are planned.
+
 ## The problem
 
 Prep that never gets said at the table isn't true yet. Long chats lose that distinction: an idea
@@ -234,7 +236,8 @@ Decided by the GM on 2026-12-26:
   move only once. Nothing has been moved yet.
 - Resources start with maps, handouts, stat blocks and rules references. This is a first cut.
 - The GM wants to see an SVG mockup before anything is built: `docs/mockups/workspace.svg` and
-  `docs/mockups/table.svg`. The details in them are proposals until the GM accepts them.
+  `docs/mockups/table.svg`. The GM is happy with both as a starting point, including the crossed-out text. The
+  link between crossed-out text and what it became has to stand out, and it was redrawn for review.
 
 Proposed by Claude:
 
