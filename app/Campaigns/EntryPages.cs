@@ -6,6 +6,9 @@ namespace CampaignLoom.Campaigns;
 /// </summary>
 public static class EntryPages
 {
+    /// <summary>True for a session or a brainstorm. Things are only written there, so an idea, prep or canon has to be on a thread.</summary>
+    public static bool OnlyWords(IPage? page) => page is Session or Brainstorm;
+
     /// <summary>The page the entry is saved with, or <see cref="Unplaced"/>. Null once the entry is no longer in the campaign.</summary>
     public static IPage? Home(Campaign c, Entry e) => c.Pages.Append(c.Unplaced).FirstOrDefault(p => p.Entries.Contains(e));
 
@@ -16,7 +19,7 @@ public static class EntryPages
         return (home is null or Unplaced ? [] : new[] { home }).Concat(e.On.Select(k => c.Threads.FirstOrDefault(t => t.Key == k)).OfType<IPage>()).Distinct().ToList();
     }
 
-    /// <summary>True if the page shows the entry. A session shows only what was written there.</summary>
+    /// <summary>True if the page shows the entry. A session or brainstorm shows only what was written there.</summary>
     public static bool Shows(IPage page, Entry e) => page is CampaignThread && e.On.Contains(page.Key) || page.Entries.Contains(e);
 
     /// <summary>Everything a page shows: its own entries, then those that live on another page.</summary>

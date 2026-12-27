@@ -17,6 +17,8 @@
     <div id="blazor-error-ui" role="alert">Something went wrong and this page stopped working. Your saved work is safe. <a href="">Reload the page</a></div>
     <script>
         window.studio = {
+            // Keeps the newest words of an answer in view, unless the GM scrolled away to read something else.
+            follow: (e, always) => { if (e && (always || e.getBoundingClientRect().top < innerHeight + 300)) e.scrollIntoView({ block: "nearest" }); },
             toEnd: e => { if (e) e.scrollTop = e.scrollHeight; },
             // The app is starting over. It answers with another number once it is back.
             again(run) { studio.back(run); },

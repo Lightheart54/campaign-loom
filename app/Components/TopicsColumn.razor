@@ -18,6 +18,12 @@
     }
     @if (problem is not null) { <p class="warn" role="alert">@problem</p> }
 
+    @Group("Brainstorms", true, @<text>
+        <a class="leaf new" href="@Urls.NewBrainstormUrl(Campaign)">+ New brainstorm</a>
+        @foreach (var b in Storms.Take(allStorms ? int.MaxValue : FewStorms)) { @Leaf(b, b.Title) }
+        @if (Campaign.Brainstorms.Count > FewStorms) { <button type="button" class="leaf new" @onclick="() => allStorms = !allStorms">@(allStorms ? "Show fewer" : $"Show all {Campaign.Brainstorms.Count}")</button> }
+    </text>)
+
     @if (Newest is { } s)
     {
         @Group($"Session {s.Number}", true, @<text>
@@ -103,6 +109,9 @@
     private string name = "", type = ThreadType.Story;
     private string? problem, renaming, over, dragged, folder;
 
+    private const int FewStorms = 6;
+    private bool allStorms;
+    private IEnumerable<Brainstorm> Storms => Campaign.Brainstorms.OrderByDescending(b => b.Started, StringComparer.Ordinal);
     private Session? Newest => Campaign.Sessions.MaxBy(s => s.Number);
 
     protected override void OnInitialized() => flipped = Remembered.Flipped(Campaign);

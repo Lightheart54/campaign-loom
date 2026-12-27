@@ -162,7 +162,7 @@ public class ExtraField
     public string? Value { get; init; }
 }
 
-/// <summary>Anything with a page of its own that can be linked to: a thread, a player character, an NPC or a session.</summary>
+/// <summary>Anything with a page of its own that can be linked to: a thread, a player character, an NPC, a session or a brainstorm.</summary>
 public interface IPage : ICampaignFile
 {
     string Title { get; set; }
@@ -371,6 +371,31 @@ public class Session : IPage
         new[] { Title, Id, $"Session {Number}" }.Distinct(StringComparer.OrdinalIgnoreCase);
 }
 
+/// <summary>
+/// The GM thinking out loud, alone or with Claude, before anything has a place. Each part is an entry of its own and says who wrote it.
+/// </summary>
+public class Brainstorm : IPage
+{
+    /// <summary>Its name until the GM has written something.</summary>
+    public const string Unnamed = "New brainstorm";
+
+    public string Type { get; set; } = "brainstorm";
+    public string Title { get; set; } = "";
+    /// <summary>When, such as "2026-12-27T20:12:05".</summary>
+    public string? Started { get; set; }
+    /// <summary>The page the GM was on. It doesn't decide where anything in it goes.</summary>
+    public string? StartedOn { get; set; }
+
+    /// <summary>The file name, which is also its address in the app.</summary>
+    [YamlIgnore] public string Name => Key[(Key.IndexOf('/') + 1)..];
+    [YamlIgnore] public string Key { get; set; } = "";
+    [YamlIgnore] public string Body { get; set; } = "";
+    /// <summary>Its parts. Anything that becomes an idea, prep or canon goes to a thread instead.</summary>
+    [YamlIgnore] public List<Entry> Entries { get; set; } = [];
+    [YamlIgnore] public List<ExtraField> Extra { get; set; } = [];
+    [YamlIgnore] public IEnumerable<string> Names => [Title];
+}
+
 /// <summary>A folder in the left column. The GM names it and decides what goes in it.</summary>
 public class Folder
 {
@@ -389,12 +414,13 @@ public class Campaign
     public List<Folder> Topics { get; set; } = [];
     public List<CampaignThread> Threads { get; } = [];
     public List<Session> Sessions { get; } = [];
+    public List<Brainstorm> Brainstorms { get; } = [];
     /// <summary>Where stat blocks and such are until the GM puts them on a page.</summary>
     public Unplaced Unplaced { get; } = new();
     public IEnumerable<Entry> Entries => Pages.Append(Unplaced).SelectMany(p => p.Entries);
     /// <summary>The entries with a name of their own that are still in use.</summary>
     public IEnumerable<Entry> Named => Entries.Where(e => e.Title is not null && e.State != FactState.Retired);
-    public IEnumerable<IPage> Pages => Threads.Concat<IPage>(Sessions);
+    public IEnumerable<IPage> Pages => Threads.Concat<IPage>(Sessions).Concat(Brainstorms);
     /// <summary>The page or entry with this key, also when it was a page before and is an entry now.</summary>
     public IPage? Find(string? key) => key is null ? null : Pages.FirstOrDefault(p => p.Key == key) ?? Entries.FirstOrDefault(e => e.Id == key) ?? Entries.FirstOrDefault(e => e.Was == key);
     /// <summary>Files that could not be read. They are never written to.</summary>

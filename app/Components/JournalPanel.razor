@@ -1,3 +1,4 @@
+@using System.Globalization
 @implements IAsyncDisposable
 @inject CampaignStore Store
 @inject IJSRuntime Js
@@ -5,26 +6,30 @@
 @inject NavigationManager Nav
 
 <section class="journal" aria-label="Journal" @ref="root">
-    <form class="compose" @onsubmit="Add">
-        @* Plain text boxes, because the browser owns the text while the GM types. See notes.js. *@
-        <div class="editor"><textarea @ref="box" rows="1" aria-label="New entry" placeholder="Write an entry. Use [[ to link, or paste or draw an image." spellcheck="true"></textarea></div>
-        <button type="button" class="link" data-draw="true">Draw</button>
-        <MainBtn ButtonType="ButtonType.Submit">Add</MainBtn>
-    </form>
+    @if (Storm is null)
+    {
+        <form class="compose" @onsubmit="Add">
+            @* Plain text boxes, because the browser owns the text while the GM types. See notes.js. *@
+            <div class="editor"><textarea @ref="box" rows="1" aria-label="New entry" placeholder="Write an entry. Use [[ to link, or paste or draw an image." spellcheck="true"></textarea></div>
+            <button type="button" class="link" data-draw="true">Draw</button>
+            <MainBtn ButtonType="ButtonType.Submit">Add</MainBtn>
+        </form>
+    }
     @if (problem is not null) { <p class="warn" role="alert">@problem</p> }
 
     @foreach (var item in Timeline())
     {
-        <MudPaper Elevation="0" role="article" Class="card entry" id="@(item.Note?.Name)" @key="item.Key">
+        <MudPaper Elevation="0" role="article" Class="@($"card entry {(Storm is not null && item.Note?.Source == "claude" ? "claudes" : "")}")" id="@(item.Note?.Name)" @key="item.Key">
             @if (item.Note is null || item.Note != Opened)
             {
             <div class="entry-head">
                 <h3>@if (item.Note is { Title: not null } named) { <Named Page="named" /> } else { @item.Title }</h3><span class="quiet">@item.By</span>
                 @if (item.Note is { } n && editing != n.Id && n != Opened)
                 {
-                    <TalkButton Label="@($"Talk about the entry from {item.Title}")" OnClick="() => OnTalk.InvokeAsync(n)" />
+                    @if (OnTalk.HasDelegate) { <TalkButton Label="@($"Talk about the entry from {item.Title}")" OnClick="() => OnTalk.InvokeAsync(n)" /> }
                     <MudMenu Icon="@Icons.Material.Filled.MoreHoriz" Dense="true" Size="Size.Small" Class="dots" AriaLabel="@($"Options for the entry from {item.Title}")">
-                        <MudMenuItem OnClick="() => Edit(n)">Edit</MudMenuItem>
+                        @* A brainstorm shows who said what, so there Claude's words stay Claude's. The GM can still take any of them. *@
+                        @if (Storm is null || n.Source != "claude") { <MudMenuItem OnClick="() => Edit(n)">Edit</MudMenuItem> }
                         @if (n.Kind is not null) { <MudMenuItem Href="@Urls.EntryUrl(Campaign, n, Page)">Open, to change its name, status or pages</MudMenuItem> }
                         else if (CanPromote) { <MudMenuItem OnClick="@(() => sorting = sorting == n.Id ? null : n.Id)">Make it a stat block, table, map…</MudMenuItem> }
                         @if (CanPromote) { <MudMenuItem OnClick="@(() => placing = placing == n.Id ? null : n.Id)">@(placing == n.Id ? "Hide the pages it shows on" : "Choose the pages it shows on")</MudMenuItem> }
@@ -56,7 +61,7 @@
                 {
                     <div class="promote" data-promote role="group" aria-label="Make the selected text">
                         <span class="quiet">Make the selected text</span>
-                        @if (Page is Session)
+                        @if (EntryPages.OnlyWords(Page))
                         {
                             <select aria-label="The thread it goes on" @bind="target">
                                 <option value="">Choose a thread for it</option>
@@ -119,6 +124,19 @@
         </MudPaper>
     }
 
+    @if (Storm is not null)
+    {
+        @Below
+        <form class="compose storm" @onsubmit="Add">
+            <div class="editor"><textarea @ref="box" rows="3" aria-label="Add to the brainstorm" placeholder="@(Shown.Count == 0 ? "Start anywhere. Nothing here has to be sorted yet." : "Keep going. Nothing here has to be sorted yet.")" spellcheck="true"></textarea></div>
+            <div>
+                <button type="button" class="link" data-draw="true">Draw</button>
+                <Btn ButtonType="ButtonType.Submit">Add as a note</Btn>
+                <MainBtn Disabled="@Asking" OnClick="Ask">✦ Ask Claude</MainBtn>
+            </div>
+        </form>
+    }
+
     @if (Dropped.Count > 0)
     {
         <button type="button" class="link" aria-expanded="@(showDropped ? "true" : "false")" @onclick="() => showDropped = !showDropped">@(showDropped ? "Hide" : "Show") @Dropped.Count dropped</button>
@@ -128,7 +146,7 @@
                 @foreach (var f in Dropped)
                 {
                     <div class="fact retired" id="@f.Name" @key="f.Id"><StateChip State="@f.State" /><Rich Small="true" Campaign="Campaign" Text="@f.Text" From="Page" Link="false" />
-                        @if (HomeOf(f) is Session) { <button type="button" class="link" @onclick="() => BringBack(f)">Bring back</button> }
+                        @if (EntryPages.OnlyWords(HomeOf(f))) { <button type="button" class="link" @onclick="() => BringBack(f)">Bring back</button> }
                         else { <a class="quiet" href="@Urls.EntryUrl(Campaign, f, Page)">Open</a> }</div>
                 }
             </MudPaper>
@@ -147,6 +165,14 @@
     /// <summary>The GM wants a chat about this entry.</summary>
     [Parameter] public EventCallback<Entry> OnTalk { get; set; }
 
+    /// <summary>In a brainstorm, Claude answers in the same stream. This asks for that, after what the GM wrote was added.</summary>
+    [Parameter] public EventCallback OnAsk { get; set; }
+    [Parameter] public bool Asking { get; set; }
+    /// <summary>Shown between the last part and the box, such as an answer that is still coming in.</summary>
+    [Parameter] public RenderFragment? Below { get; set; }
+    /// <summary>Something new was written and saved.</summary>
+    [Parameter] public EventCallback OnAdded { get; set; }
+
     private record Item(string Key, string Title, string By, string When, Entry? Note, IReadOnlyList<Entry> Facts);
     private record Picked(string Id, int Start, int End, string Text);
     private record Near(string Note, Entry Existing, string State, bool All);
@@ -161,7 +187,10 @@
     private string target = "";
     private bool showDropped;
 
-    /// <summary>Where promoted text goes. A session has no facts of its own, so there the GM chooses a thread.</summary>
+    /// <summary>A brainstorm reads from top to bottom, like a conversation. A journal has the newest first.</summary>
+    private Brainstorm? Storm => Page as Brainstorm;
+
+    /// <summary>Where promoted text goes. A session or brainstorm has no facts of its own, so there the GM chooses a thread.</summary>
     private CampaignThread? Target => Page as CampaignThread ?? Campaign.Threads.FirstOrDefault(t => t.Key == target);
     /// <summary>All that this page shows, also what has its home on another one.</summary>
     private IReadOnlyList<Entry> Shown => EntryPages.On(Campaign, Page);
@@ -212,14 +241,19 @@
         }));
         items.AddRange(facts.Where(e => !e.Settled && !here.Contains(e)).GroupBy(e => (Day: e.Written?.Split('T')[0], e.Source)).Select(g =>
             new Item($"day-{g.Key}", Journal.Day(g.Key.Day, DateTime.Now), g.Key.Source switch { "claude" => "Claude's, kept by you", "table" => "From the table", _ => "Added by you" }, g.Max(e => e.Written) ?? "", null, g.ToList())));
+        if (Storm is not null)
+            return items.OrderBy(i => i.When, StringComparer.Ordinal).ThenBy(i => i.Key, StringComparer.Ordinal).Select(i => i.Note is null ? i : i with { Title = i.Note.Source == "claude" ? "Claude" : "You", By = Moment(i.Note) });
         return items.OrderByDescending(i => i.When, StringComparer.Ordinal);
     }
+
+    private static string Moment(Entry e) =>
+        Journal.Day(e.Written, DateTime.Now) + (e.Written?.Contains('T') == true && DateTime.TryParse(e.Written, CultureInfo.InvariantCulture, out var at) ? $", {at.ToString("h:mm tt", CultureInfo.InvariantCulture)}" : "");
 
     private static string By(Entry e) => e.Source switch { "claude" => "Written by Claude", "table" => "From the table", _ => "Written by you" };
 
     private void BringBack(Entry e)
     {
-        if (Page is Session s && ThreadEditor.ChangeNote(s, e, e.Text)) Save(s);
+        if (EntryPages.OnlyWords(Page) && ThreadEditor.ChangeNote(Page, e, e.Text)) Save(Page);
     }
 
     private MarkupString Html(Entry e) => new(Links.JournalHtml(Campaign, e.Text,
@@ -264,8 +298,16 @@
     private async Task Add()
     {
         var text = await Js.InvokeAsync<string>("notes.text", box);
-        if (Journal.Write(Campaign, Page, text) is null) return;
-        if (Save(Page)) await Js.InvokeVoidAsync("notes.replace", box, "");
+        if ((Storm is { } b ? Brainstorms.Say(Campaign, b, text, "gm") : Journal.Write(Campaign, Page, text)) is null) return;
+        if (!Save(Page)) return;
+        await Js.InvokeVoidAsync("notes.replace", box, "");
+        await OnAdded.InvokeAsync();
+    }
+
+    private async Task Ask()
+    {
+        await Add();
+        if (problem is null && Shown.Count > 0) await OnAsk.InvokeAsync();
     }
 
     private void Edit(Entry e)
@@ -286,7 +328,7 @@
             return;
         }
         text = text.ReplaceLineEndings("\n");
-        if (HomeOf(note) is Session s) { if (ThreadEditor.ChangeNote(s, note, text) && Save(s)) await CancelEdit(); return; }
+        if (HomeOf(note) is var s && EntryPages.OnlyWords(s)) { if (ThreadEditor.ChangeNote(s, note, text) && Save(s)) await CancelEdit(); return; }
         var change = ThreadEditor.Reword(Campaign, HomeOf(note), note, text);
         if (Save([.. change.Threads, .. change.Sessions])) await CancelEdit();
     }
@@ -303,6 +345,8 @@
     {
         if (close is not null) return;
         picked = id is not null && Find(id) is { State: null } note ? new(id, start, end, note.Text) : null;
+        // The page it started from is a likely place, and the GM can choose another.
+        if (picked is not null && target.Length == 0 && Campaign.Threads.FirstOrDefault(t => t.IsLiving && t.Key == Storm?.StartedOn) is { } from) target = from.Key;
         problem = null;
         StateHasChanged();
     }
@@ -340,7 +384,7 @@
 
     private void SetState(Entry e, string state)
     {
-        if (HomeOf(e) is Session s) { if (ThreadEditor.ChangeNote(s, e, e.Text, state == FactState.Retired)) Save(s); return; }
+        if (HomeOf(e) is var s && EntryPages.OnlyWords(s)) { if (ThreadEditor.ChangeNote(s, e, e.Text, state == FactState.Retired)) Save(s); return; }
         var change = ThreadEditor.SetState(Campaign, HomeOf(e), e, state);
         Save([.. change.Threads, .. change.Sessions]);
     }

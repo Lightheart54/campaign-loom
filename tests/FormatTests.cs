@@ -48,10 +48,10 @@ public sealed class FormatTests : IDisposable
     }
 
     [Theory]
-    [InlineData("# G\n\nWords.\n", "---\nformat: 2\n---\n# G\n\nWords.\n")]
-    [InlineData("# G\r\nWords.", "---\r\nformat: 2\r\n---\r\n# G\r\nWords.")]
-    [InlineData("---\nmine: x\n---\n# G\n", "---\nformat: 2\nmine: x\n---\n# G\n")]
-    [InlineData("", "---\nformat: 2\n---\n")]
+    [InlineData("# G\n\nWords.\n", "---\nformat: 3\n---\n# G\n\nWords.\n")]
+    [InlineData("# G\r\nWords.", "---\r\nformat: 3\r\n---\r\n# G\r\nWords.")]
+    [InlineData("---\nmine: x\n---\n# G\n", "---\nformat: 3\nmine: x\n---\n# G\n")]
+    [InlineData("", "---\nformat: 3\n---\n")]
     public void An_older_campaign_is_updated_when_it_is_opened_and_only_once(string before, string after)
     {
         File.WriteAllText(Head, before);
@@ -87,7 +87,7 @@ public sealed class FormatTests : IDisposable
         Assert.Equal(3, CampaignStore.Head(File.ReadAllText(Head)).Format);
         Assert.EndsWith("Notes.\ntwo three ", File.ReadAllText(Page));
 
-        File.WriteAllText(Head, "---\nformat: 2\n---\n# G\n");
+        File.WriteAllText(Head, "---\nformat: 3\n---\n# G\n");
         Assert.Null(Updates.Run(folder, 2, steps));
         Assert.Equal("---\nformat: 3\n---\n# G\n", File.ReadAllText(Head));
         Assert.EndsWith("two three three ", File.ReadAllText(Page));

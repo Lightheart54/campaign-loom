@@ -115,6 +115,28 @@ public static class Brief
         return Links.Plain(b.ToString());
     }
 
+    /// <summary>A brainstorm: what it can draw on. What was said so far is sent apart, as the conversation. See <see cref="ChatContext"/>.</summary>
+    public static string Storm(Campaign c, Brainstorm storm, ChatPicks? picks = null)
+    {
+        var pieces = ChatContext.For(c, storm, picks);
+        var entries = pieces.Select(p => p.Entry).OfType<Entry>().ToHashSet();
+        var b = new StringBuilder($"Campaign: {c.Name}\n{WhoKnows}\nTHIS BRAINSTORM\n{storm.Title}{(c.Find(storm.StartedOn) is { } from ? $", started from {from.Key}: {from.Title}" : "")}\n");
+        b.Append("\nPAGES IT IS ABOUT SO FAR\n");
+        var pages = pieces.Where(p => p.Label == ChatContext.About).Select(p => p.Page).OfType<CampaignThread>().ToList();
+        foreach (var t in pages) b.Append($"- {t.Key}: {Describe(t)} ({t.Status})\n");
+        if (pages.Count == 0) b.Append("- none yet\n");
+        Undecided(b, ChatContext.Undecided(c));
+        Canon(b, c, c.Threads, entries.Contains);
+        Section(b, c, c.Threads, "PREPPED: the GM's current plan. Not established, may change.", (_, f) => f.State == FactState.Prepped && entries.Contains(f));
+        Section(b, c, c.Threads, "IDEAS: only possibilities. They may contradict each other.", (_, f) => f.State == FactState.Idea && entries.Contains(f));
+        Loose(b, c, pieces);
+        b.Append("\nEVERY OTHER PAGE IN THE CAMPAIGN: names only. If one matters, say that you can't see it, and the GM can add it.\n");
+        var others = c.Threads.Where(t => t.Type != ThreadType.Taste && !pages.Contains(t)).ToList();
+        foreach (var t in others) b.Append($"- {t.Title} [{ThreadType.Label(t.Type).ToLowerInvariant()}]\n");
+        if (others.Count == 0) b.Append("- none\n");
+        return Links.Plain(b.ToString());
+    }
+
     /// <summary>Step 4: the plan so far, and what could be a secret in it, each with the id to name it by.</summary>
     public static string Prep(Campaign c, Session session)
     {
@@ -216,7 +238,7 @@ public static class Brief
     {
         var journal = pieces.Where(p => p.Label == ChatContext.Note).OrderByDescending(p => p.Entry!.Written, StringComparer.Ordinal).ToList();
         if (journal.Count > 0) b.Append("\nGM'S JOURNAL: unconfirmed thinking, newest first. Not canon and not a plan. What the GM already took from it is listed as an idea, prep or canon instead.\n");
-        foreach (var p in journal) b.Append($"[{p.Entry!.Written?.Split('T')[0] ?? "no date"}, {p.Page!.Key}] {p.Text}\n");
+        foreach (var p in journal) b.Append($"[{p.Entry!.Written?.Split('T')[0] ?? "no date"}, {p.Page!.Key}{(p.Entry.Source == "claude" ? ", written by Claude" : "")}] {p.Text}\n");
 
         // Nothing else lists one that isn't on a page.
         var hand = pieces.Where(p => p.Label == ChatContext.AtHand || p.Page is Unplaced && p.Label != FactState.Retired).ToList();

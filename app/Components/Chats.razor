@@ -1,10 +1,12 @@
 @* The conversations beside a page. The first one is always there, and each remembers what the GM let it see. *@
 @inject IJSRuntime Js
+@inject CampaignStore Store
+@inject NavigationManager Nav
 <ChatPanel @key="current" @ref="panel" Campaign="Campaign" Thread="Thread" Conversation="@current" Step="@Step" Brief="Brief"
     Intro="@Intro"
     StartLabel="@(focused ? "Talk about this entry" : StartLabel)"
     StartPrompt="@(focused ? "Help me think about the entry I started this chat for. What possibilities do you see?" : StartPrompt)"
-    Placeholder="@Placeholder" Added="@Added" OnProposal="OnProposal" OnKeep="OnKeep" OnNamed="Load">
+    Placeholder="@Placeholder" Added="@Added" OnProposal="OnProposal" OnKeep="OnKeep" OnNamed="Load" OnBrainstorm="Keep">
     <Top>
         <div class="tabs" role="tablist" aria-label="Chats">
             <button type="button" role="tab" aria-selected="@(current == First ? "true" : "false")" @onclick="() => Open(First)">@Main</button>
@@ -30,6 +32,8 @@
     [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
     /// <summary>The thread the chats are about. Without one they belong to a session step.</summary>
     [Parameter] public CampaignThread? Thread { get; set; }
+    /// <summary>The page the chats are beside. A brainstorm made from one remembers it.</summary>
+    [Parameter, EditorRequired] public IPage Page { get; set; } = null!;
     /// <summary>The name the first chat is saved under. The others get the same name and a number.</summary>
     [Parameter, EditorRequired] public string First { get; set; } = "";
     [Parameter] public string Main { get; set; } = "This thread";
@@ -77,6 +81,15 @@
     }
 
     private void Start(string title, string? focus) => Open(ChatLog.Start(Campaign.Folder, First, title, new() { Focus = focus }));
+
+    private void Keep(ChatLog chat)
+    {
+        var made = Brainstorms.From(Campaign, chat, Page.Key);
+        Store.Save(Campaign, made);
+        // It goes on seeing what this chat could see.
+        new ChatLog { Picks = chat.Picks }.Save(Campaign.Folder, Brainstorms.Log(made));
+        Nav.NavigateTo(made.Url(Campaign));
+    }
 
     private string? closing;
 
