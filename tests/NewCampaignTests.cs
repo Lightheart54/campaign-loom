@@ -33,7 +33,8 @@ public sealed class NewCampaignTests : IDisposable
         Directory.Delete(root, true);
     }
 
-    private NewCampaigns Maker(string? example = null, bool available = true) => new(store, sync, Library, example ?? new Uri(Example).AbsoluteUri, available);
+    private NewCampaigns Maker(string? example = null, bool available = true, string? app = null) =>
+        new(store, sync, Library, example ?? new Uri(Example).AbsoluteUri, available, app is null ? null : Version.Parse(app));
     private string[] InLibrary() => Directory.GetFileSystemEntries(Library).Select(p => Path.GetFileName(p)).Order().ToArray();
 
     private static string Run(string folder, params string[] args)
@@ -63,6 +64,28 @@ public sealed class NewCampaignTests : IDisposable
         Assert.Null(state.Blocked);
         Assert.True(state.OnlyHere);
         Assert.Contains(".studio/", File.ReadAllText(Path.Combine(c.Folder, ".gitignore")));
+    }
+
+    [Theory]
+    [InlineData("0.1.0", "for 0.1.0")]
+    [InlineData("0.1.9", "for 0.1.0")]
+    [InlineData("0.2.0.0", "for 0.2.0")]
+    [InlineData("0.10.1", "for 0.10.0")]
+    [InlineData("0.0.9", "newest")]
+    public void The_example_is_the_one_for_this_version_of_the_app(string app, string expected)
+    {
+        foreach (var version in new[] { "0.1.0", "0.2.0", "0.10.0", null })
+        {
+            File.WriteAllText(Path.Combine(Example, "made.md"), version is null ? "newest" : $"for {version}");
+            Run(Example, "add", "-A");
+            Run(Example, "-c", "user.name=E", "-c", "user.email=e@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "Next");
+            if (version is not null) Run(Example, "-c", "user.name=E", "-c", "user.email=e@example.invalid", "tag", "-a", "-m", version, $"v{version}");
+        }
+        Run(Example, "tag", "v0.1.0-draft");
+        Run(Example, "tag", "later");
+        var made = Maker(app: app).Create("Practice", true);
+        Assert.Null(made.Problem);
+        Assert.Equal(expected, File.ReadAllText(Path.Combine(Library, "practice", "made.md")));
     }
 
     [Fact]

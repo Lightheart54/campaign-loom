@@ -182,9 +182,26 @@ This makes one file that installs Campaign Loom on a PC without .NET or Git. The
 powershell -ExecutionPolicy Bypass -File installer/build.ps1
 ```
 
-The installer is `installer/output/CampaignLoom-win-x64-Setup.exe`. It isn't signed, so Windows warns about it: choose **More info**, then **Run anyway**. Raise `Version` in `app/CampaignLoom.csproj` for each release.
+The installer is `installer/output/CampaignLoom-win-x64-Setup.exe`. It isn't signed, so Windows warns about it: choose **More info**, then **Run anyway**.
 
 An installed Campaign Loom uses the same campaigns folder, colors and GitHub sign-in as one you start with `dotnet run`. Only one of them runs at a time. To stop the installed one, choose **Quit Campaign Loom** on the first page.
+
+## Make a release
+
+1. Raise `Version` in `app/CampaignLoom.csproj`, and merge that. The steps below use 0.2.0.
+2. Get the newest `main` of the app, and of the example in `library/campaign-loom-example`. Run the tests. None of them may be skipped.
+3. Tag the example. **Try the example** in the new version downloads this tag:
+
+   ```powershell
+   git -C library/campaign-loom-example tag -a v0.2.0 -m "For Campaign Loom 0.2.0"
+   ```
+
+   ```powershell
+   git -C library/campaign-loom-example push origin v0.2.0
+   ```
+
+4. Build the installer, install it, and choose **Try the example**.
+5. On GitHub, [draft a new release](https://github.com/Lightheart54/campaign-loom/releases/new) with the tag `v0.2.0`, on the commit you built. Attach the Setup file, the `.nupkg` file and `releases.win-x64.json` from `installer/output`, and publish it.
 
 ## Run the tests
 
