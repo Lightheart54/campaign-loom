@@ -90,8 +90,7 @@ public sealed class ExampleTests : IDisposable
         Assert.Empty(again.Errors);
         Assert.Equal((FactState.Canon, s.Id), (again.Entries.Single(e => e.Id == secret.Id).State, again.Entries.Single(e => e.Id == secret.Id).Session));
         // The change is in the copy only.
-        using var original = new CampaignStore(Directory.GetParent(ExampleFactAttribute.Folder!)!.FullName);
-        Assert.Equal(FactState.Prepped, original.Load(copy!.Slug)!.Entries.Single(e => e.Id == secret.Id).State);
+        Assert.Contains($"state: {FactState.Prepped}", File.ReadAllText(Path.Combine(ExampleFactAttribute.Folder!, secret.Id + ".md")));
     }
 }
 
