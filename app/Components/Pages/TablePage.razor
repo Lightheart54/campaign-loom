@@ -184,11 +184,7 @@
         Change(() => session!.SceneAt = Math.Clamp(At + by, 0, Math.Max(0, session.Scenes.Count - 1)));
     }
 
-    private void Remove(TableNote n) => Change(() =>
-    {
-        session!.Log.Remove(n);
-        if (n.Kind == NoteKind.Happened) foreach (var b in session.Scenes.SelectMany(s => s.Beats).Where(b => b.Text.Trim() == n.Text)) b.Happened = false;
-    });
+    private void Remove(TableNote n) => Change(() => Table.Remove(session!, n));
 
     private void Mode(bool claude)
     {

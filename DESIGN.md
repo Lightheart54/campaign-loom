@@ -539,6 +539,21 @@ Hosting and sign-in are not being built now. Aspire describes and deploys the ap
 
 To keep that possible, file access stays inside the campaign store, and starting Claude stays inside the runner.
 
+## Trying things out
+
+The example campaign, *The Empty Ferry*, is for showing the app and for testing it. It has a repository of its own,
+Lightheart54/gm-studio-example, and nothing in it comes from a real campaign. Clone it into `library/gm-studio-example`.
+
+- **By hand:** `dotnet run --project app --launch-profile example` starts the app at localhost:5211 on a throwaway copy, beside
+  the real one at 5210. The copy sits in a temporary library, so the real campaigns and the saved colors are out of reach. It has
+  no Git history, so it can't be synced. Every start makes a new copy, and stopping the app with Ctrl+C deletes it.
+- **Any other campaign:** set `TryCopyOf` to its folder, such as `../library/dc-souls`. It is only read.
+- **In tests:** `new Throwaway(folder)` makes the same kind of copy. Mark a test that needs the example with `[ExampleFact]`. It is
+  skipped, with the reason, if the example isn't there. `GMSTUDIO_EXAMPLE` can name another folder.
+- The example has at least one of everything the app keeps track of, and `tests/ExampleTests.cs` checks that. When the file format
+  gets something new, add it to the example too.
+- If the app is running and the code has changed, stop it before starting the example, because it locks the built files.
+
 ## First version
 
 - Campaign files, with a session that knows which of the six steps it is on
