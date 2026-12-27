@@ -1,6 +1,7 @@
 @page "/"
 @inject CampaignStore Store
 @inject NewCampaigns New
+@inject GitHubAccount Account
 @implements IDisposable
 
 @{ var campaigns = Store.List(); }
@@ -10,9 +11,10 @@
     @if (campaigns.Count == 0) { <p>There are no campaigns on this PC yet. Make one, or try the example first.</p> }
     @foreach (var c in campaigns)
     {
-        <a class="campaign" href="@c.Url()" @key="c.Slug"><strong>@c.Name</strong><span class="quiet">@(c.Threads.Count == 1 ? "1 page" : $"{c.Threads.Count} pages"), @(c.Sessions.Count == 1 ? "1 session" : $"{c.Sessions.Count} sessions")</span></a>
+        <div class="campaign-row" @key="c.Slug"><a class="campaign" href="@c.Url()"><strong>@c.Name</strong><span class="quiet">@(c.Threads.Count == 1 ? "1 page" : $"{c.Threads.Count} pages"), @(c.Sessions.Count == 1 ? "1 session" : $"{c.Sessions.Count} sessions")</span></a>
+            @if (New.Available) { <MudIconButton Href="@Urls.DeleteUrl(c)" Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" title="Delete from this PC" aria-label="@($"Delete {c.Name} from this PC")" /> }</div>
     }
-    @if (New.Available) { <div class="choices"><MainBtn Href="/new">New campaign</MainBtn><Btn Href="/new?from=example">Try the example</Btn></div> }
+    @if (New.Available) { <div class="choices"><MainBtn Href="/new">New campaign</MainBtn>@if (Account.Available) { <Btn Href="/import">Import from GitHub</Btn> }<Btn Href="/new?from=example">Try the example</Btn></div> }
     @if (New.Available) { <ConnectGitHub /> }
     <a class="sync" href="/colors"><MudIcon Icon="@Icons.Material.Outlined.Palette" Size="Size.Small" />Colors</a>
 </main>

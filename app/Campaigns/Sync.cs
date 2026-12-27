@@ -47,6 +47,29 @@ public sealed record SyncState
     public int Waiting => Unsaved.Concat(Outgoing).Select(c => c.Path).Distinct().Count();
 }
 
+/// <summary>
+/// What would be lost if a campaign's folder were deleted from this PC. Seen stands for the state of the folder that was looked at.
+/// </summary>
+public sealed record LocalCopy(string Seen)
+{
+    /// <summary>The owner and name of its repository on GitHub, if it has one there.</summary>
+    public string? Repository { get; init; }
+    /// <summary>True if it has no repository to sync with, so this is the only copy.</summary>
+    public bool OnlyHere { get; init; }
+    /// <summary>Why the app can't tell what is on GitHub.</summary>
+    public string? Unsure { get; init; }
+    /// <summary>Files that are different from the ones on GitHub.</summary>
+    public int Changes { get; init; }
+    /// <summary>Snapshots that GitHub doesn't have, on any branch.</summary>
+    public int Snapshots { get; init; }
+    /// <summary>Files that Git was told to leave out, so they can only be here.</summary>
+    public List<string> LeftOut { get; init; } = [];
+    public int Chats { get; init; }
+    public bool UsesAccount { get; init; }
+    /// <summary>True only if GitHub was asked just now, and has everything except the chats and backups.</summary>
+    public bool Safe => !OnlyHere && Unsure is null && Changes == 0 && Snapshots == 0 && LeftOut.Count == 0;
+}
+
 public sealed record SyncResult(string? Problem, List<SyncClash> Clashes, int Sent = 0, int Received = 0);
 
 /// <summary>
@@ -56,6 +79,8 @@ public sealed record SyncResult(string? Problem, List<SyncClash> Clashes, int Se
 public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
 {
     private static readonly TimeSpan CheckEvery = TimeSpan.FromMinutes(10);
+    /// <summary>How long Git may take, unless a lot has to come in.</summary>
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(90);
 
     private sealed class Known
     {
@@ -409,6 +434,98 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
         return Run(c).Problem;
     }
 
+    /// <summary>The owner and name of the repository on GitHub that a campaign syncs with. Null if it has none.</summary>
+    public static string? Repository(Campaign c)
+    {
+        try
+        {
+            // In a folder without a repository of its own, Git would answer for the one around it.
+            if (Git(c, "rev-parse", "--show-prefix") is not { Code: 0 } prefix || prefix.Text.Trim().Length > 0) return null;
+            var url = Git(c, "remote", "get-url", "origin").Text.Trim();
+            var m = System.Text.RegularExpressions.Regex.Match(url, @"^(?:https://(?:[^/@]*@)?|ssh://git@|git@)github\.com[:/]([^/]+/[^/]+?)(?:\.git)?/?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            return m.Success ? m.Groups[1].Value : null;
+        }
+        catch (GitException) { return null; }
+    }
+
+    /// <summary>
+    /// Fills an empty folder with a campaign from GitHub, which from then on syncs with the app's own sign-in. Returns a problem,
+    /// if there was one.
+    /// </summary>
+    internal string? Download(Campaign c, string url, string branch)
+    {
+        Must(Git(c, "init", "--quiet", "-b", branch));
+        // A campaign can come from someone else, and a link in it could lead to any file on this PC.
+        Must(Git(c, "config", "core.symlinks", "false"));
+        Must(Git(c, "config", "gmstudio.signin", "github"));
+        Must(Git(c, "remote", "add", "origin", url));
+        // A campaign with many pictures takes a while.
+        var r = Online(c, TimeSpan.FromMinutes(10), "fetch", "--quiet", "origin");
+        if (r.Code != 0) return Reason(r);
+        Must(Git(c, "checkout", "--quiet", "-B", branch, $"refs/remotes/origin/{branch}"));
+        return null;
+    }
+
+    /// <summary>Asks GitHub, and says what would be lost if this campaign were deleted from this PC.</summary>
+    public LocalCopy Weigh(Campaign c)
+    {
+        lock (For(c).Gate)
+        {
+            var chats = Path.Combine(c.Folder, ".studio", "chats");
+            var copy = new LocalCopy("") { Chats = Directory.Exists(chats) ? Directory.GetFiles(chats, "*.json").Length : 0 };
+            var problem = Look(c, true);
+            var state = Last(c)!;
+            if (state.Blocked is { } blocked) return copy with { Unsure = blocked };
+            try
+            {
+                return copy with
+                {
+                    Seen = Seen(c), Repository = Repository(c), OnlyHere = state.OnlyHere, UsesAccount = state.UsesAccount, Unsure = problem, Changes = state.Waiting,
+                    Snapshots = int.Parse(Must(Git(c, "rev-list", "--count", "--all", "--not", "--remotes=origin")).Trim()), LeftOut = LeftOut(c),
+                };
+            }
+            catch (GitException e) { return copy with { Unsure = e.Message }; }
+        }
+    }
+
+    /// <summary>
+    /// Moves a campaign's folder out of the library, if nothing has changed since the GM was shown what would be lost. Returns a
+    /// problem, if there was one, and then the campaign is still where it was.
+    /// </summary>
+    internal string? Release(Campaign c, LocalCopy shown, Action move)
+    {
+        const string changed = "This campaign has changed since it was checked, so nothing was deleted. Look at it again first.";
+        // Held until the end, so no sync or snapshot is busy in the folder.
+        lock (For(c).Gate)
+        {
+            var now = Weigh(c);
+            if (now.Seen != shown.Seen || now.Safe != shown.Safe) return changed;
+            try
+            {
+                var problem = store.Locked(() =>
+                {
+                    if (shown.Seen.Length > 0 && Seen(c) != shown.Seen) return changed;
+                    move();
+                    return null;
+                });
+                if (problem is not null) return problem;
+            }
+            catch (GitException e) { return e.Message; }
+        }
+        // A campaign that gets the same folder later is another one.
+        lock (known) known.Remove(c.Folder);
+        return null;
+    }
+
+    /// <summary>Every branch and snapshot, and every file that isn't in one.</summary>
+    private static string Seen(Campaign c) =>
+        $"{Id(c, "HEAD")}\n{Must(Git(c, "for-each-ref", "--format=%(refname) %(objectname)"))}{string.Join('\n', Unsaved(c).Select(x => $"{x.Kind} {x.Path}").Concat(LeftOut(c)))}";
+
+    private static List<string> LeftOut(Campaign c) =>
+        Must(Git(c, "ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z")).Split('\0', StringSplitOptions.RemoveEmptyEntries)
+            // The app's own files, and the ones Windows and macOS make in any folder.
+            .Where(p => p != ".studio/" && !p.StartsWith(".studio/") && !p.EndsWith(".tmp") && p.Split('/')[^1].ToLowerInvariant() is not ("thumbs.db" or "desktop.ini" or ".ds_store")).ToList();
+
     // The setting has the app's old name, because campaigns already on GitHub have it.
     private static bool UsesAccount(Campaign c) => Git(c, "config", "--local", "gmstudio.signin").Text.Trim() == "github";
 
@@ -416,13 +533,15 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
     private const string Said = "fractal-stories: ";
 
     /// <summary>Runs something that talks to GitHub, with the app's own sign-in if this campaign uses it.</summary>
-    internal Reply Online(Campaign c, params string[] args)
+    internal Reply Online(Campaign c, params string[] args) => Online(c, Patience, args);
+
+    private Reply Online(Campaign c, TimeSpan wait, params string[] args)
     {
-        if (!UsesAccount(c)) return Git(c, args);
+        if (!UsesAccount(c)) return Feed(c, null, null, args, null, wait);
         // On a thread of its own, so waiting for it can't block the screen that asked.
         var (token, problem) = account is null ? (null, "Connect GitHub first.") : Task.Run(() => account.Token()).GetAwaiter().GetResult();
         if (token is null) return new(-1, [], Said + problem);
-        var r = Feed(c, null, null, ["-c", "credential.helper=", .. args], token);
+        var r = Feed(c, null, null, ["-c", "credential.helper=", .. args], token, wait);
         if (r.Code != 0 && new[] { "not found", "403", "401", "Authentication failed", "could not read Username", "terminal prompts disabled" }.Any(r.Error.Contains))
             return r with { Error = Said + "GitHub didn't let Fractal Stories into this campaign's repository. Check on GitHub that the repository still exists and that Fractal Stories may use it, or disconnect GitHub on the first page and connect it again." };
         return r;
@@ -614,9 +733,9 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
 
     internal static Reply Git(Campaign c, params string[] args) => Feed(c, null, null, args);
 
-    private static Reply Feed(Campaign c, byte[]? input, string? index, params string[] args) => Feed(c, input, index, args, null);
+    private static Reply Feed(Campaign c, byte[]? input, string? index, params string[] args) => Feed(c, input, index, args, null, Patience);
 
-    private static Reply Feed(Campaign c, byte[]? input, string? index, string[] args, string? token)
+    private static Reply Feed(Campaign c, byte[]? input, string? index, string[] args, string? token, TimeSpan wait)
     {
         var utf8 = new UTF8Encoding(false);
         var start = new ProcessStartInfo("git")
@@ -655,7 +774,7 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
                 process.StandardInput.Close();
             }
             catch (IOException) { /* It stopped early, and says why on its error output. */ }
-            if (!process.WaitForExit(TimeSpan.FromSeconds(90)))
+            if (!process.WaitForExit(wait))
             {
                 process.Kill(true);
                 return new(-1, [], "timed out");

@@ -63,6 +63,8 @@ public class ChatLog
 
     public void Save(string folder, string name)
     {
+        // A reply can arrive after its campaign was deleted from this PC. Saving it would bring the folder back.
+        if (!Directory.Exists(folder)) return;
         var path = PathFor(folder, name);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, JsonSerializer.Serialize(this, Json));

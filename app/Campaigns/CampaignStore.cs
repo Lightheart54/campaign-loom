@@ -205,6 +205,9 @@ public sealed class CampaignStore : IDisposable
         return true;
     }
 
+    /// <summary>Tells every open page that a whole campaign came or went. The file watcher doesn't notice a folder that is moved.</summary>
+    public void Announce() => Changed?.Invoke();
+
     /// <summary>Runs something while nothing else in the app writes to the files.</summary>
     public T Locked<T>(Func<T> work)
     {
