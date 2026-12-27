@@ -42,7 +42,7 @@ input[type=color] { width: 34px; height: 26px; padding: 2px; border: 1px solid v
 .mentions { padding: 4px 0; color: var(--quiet); font-size: 12.5px; } .mentions > span { margin-right: 6px; color: var(--text); } .chat > .mentions { padding: 0 14px 6px; }
 
 /* The frame */
-.work { display: grid; grid-template: 64px minmax(0, 1fr) / 232px minmax(0, 1fr) clamp(340px, 27.2vw, 480px); height: 100dvh; }
+.work { --chat: clamp(340px, 27.2vw, 480px); display: grid; grid-template: 64px minmax(0, 1fr) / 232px minmax(0, 1fr) var(--chat-column, var(--chat)); height: 100dvh; } .chat-hidden .work { --chat-column: 44px; }
 .work.no-chat { grid-template-columns: 232px minmax(0, 1fr); }
 .bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 30px; padding: 0 24px; border-bottom: 1px solid var(--line); }
 .brand { font: 700 22px var(--serif); color: var(--text); text-decoration: none; white-space: nowrap; } .bar .menu { display: none; }
@@ -129,6 +129,12 @@ del.taken, .came-from del { color: var(--taken); background: var(--warning-soft)
 .came-from { width: 100%; padding: 10px 10px 12px 14px; border-left: 6px solid var(--mark); border-radius: 4px 8px 8px 4px; background: var(--shade); font-size: 13px; display: grid; gap: 4px; } .came-from strong { color: var(--mark); } .came-from a { margin-top: 8px; }
 
 /* Chat */
+.chat-side { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); min-height: 0; } .chat-side .tabs, .chat-side .chat > .log:first-child { padding-right: 46px; }
+button.hide-chat:not(.mud-button-root) { position: absolute; top: 13px; right: 11px; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: var(--quiet); } .hide-chat:hover { color: var(--text); background: var(--raised); }
+button.show-chat:not(.mud-button-root) { display: none; } .show-chat span { writing-mode: vertical-rl; }
+/* Hidden, the chat keeps its size and place behind the strip, so it still scrolls along with a reply. */
+.chat-hidden .chat-side { overflow: hidden; } .chat-hidden .chat { position: absolute; inset: 0 auto 0 0; width: var(--chat); visibility: hidden; } .chat-hidden .hide-chat:not(.mud-button-root) { display: none; }
+.chat-hidden .show-chat:not(.mud-button-root) { position: relative; display: flex; flex-direction: column; justify-content: flex-start; align-items: center; gap: 10px; padding-top: 17px; background: var(--panel); border-left: 1px solid var(--line); color: var(--quiet); font-size: 13px; } .chat-hidden .show-chat:hover { color: var(--text); background: var(--raised) !important; } .show-chat:focus-visible { outline-offset: -2px; }
 .chat { display: flex; flex-direction: column; min-height: 0; background: var(--panel); border-left: 1px solid var(--line); }
 .tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 54px; padding: 10px 11px; border-bottom: 1px solid var(--line); } .tab { display: inline-flex; align-items: center; } .chat .tabs button[role=tab] { padding: 5px 12px !important; border: 1px solid transparent !important; border-radius: 8px; color: var(--quiet); font-size: 13px !important; } .chat .tabs button[role=tab][aria-selected=true] { min-width: 122px; text-align: center !important; border-color: var(--accent) !important; background: var(--raised) !important; color: var(--text) !important; font-weight: 600 !important; }
 button.x:not(.mud-button-root) { flex: none; width: 24px; height: 24px; text-align: center; color: var(--quiet); font-size: 16px; } .x:hover { color: var(--text); }
@@ -161,10 +167,11 @@ button.x:not(.mud-button-root) { flex: none; width: 24px; height: 24px; text-ali
 #blazor-error-ui { display: none; position: fixed; inset: auto 0 0; z-index: 20; padding: 16px 20px; background: var(--problem-soft); color: var(--problem); }
 
 /* Less room: connected threads go under the sheet, then everything stacks. */
-@media (max-width: 1360px) { .work { grid-template-columns: 208px minmax(0, 1fr) 350px; } .center, .no-side .center { display: block; overflow-y: auto; } .sheet, .side { overflow: visible; } .side { border-left: 0; border-top: 1px solid var(--line); padding: 16px 24px; } .search { width: 220px !important; } }
+@media (max-width: 1360px) { .work { --chat: 350px; grid-template-columns: 208px minmax(0, 1fr) var(--chat-column, var(--chat)); } .center, .no-side .center { display: block; overflow-y: auto; } .sheet, .side { overflow: visible; } .side { border-left: 0; border-top: 1px solid var(--line); padding: 16px 24px; } .search { width: 220px !important; } }
 @media (max-width: 900px) {
   .work, .work.no-chat { display: block; height: auto; } .bar { position: sticky; top: 0; z-index: 5; height: 56px; gap: 10px; padding: 0 12px; background: var(--bg); } .work .bar .menu { display: inline-flex; } .work .now, .sync span { display: none; } .sides { grid-template-columns: 1fr; } .brand { font-size: 17px; overflow: hidden; text-overflow: ellipsis; } .switch > * { min-width: 0; padding: 4px 8px !important; } button.search:not(.mud-button-root) { width: 34px !important; padding: 0 9px; flex: none; overflow: hidden; } .search span { display: none; } .search::before { content: ""; width: 14px; height: 14px; background: var(--quiet); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%239fb0b0' stroke-width='1.6'%3E%3Ccircle cx='6' cy='6' r='4.4'/%3E%3Cpath d='M9.4 9.4L13 13'/%3E%3C/svg%3E"); } .search kbd { display: none; }
   .topics { display: none; border: 0; } .topics-open .topics { display: block; } .sheet, .side { padding-inline: 14px; } .chat { height: 85dvh; border: 0; border-top: 1px solid var(--line); }
+  .chat-hidden .chat { width: 100%; } .chat-hidden .show-chat:not(.mud-button-root) { flex-direction: row; justify-content: center; height: 48px; padding: 0; border: 0; border-top: 1px solid var(--line); } .show-chat span { writing-mode: horizontal-tb; } .show-chat svg, .hide-chat svg { transform: rotate(90deg); }
   .became-card > div { flex-wrap: wrap; gap: 8px; } .became-card > div:first-child { flex-wrap: nowrap; align-items: flex-start; } .strip dl { gap: 6px 20px; } .two { grid-template-columns: 1fr; }
   .table { height: 100dvh; } .table-main { display: block; overflow-y: auto; } .table-main > section { overflow: visible; padding: 14px; } .right { border-left: 0; border-top: 1px solid var(--line); } .table-bar { padding: 0 10px; gap: 8px; } .table-bar .switch > * { font-size: 12px !important; padding: 6px 7px !important; min-width: 0; } .table-tabs { padding: 0 14px; gap: 22px; } .table .bar .now { display: none; } .table .bar .switch { margin-left: auto; }
 }

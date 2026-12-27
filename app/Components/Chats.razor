@@ -1,4 +1,5 @@
 @* The conversations beside a page. The first one is always there, and each remembers what the GM let it see. *@
+@inject IJSRuntime Js
 <ChatPanel @key="current" @ref="panel" Campaign="Campaign" Thread="Thread" Conversation="@current" Step="@Step" Brief="Brief"
     Intro="@Intro"
     StartLabel="@(focused ? "Talk about this entry" : StartLabel)"
@@ -66,11 +67,13 @@
     private void Open(string name) { current = name; Load(); }
 
     /// <summary>Starts a chat about one entry, beside the ones already there.</summary>
-    public void Start(Entry e)
+    public async Task Start(Entry e)
     {
         var text = Links.Said(e.State is null ? Links.Remaining(e.Text) : e.Text).ReplaceLineEndings(" ");
         Start(ChatLog.ShortTitle(text), e.Id);
         StateHasChanged();
+        // The GM may have hidden the chat.
+        await Js.InvokeVoidAsync("studio.showChat");
     }
 
     private void Start(string title, string? focus) => Open(ChatLog.Start(Campaign.Folder, First, title, new() { Focus = focus }));

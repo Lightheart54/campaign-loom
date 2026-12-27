@@ -335,4 +335,23 @@
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); studio.find(); }
     });
     addEventListener("click", e => { if (e.target.closest?.("[data-find]")) studio.find(); });
+
+    // Whether the GM hid the chat. Kept in this browser, for every page and campaign.
+    const chatKey = "gm-studio:chat-hidden";
+    const hideChat = hide => {
+        document.documentElement.classList.toggle("chat-hidden", hide);
+        try { if (hide) localStorage.setItem(chatKey, "1"); else localStorage.removeItem(chatKey); } catch { }
+    };
+    studio.showChat = () => hideChat(false);
+    try { hideChat(localStorage.getItem(chatKey) !== null); } catch { }
+    addEventListener("click", e => {
+        const button = e.target.closest?.("[data-chat]");
+        if (!button) return;
+        const hide = button.dataset.chat === "hide";
+        hideChat(hide);
+        // The button just used is gone, so the keyboard goes on from the one that undoes it.
+        button.parentNode.querySelector(`[data-chat=${hide ? "show" : "hide"}]`).focus();
+        // On a phone the chat is below the page, and opens further down than the screen reaches.
+        if (!hide) button.parentNode.scrollIntoView({ block: "nearest" });
+    });
 })();
