@@ -1,6 +1,6 @@
 # GM Studio: design draft
 
-Status: all six steps are built. Threads and sessions share one screen, the workspace, and a session is run from At the table. Both follow the mockups in `docs/mockups/`. Table feedback, explained secrets, forking entries and snapshots are planned, not built: see "Draft: journals and working canon". Checked against parts of six chats from the Souls for Hire
+Status: all six steps are built. Threads and sessions share one screen, the workspace, and a session is run from At the table. Both follow the mockups in `docs/mockups/`. Campaigns are saved and synced with GitHub from the app. Table feedback, explained secrets and forking entries are planned, not built: see "Draft: journals and working canon". Checked against parts of six chats from the Souls for Hire
 and DC Souls projects. The projects' context files (13 and 7) have not been read.
 
 `docs/architecture.svg` shows how the parts fit together, and which exist and which are planned.
@@ -195,6 +195,23 @@ pages and secrets that exist.
 
 Notes from before the journal stay in the file. The page shows them as "Earlier notes" until the GM moves or clears them.
 
+## Saving and syncing
+
+Asked for by the GM on 2026-12-26. The top bar shows how many changes aren't on GitHub yet, and opens the Sync page.
+
+- A *snapshot* is a Git commit of the whole campaign folder on this PC. The GM can save one at any time, and codifying a
+  debrief saves one. *Sync* saves a snapshot, brings in what's new on GitHub, then sends what's new here.
+- Files changed on only one side are taken in without asking. A file changed on both sides stops the sync before anything
+  is sent or brought in. The GM sees both versions and keeps one, or both changes if they are on different lines and the
+  result can be read. A choice counts only for the versions that were shown.
+- The version that wasn't picked stays in the history. The app never forces a push.
+- The merge is worked out beside the files, which change only once it is complete. If a file is edited meanwhile, Git
+  refuses, and the sync starts over.
+- The app looks at GitHub when a campaign is opened, at most every ten minutes. It sends nothing unless the GM syncs.
+- `.studio/` (chats and backups) is never saved, whatever the ignore list says. A campaign folder that isn't its own
+  repository is refused, so a campaign can't end up in the app's repository.
+- It uses the PC's own Git and its saved GitHub sign-in. The app never asks for a password. The code is `Campaigns/Sync.cs`.
+
 ## Between sessions
 
 Every thread has a page that can be opened at any time, with no session in progress. The GM edits it
@@ -243,7 +260,7 @@ using the GM's own sign-in.
 
 Built, approved by the GM on 2026-12-26: entry files, writing entries, promoting part of one, chats with chosen context,
 the workspace, At the table, working canon and early canon. Not built: forking an entry, `explains`, table feedback, a
-likelihood rating and snapshots. This part keeps how it was decided. It comes from the GM's handwritten "Thread UI"
+likelihood rating. This part keeps how it was decided. It comes from the GM's handwritten "Thread UI"
 page and the brainstorm that followed, both on 2026-12-25. Everything above describes the app as
 it is, and wins where the two differ. Each part keeps what the GM said apart from what Claude proposed, and a proposal is not a
 decision.

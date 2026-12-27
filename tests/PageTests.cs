@@ -104,7 +104,7 @@ public sealed class PageTests : IDisposable
         var services = new ServiceCollection().AddLogging().AddMudServices()
             .AddSingleton(store)
             .AddSingleton<IConfiguration>(new ConfigurationBuilder().Build())
-            .AddSingleton<ClaudeCode>()
+            .AddSingleton<ClaudeCode>().AddSingleton<Sync>()
             .AddSingleton<NavigationManager>(new FakeNavigation(url))
             .AddSupplyValueFromQueryProvider()
             .AddSingleton<IJSRuntime, FakeJs>()

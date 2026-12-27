@@ -1,0 +1,151 @@
+@page "/c/{Slug}/sync"
+@inherits CampaignPage
+@inject Sync Sync
+
+@if (campaign is null) { <main class="page"><p>That campaign wasn't found. <a href="/">Go to your campaigns</a></p></main> return; }
+<PageTitle>Sync @campaign.Name</PageTitle>
+<Workspace Campaign="campaign">
+    <Sheet>
+        <div class="stack">
+            <h1>Sync with GitHub</h1>
+            @if (state?.Blocked is { } blocked) { <Problem>@blocked</Problem> }
+            else if (clashes.Count > 0)
+            {
+                <p>@(clashes.Count == 1 ? "This was" : $"These {clashes.Count} were") changed both here and on GitHub. Your changes are saved on this PC, and nothing has been sent or brought in yet. Choose what to keep. The other version stays in the history.</p>
+                @foreach (var x in clashes)
+                {
+                    var (mine, theirs) = Lines(x);
+                    <MudPaper Elevation="0" Class="card" role="region" aria-label="@x.Title" @key="x.Path">
+                        <h3>@x.Title</h3><p class="quiet">@x.Path</p>
+                        <div class="sides">
+                            @foreach (var (name, text, lines) in new[] { ("On this PC", x.Mine, mine), ("On GitHub", x.Theirs, theirs) })
+                            {
+                                <div><h4>@name</h4>
+                                    @if (text is null) { <p class="warn">Removed</p> }
+                                    else { <pre>@foreach (var (line, only) in lines) {<span class="@(only ? "only" : null)">@line</span>}</pre> }
+                                </div>
+                            }
+                        </div>
+                        <div class="choices" role="group" aria-label="What to keep">
+                            <Choice On="@(Picked(x) == SyncChoice.Mine)" OnClick="() => Pick(x, SyncChoice.Mine)">@(x.Mine is null ? "Keep it removed" : "Keep this PC's")</Choice>
+                            <Choice On="@(Picked(x) == SyncChoice.Theirs)" OnClick="() => Pick(x, SyncChoice.Theirs)">@(x.Theirs is null ? "Remove it here too" : "Keep GitHub's")</Choice>
+                            @if (x.Combined is not null) { <Choice On="@(Picked(x) == SyncChoice.Combined)" OnClick="() => Pick(x, SyncChoice.Combined)">Keep both changes</Choice> }
+                        </div>
+                        @if (Picked(x) == SyncChoice.Combined) { <div class="sides"><div><h4>With both changes</h4><pre>@foreach (var line in x.Combined!.TrimEnd().Split('\n')) {<span>@line</span>}</pre></div></div> }
+                    </MudPaper>
+                }
+                <div class="choices"><MainBtn Disabled="@(busy || clashes.Any(x => Picked(x) is null))" OnClick="() => Go(true)">@(busy ? "Syncing…" : "Finish syncing")</MainBtn>
+                    <Btn Disabled="busy" OnClick="() => { clashes = []; notice = null; }">Not now</Btn></div>
+            }
+            else
+            {
+                <p>Syncing saves a snapshot of this campaign, brings in what's new on GitHub and sends what's new here. Chats stay on this PC.</p>
+                <form class="compose" @onsubmit="() => Go(true)">
+                    <TextBox Variant="Variant.Text" Underline="false" Immediate="true" Placeholder="Note for the snapshot (optional)" aria-label="Note for the snapshot" @bind-Value="note" />
+                    <Btn Disabled="@(busy || state is not { Unsaved.Count: > 0 })" OnClick="() => Go(false)">Save snapshot</Btn>
+                    <MainBtn ButtonType="ButtonType.Submit" Disabled="busy">@(busy ? "Syncing…" : "Sync")</MainBtn>
+                </form>
+            }
+            @if (problem is not null) { <Problem>@problem</Problem> }
+            <p role="status">@notice</p>
+            @if (state is null) { <p class="quiet">Looking for changes…</p> }
+            else if (state.Blocked is null && clashes.Count == 0)
+            {
+                @Part("New on GitHub", state.Incoming)
+                @Part("Not saved yet", state.Unsaved)
+                @Part("In a snapshot, not on GitHub yet", state.Outgoing)
+                @if (state.Waiting + state.Incoming.Count == 0 && notice is null && problem is null) { <p class="quiet">Everything here is on GitHub.</p> }
+            }
+        </div>
+    </Sheet>
+</Workspace>
+
+@code {
+    private string note = "";
+    private string? problem, notice;
+    private bool busy;
+    private List<SyncClash> clashes = [];
+    private readonly Dictionary<string, SyncChoice> choices = [];
+
+    private SyncState? state => Sync.Last(campaign!);
+
+    private RenderFragment Part(string title, List<SyncChange> list) => @<text>@if (list.Count > 0)
+    {
+        <MudPaper Elevation="0" Class="card changes">
+            <h2>@title</h2>
+            @foreach (var x in list.Take(40)) { <div @key="x.Path"><span class="quiet">@x.Kind</span><span title="@x.Path">@x.Title</span></div> }
+            @if (list.Count > 40) { <p class="quiet">And @(list.Count - 40) more</p> }
+        </MudPaper>
+    }</text>;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Sync.Changed += Show;
+    }
+
+    private void Show() => _ = InvokeAsync(StateHasChanged);
+
+    public override void Dispose()
+    {
+        Sync.Changed -= Show;
+        base.Dispose();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (!first || campaign is not { } c) return;
+        problem = await Task.Run(() => Sync.Look(c, true));
+        StateHasChanged();
+    }
+
+    private string? Picked(SyncClash x) => choices.GetValueOrDefault(x.Path) is { } p && p.MineId == x.MineId && p.TheirsId == x.TheirsId ? p.Use : null;
+    private void Pick(SyncClash x, string use) => choices[x.Path] = new(use, x.MineId, x.TheirsId);
+
+    private async Task Go(bool send)
+    {
+        if (busy || campaign is not { } c) return;
+        (busy, problem, notice) = (true, null, null);
+        try
+        {
+            if (!send)
+            {
+                problem = await Task.Run(() => Sync.Snapshot(c, note));
+                if (problem is null) (notice, note) = ("Snapshot saved on this PC.", "");
+                return;
+            }
+            var picked = choices.ToDictionary();
+            var r = await Task.Run(() => Sync.Run(c, note, picked));
+            (problem, clashes) = (r.Problem, r.Clashes);
+            if (r.Problem is not null || r.Clashes.Count > 0) return;
+            note = "";
+            choices.Clear();
+            notice = (r.Sent, r.Received) switch
+            {
+                (0, 0) => "Already up to date.", (_, 0) => $"Sent {Count(r.Sent)}.", (0, _) => $"Brought in {Count(r.Received)}.",
+                _ => $"Brought in {Count(r.Received)} and sent {Count(r.Sent)}.",
+            };
+        }
+        finally { busy = false; }
+    }
+
+    private static string Count(int n) => n == 1 ? "1 change" : $"{n} changes";
+
+    /// <summary>Both texts by line, with the lines that only one of them has marked.</summary>
+    private static (List<(string, bool)> Mine, List<(string, bool)> Theirs) Lines(SyncClash x)
+    {
+        var (a, b) = ((x.Mine ?? "").TrimEnd().Split('\n'), (x.Theirs ?? "").TrimEnd().Split('\n'));
+        var same = new int[a.Length + 1, b.Length + 1];
+        for (var i = a.Length - 1; i >= 0; i--)
+            for (var j = b.Length - 1; j >= 0; j--)
+                same[i, j] = a[i] == b[j] ? same[i + 1, j + 1] + 1 : Math.Max(same[i + 1, j], same[i, j + 1]);
+        var (mine, theirs) = (new List<(string, bool)>(), new List<(string, bool)>());
+        for (int i = 0, j = 0; i < a.Length || j < b.Length;)
+        {
+            if (i < a.Length && j < b.Length && a[i] == b[j]) { mine.Add((a[i++], false)); theirs.Add((b[j++], false)); }
+            else if (j >= b.Length || i < a.Length && same[i + 1, j] >= same[i, j + 1]) mine.Add((a[i++], true));
+            else theirs.Add((b[j++], true));
+        }
+        return (mine, theirs);
+    }
+}

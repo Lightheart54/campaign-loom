@@ -13,6 +13,7 @@ builder.Services.AddMudServices();
 builder.Services.AddSingleton(new CampaignStore(
     Path.Combine(builder.Environment.ContentRootPath, builder.Configuration["CampaignsPath"]!)));
 builder.Services.AddSingleton<ClaudeCode>();
+builder.Services.AddSingleton<Sync>();
 
 var app = builder.Build();
 app.UseStaticFiles();

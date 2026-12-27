@@ -1,5 +1,6 @@
 @page "/c/{Slug}/{SessionId}/debrief"
 @inherits SessionPage
+@inject Sync Sync
 
 @if (campaign is null || session is null)
 {
@@ -158,7 +159,7 @@
         return proposals.Count;
     }
 
-    private void Codify()
+    private async Task Codify()
     {
         // Start from the files, so an edit made elsewhere since the last refresh isn't overwritten.
         Reload();
@@ -167,7 +168,9 @@
         foreach (var t in result.Threads) Store.Save(campaign!, t);
         session!.Step = "debrief";
         Store.Save(campaign!, session);
-        notice = $"Codified {result.Applied}."
+        var c = campaign!;
+        var saved = await Task.Run(() => Sync.Snapshot(c, $"Debrief: {session.Title}"));
+        notice = $"Codified {result.Applied}.{(saved is null ? " A snapshot was saved on this PC." : "")}"
             + (result.Flagged.Count > 0 ? $" {result.Flagged.Count} related facts need a second look. They are listed below." : "");
     }
 }

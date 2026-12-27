@@ -32,6 +32,7 @@ public static class Urls
 
     public static string Url(this Campaign c) => $"/c/{Uri.EscapeDataString(c.Slug)}";
     public static string StepUrl(this Session s, Campaign c, string step) => $"{c.Url()}/{Uri.EscapeDataString(s.Id)}/{step}";
+    public static string SyncUrl(Campaign c) => $"{c.Url()}/sync";
     public static string KindUrl(Campaign c, string type) => $"/r/{Uri.EscapeDataString(c.Slug)}/{type}";
 
     /// <summary>The step a session is on. One that was only imported to be debriefed has no planning steps.</summary>

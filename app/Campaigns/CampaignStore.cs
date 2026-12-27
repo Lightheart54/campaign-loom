@@ -202,6 +202,19 @@ public sealed class CampaignStore : IDisposable
         return true;
     }
 
+    /// <summary>Runs something while nothing else in the app writes to the files.</summary>
+    public T Locked<T>(Func<T> work)
+    {
+        lock (gate) return work();
+    }
+
+    /// <summary>True if a file's front matter can be read. Text that was put together by a merge might not be.</summary>
+    public static bool IsReadable(string text)
+    {
+        try { return Parse(Split(text).Yaml) is not null; }
+        catch (Exception e) when (e is InvalidDataException or YamlDotNet.Core.YamlException) { return false; }
+    }
+
     /// <summary>Copies threads, sessions and entries aside so a codify or an approval can be undone by hand.</summary>
     public string Backup(Campaign c)
     {
