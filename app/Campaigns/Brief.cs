@@ -2,7 +2,7 @@ using System.Text;
 
 namespace GmStudio.Campaigns;
 
-/// <summary>Decides what Claude is told. Retired facts are always left out, and ideas in every session step.</summary>
+/// <summary>Decides what Claude is told. Session steps leave out ideas, journals and retired facts, unless the GM adds them to the chat.</summary>
 public static class Brief
 {
     /// <summary>Step 6: the whole campaign and the list being reviewed.</summary>
@@ -95,31 +95,69 @@ public static class Brief
         return Links.Plain(b.ToString());
     }
 
-    /// <summary>A thread's own page: that thread, what it is linked to, and what is said about it elsewhere.</summary>
-    public static string Ideation(Campaign c, CampaignThread thread)
+    /// <summary>A thread's own page. What is in it comes from <see cref="ChatContext"/>, which the GM can change.</summary>
+    public static string Ideation(Campaign c, CampaignThread thread, ChatPicks? picks = null)
     {
-        var linked = ThreadEditor.Related(c, thread);
+        var pieces = ChatContext.For(c, thread, picks);
+        var entries = pieces.Select(p => p.Entry).OfType<Entry>().ToHashSet();
         var b = new StringBuilder($"Campaign: {c.Name}\n\nTHIS THREAD\n- {thread.Key}: {Describe(thread)} ({thread.Status})\n");
-        b.Append("\nLINKED THREADS\n");
-        foreach (var t in linked) b.Append($"- {t.Key}: {Describe(t)} ({t.Status})\n");
-        if (linked.Count == 0) b.Append("- none\n");
-        Undecided(b, c.Sessions.Where(s => s.Direction is not null).MaxBy(s => s.Number));
+        Focus(b, c, picks);
+        b.Append("\nLINKED AND ADDED THREADS\n");
+        var others = pieces.Where(p => p is { Label: ChatContext.About, Fixed: false }).Select(p => p.Page).OfType<CampaignThread>().ToList();
+        foreach (var t in others) b.Append($"- {t.Key}: {Describe(t)} ({t.Status})\n");
+        if (others.Count == 0) b.Append("- none\n");
+        Undecided(b, ChatContext.Undecided(c));
 
-        bool Relevant(CampaignThread t, Entry f) => t == thread || linked.Contains(t) || ThreadEditor.Mentions(thread, f.Text);
-        Section(b, c.Threads, "CANON: happened in play. Treat as fact.", (t, f) => f.State == FactState.Canon && Relevant(t, f));
-        Section(b, c.Threads, "PREPPED: the GM's current plan. Not established, may change.",
-            (t, f) => f.State == FactState.Prepped && (t == thread || t.IsLive) && Relevant(t, f));
-        // This is the one place Claude hears ideas: the GM opened this thread to work on them.
-        Section(b, [thread], "IDEAS FOR THIS THREAD: only possibilities. They may contradict each other.", (_, f) => f.State == FactState.Idea);
-        if (!string.IsNullOrWhiteSpace(thread.Body))
-            b.Append($"\nGM'S NOTES ON THIS THREAD: unconfirmed. Not canon and not a plan, even if they sound certain.\n{thread.Body.Trim()}\n");
-        var journal = Journal.Notes(thread).Select(e => (e.Written, Text: Links.Remaining(e.Text))).Where(e => e.Text.Length > 0).ToList();
-        if (journal.Count > 0)
-        {
-            b.Append("\nGM'S JOURNAL ON THIS THREAD: unconfirmed thinking, newest first. Not canon and not a plan. What the GM already took from it is listed above instead.\n");
-            foreach (var (written, text) in journal) b.Append($"[{written?.Split('T')[0] ?? "no date"}] {text}\n");
-        }
+        Section(b, c.Threads, "CANON: happened in play. Treat as fact.", (_, f) => f.State == FactState.Canon && entries.Contains(f));
+        Section(b, c.Threads, "PREPPED: the GM's current plan. Not established, may change.", (_, f) => f.State == FactState.Prepped && entries.Contains(f));
+        Section(b, c.Threads, "IDEAS: only possibilities. They may contradict each other.", (_, f) => f.State == FactState.Idea && entries.Contains(f));
+        Loose(b, pieces);
         return Links.Plain(b.ToString());
+    }
+
+    /// <summary>What the GM added to a session step's chat, on top of what the step already gets.</summary>
+    public static string Added(Campaign c, ChatPicks picks)
+    {
+        var pieces = ChatContext.Added(c, picks);
+        if (pieces.Count == 0) return "";
+        var b = new StringBuilder("\nADDED BY THE GM TO THIS CHAT. Each part says how certain it is. Being added here doesn't make anything more certain.\n");
+        foreach (var t in pieces.Where(p => p.Label == ChatContext.About).Select(p => p.Page).OfType<CampaignThread>()) b.Append($"- {t.Key}: {Describe(t)} ({t.Status})\n");
+        foreach (var (state, title) in new[]
+        {
+            (FactState.Canon, "CANON: happened in play. Treat as fact."), (FactState.Prepped, "PREPPED: the GM's current plan. Not established, may change."),
+            (FactState.Idea, "IDEAS: only possibilities. The GM has not chosen them."),
+        })
+            if (pieces.Any(p => p.Entry?.State == state)) Section(b, c.Threads, title, (_, f) => f.State == state && pieces.Any(p => p.Entry == f));
+        Loose(b, pieces);
+        return Links.Plain(b.ToString());
+    }
+
+    private static void Focus(StringBuilder b, Campaign c, ChatPicks? picks)
+    {
+        if (picks?.Focus is not { } id || c.Entries.FirstOrDefault(e => e.Id == id) is not { } e) return;
+        var text = e.State is null ? Links.Remaining(e.Text) : e.Text;
+        if (text.Length > 0) b.Append($"\nTHE GM STARTED THIS CHAT TO TALK ABOUT\n[{e.State ?? "journal entry, unconfirmed"}] {text}\n");
+    }
+
+    /// <summary>Everything that is neither a fact nor a plan for certain: journals, notes, session plans and dropped facts.</summary>
+    private static void Loose(StringBuilder b, IReadOnlyList<Piece> pieces)
+    {
+        var journal = pieces.Where(p => p.Label == ChatContext.Note).OrderByDescending(p => p.Entry!.Written, StringComparer.Ordinal).ToList();
+        if (journal.Count > 0) b.Append("\nGM'S JOURNAL: unconfirmed thinking, newest first. Not canon and not a plan. What the GM already took from it is listed as an idea, prep or canon instead.\n");
+        foreach (var p in journal) b.Append($"[{p.Entry!.Written?.Split('T')[0] ?? "no date"}, {p.Page!.Key}] {p.Text}\n");
+
+        foreach (var p in pieces.Where(p => p.Label == ChatContext.Notes))
+            b.Append($"\nGM'S NOTES ON {p.Page!.Key}: unconfirmed. Not canon and not a plan, even if they sound certain.\n{p.Page.Body.Trim()}\n");
+
+        foreach (var s in pieces.Where(p => p.Label == ChatContext.Plan).Select(p => p.Page).OfType<Session>())
+        {
+            Direction(b, s, $"PLAN FOR {s.Id}, {s.Title}: a plan. It doesn't say what happened.");
+            if (s.Concept is { } k) b.Append($"Concept ({(k.Approved ? "approved" : "still a draft")}): {k.Title}. {k.Summary}\n");
+        }
+
+        var dropped = pieces.Where(p => p.Label == FactState.Retired).ToList();
+        if (dropped.Count > 0) b.Append("\nRETIRED: dropped or replaced. Not true and not planned. The GM added these to talk about them.\n");
+        foreach (var p in dropped) b.Append($"- {p.Text} ({p.Page!.Key})\n");
     }
 
     private static void Characters(StringBuilder b, Campaign c)
@@ -161,11 +199,13 @@ public static class Brief
         }
     }
 
-    private static void Undecided(StringBuilder b, Session? session)
+    private static void Undecided(StringBuilder b, Session session) => Undecided(b, session.Direction?.Undecided ?? []);
+
+    private static void Undecided(StringBuilder b, IReadOnlyList<string> questions)
     {
-        if (session?.Direction is not { Undecided.Count: > 0 } d) return;
+        if (questions.Count == 0) return;
         b.Append("\nUNDECIDED: the GM is leaving these open on purpose. Do not answer them or build on one answer.\n");
-        foreach (var q in d.Undecided) b.Append($"- {q}\n");
+        foreach (var q in questions) b.Append($"- {q}\n");
     }
 
     private static void Direction(StringBuilder b, Session session, string title)

@@ -1,10 +1,11 @@
 using System.Text.Json;
+using GmStudio.Campaigns;
 
 namespace GmStudio.Chat;
 
 public record ChatMessage(string Role, string Text, int Proposed = 0);
 
-/// <summary>One conversation per session step and per thread, so none inherits another's chatter.</summary>
+/// <summary>A conversation. Each session step has one and a thread can have several, so none inherits another's chatter.</summary>
 public class ChatLog
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
@@ -16,6 +17,39 @@ public class ChatLog
     public List<ChatMessage> Messages { get; set; } = [];
     /// <summary>Claude's ideas the GM hasn't answered. They are not part of the campaign.</summary>
     public List<Proposal> Suggestions { get; set; } = [];
+    /// <summary>What the GM changed about what this chat can see.</summary>
+    public ChatPicks Picks { get; set; } = new();
+    /// <summary>What its tab says. Only for a thread's extra chats.</summary>
+    public string? Title { get; set; }
+    /// <summary>Closed by the GM. Its file is kept, so it can be opened again.</summary>
+    public bool Closed { get; set; }
+
+    /// <summary>A thread's extra chats, oldest first. They are named after its first one, with a number.</summary>
+    public static IReadOnlyList<(string Name, ChatLog Chat)> Extra(string folder, string first) => Numbers(folder, first)
+        .Select(n => $"{first}~{n}").Select(name => (name, Load(folder, name))).ToList();
+
+    /// <summary>Starts another chat beside a thread's first one, and returns its name.</summary>
+    public static string Start(string folder, string first, string title, ChatPicks picks)
+    {
+        var name = $"{first}~{Numbers(folder, first).DefaultIfEmpty(1).Max() + 1}";
+        new ChatLog { Title = title, Picks = picks }.Save(folder, name);
+        return name;
+    }
+
+    public static string ShortTitle(string text)
+    {
+        text = text.ReplaceLineEndings(" ").Trim();
+        if (text.Length <= 28) return text;
+        var cut = text[..28].LastIndexOf(' ');
+        return text[..(cut > 10 ? cut : 28)].TrimEnd('.', ',') + "…";
+    }
+
+    private static IEnumerable<int> Numbers(string folder, string first)
+    {
+        var chats = Path.Combine(folder, ".studio", "chats");
+        return !Directory.Exists(chats) ? [] : Directory.GetFiles(chats, first + "~*.json")
+            .Select(f => int.TryParse(Path.GetFileNameWithoutExtension(f)[(first.Length + 1)..], out var n) ? n : 0).Where(n => n > 0).Order();
+    }
 
     private static string PathFor(string folder, string name) =>
         Path.Combine(folder, ".studio", "chats", $"{name}.json");

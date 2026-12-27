@@ -29,7 +29,7 @@
         <TextBox Class="field" Label="Also called" HelperText="Separate names with commas" Value="@(string.Join(", ", thread.Aliases))" ValueChanged="SetAliases" />
         @if (lost is not null) { <p class="warn" role="status">@lost</p> }
         <TextArea Class="field" Label="Summary" Lines="4" Value="@thread.Summary" ValueChanged="@(e => Edit(t => t.Summary = Text(e)))" />
-        <JournalPanel Campaign="campaign" Thread="thread">
+        <JournalPanel Campaign="campaign" Thread="thread" OnTalk="@(e => chats?.Start(e))">
             <Canon Context="f">
                 <p><StateChip State="@f.State" /> <LinkedText Campaign="campaign" Text="@f.Text" From="thread" /> <span class="quiet">@(f.KnownBy.Contains("party") ? "The party knows." : "The party doesn't know.")</span></p>
                 @CameFrom(f)
@@ -54,6 +54,7 @@
                     @CameFrom(f)
                     @Review(f)
                     <div class="choices">
+                        @if (state != FactState.Retired) { <Btn Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => chats?.Start(f)">Talk about it</Btn> }
                         @foreach (var (to, label) in Moves(f))
                         {
                             <Btn Size="Size.Small" OnClick="() => Apply(f, x => ThreadEditor.SetState(campaign, thread, x, to))">@label</Btn>
@@ -77,10 +78,7 @@
         <ExtraFields Campaign="campaign" Page="thread" />
     </main>
 
-    <ChatPanel Campaign="campaign" Conversation="@($"thread-{thread.Name}")" Step="ideate" Brief="() => Brief.Ideation(campaign, thread)"
-        Intro="Think out loud with Claude about this thread. It sees this thread, your journal and your notes, the threads linked to it and related canon. Retired facts stay out."
-        StartLabel="Explore this thread" StartPrompt="Help me explore this. What possibilities do you see?"
-        Placeholder="@($"Talk about {thread.Title}")" Added="{0} to consider below." OnKeep="Keep" />
+    <ThreadChats @ref="chats" Campaign="campaign" Thread="thread" OnKeep="Keep" />
 </div>
 
 @code {
@@ -94,6 +92,7 @@
     ];
 
     private CampaignThread? thread;
+    private ThreadChats? chats;
     private string newIdea = "";
     private string? lost;
 
@@ -174,8 +173,8 @@
 
     private void Keep(Proposal p)
     {
-        // Claude can only point at this thread or one it was told about.
-        var target = ThreadEditor.Related(campaign!, thread!).FirstOrDefault(t => t.Key == p.Thread) ?? thread!;
+        // The chat says which thread an idea is for when it isn't this one.
+        var target = campaign!.Threads.FirstOrDefault(t => t.Key == p.Thread) ?? thread!;
         if (ThreadEditor.AddIdea(campaign!, target, p.Text, "claude")) Store.Save(campaign!, target);
         StateHasChanged();
     }

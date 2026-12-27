@@ -3,7 +3,9 @@
 @inject IWebHostEnvironment Env
 @inject IJSRuntime Js
 
-<aside class="chat">
+<aside class="chat" aria-label="Chat with Claude">
+    @Top
+    <ContextList Campaign="Campaign" Thread="Thread" Picks="chat.Picks" Busy="busy" Started="chat.Messages.Count > 0" OnChange="SavePicks" />
     <div class="log" @ref="log" aria-live="polite">
         @if (chat.Messages.Count == 0 && !busy)
         {
@@ -29,6 +31,11 @@
                 {
                     <MudPaper Elevation="0" Class="card item" @key="p">
                         <p>@p.Text</p>
+                        @if (Home(p) is { } home && home != Thread) { <p class="quiet">For @home.Title</p> }
+                        @if (Journal.Close(Campaign, p.Text) is { } near)
+                        {
+                            <p class="warn">Close to something you already have: <a href="@Urls.EntryUrl(Campaign, near)">@Links.Plain(near.Text)</a></p>
+                        }
                         <div class="choices">
                             <Btn Size="Size.Small" OnClick="() => Answer(p, true)">Keep as an idea</Btn>
                             <Btn Size="Size.Small" OnClick="() => Answer(p, false)">Dismiss</Btn>
@@ -53,8 +60,14 @@
     [Parameter, EditorRequired] public string Conversation { get; set; } = "";
     /// <summary>The name of the Steps file with Claude's instructions.</summary>
     [Parameter, EditorRequired] public string Step { get; set; } = "";
-    /// <summary>Everything Claude is told. Built from the saved files at the moment a message is sent.</summary>
-    [Parameter, EditorRequired] public Func<string> Brief { get; set; } = null!;
+    /// <summary>What a session step tells Claude. Built from the saved files at the moment a message is sent.</summary>
+    [Parameter] public Func<string>? Brief { get; set; }
+    /// <summary>The thread this chat is about, instead of a session step.</summary>
+    [Parameter] public CampaignThread? Thread { get; set; }
+    /// <summary>The chat got its name from its first message.</summary>
+    [Parameter] public EventCallback OnNamed { get; set; }
+    /// <summary>Shown above the chat.</summary>
+    [Parameter] public RenderFragment? Top { get; set; }
     [Parameter, EditorRequired] public string Intro { get; set; } = "";
     [Parameter, EditorRequired] public string StartLabel { get; set; } = "";
     [Parameter, EditorRequired] public string StartPrompt { get; set; } = "";
@@ -95,11 +108,14 @@
         if (busy || string.IsNullOrWhiteSpace(text)) return;
         (busy, error, partial, draft) = (true, null, "", "");
         chat.Draft = text.Trim();
+        var named = chat.Title == "New chat";
+        if (named) chat.Title = ChatLog.ShortTitle(text);
         chat.Save(Campaign.Folder, Conversation);
+        if (named) await OnNamed.InvokeAsync();
         chat.Messages.Add(new("gm", text.Trim()));
         cancel = new();
 
-        var brief = Brief();
+        var brief = Thread is null ? Brief!() + Campaigns.Brief.Added(Campaign, chat.Picks) : Campaigns.Brief.Ideation(Campaign, Thread, chat.Picks);
         var prompt = brief == chat.LastBrief ? text : $"<campaign_brief>\n{brief}</campaign_brief>\n\n{text}";
         var instructions = await File.ReadAllTextAsync(Path.Combine(Env.ContentRootPath, "Steps", Step + ".md"));
         try
@@ -143,6 +159,15 @@
         var ideas = Proposals.Items(block).Where(i => chat.Suggestions.All(s => s.Text != i.Text)).ToList();
         chat.Suggestions.AddRange(ideas);
         return ideas.Count;
+    }
+
+    private CampaignThread? Home(Proposal p) => Campaign.Threads.FirstOrDefault(t => t.Key == p.Thread) ?? Thread;
+
+    private void SavePicks()
+    {
+        var saved = ChatLog.Load(Campaign.Folder, Conversation);
+        saved.Picks = chat.Picks;
+        saved.Save(Campaign.Folder, Conversation);
     }
 
     private void Answer(Proposal idea, bool keep)

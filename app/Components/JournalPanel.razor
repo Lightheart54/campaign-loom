@@ -26,6 +26,7 @@
             <div class="entry-head">
                 <h3>@item.Title</h3><span class="quiet">@By(note)</span>
                 <MudMenu Icon="@Icons.Material.Filled.MoreHoriz" Dense="true" Size="Size.Small" AriaLabel="@($"Options for the entry from {item.Title}")">
+                    <MudMenuItem OnClick="() => OnTalk.InvokeAsync(note)">Talk about it</MudMenuItem>
                     <MudMenuItem OnClick="() => Edit(note)">Edit</MudMenuItem>
                     @if (Journal.CanPromoteAll(note))
                     {
@@ -85,6 +86,9 @@
     [Parameter, EditorRequired] public CampaignThread Thread { get; set; } = null!;
     /// <summary>How the page shows something that happened in play.</summary>
     [Parameter, EditorRequired] public RenderFragment<Entry> Canon { get; set; } = null!;
+
+    /// <summary>The GM wants a chat about this entry.</summary>
+    [Parameter] public EventCallback<Entry> OnTalk { get; set; }
 
     private record Item(string Key, string Title, string When, Entry? Note, string? Session, IReadOnlyList<Entry> Canon);
     private record Picked(string Id, int Start, int End, string Text);

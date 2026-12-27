@@ -1,6 +1,6 @@
 # GM Studio: design draft
 
-Status: steps 1 to 3 (interview, threads, concept), the debrief (6) and threads that can be worked on at any time (story threads, player characters and NPCs) are built. So are links between pages and free-form notes. Facts are stored as entries, one file each, and each campaign is its own repository. Each thread page has a journal, and part of an entry can become an idea or prep. Steps 4 and 5 are not built. Working canon, the three-column layout and table feedback are planned, not built: see "Draft: journals and working canon". Checked against parts of six chats from the Souls for Hire
+Status: steps 1 to 3 (interview, threads, concept), the debrief (6) and threads that can be worked on at any time (story threads, player characters and NPCs) are built. So are links between pages and free-form notes. Facts are stored as entries, one file each, and each campaign is its own repository. Each thread page has a journal, and part of an entry can become an idea or prep. A thread can have several chats, and the GM chooses what each chat sees. Steps 4 and 5 are not built. Working canon, the three-column layout and table feedback are planned, not built: see "Draft: journals and working canon". Checked against parts of six chats from the Souls for Hire
 and DC Souls projects. The projects' context files (13 and 7) have not been read.
 
 `docs/architecture.svg` shows how the parts fit together, and which exist and which are planned.
@@ -167,9 +167,15 @@ or *drop*. Then it covers what was improvised, using the table log. Only this st
 Every thread has a page that can be opened at any time, with no session in progress. The GM edits it
 there, and can talk it through with Claude.
 
-- That chat is told about the thread, its notes, the threads linked to it, open questions, and canon or prep
-  elsewhere that uses its name or an alias. It is the one place Claude hears ideas, and only that
-  thread's own. Retired facts are left out.
+- That chat starts with the thread, its journal and notes, the threads linked to it, open questions, and canon or
+  prep elsewhere that uses its name or an alias. Only that thread's own ideas are in it, and nothing retired.
+- "Claude can see" lists all of it, each part labeled. The GM can take parts out and add anything else: an entry,
+  a whole thread or a session. The list and what Claude is told come from the same code, so they always match.
+  The thread's own summary and the open questions always stay in.
+- Taking something out doesn't erase it from a chat where Claude already read it. The app says so, and a new chat
+  starts clean.
+- A thread can have several chats. Each remembers its own choices, can be started from one entry, and can be closed
+  and reopened.
 - Claude's suggestions wait in the chat until the GM keeps or dismisses them. A kept one becomes an
   `idea`. The GM can move a fact between `idea`, `prepped` and `retired`. Canon can't be made or
   changed there; that stays with the debrief.
@@ -190,6 +196,8 @@ there, and can talk it through with Claude.
 Inside the web app. The app runs the installed Claude Code in the background, one turn at a time,
 using the GM's own sign-in.
 
+- Every session step's chat can also be given more by the GM, labeled the same way. What the step gets on its own
+  doesn't change, and can't be taken out.
 - Each step has its own instructions (`app/Steps/<step>.md`) and its own conversation, so no step
   inherits another step's chatter.
 - Claude gets no file tools. If it could read the folder it would find retired ideas; if it could
@@ -199,8 +207,8 @@ using the GM's own sign-in.
 
 ## Draft: journals and working canon
 
-Entry files, writing entries and promoting part of one are built, approved by the GM on 2026-12-26. The rest
-is not. It comes from the GM's handwritten "Thread UI"
+Entry files, writing entries, promoting part of one, and chats with chosen context are built, approved by the GM
+on 2026-12-26. The rest is not. It comes from the GM's handwritten "Thread UI"
 page and the brainstorm that followed, both on 2026-12-25. Everything above describes the app as
 it is. Each part keeps what the GM said apart from what Claude proposed, and a proposal is not a
 decision.

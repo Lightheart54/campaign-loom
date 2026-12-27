@@ -1,0 +1,117 @@
+namespace GmStudio.Campaigns;
+
+/// <summary>What the GM changed about what one chat can see.</summary>
+public class ChatPicks
+{
+    /// <summary>Entries, threads and sessions the GM added. A thread or session brings everything live on it.</summary>
+    public List<string> Added { get; set; } = [];
+    /// <summary>What the GM took out of what the chat starts with.</summary>
+    public List<string> Hidden { get; set; } = [];
+    /// <summary>The entry the chat is about, if it was started from one.</summary>
+    public string? Focus { get; set; }
+}
+
+/// <summary>One thing a chat can see. Fixed ones are always there.</summary>
+public record Piece(string Key, string Label, string Text, IPage? Page, Entry? Entry = null, bool Fixed = false);
+
+/// <summary>Something the GM could add to a chat.</summary>
+public record PieceOption(string Key, string Label, string Text, string From);
+
+/// <summary>
+/// Works out what a chat can see. The list on the page and what Claude is told both come from here, so they can't
+/// disagree. Retired facts are never in it unless the GM adds them.
+/// </summary>
+public static class ChatContext
+{
+    public const string About = "thread", Note = "journal", Notes = "notes", Plan = "plan", Open = "open";
+
+    /// <summary>A thread's own chat: that thread, what it is linked to, and what is said about it elsewhere.</summary>
+    public static IReadOnlyList<Piece> For(Campaign c, CampaignThread thread, ChatPicks? picks = null)
+    {
+        var linked = ThreadEditor.Related(c, thread);
+        var found = new List<Piece> { new(thread.Key, About, "This thread's name and summary", thread, Fixed: true) };
+        if (Undecided(c).Count > 0) found.Add(new(Open, Open, "Questions you're leaving open", null, Fixed: true));
+
+        found.AddRange(linked.Select(Description));
+        bool Relevant(CampaignThread t, Entry e) => t == thread || linked.Contains(t) || ThreadEditor.Mentions(thread, e.Text);
+        foreach (var t in c.Threads.OrderByDescending(t => t == thread))
+            found.AddRange(t.Entries.Where(e => e.State switch
+            {
+                FactState.Canon => Relevant(t, e),
+                FactState.Prepped => (t == thread || t.IsLive) && Relevant(t, e),
+                // Only this thread's own ideas and journal: the GM opened it to work on them.
+                FactState.Idea or null => t == thread,
+                _ => false,
+            }).SelectMany(e => Of(e, t)));
+        found.AddRange(NotesOn(thread));
+
+        var hidden = picks?.Hidden ?? [];
+        return found.Where(p => p.Fixed || !hidden.Contains(p.Key)).Concat(Added(c, picks)).DistinctBy(p => (p.Key, p.Page)).ToList();
+    }
+
+    /// <summary>Only what the GM added. A session step already has what it needs.</summary>
+    public static IReadOnlyList<Piece> Added(Campaign c, ChatPicks? picks)
+    {
+        if (picks is null) return [];
+        var found = new List<Piece>();
+        foreach (var key in picks.Focus is null ? picks.Added : picks.Added.Prepend(picks.Focus))
+        {
+            foreach (var t in c.Threads)
+            {
+                if (t.Key == key) found.AddRange([Description(t), .. t.Entries.Where(e => e.State != FactState.Retired).SelectMany(e => Of(e, t)).Where(Kept), .. NotesOn(t).Where(Kept)]);
+                found.AddRange(t.Entries.Where(e => e.Id == key).SelectMany(e => Of(e, t)));
+            }
+            if (c.Sessions.FirstOrDefault(s => s.Key == key) is { } session)
+                found.AddRange([new(session.Key, Plan, $"The plan for {session.Title}", session), .. NotesOn(session).Where(Kept)]);
+        }
+        return found.DistinctBy(p => (p.Key, p.Page)).ToList();
+
+        bool Kept(Piece p) => !picks.Hidden.Contains(p.Key);
+    }
+
+    /// <summary>What the GM could add: everything that isn't already there.</summary>
+    public static IEnumerable<PieceOption> Options(Campaign c, IReadOnlyCollection<Piece> shown, string search)
+    {
+        var all = c.Threads.Select(t => new PieceOption(t.Key, About, $"Everything on {t.Title}", ThreadType.Label(t.Type)))
+            .Concat(c.Sessions.Select(s => new PieceOption(s.Key, Plan, s.Title, s.Id)))
+            .Concat(c.Threads.SelectMany(t => t.Entries.SelectMany(e => Of(e, t)).Select(p => new PieceOption(p.Key, p.Label, p.Text, t.Title))));
+        var have = shown.Where(p => p.Label != About || p.Fixed).Select(p => p.Key).ToHashSet();
+        var words = search.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return all.Where(o => !have.Contains(o.Key) && words.All(w => $"{o.Label} {o.Text} {o.From}".Contains(w, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    public static void Add(ChatPicks picks, string key)
+    {
+        picks.Hidden.Remove(key);
+        if (!picks.Added.Contains(key)) picks.Added.Add(key);
+    }
+
+    /// <summary>Takes pieces out, whichever way they got in.</summary>
+    public static void Remove(ChatPicks picks, IEnumerable<string> keys)
+    {
+        foreach (var key in keys.ToList())
+        {
+            picks.Added.Remove(key);
+            if (picks.Focus == key) picks.Focus = null;
+            if (!picks.Hidden.Contains(key)) picks.Hidden.Add(key);
+        }
+    }
+
+    /// <summary>The open questions of the newest session that has a direction.</summary>
+    public static IReadOnlyList<string> Undecided(Campaign c) =>
+        c.Sessions.Where(s => s.Direction is not null).MaxBy(s => s.Number)?.Direction?.Undecided ?? [];
+
+    private static Piece Description(CampaignThread t) => new(t.Key, About, $"What {t.Title} is", t);
+
+    private static IEnumerable<Piece> Of(Entry e, CampaignThread t)
+    {
+        // Words that became something else are left out, so a note that was used up has nothing to show.
+        var text = e.State is null ? Links.Remaining(e.Text) : e.Text;
+        if (text.Length > 0) yield return new(e.Id, e.State ?? Note, Links.Plain(text), t, e);
+    }
+
+    private static IEnumerable<Piece> NotesOn(IPage page)
+    {
+        if (!string.IsNullOrWhiteSpace(page.Body)) yield return new(page.Key + "#notes", Notes, $"Your notes on {page.Title}", page);
+    }
+}

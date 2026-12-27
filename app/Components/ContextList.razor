@@ -1,0 +1,113 @@
+@* What Claude can see in one chat. The same list is what Claude is told: see ChatContext. *@
+<section class="context" aria-label="What Claude can see">
+    <button type="button" class="context-head" aria-expanded="@(open ? "true" : "false")" @onclick="() => open = !open">
+        <strong>Claude can see</strong><span class="quiet">@Count</span><span aria-hidden="true">@(open ? "▾" : "▸")</span>
+    </button>
+    @if (open)
+    {
+        <ul>
+            @if (Thread is null) { <li><span>What this step always gets</span></li> }
+            @foreach (var g in Groups)
+            {
+                <li @key="g.Key">
+                    @if (g.Pieces.Count > 1)
+                    {
+                        <button type="button" class="more" aria-expanded="@(expanded.Contains(g.Key) ? "true" : "false")" @onclick="() => Toggle(g.Key)">
+                            <PieceChip Label="@g.Label" /> <span>@g.Title</span> <span aria-hidden="true">@(expanded.Contains(g.Key) ? "▾" : "▸")</span>
+                        </button>
+                    }
+                    else { <PieceChip Label="@g.Label" /> <span class="cut" title="@g.Title">@g.Title</span> }
+                    @if (!g.Pieces[0].Fixed)
+                    {
+                        <button type="button" class="x" disabled="@Busy" aria-label="@($"Take out {g.Title}")" @onclick="() => Remove(g.Pieces)">×</button>
+                    }
+                </li>
+                @if (g.Pieces.Count > 1 && expanded.Contains(g.Key))
+                {
+                    @foreach (var p in g.Pieces)
+                    {
+                        <li class="part" @key="p.Key"><span>@p.Text</span>
+                            <button type="button" class="x" disabled="@Busy" aria-label="@($"Take out {p.Text}")" @onclick="() => Remove([p])">×</button></li>
+                    }
+                }
+            }
+        </ul>
+        <div class="context-foot">
+            <Btn Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" Disabled="Busy" OnClick="() => (adding, search) = (!adding, string.Empty)">@(adding ? "Done adding" : "+ Add anything")</Btn>
+            @if (Hidden > 0) { <Btn Size="Size.Small" Variant="Variant.Text" Disabled="Busy" OnClick="PutBack">Put back @Hidden taken out</Btn> }
+            @if (RetiredOut > 0) { <span class="quiet">@RetiredOut retired left out</span> }
+        </div>
+        @if (adding)
+        {
+            <TextBox Label="Find a page, session, idea or entry" Immediate="true" AutoFocus="true" @bind-Value="search" />
+            <ul class="options">
+                @foreach (var o in Options)
+                {
+                    <li @key="o.Key"><button type="button" disabled="@Busy" @onclick="() => Add(o.Key)"><PieceChip Label="@o.Label" /> <span>@o.Text</span> <span class="quiet">@o.From</span></button></li>
+                }
+                @if (Options.Count == 0) { <li class="quiet">Nothing else matches.</li> }
+            </ul>
+        }
+        @if (tookOut) { <p class="warn" role="status">Claude may remember that from earlier in this chat. To leave it behind, start a new chat.</p> }
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    /// <summary>The thread the chat belongs to. Without one it is a session step, which has its own fixed brief.</summary>
+    [Parameter] public CampaignThread? Thread { get; set; }
+    [Parameter, EditorRequired] public ChatPicks Picks { get; set; } = null!;
+    [Parameter] public bool Busy { get; set; }
+    /// <summary>Claude has already answered in this chat.</summary>
+    [Parameter] public bool Started { get; set; }
+    [Parameter] public EventCallback OnChange { get; set; }
+
+    private record Group(string Key, string Label, string Title, IReadOnlyList<Piece> Pieces);
+
+    private readonly HashSet<string> expanded = [];
+    private bool open = true, adding, tookOut;
+    private string search = "";
+    private IReadOnlyList<Piece> pieces = [];
+
+    protected override void OnParametersSet() => pieces = Thread is null ? ChatContext.Added(Campaign, Picks) : ChatContext.For(Campaign, Thread, Picks);
+
+    private string Count => Thread is null ? pieces.Count == 0 ? "" : $"and {pieces.Count} added" : $"{pieces.Count} things";
+    private int Hidden => Picks.Hidden.Count;
+    private int RetiredOut => Thread?.Entries.Count(e => e.State == FactState.Retired && pieces.All(p => p.Entry != e)) ?? 0;
+    private List<PieceOption> Options => ChatContext.Options(Campaign, pieces, search).Take(8).ToList();
+
+    private IEnumerable<Group> Groups => pieces.GroupBy(p => p.Entry is null ? p.Key : $"{p.Label} {p.Page!.Key}").Select(g =>
+    {
+        var list = g.ToList();
+        var where = list[0].Page == Thread ? "this thread" : list[0].Page?.Title;
+        return new Group(g.Key, list[0].Label, list.Count == 1 ? list[0].Text : $"{list.Count} from {where}", list);
+    });
+
+    private void Toggle(string key) { if (!expanded.Remove(key)) expanded.Add(key); }
+
+    private Task Add(string key)
+    {
+        ChatContext.Add(Picks, key);
+        return Changed();
+    }
+
+    private Task Remove(IEnumerable<Piece> gone)
+    {
+        ChatContext.Remove(Picks, gone.Select(p => p.Key));
+        tookOut |= Started;
+        return Changed();
+    }
+
+    private Task PutBack()
+    {
+        Picks.Hidden.Clear();
+        tookOut = false;
+        return Changed();
+    }
+
+    private Task Changed()
+    {
+        OnParametersSet();
+        return OnChange.InvokeAsync();
+    }
+}

@@ -1,0 +1,6 @@
+<span class="@($"piece {Label}")">@(Label switch
+{
+    FactState.Prepped => "Prep", FactState.Canon => "Canon", FactState.Idea => "Idea", FactState.Retired => "Retired",
+    ChatContext.Note => "Journal", ChatContext.Notes => "Notes", ChatContext.Plan => "Plan", ChatContext.Open => "Open", _ => "Thread",
+})</span>
+@code { [Parameter, EditorRequired] public string Label { get; set; } = ""; }

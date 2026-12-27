@@ -1,0 +1,91 @@
+@* A thread's conversations. The first one is always there, and each remembers what the GM let it see. *@
+<ChatPanel @key="current" Campaign="Campaign" Thread="Thread" Conversation="@current" Step="ideate"
+    Intro="Think out loud with Claude about this thread. The list above is all it sees, and you can change it."
+    StartLabel="@(focused ? "Talk about this entry" : "Explore this thread")"
+    StartPrompt="@(focused ? "Help me think about the entry I started this chat for. What possibilities do you see?" : "Help me explore this. What possibilities do you see?")"
+    Placeholder="@($"Talk about {Thread.Title}")" Added="{0} to consider below." OnKeep="OnKeep" OnNamed="Load">
+    <Top>
+        <div class="tabs" role="tablist" aria-label="Chats about this thread">
+            <button type="button" role="tab" aria-selected="@(current == First ? "true" : "false")" @onclick="() => Open(First)">This thread</button>
+            @foreach (var (name, chat) in extra.Where(x => !x.Chat.Closed))
+            {
+                <span class="tab" @key="name">
+                    <button type="button" role="tab" aria-selected="@(current == name ? "true" : "false")" title="@chat.Title" @onclick="() => Open(name)">@chat.Title</button>
+                    @if (current == name) { <button type="button" class="x" aria-label="@($"Close the chat {chat.Title}")" @onclick="() => Close(name)">×</button> }
+                </span>
+            }
+            <Btn Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="@(() => Start("New chat", null))">+ New chat</Btn>
+            @if (extra.Any(x => x.Chat.Closed))
+            {
+                <MudMenu Label="Closed" Dense="true" Size="Size.Small" Variant="Variant.Text">
+                    @foreach (var (name, chat) in extra.Where(x => x.Chat.Closed)) { <MudMenuItem OnClick="() => Reopen(name)">@chat.Title</MudMenuItem> }
+                </MudMenu>
+            }
+        </div>
+    </Top>
+</ChatPanel>
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter, EditorRequired] public CampaignThread Thread { get; set; } = null!;
+    [Parameter] public Action<Proposal>? OnKeep { get; set; }
+
+    private string current = "";
+    private IReadOnlyList<(string Name, ChatLog Chat)> extra = [];
+
+    private string First => $"thread-{Thread.Name}";
+    private bool focused => extra.FirstOrDefault(x => x.Name == current).Chat?.Picks.Focus is not null;
+
+    protected override void OnInitialized()
+    {
+        current = First;
+        Load();
+    }
+
+    private void Load() => extra = ChatLog.Extra(Campaign.Folder, First);
+
+    // A chat gets its name from its first message, so the list is read again whenever another one is opened.
+    private void Open(string name) { current = name; Load(); }
+
+    /// <summary>Starts a chat about one entry, beside the ones already there.</summary>
+    public void Start(Entry e)
+    {
+        var text = Links.Plain(e.State is null ? Links.Remaining(e.Text) : e.Text).ReplaceLineEndings(" ");
+        Start(ChatLog.ShortTitle(text), e.Id);
+        StateHasChanged();
+    }
+
+    private void Start(string title, string? focus) => Open(ChatLog.Start(Campaign.Folder, First, title, new() { Focus = focus }));
+
+    private string? closing;
+
+    private void Close(string name)
+    {
+        // Leave the chat first, because it saves what was being written. It is marked closed after that.
+        current = First;
+        closing = name;
+    }
+
+    private void Reopen(string name)
+    {
+        // The other way round: the chat has to be open before its panel reads it.
+        Mark(name, false);
+        Open(name);
+    }
+
+    private void Mark(string name, bool closed)
+    {
+        var chat = ChatLog.Load(Campaign.Folder, name);
+        chat.Closed = closed;
+        chat.Save(Campaign.Folder, name);
+    }
+
+    protected override void OnAfterRender(bool first)
+    {
+        if (closing is not { } name) return;
+        closing = null;
+        Mark(name, true);
+        Load();
+        StateHasChanged();
+    }
+}
