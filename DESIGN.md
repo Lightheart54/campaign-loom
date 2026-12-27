@@ -245,6 +245,72 @@ Proposed by Claude:
 - The superseded piece links to what it became. Claude is told the new item and not the old wording. If the GM
   promotes something close to an existing item, the app shows that item first.
 
+### Entry files
+
+Decided by the GM on 2026-12-26: each journal entry is its own file. That makes it easier to change the status
+of one entry, and to fork or supersede it. The rest of this part is Claude's proposal for how that looks.
+
+```
+campaigns/<campaign>/
+  campaign.md
+  sessions/   threads/
+  entries/    2026-12-25-freeing-the-lord.md
+              2026-12-26-the-lords-signet.md
+```
+
+All entries sit in one folder, named by date and a few words. The file name is the entry's identity, so it
+doesn't change when the entry is reworded. `on` says which pages show it, so an entry can be on a thread and a
+session at once, and moving it means changing one line. The examples are sample text, not campaign facts.
+
+The entry as written, with one passage promoted:
+
+```markdown
+---
+type: entry
+on: [threads/autumn-dusk]
+written: 2026-12-25T18:40
+source: gm              # gm | claude | table, as for facts
+---
+The old Lord can't simply be freed. ~~The gnomes keep something of his that he won't leave without.~~
+[[entries/2026-12-26-the-lords-signet]] Not sure yet if the party can find that out before they reach him.
+```
+
+What the passage became:
+
+```markdown
+---
+type: entry
+on: [threads/autumn-dusk, sessions/s16]
+written: 2026-12-26T14:05
+source: gm
+state: prepped          # idea | prepped | working | canon | retired. No state means it is only a note
+from: entries/2026-12-25-freeing-the-lord
+known_by: []            # nobody but the GM
+---
+The gnomes hold the Lord's signet, and he won't leave without it.
+```
+
+An entry with a state can also have the fields a fact has: `session`, `known_by`, `depends_on` and `replaces`.
+Canon marked before play has no `session`, and that is what the flag is based on.
+
+| What the GM does | New entry | Old entry |
+|:--|:--|:--|
+| Promote a passage | Gets a state, and `from` | Keeps all its words. The passage is marked as superseded |
+| Promote a whole entry | None | Gets a state |
+| Fork | A copy to change, with `from` | Unchanged, and still live |
+| Supersede a whole entry | Has `replaces` | Becomes `retired`, and keeps its words |
+
+- **A superseded passage** is Markdown strikethrough followed straight away by a link to an entry whose `from`
+  is this file. It stays readable in any editor. Strikethrough without that link is only the GM's own
+  crossing-out. A passage that runs over several paragraphs is marked in each one.
+- **The page shows the new entry's state now**, such as "Now prep". The state isn't written into the old file, so
+  the label can't go stale.
+- **Each connection is written once in the front matter**, on the newer entry. "Became" is worked out from the
+  files, like backlinks.
+- **Claude is not given superseded passages or retired entries**, unless the GM adds them. It gets the newer
+  entry with its label, so an idea already taken isn't offered again.
+- Backups copy only `threads/` and `sessions/` today. They would have to include `entries/` too.
+
 ### How settled, and who knows
 
 The GM said:
@@ -320,15 +386,16 @@ Proposed by Claude:
 
 ### Still open
 
-- Does an entry have a status of its own, or only the pieces promoted from it? The sketch's options box also has
-  two unlabeled boxes under the status.
+- What are the two unlabeled boxes under the status in the sketch's options box?
+- Do the facts in a thread's front matter become entries too, or do both stay? Having both means two places where
+  canon can live. Moving them would touch every existing thread file, so nothing moves until the GM decides.
 - Can a thread sit in more than one place in the left column?
 - When a generated summary is refreshed, what happens to the GM's edits?
 - Does a session prepared this way still go through separate steps, each with its own gate?
 - Does prep get a likelihood rating, or does the count of moments a secret explains do that job?
 - Does something marked canon early get checked again at the debrief?
 - What carries back from an entry's sub-conversation to the interview? Today each step has one conversation.
-- Do entries replace the free-form notes, and how are they stored? Today notes are one block in the body.
+- Do entries replace the free-form notes? Today notes are one block in the body of a thread or session file.
 
 ## First version
 
