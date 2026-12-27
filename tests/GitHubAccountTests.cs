@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
+using GmStudio.Campaigns;
 using GmStudio.GitHub;
 using Microsoft.AspNetCore.DataProtection;
 using Xunit;
@@ -44,7 +45,11 @@ public sealed class GitHubAccountTests : IDisposable
     private readonly IDataProtectionProvider keys = new EphemeralDataProtectionProvider();
     private string Place => Path.Combine(root, "kept", "github");
     private GitHubAccount Account(string? id = "public-id") => new(new HttpClient(github), keys, id, Place, clock);
-    public void Dispose() => Directory.Delete(root, true);
+    public void Dispose()
+    {
+        foreach (var f in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal);
+        Directory.Delete(root, true);
+    }
 
     private void Reply(string body, int status = 200) => github.Replies.Enqueue((status, body));
     private void ReplyTokens(int n) =>
@@ -145,8 +150,6 @@ public sealed class GitHubAccountTests : IDisposable
     }
 
     [Theory]
-    [InlineData(422, "{}", "already have", false)]
-    [InlineData(403, "{}", "isn't allowed", true)]
     [InlineData(500, "{}", "500", false)]
     [InlineData(201, """{"private":false,"clone_url":"https://github.com/gm/x.git"}""", "isn't private", false)]
     public async Task A_repository_that_cannot_be_used_is_a_problem(int status, string body, string expected, bool byHand)
@@ -157,6 +160,65 @@ public sealed class GitHubAccountTests : IDisposable
         Assert.Null(made.Url);
         Assert.Contains(expected, made.Problem);
         Assert.Equal(byHand, made.ByHand);
+    }
+
+    [Theory]
+    [InlineData(422, "already have", false)]
+    [InlineData(403, "isn't allowed", true)]
+    public async Task A_repository_that_is_already_there_is_used_only_if_it_is_private(int status, string expected, bool byHand)
+    {
+        var account = await SignedIn();
+        Reply("{}", status);
+        Reply("""{"private":false,"clone_url":"https://github.com/gm/x.git"}""");
+        var made = await account.Create("x");
+        Assert.Equal((null, byHand), (made.Url, made.ByHand));
+        Assert.Contains(expected, made.Problem);
+        Reply("{}", status);
+        Reply("""{"private":true,"clone_url":"https://github.com/gm/x.git"}""");
+        Assert.Equal("https://github.com/gm/x.git", (await account.Create("x")).Url);
+        Assert.Equal("https://api.github.com/repos/gm/x", github.Asked[^1].Url);
+    }
+
+    [Fact]
+    public async Task A_sign_in_that_was_taken_back_on_github_is_forgotten()
+    {
+        var account = await SignedIn();
+        Reply("{}", 401);
+        Assert.Contains("Connect GitHub again", (await account.Create("x")).Problem);
+        Assert.Null(account.Login);
+    }
+
+    [Fact]
+    public async Task A_campaign_is_sent_to_an_empty_repository_and_then_syncs_with_the_same_sign_in()
+    {
+        var account = await SignedIn();
+        using var store = new CampaignStore(Path.Combine(root, "library"));
+        var sync = new Sync(store, account);
+        var c = store.Load(new NewCampaigns(store, sync, Path.Combine(root, "library"), "nowhere").Create("Next", false).Slug!)!;
+        var (empty, used) = (Path.Combine(root, "empty.git"), Path.Combine(root, "used.git"));
+        foreach (var r in new[] { empty, used }) Assert.Equal(0, Sync.Git(c, "init", "--quiet", "--bare", "-b", "main", r).Code);
+        Assert.Equal(0, Sync.Git(c, "push", "--quiet", used, "main").Code);
+
+        Assert.Contains("isn't empty", sync.Connect(c, used));
+        Assert.True(sync.Last(c) is null or { OnlyHere: true });
+        Assert.Null(sync.Connect(c, empty));
+        Assert.Contains("refs/heads/main", Sync.Git(c, "ls-remote", empty).Text);
+        Assert.True(sync.Last(c) is { OnlyHere: false, UsesAccount: true, Waiting: 0 });
+        Assert.NotNull(sync.Connect(c, used));
+
+        // The sign-in goes to GitHub and nowhere else, and isn't left in the campaign's own settings.
+        string Header(string url) => sync.Online(c, "config", "--get-urlmatch", "http.extraheader", url).Text;
+        Assert.Contains(Convert.ToBase64String(Encoding.ASCII.GetBytes("x-access-token:token-1")), Header("https://github.com/gm/next.git"));
+        Assert.Equal("", Header("https://example.com/gm/next.git"));
+        Assert.Equal("", Header("http://github.com/gm/next.git"));
+        Assert.DoesNotContain("extraheader", File.ReadAllText(Path.Combine(c.Folder, ".git", "config")));
+
+        await account.Disconnect();
+        Assert.Contains("Connect GitHub first", sync.Look(c, true));
+        Assert.Contains("Connect GitHub first", sync.Run(c).Problem);
+        // A campaign that doesn't use it never gets it.
+        Sync.Git(c, "config", "--unset", "gmstudio.signin");
+        Assert.Null(sync.Look(c, true));
     }
 
     [Fact]

@@ -19,7 +19,7 @@ public sealed record MadeRepository(string? Url, string? Problem, bool ByHand = 
 /// app. The sign-in is kept encrypted in one file outside the library. It is sent to GitHub and nowhere else, and is never
 /// logged or put in an error.
 /// </summary>
-public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider protection, string? clientId, string file, TimeProvider? time = null)
+public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider protection, string? clientId, string file, TimeProvider? time = null, string? appName = null)
 {
     private sealed record Saved(string Token, DateTimeOffset Expires, string Refresh, DateTimeOffset RefreshExpires, string Login, long Id);
     private sealed class SignInException(string message) : Exception(message);
@@ -39,6 +39,9 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
 
     /// <summary>GitHub's private address for this account, so a snapshot doesn't show the GM's own.</summary>
     public string? Email => Current is { } s ? $"{s.Id}+{s.Login}@users.noreply.github.com" : null;
+
+    /// <summary>Where the GM chooses which repositories the app may use.</summary>
+    public string InstallPage => string.IsNullOrWhiteSpace(appName) ? "https://github.com/settings/installations" : $"https://github.com/apps/{Uri.EscapeDataString(appName)}/installations/new";
 
     /// <summary>GitHub's own page for a new repository, already filled in.</summary>
     public static string NewRepositoryPage(string name) => $"https://github.com/new?visibility=private&owner=%40me&name={Uri.EscapeDataString(name)}";
@@ -141,7 +144,33 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
         }
     }
 
-    /// <summary>Makes a repository in the GM's own account. It is always private and empty.</summary>
+    /// <summary>False if the GM is signed in, but hasn't put the app on their account yet. Null if GitHub couldn't say.</summary>
+    public async Task<bool?> Installed(CancellationToken cancel = default)
+    {
+        var (token, _) = await Token(cancel);
+        if (token is null) return null;
+        try
+        {
+            using var reply = await Call(HttpMethod.Get, "user/installations", token, null, cancel);
+            if (!reply.IsSuccessStatusCode) return null;
+            return (int?)(await reply.Content.ReadFromJsonAsync<JsonNode>(cancel))?["total_count"] is { } n ? n > 0 : null;
+        }
+        catch (Exception e) when (Unreachable(e, cancel)) { return null; }
+    }
+
+    /// <summary>A repository the GM already has. It counts only if it is private, and if the app may use it.</summary>
+    private async Task<string?> Find(string name, string token, CancellationToken cancel)
+    {
+        using var reply = await Call(HttpMethod.Get, $"repos/{Login}/{Uri.EscapeDataString(name)}", token, null, cancel);
+        if (!reply.IsSuccessStatusCode) return null;
+        var found = await reply.Content.ReadFromJsonAsync<JsonNode>(cancel);
+        return (bool?)found?["private"] == true ? (string?)found["clone_url"] : null;
+    }
+
+    /// <summary>
+    /// Makes a repository in the GM's own account. It is always private and empty. If they already have a private one with this
+    /// name, that one is returned, so an attempt that stopped halfway can go on. Whoever sends to it has to check that it is empty.
+    /// </summary>
     public async Task<MadeRepository> Create(string name, CancellationToken cancel = default)
     {
         var (token, problem) = await Token(cancel);
@@ -149,9 +178,15 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
         try
         {
             using var reply = await Call(HttpMethod.Post, "user/repos", token, new JsonObject { ["name"] = name, ["private"] = true, ["auto_init"] = false }, cancel);
+            if (reply.StatusCode is HttpStatusCode.UnprocessableEntity or HttpStatusCode.Forbidden or HttpStatusCode.NotFound && await Find(name, token, cancel) is { } there) return new(there, null);
             if (reply.StatusCode == HttpStatusCode.UnprocessableEntity) return new(null, $"GitHub didn't accept the name {name}. You may already have a repository with that name.");
             if (reply.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound) return new(null, "GM Studio isn't allowed to make a repository in your account.", true);
-            if (reply.StatusCode == HttpStatusCode.Unauthorized) return new(null, Again);
+            if (reply.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                // Taken back on GitHub, so it is no use here either.
+                await Disconnect();
+                return new(null, Again);
+            }
             if (!reply.IsSuccessStatusCode) return new(null, $"GitHub couldn't make the repository ({(int)reply.StatusCode}). Try again in a moment.");
             var made = (await reply.Content.ReadFromJsonAsync<JsonNode>(cancel))!;
             // Nothing is ever sent to a repository that others can see.

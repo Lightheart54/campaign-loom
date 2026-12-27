@@ -72,30 +72,19 @@ The first start takes a little longer. When it says `Now listening on`, open htt
 
 On the first page, choose **New campaign** and give it a name. Or choose **Try the example** for a copy of [*The Empty Ferry*](https://github.com/Lightheart54/gm-studio-example), a small made-up campaign with two sessions played and a third ready to run. Its README lists what to look at. The copy is yours, so change anything you like.
 
-A new campaign is a folder in `library`, saved on this PC only.
+A new campaign is a folder in `library`. It is saved on this PC, and on GitHub too if you want.
 
-### Put it on GitHub
+### Keep it on GitHub
 
-The app can't do this for you yet. It is needed only if you want a copy online or on another PC.
+1. On the first page, choose **Connect GitHub**. The app shows a code. Enter it on the GitHub page it opens. Only enter a code that GM Studio is showing you right now.
+2. The first time, also choose which repositories GM Studio may use. It can always use the ones it makes, so you don't have to add any others.
+3. When you make a campaign, leave **Keep a private copy on GitHub** ticked. For a campaign that is only on this PC, open **On this PC** in the top bar and choose **Put this on GitHub**.
 
-1. On GitHub, make a [new repository](https://github.com/new?visibility=private). Keep it **Private**, because a campaign holds your secrets, and don't add a README or any other file.
-2. From the `gm-studio` folder, connect the campaign to it. Put in the campaign's folder, your GitHub name and the repository's name:
-
-   ```powershell
-   git -C library/YOUR-CAMPAIGN remote add origin https://github.com/YOUR-GITHUB-NAME/YOUR-CAMPAIGN.git
-   ```
-
-3. Send it. This may open a browser window to sign you in:
-
-   ```powershell
-   git -C library/YOUR-CAMPAIGN push -u origin main
-   ```
-
-After that, use **Sync** in the app.
+The app only makes private repositories, and never deletes one. **Disconnect** removes the sign-in from this PC. To take GM Studio's access away completely, use [your GitHub settings](https://github.com/settings/installations).
 
 ### Sync
 
-The top bar shows whether there's anything to sync. Open it to see what has changed. Choose a change to compare it with the version before, and undo it if you don't want it. Then choose **Sync**. That saves a snapshot, brings in what's new on GitHub and sends your changes to your fork. Chats stay on your PC.
+The top bar shows whether there's anything to sync. Open it to see what has changed. Choose a change to compare it with the version before, and undo it if you don't want it. Then choose **Sync**. That saves a snapshot, brings in what's new on GitHub and sends your changes there. Chats stay on your PC.
 
 ### Try things without changing anything
 
@@ -175,7 +164,8 @@ Three of them use the example campaign, and are skipped when it isn't in `librar
 | What you see | What to do |
 |:--|:--|
 | Claude Code was not found | Do step 3. If `claude` works in PowerShell, restart the app from a new PowerShell window. |
-| GitHub didn't accept this PC's sign-in | Run `git push` in the campaign's folder once. |
+| The GitHub sign-in has ended | Choose **Connect GitHub** on the first page again. |
+| GitHub didn't accept this PC's sign-in | This is a campaign you cloned yourself, which uses Git's own sign-in. Run `git push` in the campaign's folder once. |
 | Git asks who you are | Do step 2. |
 | The address is already in use | GM Studio is already running in another window. |
 | A campaign you added isn't in the list | Check that it is in `library`, with its `campaign.md` directly inside its own folder. |

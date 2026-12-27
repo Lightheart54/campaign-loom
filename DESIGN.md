@@ -299,7 +299,7 @@ Asked for by the GM on 2026-12-26. The top bar shows how many changes aren't on 
     without its page, nothing is changed and the page says which file to undo first.
 - `.studio/` (chats and backups) is never saved, whatever the ignore list says. A campaign folder that isn't its own
   repository is refused, so a campaign can't end up in the app's repository.
-- It uses the PC's own Git and its saved GitHub sign-in. The app never asks for a password. The code is `Campaigns/Sync.cs`.
+- It uses the PC's own Git, with Git's saved GitHub sign-in or the app's own: see "Connecting GitHub". The app never asks for a password. The code is `Campaigns/Sync.cs`.
 
 ## New campaigns
 
@@ -309,17 +309,29 @@ Asked for by the GM on 2026-12-27. **New campaign** on the first page makes one,
   copy starts with a history of its own and no link back, so later changes to the example don't reach it.
 - A campaign is put together in `library/.new-…` and moved into place once it is complete. The store skips folders that start
   with a dot. A folder that is already there is never written to. The code is `Campaigns/NewCampaigns.cs`.
-- It gets a Git repository and a first snapshot, and is on this PC only. The top bar says so until it has a repository on GitHub.
+- It gets a Git repository and a first snapshot. If it isn't on GitHub, the top bar says it is on this PC, and its Sync page offers to put it there.
 - A throwaway copy of the app can't make campaigns, because they would be deleted with it.
 - `ExampleCampaign` in `app/appsettings.json` says where the example is downloaded from.
 
-**Decided, not built: a GitHub App.** The GM wants to host GM Studio or hand it out as an installable app one day, and one GitHub App can
-serve both. It reaches only the repositories each GM picks and the ones it makes.
+### Connecting GitHub
+
+The app has a GitHub App. The GM chose that because they want to host GM Studio or hand it out as an installable app one day, and one GitHub App can
+serve both. It reaches only the repositories each GM picks and the ones it makes. The code is `GitHub/GitHubAccount.cs`.
 
 - On a PC, the GM signs in by entering a code on GitHub, which needs no secret in the public code. A hosted version would keep a secret on its server.
-- The sign-in is stored encrypted, outside `library` and the app's folder. It is never logged and never given to Claude.
-- The app makes only private repositories, never deletes one, and never sends to one that isn't empty.
-- New campaigns sync with the same sign-in. Campaigns that sync with the PC's own Git sign-in keep doing so.
+- Its permissions are Contents and Repository creation, both read and write. Tested on 2026-12-27 with a personal account: that is enough to make a private
+  repository and send to it, also when the app is installed for selected repositories only.
+- The sign-in lasts eight hours and is renewed by the app. After about six months without use, the GM connects again.
+- It is kept encrypted in the Windows account's own app data, outside `library` and the app's folder. It is never logged, never given to Claude, and
+  passed to Git in a way that other programs can't read from the command line and that only works for github.com.
+- The campaign is finished on this PC first. A problem with GitHub never loses it, and trying again goes on where it stopped.
+- The app makes only private repositories, never deletes one, and never sends a new campaign to one that isn't empty.
+- A campaign put on GitHub this way has `gmstudio.signin = github` in its own Git settings on this PC, and syncs with this sign-in. Any other campaign
+  keeps using the PC's own Git sign-in.
+- If Git has no name and email on this PC, snapshots use the GitHub name and GitHub's private address.
+- `GitHub:ClientId` in `app/appsettings.json` isn't a secret. Without one, nothing about connecting GitHub is shown. Someone who shares a changed version should use
+  their own. `GitHub:AppName` is the name in the GitHub App's address, and makes the link to install it exact.
+- Not built: opening a campaign that is already on GitHub, and repositories owned by an organization.
 
 ## Between sessions
 

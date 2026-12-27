@@ -1,0 +1,61 @@
+@inject GitHubAccount Account
+@implements IDisposable
+@* Shows which GitHub account is connected, or lets the GM connect one with a code. *@
+@if (Account.Available)
+{
+    <div class="github">
+        @if (shown is not null)
+        {
+            <MudPaper Elevation="0" Class="card" role="region" aria-label="Connect GitHub">
+                <p>Enter this code on GitHub:</p>
+                <p class="code">@shown.Code</p>
+                <div class="choices"><MainBtn Href="@shown.Page" Target="_blank" rel="noopener">Open GitHub</MainBtn><Btn Variant="Variant.Text" OnClick="Cancel">Cancel</Btn></div>
+                <p class="quiet" role="status">Waiting for GitHub. The code works until @shown.Expires.ToString("t").</p>
+                <p class="quiet">Only enter a code that GM Studio is showing you right now. Never enter one that somebody sent you.</p>
+            </MudPaper>
+        }
+        else if (Account.Login is { } login)
+        {
+            <p class="quiet">GitHub: connected as @login <button type="button" class="link" @onclick="Account.Disconnect">Disconnect</button></p>
+            @if (missing) { <p class="warn">One more step: <a href="@Account.InstallPage" target="_blank" rel="noopener">choose which repositories GM Studio may use</a>. It can always use the ones it makes.</p> }
+        }
+        else { <Btn Disabled="busy" OnClick="Connect">@(busy ? "Asking GitHub…" : "Connect GitHub")</Btn> }
+        @if (problem is not null) { <Problem>@problem</Problem> }
+    </div>
+}
+
+@code {
+    private SignInCode? shown;
+    private string? problem;
+    private bool busy, missing;
+    private CancellationTokenSource? waiting;
+
+    protected override void OnInitialized() => Account.Changed += Refresh;
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    private async Task Connect()
+    {
+        if (busy) return;
+        (busy, problem) = (true, null);
+        using var stop = waiting = new();
+        try
+        {
+            (shown, problem) = await Account.Begin(stop.Token);
+            if (shown is null) return;
+            StateHasChanged();
+            problem = await Account.Finish(shown, stop.Token);
+            shown = null;
+            if (problem is null) missing = await Account.Installed(stop.Token) == false;
+        }
+        catch (OperationCanceledException) { }
+        finally { (busy, shown, waiting) = (false, null, null); }
+    }
+
+    private void Cancel() => waiting?.Cancel();
+
+    public void Dispose()
+    {
+        Account.Changed -= Refresh;
+        waiting?.Cancel();
+    }
+}

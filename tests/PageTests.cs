@@ -2,6 +2,7 @@ using GmStudio.Campaigns;
 using GmStudio.Chat;
 using GmStudio.Components;
 using GmStudio.Components.Pages;
+using GmStudio.GitHub;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Hosting;
@@ -151,12 +152,32 @@ public sealed class PageTests : IDisposable
         Assert.Contains("color-prepped", html);
     }
 
+    [Theory, InlineData(true), InlineData(false)]
+    public async Task A_campaign_only_on_this_pc_can_be_put_on_github_and_nothing_offers_that_without_a_github_app(bool available)
+    {
+        if (available) account = Account("public-id");
+        var made = new NewCampaigns(store, new Sync(store), root, "nowhere").Create("Next", false);
+        var sync = new Sync(store);
+        sync.Look(store.Load(made.Slug!)!, false);
+        Assert.True(sync.Last(store.Load(made.Slug!)!)!.OnlyHere);
+        foreach (var page in new[] { typeof(Home), typeof(NewCampaignPage) })
+            Assert.Equal(available, (await Render(page, [])).Contains("Connect GitHub"));
+        var html = await Render(typeof(PutOnGitHub), new() { ["Campaign"] = store.Load(made.Slug!)! });
+        Assert.Contains("only on this PC", html);
+        Assert.Equal(available, html.Contains("Connect GitHub"));
+    }
+
+    private GitHubAccount account = Account(null);
+    private static GitHubAccount Account(string? id) =>
+        new(new HttpClient(), new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider(), id, Path.Combine(Path.GetTempPath(), $"gm-none-{Guid.NewGuid():N}"));
+
     private async Task<string> Render(Type page, Dictionary<string, object?> parameters, string url = "")
     {
         var services = new ServiceCollection().AddLogging().AddMudServices()
             .AddSingleton(store).AddSingleton(new ThemeStore(root))
             .AddSingleton<IConfiguration>(new ConfigurationBuilder().Build())
-            .AddSingleton<ClaudeCode>().AddSingleton<Sync>()
+            .AddSingleton<ClaudeCode>().AddSingleton<Sync>().AddSingleton(account)
+            .AddSingleton(s => new NewCampaigns(store, s.GetRequiredService<Sync>(), root, "nowhere"))
             .AddSingleton<NavigationManager>(new FakeNavigation(url))
             .AddSupplyValueFromQueryProvider()
             .AddSingleton<IJSRuntime, FakeJs>()
