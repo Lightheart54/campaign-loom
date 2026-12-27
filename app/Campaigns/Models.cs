@@ -181,7 +181,7 @@ public class DebriefItem
     public string Id { get; set; } = "";
     public string Text { get; set; } = "";
     public string? Source { get; set; }
-    /// <summary>The thread it belongs to, such as "threads/cassia".</summary>
+    /// <summary>The thread it belongs to, such as "threads/mirena".</summary>
     public string? Thread { get; set; }
     /// <summary>The existing entry it is about. Empty when it is new.</summary>
     public string? Entry { get; set; }

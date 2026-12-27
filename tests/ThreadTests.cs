@@ -16,7 +16,7 @@ public class ThreadTests
         };
         var npc = new CampaignThread
         {
-            Key = "threads/maren", Type = ThreadType.Npc, Title = "Elder Maren", Role = "village elder", Aliases = ["Gran"], Links = ["threads/story"],
+            Key = "threads/tovin", Type = ThreadType.Npc, Title = "Elder Tovin", Role = "village elder", Aliases = ["Gran"], Links = ["threads/story"],
             Entries =
             [
                 new() { Id = "f1", Text = "NPC CANON", State = FactState.Canon }, new() { Id = "f2", Text = "NPC PREP", State = FactState.Prepped },
@@ -231,8 +231,8 @@ public class ThreadTests
         var root = Directory.CreateTempSubdirectory("gmstudio").FullName;
         try
         {
-            new ChatLog { Draft = "half a thought", Suggestions = [new("Maybe", null)] }.Save(root, "thread-maren");
-            var again = ChatLog.Load(root, "thread-maren");
+            new ChatLog { Draft = "half a thought", Suggestions = [new("Maybe", null)] }.Save(root, "thread-tovin");
+            var again = ChatLog.Load(root, "thread-tovin");
             Assert.Equal(("half a thought", "Maybe"), (again.Draft, Assert.Single(again.Suggestions).Text));
             Assert.Empty(ChatLog.Load(root, "thread-other").Suggestions);
             Assert.Equal([".studio"], Directory.GetFileSystemEntries(root).Select(Path.GetFileName));

@@ -1,7 +1,7 @@
 # GM Studio: design draft
 
-Status: all six steps are built. Threads and sessions share one screen, the workspace, and a session is run from At the table. Both follow the mockups in `docs/mockups/`. Campaigns are saved and synced with GitHub from the app. Table feedback, explained secrets and forking entries are planned, not built: see "Draft: journals and working canon". Checked against parts of six chats from the Souls for Hire
-and DC Souls projects. The projects' context files (13 and 7) have not been read.
+Status: all six steps are built. Threads and sessions share one screen, the workspace, and a session is run from At the table. Both follow the mockups in `docs/mockups/`. Campaigns are saved and synced with GitHub from the app. Table feedback, explained secrets and forking entries are planned, not built: see "Draft: journals and working canon". Checked against parts of six chats from two real
+campaigns. No real campaign's content belongs in this repository, so the names and examples here are made up.
 
 `docs/architecture.svg` shows how the parts fit together, and which exist and which are planned.
 
@@ -54,15 +54,15 @@ Asked for by the GM on 2026-12-27: any idea, prep or canon can be known to the G
 
 | Seen in the chats | Change to the model |
 |:--|:--|
-| Claude guessed that Cassia's grandmother is Elder Maren; the next chat planned a Maren boss fight | `source: gm / claude / table`. Anything Claude invents starts as `idea` until the GM accepts it |
-| The blight's cause changed, which reframed Carrissa's item, the petrified citizens and Spindra's vision | `depends_on`. Changing a fact flags everything built on it for review |
-| Whether the thing hunting Petre is really gone: "even you don't know yet" | Open questions. Claude is told not to settle them. Kept as plain lines in the session's direction and carried to the next session until the GM removes them |
-| The Heartwood Seed has three versions, depending on how the fight ends | Branches: prep tied to an outcome. Reconcile keeps one and retires the rest |
-| The Soul Warden stat block went unused, then was picked up again for the next fight | Unused prep returns to a shelf instead of being lost |
-| Vaeltharion / Vealtheron, Autumn Dusk / Autumndale | `aliases` on every named entity |
-| In a chat titled "Session 6 prep", Claude says it is on session 7 prep | Sessions have their own id and date; chat titles are never trusted |
+| Claude guessed who a character's grandmother was; the next chat planned a fight around it | `source: gm / claude / table`. Anything Claude invents starts as `idea` until the GM accepts it |
+| The cause of something in the world changed, which reframed three things built on it | `depends_on`. Changing a fact flags everything built on it for review |
+| Something the GM hadn't decided: "even you don't know yet" | Open questions. Claude is told not to settle them. Kept as plain lines in the session's direction and carried to the next session until the GM removes them |
+| An item has three versions, depending on how a fight ends | Branches: prep tied to an outcome. Reconcile keeps one and retires the rest |
+| A stat block went unused, then was picked up again for the next fight | Unused prep returns to a shelf instead of being lost |
+| The same name spelled two ways | `aliases` on every named entity |
+| In a chat titled for one session's prep, Claude says it is on the next one's | Sessions have their own id and date; chat titles are never trusted |
 
-`known_by` held up as designed: Seravine being the client was still a GM secret after session 5,
+`known_by` held up as designed: who had hired the party was still a GM secret after several sessions,
 and the player recap had to leave it out. So there are two exports: a GM brief and a player recap.
 
 ## Files
@@ -75,7 +75,7 @@ library/<campaign>/     its own private Git repository
 ```
 
 `library/` sits inside the app's folder but isn't part of the app's repository. Each campaign in it is its own
-repository: Souls for Hire and DC Souls. The Souls for Hire files from before the move stay in the app's history.
+repository, so nothing from a real campaign ends up in this one.
 
 Player characters, NPCs and resources (`map`, `handout`, `stat-block`, `rules`, `location`, `loot`) are threads with a
 different `type`, in the same folder. So is `taste`, what the table enjoys. Factions can become a type the same way.
@@ -88,10 +88,10 @@ The body of a thread is free-form notes, never treated as canon. The examples ar
 ```markdown
 ---
 type: thread           # thread (a story) | pc | npc. A file without a type is a story
-title: Who really rules Autumn Dusk?
+title: Who really rules Winter Vale?
 status: open            # open | dormant | resolved | dropped
 last_touched: s15
-links: [threads/vaeltharion]
+links: [threads/caldrithane]
 ---
 Loose notes go here.
 ```
@@ -101,14 +101,14 @@ Loose notes go here.
 ```markdown
 ---
 type: entry
-on: [threads/autumn-dusk]
+on: [threads/winter-vale]
 written: 2026-12-25T18:40:00
 state: prepped
 source: gm
 replaces: entries/2026-12-24-only-a-representative
 depends_on: [entries/2026-12-25-the-lord-is-held]
 ---
-The imprisoned Lord is Vaeltharion.
+The imprisoned Lord is Caldrithane.
 ```
 
 An entry can also have `session` and `known_by`. Saving writes only the entries that changed. A thread that still
@@ -164,7 +164,7 @@ these files, and build the linking here.
 - Backlinks are worked out from the files each time, never stored, so they can't go stale. Links in
   retired facts and in code blocks don't count.
 - A name that several pages share is never guessed. The GM picks, and can settle it for that page, which
-  writes the file into the link: `[[threads/maren|Gran]]`. A name nothing has offers to create the page.
+  writes the file into the link: `[[threads/tovin|Gran]]`. A name nothing has offers to create the page.
 - Renaming a page lists the links that would break, then updates them or keeps the old name as an alias.
   Canon keeps its wording: `[[New name|Old name]]`.
 - Notes are saved on their own, as the GM types, without rewriting the front matter. If the notes in the
@@ -334,8 +334,11 @@ using the GM's own sign-in.
   inherits another step's chatter.
 - Claude gets no file tools. If it could read the folder it would find retired ideas; if it could
   write, it could create canon. The app sends it a brief and takes back proposals the GM confirms.
-- This is for the GM's own use. Anthropic's terms don't let an app given to other people run on
-  claude.ai sign-ins, so a shared version needs API keys. Only `app/Chat/ClaudeCode.cs` would change.
+- Each person who runs the app uses the Claude Code on their own PC, unmodified, with their own sign-in. The app never
+  asks for, stores or passes on a sign-in. Anthropic doesn't let an app offer claude.ai login itself or send other people's
+  requests through one person's plan, so a hosted version would need API keys. Only `app/Chat/ClaudeCode.cs` would change.
+- The app has no sign-in, so it answers only requests addressed to this PC: `AllowedHosts` in `app/appsettings.json`. Without
+  that, a website could point its own address at this PC and read a campaign through the GM's browser.
 
 ## Draft: journals and working canon
 
@@ -387,7 +390,7 @@ Decided by the GM on 2026-12-26:
 - At the table the GM wants a slimmer view, closer to the earlier session prep page (the tabbed viewer made by
   the gm-prep-studio skill): the NPCs, secrets, quick notes, and chat about different elements.
 - Each campaign gets its own private repository. This is to be settled before journals are built, so the files
-  move only once. Moved on 2026-12-26: the 14 Souls for Hire facts became 14 entries, with
+  move only once. Moved on 2026-12-26: the 14 facts there were became 14 entries, with
   the same text, states and links.
 - Resources start with maps, handouts, stat blocks and rules references. This is a first cut.
 - The GM wants to see an SVG mockup before anything is built: `docs/mockups/workspace.svg` and
@@ -422,11 +425,11 @@ The entry as written, with one passage promoted:
 ```markdown
 ---
 type: entry
-on: [threads/autumn-dusk]
+on: [threads/winter-vale]
 written: 2026-12-25T18:40:00
 source: gm              # gm | claude | table, as for facts
 ---
-The old Lord can't simply be freed. ~~The gnomes keep something of his that he won't leave without.~~
+The old Lord can't simply be freed. ~~The clerks keep something of his that he won't leave without.~~
 [[entries/2026-12-26-the-lords-signet]] Not sure yet if the party can find that out before they reach him.
 ```
 
@@ -435,14 +438,14 @@ What the passage became:
 ```markdown
 ---
 type: entry
-on: [threads/autumn-dusk, sessions/s16]
+on: [threads/winter-vale, sessions/s16]
 written: 2026-12-26T14:05:00
 source: gm
 state: prepped          # idea | prepped | working | canon | retired. No state means it is only a note
 from: entries/2026-12-25-freeing-the-lord
 known_by: []            # nobody but the GM
 ---
-The gnomes hold the Lord's signet, and he won't leave without it.
+The clerks hold the Lord's signet, and he won't leave without it.
 ```
 
 An entry with a state can also have `session`, `known_by`, `depends_on` and `replaces`.
@@ -582,7 +585,7 @@ Lightheart54/gm-studio-example, and nothing in it comes from a real campaign. Cl
 - **By hand:** `dotnet run --project app --launch-profile example` starts the app at localhost:5211 on a throwaway copy, beside
   the real one at 5210. The copy sits in a temporary library, so the real campaigns and the saved colors are out of reach. It has
   no Git history, so it can't be synced. Every start makes a new copy, and stopping the app with Ctrl+C deletes it.
-- **Any other campaign:** set `TryCopyOf` to its folder, such as `../library/dc-souls`. It is only read.
+- **Any other campaign:** set `TryCopyOf` to its folder, such as `../library/my-campaign`. It is only read.
 - **In tests:** `new Throwaway(folder)` makes the same kind of copy. Mark a test that needs the example with `[ExampleFact]`. It is
   skipped, with the reason, if the example isn't there. `GMSTUDIO_EXAMPLE` can name another folder.
 - The example has at least one of everything the app keeps track of, and `tests/ExampleTests.cs` checks that. When the file format

@@ -31,7 +31,7 @@ public class PlannerTests
         });
         c.Sessions.Add(new Session
         {
-            Id = "s1", Key = "sessions/s1", Step = "debrief", Direction = new() { Undecided = ["Is Petre safe?"] },
+            Id = "s1", Key = "sessions/s1", Step = "debrief", Direction = new() { Undecided = ["Is Aldo safe?"] },
             Items = [new() { Id = "i1", Text = "CANON A", Thread = "threads/a", Entry = "f1", Outcome = Outcome.Happened, Codified = true }],
         });
         var s = Planner.Next(c)!;
@@ -59,7 +59,7 @@ public class PlannerTests
     {
         var (c, s) = Setup();
         Assert.Equal(("s2", "sessions/s2", "interview"), (s.Id, s.Key, s.Step));
-        Assert.Equal(["Is Petre safe?"], s.Direction!.Undecided);
+        Assert.Equal(["Is Aldo safe?"], s.Direction!.Undecided);
         Assert.Null(Planner.Next(c));
         Assert.Equal("s1", Planner.Next(new Campaign())!.Id);
     }
@@ -81,7 +81,7 @@ public class PlannerTests
         Assert.DoesNotContain("SUGGESTED", Brief.Threads(c, s) + Brief.Concept(c, s) + Brief.Interview(c, s));
         Planner.UseSuggestedDirection(s);
         Assert.False(s.Direction!.Confirmed);
-        Assert.Equal(["Is Petre safe?", "Who sent the ravens?"], s.Direction.Undecided);
+        Assert.Equal(["Is Aldo safe?", "Who sent the ravens?"], s.Direction.Undecided);
         Assert.Null(s.SuggestedDirection);
     }
 
@@ -103,7 +103,7 @@ public class PlannerTests
             Assert.Contains("CANON A", brief);
             Assert.Contains("PREP A", brief);
             Assert.Contains("Do not answer them", brief);
-            Assert.Contains("Is Petre safe?", brief);
+            Assert.Contains("Is Aldo safe?", brief);
             Assert.DoesNotContain("IDEA A", brief);
             Assert.DoesNotContain("RETIRED A", brief);
         }
