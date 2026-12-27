@@ -69,7 +69,8 @@ public static class Codifier
         f.Early = false;
         f.Shelved = false;
         f.Review = false;
-        if (!item.Secret && !f.KnownBy.Contains("party")) f.KnownBy.Add("party");
+        // The characters who already knew a secret still do.
+        if (item.Secret) Knowledge.HideFromParty(f); else Knowledge.TellEveryone(f);
     }
 
     private static void Retire(Entry f)

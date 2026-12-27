@@ -165,7 +165,7 @@
     private RenderFragment Secret(Entry e) => @<MudPaper Elevation="0" Class="card secret" @key="e.Id">
         <div class="person-head"><StateChip State="@e.State" /><TalkButton Label="Ask about this secret" OnClick="@(() => About(Chat_(e)))" /></div>
         <p><Mentioned Campaign="campaign" Text="@Links.Plain(e.Text)" Link="false" /></p>
-        <div class="secret-foot"><span class="quiet">@(e.KnownBy.Contains("party") ? "The party knows." : Table.Logged(session!, e, NoteKind.Revealed) ? "Revealed tonight. The debrief makes it official." : Table.Logged(session!, e, NoteKind.Hinted) ? "Hinted tonight." : e.State == FactState.Working ? "True even if it never comes up." : "If the party learns this, tap Revealed.")</span>
+        <div class="secret-foot"><span class="quiet">@(Knowledge.IsPublic(e) ? "All the players know." : Table.Logged(session!, e, NoteKind.Revealed) ? "Revealed tonight. The debrief makes it official." : Table.Logged(session!, e, NoteKind.Hinted) ? "Hinted tonight." : e.KnownBy.Count > 0 ? $"Known to {Knowledge.Label(campaign!, e)}." : e.State == FactState.Working ? "True even if it never comes up." : "If the party learns this, tap Revealed.")</span>
             <button type="button" class="link" aria-pressed="@(Table.Logged(session!, e, NoteKind.Hinted) ? "true" : "false")" @onclick="() => Change(() => Table.Tap(campaign!, session!, e, NoteKind.Hinted))">Hinted</button>
             <button type="button" class="link" aria-pressed="@(Table.Logged(session!, e, NoteKind.Revealed) ? "true" : "false")" @onclick="() => Change(() => Table.Tap(campaign!, session!, e, NoteKind.Revealed))">Revealed</button></div>
     </MudPaper>;

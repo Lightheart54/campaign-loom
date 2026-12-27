@@ -79,6 +79,7 @@ public class Entry : ICampaignFile
     public string? Session { get; set; }
     /// <summary>The GM marked it canon, but it hasn't come up in play yet.</summary>
     public bool Early { get; set; }
+    /// <summary>Who knows it: "party" for all the players, or the pages of chosen characters. Empty means only the GM. See <see cref="Knowledge"/>.</summary>
     public List<string> KnownBy { get; set; } = [];
     /// <summary>The ids of the entries it is built on.</summary>
     public List<string> DependsOn { get; set; } = [];

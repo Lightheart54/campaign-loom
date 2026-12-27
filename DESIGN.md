@@ -32,7 +32,23 @@ Rules:
 2. Changing canon that play established is a retcon: the old fact is retired and linked to its replacement.
 3. Being said is different from being true. If an NPC lies, it is canon that they said it. Whether
    it is true is a separate fact with its own state.
-4. `known_by` records who knows a fact. A secret can be prepped, or canon and still unknown to the party.
+4. `known_by` records who knows a fact: only the GM, chosen characters, or all the players. A secret can be prepped, or canon and still
+   unknown to the party. See "Who knows it".
+
+### Who knows it
+
+Asked for by the GM on 2026-12-27: any idea, prep or canon can be known to the GM only, to some characters, or to all the players.
+
+- In the file, `known_by` is empty for the GM only, `party` for all the players, or a list of pages such as `threads/bran`. A name
+  or an alias written by hand works too, and one with no page is kept. Files from before this need no change.
+- It is separate from how certain a fact is, so changing one never changes the other. It can be changed in any direction at any
+  time, also for what play established.
+- The GM picks from the player characters in play. Any other character already in the file is listed too.
+- What only some characters know is still a secret: At the table lists it under Secrets, with who knows it.
+- Claude is told who knows each fact, and that a recap or anything else for the players uses only what all the players know. The
+  player recap, when it is built, must use `Knowledge.IsPublic` in `Campaigns/Knowledge.cs`.
+- In a debrief, something that happened becomes known to all the players, unless the GM ticks that they don't know. The
+  characters who already knew it still do.
 
 ## What the real campaigns added
 
@@ -176,10 +192,13 @@ The mockups in `docs/mockups/` are the reference for both screens.
 - *Topics*, on the left. The GM makes and names folders, and drags pages into them. A page sits in one folder. Anything
   not in a folder is listed below, by kind. Folders are saved in `topics.md`; which ones are open is not.
 - *The sheet*, in the middle: details, summary, then the journal. A session's sheet has its steps above the journal.
-  Claude can draft a summary. It never replaces the GM's words until the GM says so.
+  Claude can draft a summary. It never replaces the GM's words until the GM says so. An idea, prep or canon opens where it stands in
+  the journal, with its words, status, who knows it and the text it came from. The GM asked for this on 2026-12-27. The mockup
+  still shows it under the connected threads. Status and who knows it are saved on each click. Words have a Save button. Something
+  dropped stays in its place until it is closed, so a wrong click can be taken back.
 - *Connected threads*. *Mentioned* is worked out from links, with the direction and where they are. *Recommended* uses
   plain signs (a name that comes up without a link, a shared session, a shared connection), and Claude can be asked for
-  more, with reasons. An opened entry shows here too, with the text it came from.
+  more, with reasons.
 - *Chat*, on the right. When the GM asks whether something fits, Claude answers with *fits*, *fits with an explanation* or
   *breaks something*, and reasons.
 

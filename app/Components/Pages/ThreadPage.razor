@@ -19,10 +19,6 @@
     </Sheet>
     <Side>
         <ConnectedColumn @key="thread.Key" Campaign="campaign" Page="thread" OnChat="Include" InChat="@(key => chats?.Has(key) == true)" />
-        @if (thread.Entries.FirstOrDefault(e => e.Name == Entry && e.State is not null) is { } entry)
-        {
-            <EntryPanel @key="entry.Id" Campaign="campaign" Page="thread" Entry="entry" OnTalk="@(e => chats?.Start(e))" />
-        }
     </Side>
     <Chat>
         <Chats @ref="chats" @key="thread.Key" Campaign="campaign" Thread="thread" First="@($"thread-{thread.Name}")" Main="@(thread.IsLiving ? "This thread" : "This page")" Step="ideate"
@@ -34,7 +30,7 @@
 
 @code {
     [Parameter] public string Name { get; set; } = "";
-    /// <summary>The file name of the entry to open beside the journal.</summary>
+    /// <summary>The file name of the entry to open in the journal.</summary>
     [SupplyParameterFromQuery(Name = "entry")] public string? Entry { get; set; }
 
     private CampaignThread? thread;

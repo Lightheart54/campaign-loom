@@ -37,8 +37,7 @@
             {
                 @if (editing == note.Id)
                 {
-                    <div class="editor"><textarea @ref="editBox" aria-label="Entry" spellcheck="true"></textarea></div>
-                    <div class="choices"><MainBtn OnClick="SaveEdit">Save</MainBtn><Btn OnClick="CancelEdit">Cancel</Btn><button type="button" class="link" data-draw="true">Draw</button></div>
+                    @EditBox(true)
                 }
                 else { <div class="prose" data-entry="@note.Id">@Html(note)</div> }
                 @if (CanPromote && picked is { } p && p.Id == note.Id && close is null)
@@ -75,7 +74,13 @@
                 }
                 @foreach (var e in Journal.Became(Campaign, note))
                 {
-                    <div class="@($"became-card {e.State}")" id="@(e.State is null ? null : e.Name)" @key="e.Id">
+                    @if (e == Opened && !e.Settled)
+                    {
+                        <div id="@e.Name" class="opened" @key="@($"open {e.Id}")">@Panel(e, false)</div>
+                        continue;
+                    }
+                    @* What play established is listed under its session too, and that one is opened. *@
+                    <div class="@($"became-card {e.State}")" id="@(e.State is null || e.Settled ? null : e.Name)" @key="e.Id">
                         <div><StateChip State="@e.State" Solid="true" /><strong><Mentioned Campaign="Campaign" Text="@Links.Plain(e.Text)" From="Page" /></strong></div>
                         <div><span>@(e.State == FactState.Retired ? "Dropped since. Claude sees neither version." : e.Early ? "Replaces the crossed-out text. It hasn't come up in play yet." : "Replaces the crossed-out text. Claude uses this version only.")</span>
                             <MudButton Href="@Urls.EntryUrl(Campaign, e)" Variant="Variant.Filled" DropShadow="false" Class="open">Open @Short(e.State)</MudButton></div>
@@ -84,11 +89,17 @@
             }
             @foreach (var f in item.Facts)
             {
-                <div class="@($"fact {(Open == f.Name ? "open" : "")} {f.State}")" id="@f.Name" @key="f.Id">
+                @if (f == Opened)
+                {
+                    <div id="@f.Name" class="opened" @key="@($"open {f.Id}")">@Panel(f, true)</div>
+                    continue;
+                }
+                <div class="@($"fact {f.State}")" id="@f.Name" @key="f.Id">
                     <StateChip State="@f.State" />
                     <p><LinkedText Campaign="Campaign" Text="@f.Text" From="Page" /></p>
                     @if (f.Review) { <span class="warn">Check this</span> }
-                    <a class="quiet" href="@Urls.EntryUrl(Campaign, f)" title="Open it beside the journal">@(f.Early ? "Not in play yet" : f.Shelved ? "On the shelf" : f.State is FactState.Canon or FactState.Working ? f.KnownBy.Contains("party") ? "Party knows" : "Party doesn't know" : "Open")</a>
+                    <span class="quiet" title="@($"Known to: {Knowledge.Label(Campaign, f)}")">@(f.Early ? "Not in play yet · " : f.Shelved ? "On the shelf · " : "")@Who(f)</span>
+                    <a href="@Urls.EntryUrl(Campaign, f)" aria-label="@($"Edit: {Links.Plain(f.Text)}")">Edit</a>
                 </div>
             }
         </MudPaper>
@@ -114,7 +125,7 @@
 @code {
     [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
     [Parameter, EditorRequired] public IPage Page { get; set; } = null!;
-    /// <summary>The file name of the entry that is open beside the journal.</summary>
+    /// <summary>The file name of the entry to show. An idea, prep or canon is opened for editing where it stands.</summary>
     [Parameter] public string? Open { get; set; }
     /// <summary>False where nothing is ever a fact, such as notes on what the table enjoys.</summary>
     [Parameter] public bool CanPromote { get; set; } = true;
@@ -138,7 +149,18 @@
 
     /// <summary>Where promoted text goes. A session has no facts of its own, so there the GM chooses a thread.</summary>
     private CampaignThread? Target => Page as CampaignThread ?? Campaign.Threads.FirstOrDefault(t => t.Key == target);
-    private List<Entry> Dropped => Page.Entries.Where(e => e.State == FactState.Retired).OrderByDescending(e => e.Written, StringComparer.Ordinal).ToList();
+    private Entry? Opened => Page is CampaignThread ? Page.Entries.FirstOrDefault(e => e.Name == Open && e.State is not null) : null;
+    private List<Entry> Dropped => Page.Entries.Where(e => e.State == FactState.Retired && e != Opened).OrderByDescending(e => e.Written, StringComparer.Ordinal).ToList();
+
+    private string Who(Entry e) => Knowledge.IsPublic(e) || e.KnownBy.Count < 3 ? Knowledge.Label(Campaign, e) : $"{e.KnownBy.Count} characters";
+
+    private RenderFragment Panel(Entry e, bool from) => @<EntryPanel Campaign="Campaign" Page="(CampaignThread)Page" Entry="e" ShowFrom="from" OnTalk="OnTalk" OnEdit="Edit"
+        Editor="@(editing == e.Id ? EditBox(false) : null)" OnSave="@(pages => Save(pages))" />;
+
+    private RenderFragment EditBox(bool draw) => @<text>
+        <div class="editor"><textarea @ref="editBox" aria-label="Entry" spellcheck="true"></textarea></div>
+        <div class="choices"><MainBtn OnClick="SaveEdit">Save</MainBtn><Btn OnClick="CancelEdit">Cancel</Btn>@if (draw) { <button type="button" class="link" data-draw="true">Draw</button> }</div>
+    </text>;
 
     private static string Short(string? state) => state switch { FactState.Prepped => "prep", FactState.Idea => "idea", FactState.Working or FactState.Canon => "canon", _ => "it" };
     private static string AllOfIt(string state) => state switch
@@ -159,7 +181,8 @@
         var here = notes.Concat(recaps.Values).SelectMany(n => Journal.Became(Campaign, n)).ToHashSet();
         var items = notes.Select(e => new Item(e.Id, Journal.Day(e.Written, DateTime.Now), By(e), e.Written ?? "", e, [])).ToList();
 
-        var facts = Page.Entries.Where(e => e.State is not null and not FactState.Retired).ToList();
+        // Something dropped stays in its place while it is open, so that can be taken back.
+        var facts = Page.Entries.Where(e => e.State is not null and not FactState.Retired || e == Opened).ToList();
         items.AddRange(facts.Where(e => e.Settled).Select(e => e.Session).Concat(recaps.Keys).Distinct().Select(id =>
         {
             var made = facts.Where(e => e.Settled && e.Session == id).OrderBy(e => Campaign.Sessions.FirstOrDefault(s => s.Id == id)?.Items.FindIndex(i => i.Entry == e.Id) ?? 0).ToList();
@@ -181,6 +204,12 @@
 
     private MarkupString Html(Entry e) => new(Links.JournalHtml(Campaign, e.Text,
         (target, found) => Urls.LinkUrl(Campaign, target, found, Page), o => Urls.EntryUrl(Campaign, o), Tints.Style, Page));
+
+    protected override void OnParametersSet()
+    {
+        // Its box is gone once another entry is opened. The browser keeps the text for the next time.
+        if (editing is not null && Find(editing) is { State: not null } e && e != Opened) (editing, opened) = (null, null);
+    }
 
     protected override async Task OnAfterRenderAsync(bool first)
     {

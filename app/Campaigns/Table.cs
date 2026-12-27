@@ -31,7 +31,7 @@ public static class Table
         else if (!Logged(s, secret, kind)) Note(s, Links.Plain(secret.Text), kind, secret, c.Threads.FirstOrDefault(t => t.Entries.Contains(secret))?.Key);
     }
 
-    /// <summary>What the party doesn't know, on the threads this session uses and in its scenes.</summary>
+    /// <summary>What not every player knows, on the threads this session uses and in its scenes.</summary>
     public static IReadOnlyList<Entry> Secrets(Campaign c, Session s)
     {
         var named = s.Scenes.SelectMany(x => x.Secrets).ToHashSet();
@@ -40,7 +40,7 @@ public static class Table
             .Where(IsSecret).OrderByDescending(e => named.Contains(e.Id)).ToList();
     }
 
-    public static bool IsSecret(Entry e) => e.State is FactState.Prepped or FactState.Working or FactState.Canon && !e.KnownBy.Contains("party");
+    public static bool IsSecret(Entry e) => e.State is FactState.Prepped or FactState.Working or FactState.Canon && !Knowledge.IsPublic(e);
 
     /// <summary>The pages of these kinds, the ones this session uses first.</summary>
     public static IReadOnlyList<CampaignThread> Pages(Campaign c, Session s, params string[] types)
