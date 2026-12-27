@@ -4,10 +4,23 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>CampaignLoom</RootNamespace>
+    <!-- The installer takes its version from here. Raise it for every release. -->
+    <Version>0.1.0</Version>
+    <Product>Campaign Loom</Product>
+    <AssemblyTitle>Campaign Loom</AssemblyTitle>
+    <ApplicationIcon>../installer/campaign-loom.ico</ApplicationIcon>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <!-- The packaged Windows app has no console window. "dotnet run" keeps the terminal. This is what WinExe turns on. WinExe itself makes
+       .NET leave out blazor.web.js, and then every page is blank. installer/build.ps1 checks both. -->
+  <PropertyGroup Condition="$(RuntimeIdentifier.StartsWith('win-'))">
+    <_UseWindowsGraphicalUserInterface>true</_UseWindowsGraphicalUserInterface>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="MudBlazor" Version="9.17.0" />
     <ProjectReference Include="../defaults/CampaignLoom.ServiceDefaults.csproj" />
+    <!-- The same version as vpk in dotnet-tools.json. -->
+    <PackageReference Include="Velopack" Version="1.2.161" />
     <PackageReference Include="YamlDotNet" Version="18.1.2" />
     <PackageReference Include="Markdig" Version="0.41.3" />
     <Content Update="Steps/*.md" CopyToOutputDirectory="PreserveNewest" />

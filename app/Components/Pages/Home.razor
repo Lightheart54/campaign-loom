@@ -5,6 +5,8 @@
 @inject Places Places
 @inject IHostApplicationLifetime Host
 @inject IJSRuntime Js
+@inject Launch Launch
+@inject NavigationManager Nav
 @implements IDisposable
 
 @{ var campaigns = Store.List(); }
@@ -40,6 +42,7 @@
         @if (unopened) { <p class="warn">The folder couldn't be opened from here.</p> }
     }
     <a class="sync" href="/colors"><MudIcon Icon="@Icons.Material.Outlined.Palette" Size="Size.Small" />Colors</a>
+    @if (Launch.Desktop) { <p class="quiet quit">Campaign Loom keeps running when you close this tab. <button type="button" class="link" @onclick="Quit">Quit Campaign Loom</button></p> }
 </main>
 
 @code {
@@ -50,6 +53,12 @@
         await Js.InvokeVoidAsync("studio.again", Places.Run);
         Places.Next = new(null, false);
         Host.StopApplication();
+    }
+
+    private void Quit()
+    {
+        Launch.Quit();
+        Nav.NavigateTo("/stopped", forceLoad: true);
     }
 
     private void Open()
