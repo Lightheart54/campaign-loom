@@ -71,6 +71,28 @@ public sealed class PageTests : IDisposable
         Assert.DoesNotContain("wasn't found", html);
     }
 
+    [Fact]
+    public async Task An_entry_from_another_page_can_be_opened_changed_and_taken_off()
+    {
+        var c = store.Load("my game")!;
+        var (a, b) = (c.Threads[0], ThreadEditor.New(c, ThreadType.Npc, "Brannoc"));
+        Assert.True(store.Create(c, b));
+        ThreadEditor.AddIdea(c, a, "They share a debt.", "gm");
+        var e = a.Entries[0];
+        c.Threads.Add(b);
+        store.Save(c, EntryPages.Put(c, e, b)!);
+
+        var closed = await Render(typeof(ThreadPage), new() { ["Slug"] = "my game", ["Name"] = b.Name });
+        Assert.Contains("They share a debt.", closed);
+        Assert.Contains("Also on", closed);
+        Assert.Contains("On both pages", closed);
+        Assert.Contains($"/t/my%20game/{b.Name}?entry={e.Name}", closed);
+        var open = await Render(typeof(ThreadPage), new() { ["Slug"] = "my game", ["Name"] = b.Name }, $"t/my%20game/{b.Name}?entry={e.Name}");
+        Assert.Contains("Take it off A", open);
+        Assert.Contains("Take it off Brannoc", open);
+        Assert.Contains("Edit text", open);
+    }
+
     [Theory, InlineData(ThreadType.Story), InlineData(ThreadType.Pc), InlineData(ThreadType.Npc)]
     public async Task A_thread_page_opens_with_no_session_and_shows_every_entry_but_the_dropped_ones(string type)
     {

@@ -69,9 +69,9 @@ public static class Urls
         found.Count == 1 ? found[0].Url(c)
             : $"/link/{Uri.EscapeDataString(c.Slug)}?name={Uri.EscapeDataString(target)}{(from is null ? "" : $"&from={Uri.EscapeDataString(from.Key)}")}";
 
-    /// <summary>Its page, with the entry opened in the journal.</summary>
-    public static string EntryUrl(Campaign c, Entry e) =>
-        (c.Pages.FirstOrDefault(p => p.Entries.Contains(e))?.Url(c) ?? "") + "?entry=" + Uri.EscapeDataString(e.Name);
+    /// <summary>Its home, or another page that shows it, with the entry opened in the journal.</summary>
+    public static string EntryUrl(Campaign c, Entry e, IPage? on = null) =>
+        ((on is not null && EntryPages.Shows(on, e) ? on : EntryPages.Home(c, e))?.Url(c) ?? "") + "?entry=" + Uri.EscapeDataString(e.Name);
 
     public static string Kind(this IPage page) => page is CampaignThread t ? ThreadType.Label(t.Type) : "Session";
 }

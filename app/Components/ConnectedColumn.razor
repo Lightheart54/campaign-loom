@@ -22,8 +22,8 @@
 {
     <MudPaper Elevation="0" Class="@($"conn {Tints.Class(m.Page, "tinted-card")}")" Style="@Tints.Style(m.Page)" @key="m.Page.Key">
         <div class="conn-head"><Named Page="m.Page" Href="@m.Page.Url(Campaign)" />@ChatLink(m.Page)</div>
-        <p><span class="way">@(m.Out ? m.In ? "↔ Both ways" : "→ Linked from here" : m.In ? "← Links here" : "Linked by hand")</span> <span class="quiet">@(m.Out || m.In ? m.Why : "")</span>
-            @if (m.ByHand && !m.Out && !m.In) { <button type="button" class="link" @onclick="() => Unlink((CampaignThread)m.Page)">Unlink</button> }</p>
+        <p><span class="way">@(m.Shared ? "On both pages" : m.Out ? m.In ? "↔ Both ways" : "→ Linked from here" : m.In ? "← Links here" : "Linked by hand")</span> <span class="quiet">@(m.Shared || m.Out || m.In ? m.Why : "")</span>
+            @if (m.ByHand && !m.Out && !m.In && !m.Shared) { <button type="button" class="link" @onclick="() => Unlink((CampaignThread)m.Page)">Unlink</button> }</p>
     </MudPaper>
 }
 @foreach (var r in missing)

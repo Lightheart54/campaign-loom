@@ -16,9 +16,9 @@ public static partial class Journal
     public static readonly (string State, string Label)[] Targets =
         [(FactState.Idea, "Idea"), (FactState.Prepped, "Prep"), (FactState.Working, "Working canon"), (FactState.Canon, "Canon")];
 
-    /// <summary>The page's notes, newest first.</summary>
-    public static IEnumerable<Entry> Notes(IPage t) =>
-        t.Entries.Where(e => e.State is null).OrderByDescending(e => e.Written, StringComparer.Ordinal).ThenByDescending(e => e.Id, StringComparer.Ordinal);
+    /// <summary>The notes a page shows, newest first.</summary>
+    public static IEnumerable<Entry> Notes(Campaign c, IPage t) =>
+        EntryPages.On(c, t).Where(e => e.State is null).OrderByDescending(e => e.Written, StringComparer.Ordinal).ThenByDescending(e => e.Id, StringComparer.Ordinal);
 
     public static string Now(Entry e) => e.State switch
     {

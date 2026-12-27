@@ -67,7 +67,7 @@ public interface ICampaignFile
 public class Entry : ICampaignFile
 {
     public string Type { get; set; } = "entry";
-    /// <summary>The pages that show it. The first is the thread it belongs to.</summary>
+    /// <summary>The pages that show it. The first is its home, which it is saved with. See <see cref="EntryPages"/>.</summary>
     public List<string> On { get; set; } = [];
     /// <summary>When it was written, such as "2026-12-25T18:40:05", or only the date.</summary>
     public string? Written { get; set; }
@@ -137,7 +137,7 @@ public interface IPage : ICampaignFile
     string Title { get; set; }
     /// <summary>The GM's free-form notes. They are never treated as facts.</summary>
     string Body { get; set; }
-    /// <summary>The entries that belong to this page. They are saved with it, each in its own file.</summary>
+    /// <summary>The entries that have their home on this page. They are saved with it, each in its own file. <see cref="EntryPages.On"/> has all that it shows.</summary>
     List<Entry> Entries { get; }
     /// <summary>What a link can call it.</summary>
     IEnumerable<string> Names { get; }

@@ -2,6 +2,7 @@
 @inject CampaignStore Store
 @inject IJSRuntime Js
 @inject ThemeStore Tints
+@inject NavigationManager Nav
 
 <section class="journal" aria-label="Journal" @ref="root">
     <form class="compose" @onsubmit="Add">
@@ -22,9 +23,10 @@
                     <TalkButton Label="@($"Talk about the entry from {item.Title}")" OnClick="() => OnTalk.InvokeAsync(n)" />
                     <MudMenu Icon="@Icons.Material.Filled.MoreHoriz" Dense="true" Size="Size.Small" Class="dots" AriaLabel="@($"Options for the entry from {item.Title}")">
                         <MudMenuItem OnClick="() => Edit(n)">Edit</MudMenuItem>
+                        @if (CanPromote) { <MudMenuItem OnClick="@(() => placing = placing == n.Id ? null : n.Id)">@(placing == n.Id ? "Hide the pages it shows on" : "Choose the pages it shows on")</MudMenuItem> }
                         @if (Journal.CanPromoteAll(n))
                         {
-                            @if (CanPromote && Page is CampaignThread)
+                            @if (CanPromote && HomeOf(n) is CampaignThread)
                             {
                                 @foreach (var (state, _) in Journal.Targets) { <MudMenuItem OnClick="() => PromoteAll(n.Id, state, false)">@AllOfIt(state)</MudMenuItem> }
                             }
@@ -40,6 +42,8 @@
                     @EditBox(true)
                 }
                 else { <div class="prose" data-entry="@note.Id">@Html(note)</div> }
+                @if (placing == note.Id) { <ShownOn Campaign="Campaign" Page="Page" Entry="note" OnSave="@(pages => Save(pages))" OnGone="@(to => Nav.NavigateTo(Urls.EntryUrl(Campaign, note, to)))" /> }
+                else if (Elsewhere(note) is { Count: > 0 } others) { <p class="quiet also">@Also(others)</p> }
                 @if (CanPromote && picked is { } p && p.Id == note.Id && close is null)
                 {
                     <div class="promote" data-promote role="group" aria-label="Make the selected text">
@@ -83,7 +87,7 @@
                     <div class="@($"became-card {e.State}")" id="@(e.State is null || e.Settled ? null : e.Name)" @key="e.Id">
                         <div><StateChip State="@e.State" Solid="true" /><Rich Small="true" Class="became-text" Campaign="Campaign" Text="@e.Text" From="Page" /></div>
                         <div><span>@(e.State == FactState.Retired ? "Dropped since. Claude sees neither version." : e.Early ? "Replaces the crossed-out text. It hasn't come up in play yet." : "Replaces the crossed-out text. Claude uses this version only.")</span>
-                            <MudButton Href="@Urls.EntryUrl(Campaign, e)" Variant="Variant.Filled" DropShadow="false" Class="open">Open @Short(e.State)</MudButton></div>
+                            <MudButton Href="@Urls.EntryUrl(Campaign, e, Page)" Variant="Variant.Filled" DropShadow="false" Class="open">Open @Short(e.State)</MudButton></div>
                     </div>
                 }
             }
@@ -99,7 +103,8 @@
                     <Rich Small="true" Campaign="Campaign" Text="@f.Text" From="Page" />
                     @if (f.Review) { <span class="warn">Check this</span> }
                     <span class="quiet" title="@($"Known to: {Knowledge.Label(Campaign, f)}")">@(f.Early ? "Not in play yet · " : f.Shelved ? "On the shelf · " : "")@Who(f)</span>
-                    <a href="@Urls.EntryUrl(Campaign, f)" aria-label="@($"Edit: {Links.Said(f.Text)}")">Edit</a>
+                    @if (Elsewhere(f) is { Count: > 0 } others) { <span class="quiet also">@Also(others)</span> }
+                    <a href="@Urls.EntryUrl(Campaign, f, Page)" aria-label="@($"Edit: {Links.Said(f.Text)}")">Edit</a>
                 </div>
             }
         </MudPaper>
@@ -114,8 +119,8 @@
                 @foreach (var f in Dropped)
                 {
                     <div class="fact retired" id="@f.Name" @key="f.Id"><StateChip State="@f.State" /><Rich Small="true" Campaign="Campaign" Text="@f.Text" From="Page" Link="false" />
-                        @if (Page is Session) { <button type="button" class="link" @onclick="() => BringBack(f)">Bring back</button> }
-                        else { <a class="quiet" href="@Urls.EntryUrl(Campaign, f)">Open</a> }</div>
+                        @if (HomeOf(f) is Session) { <button type="button" class="link" @onclick="() => BringBack(f)">Bring back</button> }
+                        else { <a class="quiet" href="@Urls.EntryUrl(Campaign, f, Page)">Open</a> }</div>
                 }
             </MudPaper>
         }
@@ -142,20 +147,26 @@
     private DotNetObjectReference<JournalPanel>? self;
     private Picked? picked;
     private Near? close;
-    private string? editing, opened, problem, shown;
+    private string? editing, opened, problem, shown, placing;
     private string basis = "";
     private string target = "";
     private bool showDropped;
 
     /// <summary>Where promoted text goes. A session has no facts of its own, so there the GM chooses a thread.</summary>
     private CampaignThread? Target => Page as CampaignThread ?? Campaign.Threads.FirstOrDefault(t => t.Key == target);
-    private Entry? Opened => Page is CampaignThread ? Page.Entries.FirstOrDefault(e => e.Name == Open && e.State is not null) : null;
-    private List<Entry> Dropped => Page.Entries.Where(e => e.State == FactState.Retired && e != Opened).OrderByDescending(e => e.Written, StringComparer.Ordinal).ToList();
+    /// <summary>All that this page shows, also what has its home on another one.</summary>
+    private IReadOnlyList<Entry> Shown => EntryPages.On(Campaign, Page);
+    private IPage HomeOf(Entry e) => EntryPages.Home(Campaign, e) ?? Page;
+    private Entry? Opened => Page is CampaignThread ? Shown.FirstOrDefault(e => e.Name == Open && e.State is not null) : null;
+    private List<Entry> Dropped => Shown.Where(e => e.State == FactState.Retired && e != Opened).OrderByDescending(e => e.Written, StringComparer.Ordinal).ToList();
+
+    private List<IPage> Elsewhere(Entry e) => EntryPages.Of(Campaign, e).Where(p => p != Page).ToList();
+    private RenderFragment Also(List<IPage> others) => @<text>Also on @foreach (var (p, at) in others.Select((p, at) => (p, at))) { @(at > 0 ? ", " : "")<Named Page="p" Href="@p.Url(Campaign)" /> }</text>;
 
     private string Who(Entry e) => Knowledge.IsPublic(e) || e.KnownBy.Count < 3 ? Knowledge.Label(Campaign, e) : $"{e.KnownBy.Count} characters";
 
     private RenderFragment Panel(Entry e, bool from) => @<EntryPanel Campaign="Campaign" Page="(CampaignThread)Page" Entry="e" ShowFrom="from" OnTalk="OnTalk" OnEdit="Edit"
-        Editor="@(editing == e.Id ? EditBox(false) : null)" OnSave="@(pages => Save(pages))" />;
+        Editor="@(editing == e.Id ? EditBox(false) : null)" OnSave="@(pages => Save(pages))" OnGone="@(to => Nav.NavigateTo(Urls.EntryUrl(Campaign, e, to)))" />;
 
     private RenderFragment EditBox(bool draw) => @<text>
         <div class="editor"><textarea @ref="editBox" aria-label="Entry" spellcheck="true"></textarea></div>
@@ -176,13 +187,13 @@
     /// </summary>
     private IEnumerable<Item> Timeline()
     {
-        var recaps = Page.Entries.Where(e => e is { State: null, Session: not null }).GroupBy(e => e.Session).ToDictionary(g => g.Key!, g => g.OrderBy(e => e.Written).First());
-        var notes = Journal.Notes(Page).Where(e => !recaps.ContainsValue(e)).ToList();
+        var recaps = Shown.Where(e => e is { State: null, Session: not null }).GroupBy(e => e.Session).ToDictionary(g => g.Key!, g => g.OrderBy(e => e.Written).First());
+        var notes = Journal.Notes(Campaign, Page).Where(e => !recaps.ContainsValue(e)).ToList();
         var here = notes.Concat(recaps.Values).SelectMany(n => Journal.Became(Campaign, n)).ToHashSet();
         var items = notes.Select(e => new Item(e.Id, Journal.Day(e.Written, DateTime.Now), By(e), e.Written ?? "", e, [])).ToList();
 
         // Something dropped stays in its place while it is open, so that can be taken back.
-        var facts = Page.Entries.Where(e => e.State is not null and not FactState.Retired || e == Opened).ToList();
+        var facts = Shown.Where(e => e.State is not null and not FactState.Retired || e == Opened).ToList();
         items.AddRange(facts.Where(e => e.Settled).Select(e => e.Session).Concat(recaps.Keys).Distinct().Select(id =>
         {
             var made = facts.Where(e => e.Settled && e.Session == id).OrderBy(e => Campaign.Sessions.FirstOrDefault(s => s.Id == id)?.Items.FindIndex(i => i.Entry == e.Id) ?? 0).ToList();
@@ -203,7 +214,7 @@
     }
 
     private MarkupString Html(Entry e) => new(Links.JournalHtml(Campaign, e.Text,
-        (target, found) => Urls.LinkUrl(Campaign, target, found, Page), o => Urls.EntryUrl(Campaign, o), Tints.Style, Page, Tints.Current.Behind));
+        (target, found) => Urls.LinkUrl(Campaign, target, found, Page), o => Urls.EntryUrl(Campaign, o, Page), Tints.Style, Page, Tints.Current.Behind));
 
     protected override void OnParametersSet()
     {
@@ -239,7 +250,7 @@
         }
     }
 
-    private Entry? Find(string id) => Page.Entries.FirstOrDefault(e => e.Id == id);
+    private Entry? Find(string id) => Shown.FirstOrDefault(e => e.Id == id);
 
     private async Task Add()
     {
@@ -266,8 +277,8 @@
             return;
         }
         text = text.ReplaceLineEndings("\n");
-        if (Page is Session s) { if (ThreadEditor.ChangeNote(s, note, text) && Save(s)) await CancelEdit(); return; }
-        var change = ThreadEditor.Reword(Campaign, (CampaignThread)Page, note, text);
+        if (HomeOf(note) is Session s) { if (ThreadEditor.ChangeNote(s, note, text) && Save(s)) await CancelEdit(); return; }
+        var change = ThreadEditor.Reword(Campaign, (CampaignThread)HomeOf(note), note, text);
         if (Save([.. change.Threads, .. change.Sessions])) await CancelEdit();
     }
 
@@ -302,7 +313,7 @@
         Forget();
         problem = result.Problem;
         // The new entry goes to its file with the thread it belongs to, which may not be this one.
-        if (result.Made is { } made) Save(Campaign.Pages.Where(t => t == Page || t.Entries.Contains(made)).ToArray());
+        if (result.Made is { } made) Save(new[] { HomeOf(note), HomeOf(made) }.Distinct().ToArray());
     }
 
     private void PromoteAll(string id, string state, bool anyway)
@@ -320,8 +331,8 @@
 
     private void SetState(Entry e, string state)
     {
-        if (Page is Session s) { if (ThreadEditor.ChangeNote(s, e, e.Text, state == FactState.Retired)) Save(s); return; }
-        var change = ThreadEditor.SetState(Campaign, (CampaignThread)Page, e, state);
+        if (HomeOf(e) is Session s) { if (ThreadEditor.ChangeNote(s, e, e.Text, state == FactState.Retired)) Save(s); return; }
+        var change = ThreadEditor.SetState(Campaign, (CampaignThread)HomeOf(e), e, state);
         Save([.. change.Threads, .. change.Sessions]);
     }
 

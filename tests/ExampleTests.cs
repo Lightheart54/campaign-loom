@@ -63,6 +63,7 @@ public sealed class ExampleTests : IDisposable
         Assert.All(FactState.All, state => Assert.Contains(c.Entries, e => e.State == state));
         Assert.All(ThreadType.All, type => Assert.Contains(c.Threads, t => t.Type == type));
         Assert.All(new[] { Outcome.Happened, Outcome.Changed, Outcome.NotYet, Outcome.Dropped }, o => Assert.Contains(c.Sessions.SelectMany(s => s.Items), i => i.Outcome == o));
+        Assert.Contains(c.Entries, e => EntryPages.Of(c, e).Count > 1);
         Assert.Contains(c.Entries, e => e.Early);
         Assert.Contains(c.Entries, e => e.Shelved);
         Assert.Contains(c.Entries, e => e.Review);

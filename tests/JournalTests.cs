@@ -88,7 +88,7 @@ public class JournalTests
         Take(c, t, note, "One thing here.");
         var text = note.Text;
         Assert.NotNull(Journal.Promote(c, t, note, 0, note.Text.Length, FactState.Idea).Problem);
-        Assert.False(ThreadEditor.CanSetState(t, note, FactState.Idea));
+        Assert.False(ThreadEditor.CanSetState(c, note, FactState.Idea));
         Assert.Equal((text, 2), (note.Text, t.Entries.Count));
     }
 
@@ -179,7 +179,7 @@ public class JournalTests
             store.Save(c, c.Threads[0]);
             var again = store.Load("g")!;
             Assert.Empty(again.Errors);
-            Assert.Equal((note.Text, null), (Journal.Notes(again.Threads[0]).Single().Text, Journal.Notes(again.Threads[0]).Single().State));
+            Assert.Equal((note.Text, null), (Journal.Notes(again, again.Threads[0]).Single().Text, Journal.Notes(again, again.Threads[0]).Single().State));
             Assert.Equal((note.Id, FactState.Prepped), (again.Entries.Single(e => e.Id == made.Id).From, again.Entries.Single(e => e.Id == made.Id).State));
         }
         finally { Directory.Delete(root, true); }

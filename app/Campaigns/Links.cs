@@ -11,7 +11,11 @@ using Markdig.Syntax.Inlines;
 namespace CampaignLoom.Campaigns;
 
 /// <summary>A [[link]] found in a page. Targets is empty if nothing has that name, and longer than one if several do.</summary>
-public record LinkRef(IPage From, string Target, string Line, string Where, IReadOnlyList<IPage> Targets, Entry? Entry = null);
+public record LinkRef(IPage From, string Target, string Line, string Where, IReadOnlyList<IPage> Targets, Entry? Entry = null)
+{
+    /// <summary>True if the page shows it. From is only the home of the entry it is in.</summary>
+    public bool IsOn(IPage page) => From == page || Entry is not null && EntryPages.Shows(page, Entry);
+}
 
 /// <summary>[[Name]] and [[Name|shown text]]. Always worked out from the files, so there is no list to go stale.</summary>
 public static partial class Links

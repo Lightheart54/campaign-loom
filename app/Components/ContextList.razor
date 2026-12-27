@@ -75,7 +75,7 @@
 
     private string Count => Thread is null ? pieces.Count == 0 ? "" : $"and {pieces.Count} added" : $"{pieces.Count} things";
     private int Hidden => Picks.Hidden.Count;
-    private int RetiredOut => Thread?.Entries.Count(e => e.State == FactState.Retired && pieces.All(p => p.Entry != e)) ?? 0;
+    private int RetiredOut => (Thread is null ? [] : EntryPages.On(Campaign, Thread)).Count(e => e.State == FactState.Retired && pieces.All(p => p.Entry != e));
     private List<PieceOption> Options => ChatContext.Options(Campaign, pieces, search).Take(8).ToList();
 
     private IEnumerable<Group> Groups => pieces.GroupBy(p => p.Fixed ? p.Key : $"{p.Label} {p.Page == Thread}").OrderBy(g => Rank(g.First())).Select(g =>

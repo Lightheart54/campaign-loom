@@ -1,0 +1,50 @@
+@* The pages one entry shows on, and the ones its words name. None of this uses Claude. *@
+@{
+    var pages = EntryPages.Of(Campaign, Entry);
+    var named = EntryPages.Named(Campaign, Entry);
+    var more = EntryPages.Choices(Campaign, Entry).ToList();
+}
+<div class="own-row" role="group" aria-label="The pages it shows on">
+    <span class="quiet">Shows on</span>
+    <div class="choices pages">
+        @foreach (var p in pages)
+        {
+            <span class="on-page" @key="p.Key">@if (p == Page) { <Named Page="p" /> } else { <Named Page="p" Href="@Urls.EntryUrl(Campaign, Entry, p)" /> }
+                @if (pages.Count > 1) { <button type="button" class="x" aria-label="@($"Take it off {p.Title}")" title="@($"Take it off {p.Title}")" @onclick="() => TakeOff(p)">×</button> }</span>
+        }
+        @foreach (var t in named.Take(4))
+        {
+            <button type="button" class="link" @key="@($"named {t.Key}")" title="@($"It names {t.Title}")" @onclick="() => Put(t)">+ @t.Title</button>
+        }
+        @if (more.Count > 0)
+        {
+            <select aria-label="Show it on another page" value="" @onchange="@(e => { if (more.FirstOrDefault(t => t.Key == (string?)e.Value) is { } t) Put(t); })" @key="pages.Count">
+                <option value="">+ Page</option>
+                @foreach (var t in more) { <option value="@t.Key">@t.Title</option> }
+            </select>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    /// <summary>The page the GM is looking at.</summary>
+    [Parameter, EditorRequired] public IPage Page { get; set; } = null!;
+    [Parameter, EditorRequired] public Entry Entry { get; set; } = null!;
+    [Parameter, EditorRequired] public Action<IPage[]> OnSave { get; set; } = null!;
+    /// <summary>The entry isn't on this page anymore, and this is one it still shows on.</summary>
+    [Parameter] public EventCallback<IPage> OnGone { get; set; }
+
+    private void Put(CampaignThread t)
+    {
+        if (EntryPages.Put(Campaign, Entry, t) is { } home) OnSave([home]);
+    }
+
+    private async Task TakeOff(IPage from)
+    {
+        if (EntryPages.TakeOff(Campaign, Entry, from) is not { } home) return;
+        OnSave([home]);
+        // Its next page has the same choices, so a wrong click can be taken back there.
+        if (from == Page) await OnGone.InvokeAsync(home);
+    }
+}
