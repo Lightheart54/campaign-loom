@@ -1,0 +1,30 @@
+@inject IJSRuntime Js
+@* Saves the whole campaign as one file, wherever the GM chooses. *@
+<p class="quiet">One file with everything in this campaign: pages, pictures, chats and save history. Keep it on another drive to be safe if something happens to this PC. <strong>Open a copy</strong> on the first page brings it back. It has your secrets and chats in it, so think before you share it.</p>
+<div class="choices"><Btn Disabled="busy" OnClick="Save">@(busy ? "Saving a copy…" : "Save a copy")</Btn></div>
+@if (problem is not null) { <Problem>@problem</Problem> }
+<p role="status">@notice</p>
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    private bool busy;
+    private string? problem, notice;
+
+    private sealed record Answer(string State, string? Text);
+
+    private async Task Save()
+    {
+        if (busy) return;
+        (busy, problem, notice) = (true, null, null);
+        try
+        {
+            // The GM can take as long as they like to choose a place.
+            var r = await Js.InvokeAsync<Answer>("studio.saveCopy", Timeout.InfiniteTimeSpan, $"/copy/{Uri.EscapeDataString(Campaign.Slug)}", Copies.FileName(Campaign, DateTime.Now));
+            if (r.State == "saved") notice = $"Saved and checked: {r.Text}";
+            else if (r.State == "downloaded") notice = $"Your browser is saving {r.Text}, usually in your Downloads folder. You can move it anywhere.";
+            else if (r.State == "failed") problem = r.Text;
+        }
+        catch (JSDisconnectedException) { }
+        finally { busy = false; }
+    }
+}

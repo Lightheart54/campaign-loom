@@ -194,6 +194,17 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public async Task Saves_and_copies_can_be_reached_from_the_pages_that_need_them()
+    {
+        var c = store.Load(new NewCampaigns(store, new Sync(store), root, "nowhere").Create("Next", false).Slug!)!;
+        Assert.Contains("href=\"/open\"", await Render(typeof(Home), []));
+        Assert.Contains("type=\"file\"", await Render(typeof(OpenPage), []));
+        Assert.Contains($"href=\"{Urls.HistoryUrl(c)}\"", await Render(typeof(SyncPage), new() { ["Slug"] = c.Slug }));
+        Assert.Contains("Save history", await Render(typeof(HistoryPage), new() { ["Slug"] = c.Slug }));
+        Assert.Contains("Save a copy", await Render(typeof(SaveCopy), new() { ["Campaign"] = c }));
+    }
+
+    [Fact]
     public async Task A_campaign_from_a_newer_app_is_listed_but_cant_be_opened()
     {
         File.WriteAllText(Path.Combine(root, "my game", "campaign.md"), $"---\nformat: {CampaignStore.Format + 1}\n---\n# My game\n");
@@ -229,6 +240,15 @@ public sealed class PageTests : IDisposable
         Assert.Contains("Use this folder", await Render(typeof(FolderPage), []));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_first_page_can_quit_the_app_only_when_no_terminal_can(bool desktop)
+    {
+        launch = new(desktop);
+        Assert.Equal(desktop, (await Render(typeof(Home), [])).Contains("Quit Campaign Loom"));
+    }
+
     private Places? places;
     private sealed class FakeLife : Microsoft.Extensions.Hosting.IHostApplicationLifetime
     {
@@ -238,6 +258,7 @@ public sealed class PageTests : IDisposable
         public void StopApplication() { }
     }
 
+    private Launch launch = new(false);
     private GitHubAccount account = Account(null);
     private static GitHubAccount Account(string? id) =>
         new(new HttpClient(), new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider(), id, Path.Combine(Path.GetTempPath(), $"gm-none-{Guid.NewGuid():N}"));
@@ -247,7 +268,7 @@ public sealed class PageTests : IDisposable
         var services = new ServiceCollection().AddLogging().AddMudServices()
             .AddSingleton(store).AddSingleton(new ThemeStore(root))
             .AddSingleton<IConfiguration>(new ConfigurationBuilder().Build())
-            .AddSingleton<ClaudeCode>().AddSingleton<Sync>().AddSingleton(places ?? Places.Fixed(root, root, root)).AddSingleton<Microsoft.Extensions.Hosting.IHostApplicationLifetime, FakeLife>().AddSingleton(account)
+            .AddSingleton<ClaudeCode>().AddSingleton<Sync>().AddSingleton(places ?? Places.Fixed(root, root, root)).AddSingleton<Microsoft.Extensions.Hosting.IHostApplicationLifetime, FakeLife>().AddSingleton(account).AddSingleton(launch)
             .AddSingleton(s => new NewCampaigns(store, s.GetRequiredService<Sync>(), root, "nowhere"))
             .AddSingleton<NavigationManager>(new FakeNavigation(url))
             .AddSupplyValueFromQueryProvider()

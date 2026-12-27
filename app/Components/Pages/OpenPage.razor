@@ -1,0 +1,72 @@
+@page "/open"
+@inject NewCampaigns Campaigns
+@inject NavigationManager Nav
+@implements IDisposable
+
+<PageTitle>Open a copy</PageTitle>
+<main class="page plain">
+    <a href="/">← Campaigns</a>
+    <h1>Open a copy</h1>
+    @if (!Campaigns.Available) { <p>This is a throwaway copy of a campaign, so one opened here would be lost. Start the app as usual to open one.</p> }
+    else if (made is not null)
+    {
+        <Problem>@made.Note</Problem>
+        <div class="choices"><MainBtn Href="@Url(made)">Open the campaign</MainBtn></div>
+    }
+    else
+    {
+        <p>Choose a file that you made with <strong>Save a copy</strong>. It becomes a campaign of its own on this PC, with its pages, pictures, chats and save history as they were. A campaign you already have is never replaced.</p>
+        <p class="quiet">It isn't connected to GitHub, even if the original is. You can put it there afterwards, from its Sync page.</p>
+        @if (busy) { <p role="status">@(percent < 100 ? $"Reading the file… {percent}%" : "Opening the campaign…")</p> }
+        else { <label class="pick">The file with the copy <InputFile accept=".zip" OnChange="Open" /></label> }
+        @if (problem is not null) { <Problem>@problem</Problem> }
+    }
+</main>
+
+@code {
+    private bool busy;
+    private int percent;
+    private string? problem;
+    private NewCampaign? made;
+    private readonly CancellationTokenSource closed = new();
+
+    private async Task Open(InputFileChangeEventArgs e)
+    {
+        if (busy) return;
+        (busy, percent, problem) = (true, 0, null);
+        var file = Path.Combine(Path.GetTempPath(), $"campaign-loom-{Guid.NewGuid():N}.zip");
+        try
+        {
+            await using (var to = File.Create(file))
+            await using (var from = e.File.OpenReadStream(Copies.Most, closed.Token))
+            {
+                var buffer = new byte[1 << 16];
+                for (int n; (n = await from.ReadAsync(buffer, closed.Token)) > 0;)
+                {
+                    await to.WriteAsync(buffer.AsMemory(0, n), closed.Token);
+                    var now = (int)(to.Position * 100 / Math.Max(1, e.File.Size));
+                    if (now == percent) continue;
+                    percent = now;
+                    StateHasChanged();
+                }
+            }
+            percent = 100;
+            StateHasChanged();
+            var result = await Task.Run(() => Campaigns.Open(file, e.File.Name));
+            if (result.Slug is null) problem = result.Problem;
+            else if (result.Note is not null) made = result;
+            // The GM may have gone to another page in the meantime.
+            else if (!closed.IsCancellationRequested) Nav.NavigateTo(Url(result));
+        }
+        catch (Exception x) when (x is OperationCanceledException or JSDisconnectedException) { }
+        catch (Exception x) when (x is IOException or UnauthorizedAccessException) { problem = $"The file couldn't be read. {x.Message}"; }
+        finally
+        {
+            busy = false;
+            File.Delete(file);
+        }
+    }
+
+    private static string Url(NewCampaign c) => $"/c/{Uri.EscapeDataString(c.Slug!)}";
+    public void Dispose() => closed.Cancel();
+}

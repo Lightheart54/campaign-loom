@@ -9,6 +9,7 @@
     <Sheet>
         <div class="stack">
             <h1>Sync with GitHub</h1>
+            <p><a href="@Urls.HistoryUrl(campaign)">Save history</a></p>
             @if (state?.Blocked is { } blocked) { <Problem>@blocked</Problem> }
             else if (clashes.Count > 0)
             {
@@ -77,6 +78,7 @@
                         }
                     </MudPaper>
                 }
+                <MudPaper Elevation="0" Class="card" role="region" aria-label="Save a copy"><h2>Save a copy</h2><SaveCopy Campaign="campaign" /></MudPaper>
                 @if (!state.OnlyHere && state.Waiting + state.Incoming.Count == 0 && notice is null && problem is null) { <p class="quiet">Everything here is on GitHub.</p> }
             }
         </div>
@@ -117,22 +119,7 @@
     }</text>;
 
     private RenderFragment Details(SyncPart part, SyncView v) => @<div class="change-body">
-        <p class="quiet">@v.Path</p>
-        @if (!v.IsText)
-        {
-            @if (part != SyncPart.Incoming && v.Kind != "Removed" && v.Path.StartsWith("images/") && Images.Find(campaign!, v.Path[7..]) is not null)
-            {
-                <img src="@($"/image/{Uri.EscapeDataString(campaign!.Slug)}/{Uri.EscapeDataString(v.Path[7..])}")" alt="@v.Path" />
-            }
-            else { <p>This file can't be shown as text.</p> }
-        }
-        else if (Differences.Between(v.Before, v.After) is { Count: > 0 } lines)
-        {
-            <pre class="diff">@foreach (var l in lines)
-            {@if (l.Kind == DiffLine.Gap) {<span class="gap">@l.Skipped lines are the same</span>}
-            else {<span class="@l.Kind">@if (l.Kind == DiffLine.Removed) {<b title="Before">−</b>} else if (l.Kind == DiffLine.Added) {<b title="Now">+</b>}@foreach (var (text, changed) in l.Parts) {@if (changed) {<mark>@text</mark>} else {@text}}</span>}}</pre>
-        }
-        else { <p>@(v.Kind == "Changed" ? "Only spaces or line endings are different." : "The file is empty.")</p> }
+        <ChangeView Campaign="campaign!" View="v" Pictures="part != SyncPart.Incoming" />
         @if (part != SyncPart.Incoming)
         {
             @if (v.UsedBy.Count > 0 && v.Fixed is null)

@@ -1,6 +1,6 @@
 # Campaign Loom: design draft
 
-Status: all six steps are built. Threads and sessions share one screen, the workspace, and a session is run from At the table. Both follow the mockups in `docs/mockups/`. Campaigns are made, imported from GitHub, synced and deleted from this PC in the app. Table feedback, explained secrets and forking entries are planned, not built: see "Draft: journals and working canon". Brainstorms are planned too: see "Draft: brainstorm first, organize after". Checked against parts of six chats from two real
+Status: all six steps are built. Threads and sessions share one screen, the workspace, and a session is run from At the table. Both follow the mockups in `docs/mockups/`. Campaigns are made, imported from GitHub, synced, copied to a file and deleted from this PC in the app. Table feedback, explained secrets and forking entries are planned, not built: see "Draft: journals and working canon". Brainstorms are planned too: see "Draft: brainstorm first, organize after". Checked against parts of six chats from two real
 campaigns. No real campaign's content belongs in this repository, so the names and examples here are made up.
 
 `docs/architecture.svg` shows how the parts fit together, and which exist and which are planned.
@@ -337,6 +337,15 @@ Asked for by the GM on 2026-12-26. The top bar shows how many changes aren't on 
   - The undone version is kept in `.studio/backups/`. The page can bring it back until the app is restarted, unless the file has changed since.
   - Undoing a new file removes it. The page says what else mentions it. If that would leave another file unreadable, such as an entry
     without its page, nothing is changed and the page says which file to undo first.
+- **Save history** was asked for by the GM on 2026-12-27. It is linked from the Sync page and lists every snapshot by day, with its note, what kinds of pages
+  changed and whether it is on GitHub yet. Opening one shows its files, and what changed in each. The code is `Campaigns/Sync.History.cs`.
+  - What a sync brought in at once is one save in the list, because it changed this campaign at once.
+  - The GM can go back to an earlier version of one page, entry, session or picture, decided on 2026-12-27. The whole campaign can't go back, because
+    that would also take back canon from later debriefs.
+  - Going back makes a new save of only that file, and the history isn't rewritten. Changes to the file that weren't saved yet get a save of their own first, so
+    the GM can always go forward again.
+  - It only counts for the file as the GM saw it. If it would leave another file unreadable, such as an entry without its page, nothing is changed.
+  - If an entry has another status now, such as canon, the page says what it would become.
 - `.studio/` (chats and backups) is never saved, whatever the ignore list says. A campaign folder that isn't its own
   repository is refused, so a campaign can't end up in the app's repository.
 - It uses the PC's own Git, with Git's saved GitHub sign-in or the app's own: see "Connecting GitHub". The app never asks for a password. The code is `Campaigns/Sync.cs`.
@@ -365,6 +374,29 @@ The code is `Campaigns/Places.cs` and `Campaigns/MoveLibrary.cs`.
 - The sign-in isn't copied, because it belongs to the GitHub App of the old name. The old files are removed once the GM has connected again.
 - Claude Code deletes its conversations after a while. A chat then goes on in a new one, which starts with the messages the app kept.
 
+## Installing and starting
+
+Asked for by the GM on 2026-12-27. A GM gets one file, `CampaignLoom-win-x64-Setup.exe`, and never needs a terminal, .NET or Git. The chat still needs Claude Code.
+
+- **Velopack makes the installer.** It installs for one Windows user without admin rights, and can later update the app from inside through GitHub releases, which isn't built.
+  `installer/build.ps1` builds it, and works on Windows, Linux and Mac. The version is in `app/CampaignLoom.csproj`. `dotnet-tools.json` has Velopack's own tool,
+  which has to be the same version as the package.
+- **The package name `CampaignLoom` and the channel `win-x64` can't change** once anyone has the app, because an installed copy finds its updates by them.
+- There is one installer, for Intel and AMD. Windows 11 on ARM runs it too, by translating it, so a GM doesn't have to know what their PC has. One made for ARM can be added
+  as a channel of its own.
+- The app goes in `%LocalAppData%\CampaignLoom`, with shortcuts on the desktop and in the Start menu. An update replaces that folder, and uninstalling removes it. The campaigns,
+  colors and sign-in are elsewhere and stay: see "Where things are kept".
+- The installer isn't signed yet, so Windows warns about it. `--signParams` after the build command signs it, once there is a certificate.
+
+Started from its icon, the app has no console window. The code is `app/Launch.cs`.
+
+- **It opens the browser by itself**, once it is ready.
+- **Closing the tab doesn't stop it.** The first page says so, and has **Quit Campaign Loom**. Quitting waits for Git to finish.
+- **A second start shows the copy that is running**, also one started from a terminal. It never starts a second one, even while the first is moving the campaigns
+  and doesn't answer.
+- If it can't start, or another program uses port 5210, a small window says so. It doesn't take another port, because the browser keeps unsaved notes by address.
+- `Desktop` in `app/appsettings.json` turns this on. `dotnet run` and Aspire use the development settings, where it is off and the terminal does these things.
+
 ## New campaigns
 
 Asked for by the GM on 2026-12-27. **New campaign** on the first page makes one, empty or as a copy of the example.
@@ -381,7 +413,7 @@ Asked for by the GM on 2026-12-27. **New campaign** on the first page makes one,
 
 Decided by the GM on 2026-12-27: the app brings its own Git, so a GM never has to install it.
 
-- `dotnet publish app -c Release -r win-x64 --self-contained` puts Git for Windows' minimal version in a `git` folder beside the app. It comes from the
+- The build for Windows, `dotnet publish app -c Release -r win-x64 --self-contained`, puts Git for Windows' minimal version in a `git` folder beside the app. It comes from the
   project's own package on NuGet, and its version is in `app/CampaignLoom.csproj`. Update it there when Git has a security fix. The credential manager is left out, which saves about 55 MB.
 - The PC's own Git comes first if it is version 2.31 or later, because campaigns that the GM cloned use the sign-in it keeps. An older one would ignore the app's sign-in.
 - Running from the source code, with `dotnet run`, uses the PC's Git.
@@ -430,6 +462,21 @@ Asked for by the GM on 2026-12-27: import a campaign from GitHub, and delete the
 - It only counts for what the GM was shown. The app checks again right before, and deletes nothing if something has changed.
 - The folder leaves the library in one step and is deleted after that. If Windows is still using it, nothing is deleted. A reply from Claude that arrives
   later doesn't bring the folder back.
+
+### Copies in a file
+
+Asked for by the GM on 2026-12-27: a way to "save as" on the PC, so a campaign has a backup without GitHub. The code is `Campaigns/Copies.cs`.
+
+- **Save a copy**, on the Sync page and on the page that deletes a campaign, puts the whole campaign in one zip file: its files, changes that aren't in a
+  snapshot, chats, backups and history. It is one file, not a folder, because a synced folder can damage a Git repository and one file can't be copied by halves.
+- The browser asks where to save it, in Edge and Chrome. Other browsers put it with their downloads.
+- The app reads the file back before it hands it over: every file by checksum, and the history by loading it in an empty repository.
+- The history is a Git bundle, `.studio/history.bundle`, with the snapshots of the branch in use. The `.git` folder itself is never in a copy, and never taken out of
+  one, because its settings can run programs and a copy can come from someone else. File names that lead out of the campaign's folder are refused too.
+- **Open a copy**, on the first page, makes it a campaign of its own. It never replaces one, and gets "(copy)" after its name if that name is taken.
+- It isn't tied to the original's repository on GitHub. Otherwise the next sync would bring in everything newer, which undoes going back to a copy.
+- Claude Code's conversations aren't shared with the original. A chat goes on from the messages the app kept.
+- A copy has the GM's secrets and chats in it, and the page says so. The app never makes one by itself.
 
 ## Between sessions
 

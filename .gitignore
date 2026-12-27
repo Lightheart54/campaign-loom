@@ -30,3 +30,7 @@ library/
 
 # Aspire working files
 .aspire/
+
+# The installer
+installer/build/
+installer/output/
