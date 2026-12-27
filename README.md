@@ -204,6 +204,11 @@ An installed Campaign Loom uses the same campaigns folder, colors and GitHub sig
 
 4. Build the installer, install it, and choose **Try the example**.
 5. On GitHub, [draft a new release](https://github.com/Lightheart54/campaign-loom/releases/new) with the tag `v0.2.0`, on the commit you built. Attach the Setup file, the `.nupkg` file and `releases.win-x64.json` from `installer/output`, and publish it.
+6. In `site/index.html`, change the version and the download links, and merge that. This puts the new version on the landing page.
+
+## Change the landing page
+
+[campaignloom.net](https://campaignloom.net) is the `site/` folder. Open `site/index.html` in a browser to see it. Merging a change to `main` publishes it, unless its download link doesn't work. The page is kept out of search engines during the early test: remove its `robots` line for the public release.
 
 ## Run the tests
 

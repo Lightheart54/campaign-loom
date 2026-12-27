@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Campaign Loom</title>
+<meta name="description" content="A free Windows app for game masters. It keeps your story threads together from session to session, and what your players have seen apart from what you only planned.">
+<!-- Early test: keep search engines out until the public release. Remove this line then. -->
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://campaignloom.net/">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://campaignloom.net/">
+<meta property="og:title" content="Campaign Loom">
+<meta property="og:description" content="Keep track of what really happened at your table. A free Windows app for game masters.">
+<meta property="og:image" content="https://campaignloom.net/images/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+@font-face{font-family:Alegreya;src:url(fonts/alegreya-latin-wght-normal.woff2) format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:"Alegreya Sans";src:url(fonts/alegreya-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Alegreya Sans";src:url(fonts/alegreya-sans-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:dark;--bg:#101516;--panel:#182022;--line:#334043;--ink:#e3e9e8;--quiet:#a9b9b9;--teal:#4dd5d5;--dark:#062324}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.5 "Alegreya Sans","Segoe UI",system-ui,sans-serif;font-variant-numeric:lining-nums;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0}
+h1,h2,h3{font-family:Alegreya,Palatino,Georgia,serif;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(40px,5.2vw,64px);font-weight:700}
+h2{font-size:clamp(32px,3.6vw,46px);font-weight:700}
+h3{font-size:26px;font-weight:700}
+a{color:var(--teal);text-underline-offset:3px}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px;border-radius:4px}
+img{display:block;max-width:100%;height:auto}
+.band{padding:clamp(56px,7vw,104px) max(5vw,20px)}
+.in{max-width:1200px;margin:auto}
+.lead{color:var(--quiet);max-width:62ch;margin-top:16px}
+header{position:absolute;inset:0 0 auto;padding:22px max(5vw,20px);z-index:1}
+header .in{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px}
+header a{color:var(--ink);text-decoration:none;padding:6px 0}
+header a:hover{text-decoration:underline}
+.brand{display:flex;align-items:center;gap:10px;font:700 24px Alegreya,Georgia,serif;margin-right:auto}
+.brand img{width:34px}
+.hero{padding-block:0;overflow:clip}
+.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:4vw;align-items:center;height:max(640px,min(100vh,860px))}
+.hero p{margin-top:22px;max-width:46ch;font-size:21px}
+.hero figure{align-self:start;padding-top:84px}
+.hero svg{display:block;width:100%;height:auto;overflow:visible}
+.names text{font:700 19px "Alegreya Sans","Segoe UI",sans-serif}
+.get{display:inline-block;margin-top:30px;padding:14px 26px;border-radius:10px;background:var(--teal);color:var(--dark);font-weight:700;font-size:20px;text-decoration:none}
+.get:hover{background:#7be3e3}
+.hero .small,.small{font-size:17px;color:var(--quiet);margin-top:14px}
+#how{background:var(--panel)}
+.states{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));color:#12191a}
+.states li{padding:34px clamp(18px,2.4vw,40px) 40px;display:grid;grid-template-rows:auto auto 1fr;gap:10px}
+.states,.steps,.plain{list-style:none;padding:0}
+.states q{quotes:none;font:500 21px/1.35 Alegreya,Georgia,serif;margin-top:18px;align-self:end}
+.idea{background:#c3a6ff}.prep{background:#f0c078}.working{background:#8fe0a8}.canon{background:#4dd5d5}
+.row{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,80px);align-items:center;margin-top:clamp(56px,7vw,96px)}
+.row.flip>div{order:2}
+.row p,.wide p{margin-top:14px;max-width:56ch}
+.shot{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.wide{margin-top:clamp(56px,7vw,96px)}.wide .shot{margin-top:28px}
+.ai{background:#e9efee;color:#12191a}
+.ai .lead,.ai .small{color:#44524f}
+.ai a{color:#0d5c61}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,5vw,72px);margin-top:44px}
+.plain{margin-top:14px}
+.plain li{padding:11px 0;border-top:1px solid #b9c6c4}
+.pledge{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,72px);align-items:center;margin-top:56px}
+.pledge p+p{margin-top:14px}
+.draft{border-radius:3%/5%}
+.down{background:var(--teal);color:var(--dark)}
+.down a:not(.get){color:var(--dark)}
+.down .get{background:var(--dark);color:#fff}.down .get:hover{background:#0f3d3f}
+.down .small{color:var(--dark)}
+.down .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,72px)}
+.steps{counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:0 0 26px 58px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:-7px;font:700 40px/1 Alegreya,Georgia,serif}
+.steps b{display:block;font-size:21px}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px clamp(28px,5vw,72px);margin-top:40px}
+dt{font:700 23px/1.2 Alegreya,Georgia,serif}dd{margin-top:8px;color:var(--quiet);max-width:58ch}
+footer{border-top:1px solid var(--line);padding:32px max(5vw,20px);color:var(--quiet);font-size:17px}
+footer nav{display:flex;flex-wrap:wrap;gap:4px 26px;margin-bottom:14px}footer nav a{padding:6px 0}
+@media(max-width:900px){
+.hero .in{height:auto;grid-template-columns:minmax(0,1fr);padding-top:112px;gap:0}
+.hero figure{padding-top:20px;margin-bottom:-40px;max-width:560px}
+.states{grid-template-columns:repeat(2,minmax(0,1fr))}
+.row,.two,.pledge,.down .in,dl{grid-template-columns:minmax(0,1fr)}
+.row.flip>div{order:0}
+}
+@media(max-width:560px){.states{grid-template-columns:minmax(0,1fr)}.states li{padding-block:24px 28px}header a:not(.brand){display:none}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<a class="brand" href="#top"><img src="icon.svg" alt="">Campaign Loom</a>
+<a href="#how">How it works</a><a href="#ai">What uses AI</a><a href="#download">Download</a>
+</div></header>
+
+<main id="top">
+<section class="band hero"><div class="in">
+<div>
+<h1>Keep track of what really happened at your table</h1>
+<p>Campaign Loom is a free Windows app for game masters. It keeps your story threads together from session to session, and what your players have seen apart from what you only planned.</p>
+<a class="get" href="https://github.com/Lightheart54/campaign-loom/releases/download/v0.1.0/CampaignLoom-win-x64-Setup.exe">Download for Windows</a>
+<p class="small">Early test, version 0.1.0. For 64-bit Windows 10 and 11. <a href="#download">Read this before you install</a>.</p>
+</div>
+<figure>
+<svg viewBox="0 0 640 860" role="img" aria-label="A loom. Five story threads run down it, and three sessions are woven across. Each thread shows on top in the sessions it was part of. The third session is half woven."><g fill="none" stroke-width="9">
+<path stroke="#2b383a" d="M104 182V573C104 643 75 663 75 723S52 803 55 873v260M117 182V573C117 643 104 663 90 723S54 803 71 873v260M130 182V573C130 643 101 663 104 723S87 803 86 873v260M182 182V573C182 643 153 663 163 723S157 803 149 873v260M195 182V573C195 643 169 663 177 723S172 803 165 873v260M208 182V573C208 643 204 663 192 723S167 803 181 873v260M221 182V573C221 643 212 663 207 723S190 803 197 873v260M273 182V573C273 643 263 663 265 723S260 803 259 873v260M286 182V573C286 643 266 663 280 723S288 803 275 873v260M299 182V573C299 643 299 663 294 723S285 803 291 873v260M312 182V573C312 643 321 663 309 723S294 803 307 873v260M364 182V573C364 643 375 663 367 723S362 803 369 873v260M377 182V573C377 643 369 663 382 723S398 803 385 873v260M390 182V573C390 643 392 663 396 723S406 803 401 873v260M403 182V573C403 643 425 663 411 723S404 803 417 873v260M455 182V573C455 643 483 663 469 723S468 803 479 873v260M468 182V573C468 643 478 663 484 723S503 803 495 873v260M481 182V573C481 643 487 663 499 723S524 803 511 873v260M494 182V573C494 643 523 663 513 723S519 803 527 873v260M546 182V573C546 643 585 663 572 723S579 803 590 873v260M559 182V573C559 643 589 663 586 723S605 803 605 873v260M572 182V573C572 643 587 663 601 723S638 803 621 873v260"/>
+<path stroke="#f29e4c" d="M143 182V573C143 643 106 663 119 723S113 803 102 873v260M156 182V573C156 643 141 663 134 723S109 803 118 873v260M169 182V573C169 643 159 663 148 723S120 803 134 873v260"/>
+<path stroke="#ff7fae" d="M234 182V573C234 643 208 663 221 723S224 803 212 873v260M247 182V573C247 643 234 663 236 723S229 803 228 873v260M260 182V573C260 643 264 663 250 723S229 803 244 873v260"/>
+<path stroke="#a9d13f" d="M325 182V573C325 643 315 663 323 723S330 803 322 873v260M338 182V573C338 643 328 663 338 723S348 803 338 873v260M351 182V573C351 643 363 663 353 723S343 803 354 873v260"/>
+<path stroke="#62a8ff" d="M416 182V573C416 643 426 663 426 723S433 803 432 873v260M429 182V573C429 643 426 663 440 723S463 803 448 873v260M442 182V573C442 643 458 663 455 723S462 803 464 873v260"/>
+<path stroke="#a79be8" d="M507 182V573C507 643 537 663 528 723S535 803 542 873v260M520 182V573C520 643 531 663 542 723S572 803 558 873v260M533 182V573C533 643 551 663 557 723S582 803 574 873v260"/>
+<path stroke="#3d4d50" d="M95 196H581M95 209H581M95 222H581M95 235H581M95 326H581M95 339H581M95 352H581M95 365H581M95 456H581M95 469H581M95 482H581M95 495H581"/><path stroke="#c9d6d4" d="M95 248H581M95 261H581M95 274H581M95 287H581M95 300H581M95 313H581M95 378H581M95 391H581M95 404H581M95 417H581M95 430H581M95 443H581M95 508H322M95 521H322M95 534H322M95 547H322M95 560H322M95 573H322"/>
+<path stroke="#2b383a" d="M104 189V203M104 215V229M104 241V255M104 267V281M104 293V307M104 319V333M104 345V359M104 371V385M104 397V411M104 423V437M104 449V463M104 475V489M104 501V515M104 527V541M104 553V567M117 202V216M117 228V242M117 254V268M117 280V294M117 306V320M117 332V346M117 358V372M117 384V398M117 410V424M117 436V450M117 462V476M117 488V502M117 514V528M117 540V554M117 566V580M130 189V203M130 215V229M130 241V255M130 267V281M130 293V307M130 319V333M130 345V359M130 371V385M130 397V411M130 423V437M130 449V463M130 475V489M130 501V515M130 527V541M130 553V567M182 189V203M182 215V229M182 241V255M182 267V281M182 293V307M182 319V333M182 345V359M182 371V385M182 397V411M182 423V437M182 449V463M182 475V489M182 501V515M182 527V541M182 553V567M195 202V216M195 228V242M195 254V268M195 280V294M195 306V320M195 332V346M195 358V372M195 384V398M195 410V424M195 436V450M195 462V476M195 488V502M195 514V528M195 540V554M195 566V580M208 189V203M208 215V229M208 241V255M208 267V281M208 293V307M208 319V333M208 345V359M208 371V385M208 397V411M208 423V437M208 449V463M208 475V489M208 501V515M208 527V541M208 553V567M221 202V216M221 228V242M221 254V268M221 280V294M221 306V320M221 332V346M221 358V372M221 384V398M221 410V424M221 436V450M221 462V476M221 488V502M221 514V528M221 540V554M221 566V580M273 202V216M273 228V242M273 254V268M273 280V294M273 306V320M273 332V346M273 358V372M273 384V398M273 410V424M273 436V450M273 462V476M273 488V502M273 514V528M273 540V554M273 566V580M286 189V203M286 215V229M286 241V255M286 267V281M286 293V307M286 319V333M286 345V359M286 371V385M286 397V411M286 423V437M286 449V463M286 475V489M286 501V515M286 527V541M286 553V567M299 202V216M299 228V242M299 254V268M299 280V294M299 306V320M299 332V346M299 358V372M299 384V398M299 410V424M299 436V450M299 462V476M299 488V502M299 514V528M299 540V554M299 566V580M312 189V203M312 215V229M312 241V255M312 267V281M312 293V307M312 319V333M312 345V359M312 371V385M312 397V411M312 423V437M312 449V463M312 475V489M312 501V515M312 527V541M312 553V567M364 189V203M364 215V229M364 241V255M364 267V281M364 293V307M364 319V333M364 345V359M364 371V385M364 397V411M364 423V437M364 449V463M364 475V489M377 202V216M377 228V242M377 254V268M377 280V294M377 306V320M377 332V346M377 358V372M377 384V398M377 410V424M377 436V450M377 462V476M377 488V502M390 189V203M390 215V229M390 241V255M390 267V281M390 293V307M390 319V333M390 345V359M390 371V385M390 397V411M390 423V437M390 449V463M390 475V489M403 202V216M403 228V242M403 254V268M403 280V294M403 306V320M403 332V346M403 358V372M403 384V398M403 410V424M403 436V450M403 462V476M403 488V502M455 202V216M455 228V242M455 254V268M455 280V294M455 306V320M455 332V346M455 358V372M455 384V398M455 410V424M455 436V450M455 462V476M455 488V502M468 189V203M468 215V229M468 241V255M468 267V281M468 293V307M468 319V333M468 345V359M468 371V385M468 397V411M468 423V437M468 449V463M468 475V489M481 202V216M481 228V242M481 254V268M481 280V294M481 306V320M481 332V346M481 358V372M481 384V398M481 410V424M481 436V450M481 462V476M481 488V502M494 189V203M494 215V229M494 241V255M494 267V281M494 293V307M494 319V333M494 345V359M494 371V385M494 397V411M494 423V437M494 449V463M494 475V489M546 189V203M546 215V229M546 241V255M546 267V281M546 293V307M546 319V333M546 345V359M546 371V385M546 397V411M546 423V437M546 449V463M546 475V489M559 202V216M559 228V242M559 254V268M559 280V294M559 306V320M559 332V346M559 358V372M559 384V398M559 410V424M559 436V450M559 462V476M559 488V502M572 189V203M572 215V229M572 241V255M572 267V281M572 293V307M572 319V333M572 345V359M572 371V385M572 397V411M572 423V437M572 449V463M572 475V489"/>
+<path stroke="#f29e4c" d="M143 202V216M143 228V320M143 332V346M143 358V450M143 462V476M143 488V580M156 189V203M156 215V229M156 241V333M156 345V359M156 371V463M156 475V489M156 501V580M169 202V216M169 228V320M169 332V346M169 358V450M169 462V476M169 488V580"/>
+<path stroke="#ff7fae" d="M234 189V203M234 215V229M234 241V333M234 345V359M234 371V463M234 475V489M234 501V580M247 202V216M247 228V320M247 332V346M247 358V450M247 462V476M247 488V580M260 189V203M260 215V229M260 241V333M260 345V359M260 371V463M260 475V489M260 501V580"/>
+<path stroke="#a9d13f" d="M325 202V216M325 228V320M325 332V346M325 358V372M325 462V476M325 488V502M338 189V203M338 215V229M338 241V333M338 345V359M338 449V463M338 475V489M351 202V216M351 228V320M351 332V346M351 358V372M351 462V476M351 488V502"/>
+<path stroke="#62a8ff" d="M416 189V203M416 215V229M416 319V333M416 345V359M416 371V463M416 475V489M429 202V216M429 228V242M429 332V346M429 358V450M429 462V476M429 488V502M442 189V203M442 215V229M442 319V333M442 345V359M442 371V463M442 475V489"/>
+<path stroke="#a79be8" d="M507 202V216M507 228V242M507 332V346M507 358V450M507 462V476M507 488V502M520 189V203M520 215V229M520 319V333M520 345V359M520 371V463M520 475V489M533 202V216M533 228V242M533 332V346M533 358V450M533 462V476M533 488V502"/>
+</g>
+<rect x="70" y="166" width="537" height="22" rx="11" fill="#6b5540"/><rect x="76" y="169" width="525" height="6" rx="3" fill="#8d7355"/>
+<g transform="translate(329 540)"><path d="M0 0C28 -27 122 -27 150 0C122 27 28 27 0 0Z" fill="#8d7355"/><path d="M0 0C28 27 122 27 150 0C122 14 28 14 0 0Z" fill="#6b5540"/><rect x="42" y="-9" width="66" height="17" rx="8" fill="#101516"/><rect x="50" y="-6" width="50" height="11" rx="5" fill="#c9d6d4"/></g>
+<g class="names">
+<text transform="translate(154 154) rotate(-34)" fill="#f29e4c">The empty ferry</text>
+<text transform="translate(245 154) rotate(-34)" fill="#ff7fae">Cass Reed</text>
+<text transform="translate(336 154) rotate(-34)" fill="#a9d13f">The bell under the water</text>
+<text transform="translate(427 154) rotate(-34)" fill="#62a8ff">Old Hob</text>
+<text transform="translate(518 154) rotate(-34)" fill="#a79be8">Bran</text>
+<text x="82" y="286" text-anchor="end" fill="#e3e9e8">Session 1</text>
+<text x="82" y="416" text-anchor="end" fill="#e3e9e8">Session 2</text>
+<text x="82" y="546" text-anchor="end" fill="#e3e9e8">Session 3</text>
+</g></svg>
+</figure>
+</div></section>
+
+<section id="how">
+<div class="band" style="padding-bottom:44px"><div class="in">
+<h2>A plan isn’t true until it happens</h2>
+<p class="lead">After a few months, it’s hard to remember which twist you played and which you only wrote down. Campaign Loom marks how settled each thing is, and only you can make it canon. These four are from the example campaign.</p>
+</div></div>
+<ul class="states">
+<li class="idea"><h3>Idea</h3><p>It might be good. Nothing depends on it yet.</p><q>The bell answers when somebody born in Greywater says their own name aloud.</q></li>
+<li class="prep"><h3>Prep</h3><p>You plan to use it, and your players haven’t seen it.</p><q>The bell is wedged in the old channel. If it is lifted, the next high tide runs straight for Dunmere.</q></li>
+<li class="working"><h3>Working canon</h3><p>True in your world. You can still change it, as long as it fits what they’ve seen.</p><q>Cass cut the rope herself, halfway across, and let the three passengers off on the marsh side.</q></li>
+<li class="canon"><h3>Canon</h3><p>Settled, usually because it happened in play. Here, it’s canon that she said it. It’s also a lie.</p><q>Cass Reed told the party she was asleep the whole time.</q></li>
+</ul>
+</section>
+
+<section class="band"><div class="in">
+<h2>Before, during and after each session</h2>
+<div class="row" style="margin-top:44px">
+<div><h3>Gather your threads</h3>
+<p>Every story, character and place has a page with a dated journal. Write down what you’re thinking, link pages together, and add maps, tables and stat blocks.</p>
+<p>When it’s time to prepare, choose a direction and the threads to use, then write your scenes. You can mark who knows each secret, down to a single character.</p></div>
+<div class="shot"><img src="images/journal.webp" width="1100" height="1520" loading="lazy" alt="A journal entry with a sentence crossed out and marked as now prep, above a hand-drawn map of a river and a marsh."></div>
+</div>
+<div class="wide">
+<h3>Run the session from one screen</h3>
+<p>You see one scene at a time: what to read aloud, what might happen, who is there and which secrets are in play. Tap what comes up, and jot down the rest.</p>
+<div class="shot"><picture><source media="(max-width:600px)" srcset="images/at-the-table-small.webp" width="1200" height="1300"><img src="images/at-the-table.webp" width="2000" height="1226" loading="lazy" alt="The At the table screen for a scene called Fog on the landing, with text to read aloud, three things that might happen, the secrets in play, and what is known about Cass Reed."></picture></div>
+</div>
+<div class="row flip">
+<div><h3>Settle it while it’s fresh</h3>
+<p>Afterwards, go through what you planned and say what became of it: it happened, it happened differently, not yet, or dropped. What happened becomes canon. What didn’t come up waits for another night.</p></div>
+<div class="shot"><img src="images/debrief.webp" width="1100" height="1260" loading="lazy" alt="A debrief that lists what happened for each thread. Most lines are marked canon, one is dropped and one is not yet."></div>
+</div>
+</div></section>
+
+<section class="band ai" id="ai"><div class="in">
+<h2>AI is optional, and you can see where it’s used</h2>
+<p class="lead">Campaign Loom can work with Claude, an AI made by Anthropic. You can prepare, run and debrief a whole session without it.</p>
+<div class="two">
+<div><h3>Works without AI</h3><ul class="plain">
+<li>Pages, journals, links, maps and stat blocks</li>
+<li>Choosing threads and writing scenes</li>
+<li>Everything on the table screen except Ask Claude</li>
+<li>The debrief, and deciding what is canon</li>
+<li>Search, save history and backups</li></ul></div>
+<div><h3>Uses Claude, when you ask</h3><ul class="plain">
+<li>Talking an idea through, and whether it fits your story</li>
+<li>Suggesting threads for a session</li>
+<li>Drafting a concept, scenes or a summary</li>
+<li>Quick questions while you play</li>
+<li>Asking you about the session during the debrief</li></ul></div>
+</div>
+<div class="pledge">
+<div><h3>Claude drafts, and you decide</h3>
+<p style="margin-top:14px">Its suggestions are labeled and wait until you accept them. It can’t make anything canon, and it can’t open or change your files.</p>
+<p>The chat lists what Claude can see. That goes to Anthropic through your own Claude account when you ask something. You need Claude Code, with a paid Claude plan or API credit.</p></div>
+<img class="draft" src="images/claude-draft.webp" width="966" height="564" loading="lazy" alt="A scene labeled Claude's draft, with two buttons: Use this scene, and Dismiss.">
+</div>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Your campaign stays yours</h2>
+<dl>
+<div><dt>It’s kept on your PC</dt><dd>Each campaign is a folder of plain text files that you can open without the app. You don’t need an account.</dd></div>
+<div><dt>You can go back</dt><dd>Each snapshot you save is kept in the history. You can see what changed, and bring back an earlier version of a page.</dd></div>
+<div><dt>Backups are your choice</dt><dd>Save a whole campaign as one file, or connect a free GitHub account to keep a private copy online.</dd></div>
+<div><dt>It fits the game you run</dt><dd>It isn’t tied to one rules system. Stat blocks, items and tables are text that you write your own way.</dd></div>
+</dl>
+</div></section>
+
+<section class="band down" id="download"><div class="in">
+<div><h2>Try the early test</h2>
+<p style="margin-top:16px">This is the first version, and only a few game masters have it. Expect rough edges, and keep a backup of anything you’d hate to lose.</p>
+<a class="get" href="https://github.com/Lightheart54/campaign-loom/releases/download/v0.1.0/CampaignLoom-win-x64-Setup.exe">Download for Windows</a>
+<p class="small">Version 0.1.0, about 115 MB. For 64-bit Windows 10 and 11. There’s no Mac version.</p>
+</div>
+<ol class="steps">
+<li><b>Open the file you downloaded</b>It installs just for you, and doesn’t need administrator rights.</li>
+<li><b>Windows will probably warn you</b>The installer isn’t signed yet, so Windows doesn’t recognize it. If you’re happy to trust it, choose More info, then Run anyway.</li>
+<li><b>Try the example</b>Campaign Loom opens in your browser, but runs on your PC. Choose Try the example to look around a small finished campaign.</li>
+<li style="padding-bottom:0"><b>Add Claude if you want it</b><a href="https://code.claude.com/docs/en/setup">Install Claude Code</a> and sign in. The rest of the app works without it.</li>
+</ol>
+</div></section>
+</main>
+
+<footer><div class="in">
+<nav><a href="https://github.com/Lightheart54/campaign-loom/releases">All versions</a><a href="https://github.com/Lightheart54/campaign-loom/issues">Report a problem</a><a href="https://github.com/Lightheart54/campaign-loom">Source code</a><a href="https://github.com/Lightheart54/campaign-loom-example">The example campaign</a></nav>
+<p>Campaign Loom is free, open source software under the <a href="https://github.com/Lightheart54/campaign-loom/blob/main/LICENSE">GNU AGPL, version 3</a>, and comes with no warranty. It is an independent project, not made or endorsed by Anthropic.</p>
+</div></footer>
+</body>
+</html>
