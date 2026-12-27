@@ -86,6 +86,66 @@ public sealed class CopyTests : IDisposable
     }
 
     [Fact]
+    public void Going_back_changes_one_file_and_keeps_every_version_in_the_history()
+    {
+        var saves = sync.History(C, 50).Saves;
+        Write("threads/a.md", "---\ntitle: Aldo\n---\nnot saved\n");
+        Write("threads/é b.md", "---\ntitle: Bea\n---\nnot saved either\n");
+        var way = sync.Ways(C, saves[0].Id, "threads/a.md")!;
+        Assert.True(way.Before && way.After);
+        Assert.Null(sync.GoBack(C, saves[0].Id, "threads/a.md", true, way.Now));
+        Assert.EndsWith("---\none\n", File.ReadAllText(Path.Combine(Here, "threads", "a.md")));
+        Assert.Equal(["Go back: Aldo", "Before going back: Aldo"], sync.History(C, 2).Saves.Select(s => s.Note));
+        // Anything else that isn't saved stays that way.
+        Assert.Equal(["threads/é b.md"], sync.Last(C)!.Unsaved.Select(x => x.Path));
+
+        // Forward again.
+        var latest = sync.History(C, 1).Saves[0];
+        way = sync.Ways(C, latest.Id, "threads/a.md")!;
+        Assert.False(way.After);
+        Assert.Null(sync.GoBack(C, latest.Id, "threads/a.md", true, way.Now));
+        Assert.Contains("not saved", File.ReadAllText(Path.Combine(Here, "threads", "a.md")));
+    }
+
+    [Fact]
+    public void Going_back_needs_the_file_as_the_gm_saw_it_and_never_leaves_an_entry_without_its_page()
+    {
+        var saves = sync.History(C, 50).Saves;
+        var way = sync.Ways(C, saves[0].Id, "threads/a.md")!;
+        Write("threads/a.md", "---\ntitle: Aldo\n---\nnewer\n");
+        Assert.Contains("changed since", sync.GoBack(C, saves[0].Id, "threads/a.md", true, way.Now));
+        Assert.Contains("newer", File.ReadAllText(Path.Combine(Here, "threads", "a.md")));
+        // The campaign as a whole can't go back.
+        Assert.Null(sync.Ways(C, saves[2].Id, "campaign.md"));
+
+        // The entry's page is gone, so the entry can only come back after it.
+        File.Delete(Path.Combine(Here, "threads", "a.md"));
+        File.Delete(Path.Combine(Here, "entries", "e.md"));
+        Assert.Null(sync.Snapshot(C, "Clear out"));
+        var gone = sync.History(C, 1).Saves[0];
+        Assert.Contains("Nothing was changed", sync.GoBack(C, gone.Id, "entries/e.md", true, null));
+        Assert.False(File.Exists(Path.Combine(Here, "entries", "e.md")));
+        Assert.Equal(gone.Id, sync.History(C, 1).Saves[0].Id);
+        Assert.Empty(sync.Last(C)!.Unsaved);
+        Assert.Null(sync.GoBack(C, gone.Id, "threads/a.md", true, null));
+        Assert.Null(sync.GoBack(C, gone.Id, "entries/e.md", true, null));
+        Assert.Single(C.Pages.SelectMany(p => p.Entries));
+    }
+
+    [Fact]
+    public void Going_back_says_if_an_entry_would_stop_being_canon()
+    {
+        const string entry = "---\ntype: entry\non: [threads/a]\nstate: {0}\n---\nHe owes the ferryman.\n";
+        Write("entries/e.md", string.Format(entry, "prepped"));
+        Assert.Null(sync.Snapshot(C, "Prep"));
+        var prep = sync.History(C, 1).Saves[0];
+        Write("entries/e.md", string.Format(entry, "canon"));
+        Assert.Null(sync.Snapshot(C, "Debrief"));
+        var way = sync.Ways(C, prep.Id, "entries/e.md")!;
+        Assert.Equal(("Canon", "Entry", "Prep"), (way.State, way.StateBefore, way.StateAfter));
+    }
+
+    [Fact]
     public void What_came_in_from_github_is_one_save_and_what_is_not_there_yet_says_so()
     {
         var (remote, other) = (Path.Combine(root, "remote.git"), Path.Combine(root, "other"));

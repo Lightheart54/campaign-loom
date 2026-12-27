@@ -9,8 +9,12 @@
         <div class="stack">
             <h1>Save history</h1>
             <p><a href="@Urls.SyncUrl(campaign)">← Sync</a></p>
-            <p>The campaign as it was each time you saved a snapshot, synced or finished a debrief. Open a save to see what was new in it.</p>
-            @if (problem is not null) { <Problem>@problem</Problem> }
+            <p>The campaign as it was each time you saved a snapshot, synced or finished a debrief. Open a save to see what was new in it, or to go back to an earlier version of one page or entry.</p>
+            @* Stays in sight, because the button can be far down the page. *@
+            <div class="@(problem is null && notice is null ? null : "said")">
+                @if (problem is not null) { <Problem>@problem</Problem> }
+                <p role="status">@notice</p>
+            </div>
             @if (Sync.Last(campaign) is { Unsaved.Count: > 0 and var unsaved }) { <p class="quiet">@(unsaved == 1 ? "1 change isn't" : $"{unsaved} changes aren't") in a save yet. <a href="@Urls.SyncUrl(campaign)">Look at @(unsaved == 1 ? "it" : "them")</a></p> }
             @if (saves is null) { <p class="quiet" role="status">Looking…</p> }
             else if (saves.Count == 0 && problem is null) { <p>Nothing has been saved yet.</p> }
@@ -42,7 +46,7 @@
                                                     <MudIcon Icon="@(seen ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Size="Size.Small" />
                                                 </button>
                                                 @if (seen && view is null) { <p class="quiet">Looking…</p> }
-                                                else if (seen) { <div class="change-body"><ChangeView Campaign="campaign" View="view!" Pictures="true" /></div> }
+                                                else if (seen) { <div class="change-body"><ChangeView Campaign="campaign" View="view!.Value.View" Pictures="true" />@Back(s, view.Value.View, view.Value.Way)</div> }
                                             </div>
                                         }
                                         @if (files!.Count > 40 && !whole.Contains(s.Id)) { <button type="button" class="link" @onclick="() => whole.Add(s.Id)">Show @(files.Count - 40) more</button> }
@@ -61,11 +65,12 @@
 
 @code {
     private int most = 50;
-    private string? problem;
+    private string? problem, notice;
+    private bool busy;
     private List<PastSave>? saves;
     /// <summary>What the GM has open. Null while it is being looked up.</summary>
     private readonly Dictionary<string, List<SyncChange>?> open = [];
-    private readonly Dictionary<(string Save, string Path), SyncView?> views = [];
+    private readonly Dictionary<(string Save, string Path), (SyncView View, WayBack? Way)?> views = [];
     private readonly HashSet<string> whole = [];
 
     private static string Day(DateTime day) => day == DateTime.Today ? "Today" : day == DateTime.Today.AddDays(-1) ? "Yesterday" : day.ToString("D");
@@ -85,7 +90,12 @@
     {
         if (campaign is not { } c) return;
         // One more than is shown tells whether there are earlier ones.
-        (saves, problem) = await Task.Run(() => Sync.History(c, most + 1));
+        var (list, wrong) = await Task.Run(() => Sync.History(c, most + 1));
+        saves = list;
+        problem = wrong ?? problem;
+        StateHasChanged();
+        // What there is to go back to depends on the files as they are now.
+        foreach (var key in views.Keys.ToList()) await Look(c, key.Save, key.Path);
         StateHasChanged();
     }
 
@@ -107,9 +117,38 @@
     {
         if (campaign is not { } c || views.Remove((s.Id, path))) return;
         views[(s.Id, path)] = null;
-        var view = await Task.Run(() => Sync.Past(c, s.Id, path));
-        if (!views.ContainsKey((s.Id, path))) return;
-        if (view is null) views.Remove((s.Id, path)); else views[(s.Id, path)] = view;
+        await Look(c, s.Id, path);
+    }
+
+    private async Task Look(Campaign c, string save, string path)
+    {
+        var (view, way) = await Task.Run(() => (Sync.Past(c, save, path), Sync.Ways(c, save, path)));
+        // The GM may have closed it in the meantime.
+        if (!views.ContainsKey((save, path))) return;
+        if (view is null) views.Remove((save, path)); else views[(save, path)] = (view, way);
+    }
+
+    private RenderFragment Back(PastSave s, SyncView v, WayBack? way) => @<text>@if (way is not null)
+    {
+        <div class="choices">
+            @if (way.Before) { <Btn Disabled="busy" aria-label="@($"Go back to before this save: {v.Title}")" OnClick="() => GoBack(s, v, way, true)">Go back to before this save</Btn> }
+            @if (way.After) { <Btn Disabled="busy" aria-label="@($"Go back to this version: {v.Title}")" OnClick="() => GoBack(s, v, way, false)">Go back to this version</Btn> }
+        </div>
+        @if (way.StateBefore is { } b) { <p class="warn">This is @way.State now. Before this save it was @b, and going back to that changes it.</p> }
+        @if (way.StateAfter is { } a) { <p class="warn">This is @way.State now. In this version it is @a, and going back to it changes that.</p> }
+        <p class="quiet">Only this one changes. It becomes a new save, so you can go forward again.</p>
+    }</text>;
+
+    private async Task GoBack(PastSave s, SyncView v, WayBack way, bool before)
+    {
+        if (busy || campaign is not { } c) return;
+        (busy, problem, notice) = (true, null, null);
+        try
+        {
+            problem = await Task.Run(() => Sync.GoBack(c, s.Id, v.Path, before, way.Now));
+            if (problem is null) notice = $"Went back: {v.Title}";
+        }
+        finally { busy = false; }
     }
 
     public override void Dispose()

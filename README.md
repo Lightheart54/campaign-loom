@@ -112,7 +112,7 @@ On the first page, choose the bin next to the campaign. This deletes the copy on
 
 The top bar shows whether there's anything to sync. Open it to see what has changed. Choose a change to compare it with the version before, and undo it if you don't want it. Then choose **Sync**. That saves a snapshot, brings in what's new on GitHub and sends your changes there. Chats stay on your PC.
 
-**Save history**, on the same page, lists every snapshot and shows what changed in each one.
+**Save history**, on the same page, lists every snapshot and shows what changed in each one. You can go back to an earlier version of one page or entry there. That is a new save too, so you can go forward again.
 
 ## Try things without changing anything
 

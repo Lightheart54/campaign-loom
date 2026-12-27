@@ -327,7 +327,12 @@ Asked for by the GM on 2026-12-26. The top bar shows how many changes aren't on 
 - **Save history** was asked for by the GM on 2026-12-27. It is linked from the Sync page and lists every snapshot by day, with its note, what kinds of pages
   changed and whether it is on GitHub yet. Opening one shows its files, and what changed in each. The code is `Campaigns/Sync.History.cs`.
   - What a sync brought in at once is one save in the list, because it changed this campaign at once.
-  - It only shows the history. Going back to an earlier save isn't built, and whether it should be is the GM's to decide.
+  - The GM can go back to an earlier version of one page, entry, session or picture, decided on 2026-12-27. The whole campaign can't go back, because
+    that would also take back canon from later debriefs.
+  - Going back makes a new save of only that file, and the history isn't rewritten. Changes to the file that weren't saved yet get a save of their own first, so
+    the GM can always go forward again.
+  - It only counts for the file as the GM saw it. If it would leave another file unreadable, such as an entry without its page, nothing is changed.
+  - If an entry has another status now, such as canon, the page says what it would become.
 - `.studio/` (chats and backups) is never saved, whatever the ignore list says. A campaign folder that isn't its own
   repository is refused, so a campaign can't end up in the app's repository.
 - It uses the PC's own Git, with Git's saved GitHub sign-in or the app's own: see "Connecting GitHub". The app never asks for a password. The code is `Campaigns/Sync.cs`.

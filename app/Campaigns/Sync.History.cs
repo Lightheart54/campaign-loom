@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace CampaignLoom.Campaigns;
@@ -9,6 +10,12 @@ public sealed record PastSave(string Id, DateTimeOffset When, string Note, List<
     /// <summary>True if the campaign is on GitHub, but this save isn't there yet.</summary>
     public bool Waiting { get; init; }
 }
+
+/// <summary>
+/// Which versions of a file the GM can go back to from a save. Now stands for the file as it is at this moment, or is null if there is none.
+/// The states are what an entry would become, if that isn't what it is now.
+/// </summary>
+public sealed record WayBack(string? Now, bool Before, bool After, string? State = null, string? StateBefore = null, string? StateAfter = null);
 
 public sealed partial class Sync
 {
@@ -68,6 +75,76 @@ public sealed partial class Sync
             return Compared(path, kind, b is null ? null : Read(c, $"- {b}"), a is null ? null : Read(c, $"- {a}"), $"{b}:{a}");
         }
         catch (GitException) { return null; }
+    }
+
+    /// <summary>
+    /// Only pages, entries, sessions and pictures. Going back in campaign.md or the folder list would change the campaign as a whole.
+    /// </summary>
+    private static bool CanGoBack(string path) => path.StartsWith("images/") || path.EndsWith(".md") && new[] { "threads/", "entries/", "sessions/" }.Any(path.StartsWith);
+
+    /// <summary>What the GM can go back to in one file: how it was before a save, and after it. Null if there is nothing to go back to.</summary>
+    public WayBack? Ways(Campaign c, string save, string path)
+    {
+        lock (For(c).Gate)
+            try
+            {
+                if (!CanGoBack(path) || Past(c, save, path) is null) return null;
+                var (before, after, now) = (Blob(c, Id(c, $"{save}^1"), path), Blob(c, save, path), Current(c, path));
+                var way = new WayBack(now, before is not null && before != now, after is not null && after != now);
+                if (!way.Before && !way.After) return null;
+                if (now is null || !path.StartsWith("entries/")) return way;
+                string? State(string? blob) => blob is null ? null : StateIn(Read(c, $"- {blob}"));
+                var state = StateIn(File.ReadAllBytes(Full(c, path)));
+                string? Other(bool there, string? blob) => there && State(blob) is var s && s != state ? FactState.Label(s) : null;
+                return way with { State = FactState.Label(state), StateBefore = Other(way.Before, before), StateAfter = Other(way.After, after) };
+            }
+            catch (Exception e) when (e is GitException or IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    private static string? StateIn(byte[]? bytes)
+    {
+        try { return CampaignStore.Split(Encoding.UTF8.GetString(bytes ?? [])).Yaml.Split('\n').FirstOrDefault(l => l.StartsWith("state:"))?[6..].Trim().Trim('"', '\''); }
+        catch (InvalidDataException) { return null; }
+    }
+
+    /// <summary>
+    /// Makes one file what it was before or after a save, as a new save of only that file. Changes to it that weren't saved yet get a save
+    /// of their own first, so the history has every version. It only counts for the file as the GM saw it. Returns a problem, if there was one.
+    /// </summary>
+    public string? GoBack(Campaign c, string save, string path, bool before, string? now)
+    {
+        string? problem;
+        lock (For(c).Gate)
+        {
+            try
+            {
+                Branch(c);
+                problem = store.Locked(() =>
+                {
+                    if (Current(c, path) != now) return "This has changed since you opened it, so nothing was changed. Look at it again first.";
+                    if (Ways(c, save, path) is not { } way || !(before ? way.Before : way.After)) return "There is no other version to go back to here.";
+                    var from = before ? Id(c, $"{save}^1")! : save;
+                    var title = Title(path, Read(c, $"- {Blob(c, from, path)}"));
+                    Identify(c);
+                    void Keep(string note)
+                    {
+                        Must(Git(c, "--literal-pathspecs", "add", "--", path));
+                        Must(Git(c, "--literal-pathspecs", "commit", "--quiet", "-m", note, "--", path));
+                    }
+                    if (Unsaved(c).Any(x => x.Path == path)) Keep($"Before going back: {title}");
+                    return Swap(c, path, () =>
+                    {
+                        Must(Git(c, "--literal-pathspecs", "restore", $"--source={from}", "--worktree", "--", path));
+                        try { Keep($"Go back: {title}"); }
+                        catch (GitException) { Git(c, "--literal-pathspecs", "reset", "--quiet", "--", path); throw; }
+                    });
+                });
+            }
+            catch (GitException e) { problem = e.Message; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"The file couldn't be changed. {e.Message}"; }
+        }
+        Look(c, false);
+        return problem;
     }
 
     /// <summary>What a list of files is about, in a few words, such as "2 entries and 1 page".</summary>
