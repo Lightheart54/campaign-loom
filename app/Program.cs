@@ -1,7 +1,9 @@
 using GmStudio.Campaigns;
 using GmStudio.Chat;
 using GmStudio.Components;
+using GmStudio.GitHub;
 using GmStudio.ServiceDefaults;
+using Microsoft.AspNetCore.DataProtection;
 using MudBlazor.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,6 +18,11 @@ var library = copy?.Library ?? Path.Combine(builder.Environment.ContentRootPath,
 builder.Services.AddSingleton(new CampaignStore(library));
 builder.Services.AddSingleton(new ThemeStore(library));
 builder.Services.AddSingleton<ClaudeCode>();
+// Kept outside the library and this folder, so it can't end up in a repository. On Windows only this account can decrypt it.
+builder.Services.AddDataProtection().SetApplicationName("GmStudio");
+builder.Services.AddSingleton(s => new GitHubAccount(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, s.GetRequiredService<IDataProtectionProvider>(),
+    copy is null ? builder.Configuration["GitHub:ClientId"] : null,
+    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GmStudio", "github-sign-in"), appName: builder.Configuration["GitHub:AppName"]));
 builder.Services.AddSingleton<Sync>();
 builder.Services.AddSingleton(s => new NewCampaigns(s.GetRequiredService<CampaignStore>(), s.GetRequiredService<Sync>(), library,
     builder.Configuration["ExampleCampaign"]!, available: copy is null));

@@ -13,4 +13,7 @@
     <Content Update="Steps/*.md" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Steps/*.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="GmStudio.Tests" />
+  </ItemGroup>
 </Project>

@@ -1,0 +1,51 @@
+@inject GitHubAccount Account
+@inject Sync Sync
+@implements IDisposable
+@* For a campaign that is only on this PC. *@
+<p>This campaign is only on this PC. A snapshot keeps its history here@(Account.Available ? ", and a private copy on GitHub keeps it safe if something happens to this PC" : null). Chats always stay on this PC.</p>
+@if (Account.Login is { } login)
+{
+    <form @onsubmit="Put">
+        <TextBox Label="Repository name" Immediate="true" MaxLength="100" Disabled="busy" @bind-Value="name" />
+        <p class="quiet">A new private repository in @login's account.</p>
+        <div class="choices"><MainBtn ButtonType="ButtonType.Submit" Disabled="@(busy || string.IsNullOrWhiteSpace(name))">@(busy ? "Sending it to GitHub…" : "Put this on GitHub")</MainBtn></div>
+    </form>
+    @if (result?.Problem is { } problem)
+    {
+        <Problem>@problem</Problem>
+        @if (result.ByHand)
+        {
+            <p>You can make it yourself: <a href="@GitHubAccount.NewRepositoryPage(name!.Trim())" target="_blank" rel="noopener">open the filled-in page on GitHub</a> and choose <strong>Create repository</strong>. Then <a href="@Account.InstallPage" target="_blank" rel="noopener">let GM Studio use it</a> and press the button above again.</p>
+        }
+    }
+}
+else { <ConnectGitHub /> }
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+
+    private string? name, slug;
+    private bool busy;
+    private MadeRepository? result;
+
+    protected override void OnInitialized() => Account.Changed += Refresh;
+    protected override void OnParametersSet() { if (slug != Campaign.Slug) (slug, name, result) = (Campaign.Slug, NewCampaigns.FolderFor(Campaign.Slug), null); }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() => Account.Changed -= Refresh;
+
+    private async Task Put()
+    {
+        if (busy || string.IsNullOrWhiteSpace(name)) return;
+        (busy, result) = (true, null);
+        try { result = await Send(Account, Sync, Campaign, name.Trim()); }
+        finally { busy = false; }
+    }
+
+    /// <summary>Makes the repository and sends the campaign to it. Trying again after a problem goes on where it stopped.</summary>
+    public static async Task<MadeRepository> Send(GitHubAccount account, Sync sync, Campaign campaign, string name)
+    {
+        var made = await account.Create(name);
+        if (made.Url is null) return made;
+        return await Task.Run(() => sync.Connect(campaign, made.Url)) is { } problem ? new(null, problem) : made;
+    }
+}

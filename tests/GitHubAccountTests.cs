@@ -1,0 +1,231 @@
+using System.Net;
+using System.Text;
+using System.Text.Json.Nodes;
+using GmStudio.Campaigns;
+using GmStudio.GitHub;
+using Microsoft.AspNetCore.DataProtection;
+using Xunit;
+
+namespace GmStudio.Tests;
+
+/// <summary>A stand-in answers for GitHub, so nothing here is sent anywhere.</summary>
+public sealed class GitHubAccountTests : IDisposable
+{
+    private sealed class FakeGitHub : HttpMessageHandler
+    {
+        public readonly Queue<(int Status, string Body)> Replies = [];
+        public readonly List<(string Url, string Body, string? Token)> Asked = [];
+        public bool Offline;
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage ask, CancellationToken cancel)
+        {
+            Asked.Add((ask.RequestUri!.ToString(), ask.Content is null ? "" : await ask.Content.ReadAsStringAsync(cancel), ask.Headers.Authorization?.Parameter));
+            if (Offline) throw new HttpRequestException("offline");
+            var (status, body) = Replies.Dequeue();
+            return new((HttpStatusCode)status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+        }
+    }
+
+    /// <summary>Time that moves only when the test says so, and waits that end at once.</summary>
+    private sealed class FakeClock : TimeProvider
+    {
+        public DateTimeOffset Time = DateTimeOffset.UtcNow;
+        public readonly List<double> Waits = [];
+        public override DateTimeOffset GetUtcNow() => Time;
+        public override ITimer CreateTimer(TimerCallback call, object? state, TimeSpan due, TimeSpan period)
+        {
+            Waits.Add(due.TotalSeconds);
+            Time += due;
+            return System.CreateTimer(call, state, TimeSpan.Zero, period);
+        }
+    }
+
+    private readonly string root = Directory.CreateTempSubdirectory("gmhub").FullName;
+    private readonly FakeGitHub github = new();
+    private readonly FakeClock clock = new();
+    private readonly IDataProtectionProvider keys = new EphemeralDataProtectionProvider();
+    private string Place => Path.Combine(root, "kept", "github");
+    private GitHubAccount Account(string? id = "public-id") => new(new HttpClient(github), keys, id, Place, clock);
+    public void Dispose()
+    {
+        foreach (var f in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal);
+        Directory.Delete(root, true);
+    }
+
+    private void Reply(string body, int status = 200) => github.Replies.Enqueue((status, body));
+    private void ReplyTokens(int n) =>
+        Reply($$"""{"access_token":"token-{{n}}","expires_in":28800,"refresh_token":"refresh-{{n}}","refresh_token_expires_in":15897600,"token_type":"bearer"}""");
+
+    private async Task<GitHubAccount> SignedIn()
+    {
+        var account = Account();
+        Reply("""{"device_code":"device","user_code":"ABCD-1234","verification_uri":"https://github.com/login/device","expires_in":900,"interval":5}""");
+        var (code, problem) = await account.Begin();
+        Assert.Null(problem);
+        Assert.Equal("ABCD-1234", code!.Code);
+        Reply("""{"error":"authorization_pending"}""");
+        Reply("""{"error":"slow_down","interval":10}""");
+        ReplyTokens(1);
+        Reply("""{"login":"gm","id":42}""");
+        Assert.Null(await account.Finish(code));
+        return account;
+    }
+
+    [Fact]
+    public async Task Signing_in_waits_for_the_code_as_slowly_as_github_asks()
+    {
+        var account = await SignedIn();
+        Assert.Equal(("gm", "42+gm@users.noreply.github.com"), (account.Login, account.Email));
+        Assert.Equal([5, 5, 10], clock.Waits);
+        Assert.DoesNotContain(github.Asked, a => a.Body.Contains("client_secret"));
+    }
+
+    [Fact]
+    public async Task The_sign_in_is_kept_encrypted_and_survives_a_restart()
+    {
+        await SignedIn();
+        var text = File.ReadAllText(Place);
+        Assert.DoesNotContain("token-1", text);
+        Assert.DoesNotContain("refresh-1", text);
+        Assert.Equal(("token-1", null), await Account().Token());
+        // Another PC has other keys.
+        Assert.Null(new GitHubAccount(new HttpClient(github), new EphemeralDataProtectionProvider(), "public-id", Place, clock).Login);
+    }
+
+    [Fact]
+    public async Task It_is_renewed_when_it_runs_out_and_the_new_one_is_kept()
+    {
+        var account = await SignedIn();
+        clock.Time += TimeSpan.FromHours(8);
+        ReplyTokens(2);
+        Assert.Equal("token-2", (await account.Token()).Token);
+        Assert.Contains("refresh_token=refresh-1", github.Asked[^1].Body);
+        Assert.Equal(("token-2", "gm"), ((await Account().Token()).Token, Account().Login));
+    }
+
+    [Fact]
+    public async Task Being_offline_never_signs_the_gm_out_but_github_can()
+    {
+        var account = await SignedIn();
+        clock.Time += TimeSpan.FromHours(8);
+        github.Offline = true;
+        Assert.Contains("couldn't be reached", (await account.Token()).Problem);
+        Assert.Equal("gm", account.Login);
+        github.Offline = false;
+        Reply("""{"error":"bad_refresh_token"}""");
+        Assert.Contains("Connect GitHub again", (await account.Token()).Problem);
+        Assert.Null(account.Login);
+        Assert.False(File.Exists(Place));
+    }
+
+    [Theory]
+    [InlineData("access_denied", "canceled")]
+    [InlineData("expired_token", "ran out")]
+    public async Task A_sign_in_that_fails_says_why(string error, string expected)
+    {
+        var account = Account();
+        Reply($$"""{"error":"{{error}}"}""");
+        Assert.Contains(expected, await account.Finish(new("A", "", clock.Time.LocalDateTime.AddMinutes(15), "device", 5)));
+        Assert.Null(account.Login);
+    }
+
+    [Fact]
+    public async Task Disconnecting_removes_it()
+    {
+        var account = await SignedIn();
+        await account.Disconnect();
+        Assert.Null(account.Login);
+        Assert.False(File.Exists(Place));
+    }
+
+    [Fact]
+    public async Task A_repository_is_asked_for_as_private_and_empty()
+    {
+        var account = await SignedIn();
+        Reply("""{"private":true,"clone_url":"https://github.com/gm/winter-vale.git"}""", 201);
+        Assert.Equal(new("https://github.com/gm/winter-vale.git", null), await account.Create("winter-vale"));
+        var (url, body, token) = github.Asked[^1];
+        Assert.Equal(("https://api.github.com/user/repos", "token-1"), (url, token));
+        var sent = JsonNode.Parse(body)!;
+        Assert.Equal(("winter-vale", true, false), ((string)sent["name"]!, (bool)sent["private"]!, (bool)sent["auto_init"]!));
+    }
+
+    [Theory]
+    [InlineData(500, "{}", "500", false)]
+    [InlineData(201, """{"private":false,"clone_url":"https://github.com/gm/x.git"}""", "isn't private", false)]
+    public async Task A_repository_that_cannot_be_used_is_a_problem(int status, string body, string expected, bool byHand)
+    {
+        var account = await SignedIn();
+        Reply(body, status);
+        var made = await account.Create("x");
+        Assert.Null(made.Url);
+        Assert.Contains(expected, made.Problem);
+        Assert.Equal(byHand, made.ByHand);
+    }
+
+    [Theory]
+    [InlineData(422, "already have", false)]
+    [InlineData(403, "isn't allowed", true)]
+    public async Task A_repository_that_is_already_there_is_used_only_if_it_is_private(int status, string expected, bool byHand)
+    {
+        var account = await SignedIn();
+        Reply("{}", status);
+        Reply("""{"private":false,"clone_url":"https://github.com/gm/x.git"}""");
+        var made = await account.Create("x");
+        Assert.Equal((null, byHand), (made.Url, made.ByHand));
+        Assert.Contains(expected, made.Problem);
+        Reply("{}", status);
+        Reply("""{"private":true,"clone_url":"https://github.com/gm/x.git"}""");
+        Assert.Equal("https://github.com/gm/x.git", (await account.Create("x")).Url);
+        Assert.Equal("https://api.github.com/repos/gm/x", github.Asked[^1].Url);
+    }
+
+    [Fact]
+    public async Task A_sign_in_that_was_taken_back_on_github_is_forgotten()
+    {
+        var account = await SignedIn();
+        Reply("{}", 401);
+        Assert.Contains("Connect GitHub again", (await account.Create("x")).Problem);
+        Assert.Null(account.Login);
+    }
+
+    [Fact]
+    public async Task A_campaign_is_sent_to_an_empty_repository_and_then_syncs_with_the_same_sign_in()
+    {
+        var account = await SignedIn();
+        using var store = new CampaignStore(Path.Combine(root, "library"));
+        var sync = new Sync(store, account);
+        var c = store.Load(new NewCampaigns(store, sync, Path.Combine(root, "library"), "nowhere").Create("Next", false).Slug!)!;
+        var (empty, used) = (Path.Combine(root, "empty.git"), Path.Combine(root, "used.git"));
+        foreach (var r in new[] { empty, used }) Assert.Equal(0, Sync.Git(c, "init", "--quiet", "--bare", "-b", "main", r).Code);
+        Assert.Equal(0, Sync.Git(c, "push", "--quiet", used, "main").Code);
+
+        Assert.Contains("isn't empty", sync.Connect(c, used));
+        Assert.True(sync.Last(c) is null or { OnlyHere: true });
+        Assert.Null(sync.Connect(c, empty));
+        Assert.Contains("refs/heads/main", Sync.Git(c, "ls-remote", empty).Text);
+        Assert.True(sync.Last(c) is { OnlyHere: false, UsesAccount: true, Waiting: 0 });
+        Assert.NotNull(sync.Connect(c, used));
+
+        // The sign-in goes to GitHub and nowhere else, and isn't left in the campaign's own settings.
+        string Header(string url) => sync.Online(c, "config", "--get-urlmatch", "http.extraheader", url).Text;
+        Assert.Contains(Convert.ToBase64String(Encoding.ASCII.GetBytes("x-access-token:token-1")), Header("https://github.com/gm/next.git"));
+        Assert.Equal("", Header("https://example.com/gm/next.git"));
+        Assert.Equal("", Header("http://github.com/gm/next.git"));
+        Assert.DoesNotContain("extraheader", File.ReadAllText(Path.Combine(c.Folder, ".git", "config")));
+
+        await account.Disconnect();
+        Assert.Contains("Connect GitHub first", sync.Look(c, true));
+        Assert.Contains("Connect GitHub first", sync.Run(c).Problem);
+        // A campaign that doesn't use it never gets it.
+        Sync.Git(c, "config", "--unset", "gmstudio.signin");
+        Assert.Null(sync.Look(c, true));
+    }
+
+    [Fact]
+    public async Task A_copy_with_no_github_app_asks_nothing()
+    {
+        Assert.False(Account(null).Available);
+        Assert.NotNull((await Account(null).Begin()).Problem);
+        Assert.Empty(github.Asked);
+    }
+}

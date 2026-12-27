@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using GmStudio.GitHub;
 
 namespace GmStudio.Campaigns;
 
@@ -37,6 +38,8 @@ public sealed record SyncState
     public string? Blocked { get; init; }
     /// <summary>True if the campaign has no repository on GitHub, so its snapshots stay on this PC.</summary>
     public bool OnlyHere { get; init; }
+    /// <summary>True if it syncs with the app's own GitHub sign-in, and not with the one Git keeps on this PC.</summary>
+    public bool UsesAccount { get; init; }
     public List<SyncChange> Unsaved { get; init; } = [];
     /// <summary>Saved in a snapshot, but not on GitHub yet.</summary>
     public List<SyncChange> Outgoing { get; init; } = [];
@@ -50,7 +53,7 @@ public sealed record SyncResult(string? Problem, List<SyncClash> Clashes, int Se
 /// Saves a campaign's folder as snapshots in its own Git repository, and syncs them with its remote.
 /// It never forces a push. The merge is worked out beside the files, so they only change once it is complete.
 /// </summary>
-public sealed class Sync(CampaignStore store)
+public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
 {
     private static readonly TimeSpan CheckEvery = TimeSpan.FromMinutes(10);
 
@@ -108,6 +111,7 @@ public sealed class Sync(CampaignStore store)
                 var start = head is null || up is null ? null : Base(c, head, up);
                 state = new()
                 {
+                    UsesAccount = UsesAccount(c),
                     OnlyHere = Git(c, "remote", "get-url", "origin").Code != 0,
                     Unsaved = Unsaved(c),
                     Outgoing = head is null ? [] : Titles(c, Diff(c, start ?? Empty(c), head), "HEAD", up),
@@ -375,11 +379,60 @@ public sealed class Sync(CampaignStore store)
             }
             if (head == up) return new(null, [], sent, received);
             var leaving = Diff(c, up ?? Empty(c), head).Count;
-            var push = Git(c, "push", "--quiet", "origin", $"{head}:refs/heads/{branch}");
+            var push = Online(c, "push", "--quiet", "origin", $"{head}:refs/heads/{branch}");
             if (push.Code == 0) return new(null, [], sent + leaving, received);
             if (!push.Error.Contains("[rejected]") && !push.Error.Contains("fetch first")) return new($"Saved on this PC, but not sent. {Reason(push)}", []);
         }
         return new("Files kept changing while this was syncing. Everything is saved on this PC. Try again in a moment.", []);
+    }
+
+    /// <summary>
+    /// Ties a campaign to a new, empty repository on GitHub and sends it there. From then on it syncs with the app's own
+    /// sign-in. Returns a problem, or null once it has been sent.
+    /// </summary>
+    public string? Connect(Campaign c, string url)
+    {
+        lock (For(c).Gate)
+        {
+            try
+            {
+                Branch(c);
+                if (Git(c, "remote", "get-url", "origin").Code == 0) return "This campaign already has a repository to sync with.";
+                Must(Git(c, "config", "gmstudio.signin", "github"));
+                var there = Online(c, "ls-remote", "--quiet", url);
+                if (there.Code != 0) return Reason(there);
+                if (there.Text.Trim().Length > 0) return "The repository on GitHub isn't empty, so nothing was sent to it. Choose another name.";
+                Must(Git(c, "remote", "add", "origin", url));
+            }
+            catch (GitException e) { return e.Message; }
+        }
+        return Run(c).Problem;
+    }
+
+    private static bool UsesAccount(Campaign c) => Git(c, "config", "--local", "gmstudio.signin").Text.Trim() == "github";
+
+    /// <summary>Marks an error that is already in words for the GM.</summary>
+    private const string Said = "gmstudio: ";
+
+    /// <summary>Runs something that talks to GitHub, with the app's own sign-in if this campaign uses it.</summary>
+    internal Reply Online(Campaign c, params string[] args)
+    {
+        if (!UsesAccount(c)) return Git(c, args);
+        // On a thread of its own, so waiting for it can't block the screen that asked.
+        var (token, problem) = account is null ? (null, "Connect GitHub first.") : Task.Run(() => account.Token()).GetAwaiter().GetResult();
+        if (token is null) return new(-1, [], Said + problem);
+        var r = Feed(c, null, null, ["-c", "credential.helper=", .. args], token);
+        if (r.Code != 0 && new[] { "not found", "403", "401", "Authentication failed", "could not read Username", "terminal prompts disabled" }.Any(r.Error.Contains))
+            return r with { Error = Said + "GitHub didn't let GM Studio into this campaign's repository. Check on GitHub that the repository still exists and that GM Studio may use it, or disconnect GitHub on the first page and connect it again." };
+        return r;
+    }
+
+    /// <summary>Git needs a name and email for a snapshot. If this PC has none, the GitHub account's are used, for this campaign only.</summary>
+    private void Identify(Campaign c)
+    {
+        if (account is not { Login: { } login, Email: { } email } || Git(c, "config", "user.email").Text.Trim().Length > 0) return;
+        Git(c, "config", "user.email", email);
+        if (Git(c, "config", "user.name").Text.Trim().Length == 0) Git(c, "config", "user.name", login);
     }
 
     /// <summary>Joins both histories in one new snapshot, without touching the files in the folder.</summary>
@@ -451,6 +504,7 @@ public sealed class Sync(CampaignStore store)
             // Chats and backups are private to this PC, whatever the campaign's own ignore list says.
             Must(Git(c, "rm", "-r", "--cached", "--quiet", "--ignore-unmatch", "--", ".studio", ":(glob)**/*.tmp"));
             if (Git(c, "diff", "--cached", "--quiet").Code == 0) return 0;
+            Identify(c);
             Must(Git(c, "commit", "--quiet", "-m", string.IsNullOrWhiteSpace(note) ? "Snapshot" : note.Trim()));
             return 0;
         });
@@ -469,16 +523,17 @@ public sealed class Sync(CampaignStore store)
         return branch.Code == 0 ? branch.Text.Trim() : throw new GitException("This campaign's folder isn't on a branch, so there is nothing to sync it with. Switch it to its main branch first.");
     }
 
-    private static string? Fetch(Campaign c)
+    private string? Fetch(Campaign c)
     {
         if (Git(c, "remote", "get-url", "origin").Code != 0) return null;
-        var r = Git(c, "fetch", "--quiet", "--prune", "origin");
+        var r = Online(c, "fetch", "--quiet", "--prune", "origin");
         return r.Code == 0 ? null : Reason(r);
     }
 
     internal static string Reason(Reply r)
     {
         var e = r.Error;
+        if (e.StartsWith(Said)) return e[Said.Length..];
         if (e.Contains("Could not resolve host") || e.Contains("Failed to connect") || e.Contains("Could not connect") || e.Contains("timed out")) return "GitHub couldn't be reached. Check your connection.";
         if (e.Contains("Authentication failed") || e.Contains("could not read Username") || e.Contains("terminal prompts disabled") || e.Contains("403") || e.Contains("user interaction"))
             return "GitHub didn't accept this PC's sign-in. Run git fetch in the campaign's folder once to sign in, then try again.";
@@ -558,7 +613,9 @@ public sealed class Sync(CampaignStore store)
 
     internal static Reply Git(Campaign c, params string[] args) => Feed(c, null, null, args);
 
-    private static Reply Feed(Campaign c, byte[]? input, string? index, params string[] args)
+    private static Reply Feed(Campaign c, byte[]? input, string? index, params string[] args) => Feed(c, input, index, args, null);
+
+    private static Reply Feed(Campaign c, byte[]? input, string? index, string[] args, string? token)
     {
         var utf8 = new UTF8Encoding(false);
         var start = new ProcessStartInfo("git")
@@ -573,6 +630,14 @@ public sealed class Sync(CampaignStore store)
         // Nobody is at a terminal to answer, so a missing sign-in has to fail instead of waiting.
         start.Environment["GIT_TERMINAL_PROMPT"] = "0";
         start.Environment["GCM_INTERACTIVE"] = "never";
+        if (token is not null)
+        {
+            // Only Git gets to see this, and it sends it only to GitHub. On the command line, other programs could read it.
+            foreach (var name in start.Environment.Keys.Where(k => k.StartsWith("GIT_TRACE") || k == "GIT_CURL_VERBOSE" || k.StartsWith("GIT_CONFIG_")).ToList()) start.Environment.Remove(name);
+            start.Environment["GIT_CONFIG_COUNT"] = "1";
+            start.Environment["GIT_CONFIG_KEY_0"] = "http.https://github.com/.extraheader";
+            start.Environment["GIT_CONFIG_VALUE_0"] = $"Authorization: Basic {Convert.ToBase64String(Encoding.ASCII.GetBytes($"x-access-token:{token}"))}";
+        }
         if (args[0] == "status") start.Environment["GIT_OPTIONAL_LOCKS"] = "0";
 
         Process process;
