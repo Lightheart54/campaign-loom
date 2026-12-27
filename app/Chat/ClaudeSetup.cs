@@ -4,8 +4,8 @@ using System.Text.Json;
 
 namespace CampaignLoom.Chat;
 
-/// <summary>Whether the Claude Code on this PC can be used: it isn't there, nobody is signed in, it works, or it gave no answer the app understands.</summary>
-public enum ClaudeState { Missing, SignedOut, Ready, Trouble }
+/// <summary>Whether the Claude Code on this PC can be used: it isn't there, it is too old, nobody is signed in, it works, or it gave no answer the app understands.</summary>
+public enum ClaudeState { Missing, Old, SignedOut, Ready, Trouble }
 
 /// <summary>
 /// Whether the GM wants Claude in the app, and how the app finds the Claude Code on this PC. The choices are for every campaign, in
@@ -15,6 +15,9 @@ public enum ClaudeState { Missing, SignedOut, Ready, Trouble }
 public sealed class ClaudeSetup
 {
     public const string InstallCommand = "irm https://claude.ai/install.ps1 | iex";
+
+    /// <summary>The first one that knows all of "auth login --console". One from before 2.1.41 doesn't know "auth" at all: it takes those words for a message to Claude, and answers it at the GM's cost.</summary>
+    private static readonly Version Oldest = new(2, 1, 79);
 
     private sealed record Saved(bool? Use, string? Program, string? Model);
 
@@ -85,11 +88,12 @@ public sealed class ClaudeSetup
         string?[] paths = OperatingSystem.IsWindows()
             ? [Environment.GetEnvironmentVariable("PATH"), Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.User), Environment.GetEnvironmentVariable("PATH", EnvironmentVariableTarget.Machine)]
             : [Environment.GetEnvironmentVariable("PATH")];
+        // Anthropic's installer keeps its copy new, so that one goes before an older copy from elsewhere.
         return paths.SelectMany(p => (p ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             .Select(p => p.Trim('"'))
             // What Windows keeps in WindowsApps only opens an app from its store.
             .Where(p => Path.IsPathFullyQualified(p) && !p.Contains(@"\WindowsApps", StringComparison.OrdinalIgnoreCase))
-            .Append(Path.Combine(home, ".local", "bin"))
+            .Prepend(Path.Combine(home, ".local", "bin"))
             .Append(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WinGet", "Links")).ToList();
     }
 
@@ -107,28 +111,36 @@ public sealed class ClaudeSetup
     public async Task<ClaudeState> Check(CancellationToken cancel = default)
     {
         if (Find() is not { } program) return ClaudeState.Missing;
+        if (Version.TryParse((await Answer(program, cancel, "--version"))?.Split(' ', '-', '\n')[0].Trim(), out var version) && version < Oldest) return ClaudeState.Old;
+        if (version is null) return ClaudeState.Trouble;
+        return SignedIn(await Answer(program, cancel, "auth", "status") ?? "") switch { true => ClaudeState.Ready, false => ClaudeState.SignedOut, null => ClaudeState.Trouble };
+    }
+
+    /// <summary>What Claude Code prints for a command. Null if it couldn't be started or took too long.</summary>
+    private static async Task<string?> Answer(string program, CancellationToken cancel, params string[] args)
+    {
         var start = Quietly(program);
-        foreach (var a in new[] { "auth", "status" }) start.ArgumentList.Add(a);
+        foreach (var a in args) start.ArgumentList.Add(a);
         using var process = new Process { StartInfo = start };
         try { process.Start(); }
-        catch (Win32Exception) { return ClaudeState.Trouble; }
+        catch (Win32Exception) { return null; }
         using var patience = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         patience.CancelAfter(TimeSpan.FromSeconds(30));
         try
         {
             process.StandardInput.Close();
             _ = process.StandardError.ReadToEndAsync(patience.Token);
-            return SignedIn(await process.StandardOutput.ReadToEndAsync(patience.Token)) switch { true => ClaudeState.Ready, false => ClaudeState.SignedOut, null => ClaudeState.Trouble };
+            return await process.StandardOutput.ReadToEndAsync(patience.Token);
         }
         catch (OperationCanceledException)
         {
             try { process.Kill(true); } catch (InvalidOperationException) { }
             cancel.ThrowIfCancellationRequested();
-            return ClaudeState.Trouble;
+            return null;
         }
     }
 
-    /// <summary>What "claude auth status" said. Null if it isn't an answer to that, as from a very old Claude Code.</summary>
+    /// <summary>What "claude auth status" said. Null if it isn't an answer to that.</summary>
     public static bool? SignedIn(string answer)
     {
         try

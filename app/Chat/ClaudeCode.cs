@@ -126,7 +126,7 @@ public class ClaudeCode(ClaudeSetup setup)
                 if (root.TryGetProperty("errors", out var errors) && errors.ToString().Contains("No conversation found")) return new ChatLost();
                 if (root.TryGetProperty("is_error", out var bad) && bad.GetBoolean())
                     return new ChatFailed(message.Contains("not_found_error") && message.Contains("model")
-                        ? "The Claude model you chose isn't available to you. Choose another one."
+                        ? "The Claude model you chose isn't available. Choose another one, or update Claude Code."
                         : message.Contains("/login") || message.Contains("authentication")
                         ? "Claude Code is signed out. Sign in, then try again."
                         : message.Length > 0 ? message : "Claude Code reported an error.");

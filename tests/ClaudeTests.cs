@@ -84,12 +84,29 @@ public sealed class ClaudeTests : IDisposable
     {
         Assert.Equal(ClaudeState.Missing, await Setup().Check());
         if (OperatingSystem.IsWindows()) return; // The stand-in for Claude Code is a shell script.
-        Program("""echo '{"loggedIn": false}'; exit 1""");
+        const string version = """[ "$1" = "--version" ] && { echo "2.1.358 (Claude Code)"; exit; }""";
+        Program(version + """
+            
+            echo '{"loggedIn": false}'; exit 1
+            """);
         Assert.Equal(ClaudeState.SignedOut, await Setup().Check());
-        Program("""[ "$*" = "auth status" ] && echo '{"loggedIn": true}'""");
+        Program(version + """
+            
+            [ "$*" = "auth status" ] && echo '{"loggedIn": true}'
+            """);
         Assert.Equal(ClaudeState.Ready, await Setup().Check());
         Program("echo Hello");
         Assert.Equal(ClaudeState.Trouble, await Setup().Check());
+    }
+
+    [Fact]
+    public async Task An_old_claude_code_is_asked_for_nothing_but_its_version()
+    {
+        if (OperatingSystem.IsWindows()) return; // The stand-in for Claude Code is a shell script.
+        var asked = Path.Combine(root, "asked");
+        Program($"""echo "$*" >> "{asked}"; echo "2.0.57 (Claude Code)" """);
+        Assert.Equal(ClaudeState.Old, await Setup().Check());
+        Assert.Equal("--version", File.ReadAllText(asked).Trim());
     }
 
     [Fact]

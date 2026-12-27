@@ -578,7 +578,8 @@ Asked for by the GM on 2026-12-27: many people in this hobby don't want AI, so t
 - **Whatever uses AI says Claude** on its button, or is in the chat. Anything new that uses it has to do the same, and check `ClaudeSetup.On`. A test looks for the name on every step with Claude off.
 - **The page Claude sets it up in two steps**, install and sign in. Each opens a window the GM can see, which runs Anthropic's own installer or `claude auth login`, and the page
   goes on by itself once `claude auth status` says it worked. The app reads only whether somebody is signed in. Both kinds of account are offered, and a GM who signs in another way can.
-- The app looks for Claude Code on the PATH as Windows has it now, not as it was when the app started, and then where the installers put it. The GM can give the path instead.
+- A Claude Code older than 2.1.79 is only asked for its version, and the page offers to update it. Before 2.1.41 it doesn't know `auth`, and would send those words to Claude as a message.
+- The app looks for Claude Code first where Anthropic's installer puts it, because that copy keeps itself up to date. After that comes the PATH as Windows has it now, not as it was when the app started. The GM can give the path instead.
 - The GM's choices are in `claude.json` with the app's own settings, and apply at once. `Claude:Path` and `Claude:Model` in `app/appsettings.json` are only what is used until then.
   The usual model is `sonnet`, a name Claude Code keeps pointing at its newest Sonnet, so the app doesn't stop working when a model is retired.
 - Every problem with Claude has a link to that page. No message in the app sends the GM to a terminal or a file.

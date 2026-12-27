@@ -31,12 +31,13 @@
                 {
                     <p><strong>Step 2 of 2: sign in.</strong> Your browser opens on Anthropic's own page. Campaign Loom never sees your password.</p>
                 }
-                else { <p><strong>Claude Code didn't answer.</strong> It may be too old. Installing it again gets the newest one.</p> }
+                else if (state == ClaudeState.Old) { <p><strong>Claude Code is too old.</strong> The one on this PC has to be updated before Campaign Loom can use it. Your sign-in stays.</p> }
+                else { <p><strong>Claude Code didn't answer.</strong> Check again in a moment. If that doesn't help, installing it again may.</p> }
             </div>
-            @if (state is ClaudeState.Missing or ClaudeState.Trouble)
+            @if (state is ClaudeState.Missing or ClaudeState.Old or ClaudeState.Trouble)
             {
-                <p>It needs a <a href="https://claude.com/pricing" target="_blank" rel="noopener">paid Claude plan</a>, such as Pro, or an Anthropic Console account that pays for what it uses. The free plan doesn't include it.</p>
-                @if (ClaudeSetup.HasWindows) { <div class="choices"><MainBtn OnClick="Install">Install Claude Code</MainBtn></div> }
+                @if (state == ClaudeState.Missing) { <p>It needs a <a href="https://claude.com/pricing" target="_blank" rel="noopener">paid Claude plan</a>, such as Pro, or an Anthropic Console account that pays for what it uses. The free plan doesn't include it.</p> }
+                @if (ClaudeSetup.HasWindows) { <div class="choices"><MainBtn OnClick="Install">@(state == ClaudeState.Old ? "Update Claude Code" : "Install Claude Code")</MainBtn></div> }
                 else { <p>Install it as <a href="https://code.claude.com/docs/en/setup" target="_blank" rel="noopener">Anthropic describes</a>, then come back here.</p> }
             }
             else if (state == ClaudeState.SignedOut)
@@ -45,7 +46,7 @@
                 else { <p>Run this in a terminal:</p> <p class="command">claude auth login</p> }
                 <p class="quiet">If you sign in to Claude Code in another way, do that as usual and then check again.</p>
             }
-            @if (waiting is not null) { <p class="quiet" role="status">@(installing ? "A window has opened to install it. That can take a few minutes. This page goes on by itself when it is done." : "A window and your browser have opened. This page goes on by itself once you've signed in.")</p> }
+            @if (waiting is not null) { <p class="quiet" role="status">@(installing ? "A window has opened to get it. That can take a few minutes. This page goes on by itself when it is done." : "A window and your browser have opened. This page goes on by itself once you've signed in.")</p> }
             @if (state is not null) { <div class="choices"><Btn Variant="Variant.Text" Disabled="checking" OnClick="Again">@(checking ? "Checking…" : "Check again")</Btn></div> }
         </MudPaper>
 
@@ -115,7 +116,14 @@
         StateHasChanged();
     }
 
-    private Task Install() => Wait(true, ClaudeSetup.Install());
+    private Task Install()
+    {
+        var opened = ClaudeSetup.Install();
+        // The new one isn't where the GM said the old one was.
+        if (opened && Setup.Chosen is not null) Try(() => Setup.UseProgram(null));
+        return Wait(true, opened);
+    }
+
     private Task SignIn(bool console) => Wait(false, Setup.SignIn(console));
 
     /// <summary>Looks every few seconds whether the GM is done in the other window.</summary>
