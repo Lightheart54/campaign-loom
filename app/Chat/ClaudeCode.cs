@@ -10,6 +10,8 @@ public abstract record ChatEvent;
 public record ChatText(string Text) : ChatEvent;
 public record ChatDone(string SessionId, string Text) : ChatEvent;
 public record ChatFailed(string Message) : ChatEvent;
+/// <summary>Claude Code doesn't have the conversation any more. It deletes them after a while.</summary>
+public record ChatLost() : ChatFailed("Claude no longer has this conversation. Start a new chat.");
 
 /// <summary>
 /// Runs the installed Claude Code for one turn at a time, using whatever sign-in it already has.
@@ -17,6 +19,22 @@ public record ChatFailed(string Message) : ChatEvent;
 /// </summary>
 public class ClaudeCode(IConfiguration config)
 {
+    /// <summary>
+    /// Sends one message. If the conversation to go on with is gone, a new one starts from what was said before, as this app kept it.
+    /// </summary>
+    public async IAsyncEnumerable<ChatEvent> Send(string text, string brief, ChatLog chat, IReadOnlyList<ChatMessage> before, string instructions,
+        string folder, [EnumeratorCancellation] CancellationToken cancel)
+    {
+        var lost = false;
+        await foreach (var e in Send(Prompt(brief, chat.LastBrief, text), instructions, folder, chat.SessionId, cancel))
+        {
+            if (lost = e is ChatLost) break;
+            yield return e;
+        }
+        if (!lost) yield break;
+        await foreach (var e in Send(Again(brief, before, text), instructions, folder, null, cancel)) yield return e;
+    }
+
     public async IAsyncEnumerable<ChatEvent> Send(string prompt, string instructions, string folder,
         string? resume, [EnumeratorCancellation] CancellationToken cancel)
     {
@@ -83,6 +101,15 @@ public class ClaudeCode(IConfiguration config)
     public static string Prompt(string brief, string? last, string text) =>
         brief == last ? text : $"<campaign_brief>\n{brief}</campaign_brief>\n\n{text}";
 
+    /// <summary>The first message of a conversation that takes over from one that is gone. Very long ones lose their beginning.</summary>
+    public static string Again(string brief, IReadOnlyList<ChatMessage> before, string text)
+    {
+        const int most = 60_000;
+        var said = string.Join("\n\n", before.Select(m => $"{(m.Role == "gm" ? "GM" : "You")}: {m.Text}"));
+        if (said.Length > most) said = "…" + said[^most..];
+        return Prompt(brief, null, said.Length == 0 ? text : $"<earlier_conversation>\n{said}\n</earlier_conversation>\n\n{text}");
+    }
+
     public static ChatEvent? Parse(string line)
     {
         if (!line.StartsWith('{')) return null;
@@ -97,6 +124,7 @@ public class ClaudeCode(IConfiguration config)
                     ? new ChatText(text.GetString() ?? "") : null;
             case "result":
                 var message = root.TryGetProperty("result", out var r) ? r.GetString() ?? "" : "";
+                if (root.TryGetProperty("errors", out var errors) && errors.ToString().Contains("No conversation found")) return new ChatLost();
                 if (root.TryGetProperty("is_error", out var bad) && bad.GetBoolean())
                     return new ChatFailed(message.Contains("not_found_error") && message.Contains("model")
                         ? "This Claude model isn't available. Change Claude:Model in appsettings.json, then restart the app."

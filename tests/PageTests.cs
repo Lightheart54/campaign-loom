@@ -171,6 +171,38 @@ public sealed class PageTests : IDisposable
         Assert.Equal(available, html.Contains("Connect GitHub"));
     }
 
+    [Fact]
+    public async Task The_first_page_says_where_campaigns_are_and_never_looks_empty_when_the_folder_is_gone()
+    {
+        var (app, settings, usual) = (Path.Combine(root, ".app"), Path.Combine(root, ".settings"), Path.Combine(root, ".usual"));
+        File.WriteAllText(Path.Combine(root, "my game", "campaign.md"), "# My game\n");
+        places = Places.Find(settings, usual, app, root);
+        var html = await Render(typeof(Home), []);
+        Assert.Contains("Move them", html);
+        Assert.Contains(usual, await Render(typeof(FolderPage), []));
+
+        places = Places.Find(settings, usual, app, Path.Combine(root, ".none"));
+        html = await Render(typeof(Home), []);
+        Assert.Contains("Campaigns are kept in", html);
+        Assert.DoesNotContain("Move them", html);
+
+        Directory.Delete(usual);
+        places = Places.Find(settings, usual, app, Path.Combine(root, ".none"));
+        html = await Render(typeof(Home), []);
+        Assert.Contains("Try again", html);
+        Assert.DoesNotContain("There are no campaigns", html);
+        Assert.Contains("Use this folder", await Render(typeof(FolderPage), []));
+    }
+
+    private Places? places;
+    private sealed class FakeLife : Microsoft.Extensions.Hosting.IHostApplicationLifetime
+    {
+        public CancellationToken ApplicationStarted => default;
+        public CancellationToken ApplicationStopping => default;
+        public CancellationToken ApplicationStopped => default;
+        public void StopApplication() { }
+    }
+
     private GitHubAccount account = Account(null);
     private static GitHubAccount Account(string? id) =>
         new(new HttpClient(), new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider(), id, Path.Combine(Path.GetTempPath(), $"gm-none-{Guid.NewGuid():N}"));
@@ -180,7 +212,7 @@ public sealed class PageTests : IDisposable
         var services = new ServiceCollection().AddLogging().AddMudServices()
             .AddSingleton(store).AddSingleton(new ThemeStore(root))
             .AddSingleton<IConfiguration>(new ConfigurationBuilder().Build())
-            .AddSingleton<ClaudeCode>().AddSingleton<Sync>().AddSingleton(account)
+            .AddSingleton<ClaudeCode>().AddSingleton<Sync>().AddSingleton(places ?? Places.Fixed(root, root, root)).AddSingleton<Microsoft.Extensions.Hosting.IHostApplicationLifetime, FakeLife>().AddSingleton(account)
             .AddSingleton(s => new NewCampaigns(store, s.GetRequiredService<Sync>(), root, "nowhere"))
             .AddSingleton<NavigationManager>(new FakeNavigation(url))
             .AddSupplyValueFromQueryProvider()

@@ -242,7 +242,7 @@
             var chat = ChatLog.Load(campaign!.Folder, Chat);
             var brief = Brief.AtTable(campaign, session!, about);
             var instructions = await File.ReadAllTextAsync(Path.Combine(Env.ContentRootPath, "Steps", "table.md"), token);
-            await foreach (var e in Claude.Send(ClaudeCode.Prompt(brief, chat.LastBrief, question), instructions, campaign.Folder, chat.SessionId, token))
+            await foreach (var e in Claude.Send(question, brief, chat, chat.Messages, instructions, campaign.Folder, token))
             {
                 if (token.IsCancellationRequested) break;
                 switch (e)

@@ -21,18 +21,33 @@ public sealed record OnlineCampaign(string Repository, string Name, string Url, 
 /// <summary>The campaigns that were found, or why GitHub couldn't be asked. Others counts repositories that hold something else, and Unread those GitHub didn't open.</summary>
 public sealed record OnlineCampaigns(List<OnlineCampaign> Found, int Others = 0, int Unread = 0, string? Problem = null);
 
+/// <summary>Where the sign-in was kept while the app was called GM Studio, and what can read it.</summary>
+public sealed record OldSignIn(string File, IDataProtector Protector)
+{
+    /// <summary>Null if there is none on this PC.</summary>
+    public static OldSignIn? OnThisPc()
+    {
+        var file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GmStudio", "github-sign-in");
+        if (!System.IO.File.Exists(file)) return null;
+        // The app's old name is part of the key.
+        var services = new ServiceCollection();
+        services.AddDataProtection().SetApplicationName("GmStudio");
+        return new(file, services.BuildServiceProvider().GetRequiredService<IDataProtectionProvider>().CreateProtector("GmStudio.GitHub.SignIn"));
+    }
+}
+
 /// <summary>
 /// The GM's GitHub sign-in, through Fractal Stories's GitHub App. The GM enters a code on GitHub, which needs no secret in this
 /// app. The sign-in is kept encrypted in one file outside the library. It is sent to GitHub and nowhere else, and is never
 /// logged or put in an error.
 /// </summary>
-public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider protection, string? clientId, string file, TimeProvider? time = null, string? appName = null)
+public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider protection, string? clientId, string file, TimeProvider? time = null, string? appName = null, OldSignIn? old = null)
 {
     private sealed record Saved(string Token, DateTimeOffset Expires, string Refresh, DateTimeOffset RefreshExpires, string Login, long Id);
     private sealed class SignInException(string message) : Exception(message);
 
-    // The app's old name. Changing it would make every saved sign-in unreadable.
-    private readonly IDataProtector protector = protection.CreateProtector("GmStudio.GitHub.SignIn");
+    // Changing this would make every saved sign-in unreadable.
+    private readonly IDataProtector protector = protection.CreateProtector("FractalStories.GitHub.SignIn");
     private readonly TimeProvider clock = time ?? TimeProvider.System;
     private readonly SemaphoreSlim gate = new(1, 1);
     private Saved? saved;
@@ -313,12 +328,28 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
         get
         {
             if (read) return saved;
-            try { if (File.Exists(file)) saved = JsonSerializer.Deserialize<Saved>(protector.Unprotect(File.ReadAllText(file))); }
+            try
+            {
+                if (File.Exists(file)) saved = JsonSerializer.Deserialize<Saved>(protector.Unprotect(File.ReadAllText(file)));
+                else if (old is not null && File.Exists(old.File)) Adopt(old);
+            }
             // Copied from another PC or damaged, so it can't be used. The GM connects again.
             catch (Exception e) when (e is CryptographicException or JsonException or IOException or UnauthorizedAccessException) { }
             read = true;
             return saved;
         }
+    }
+
+    /// <summary>Moves a sign-in from its old place. The old one is removed only once the new one can be read.</summary>
+    private void Adopt(OldSignIn old)
+    {
+        if (JsonSerializer.Deserialize<Saved>(old.Protector.Unprotect(File.ReadAllText(old.File))) is not { } found) return;
+        saved = found;
+        Keep(found);
+        if (JsonSerializer.Deserialize<Saved>(protector.Unprotect(File.ReadAllText(file))) != found) return;
+        File.Delete(old.File);
+        var folder = Path.GetDirectoryName(old.File)!;
+        if (!Directory.EnumerateFileSystemEntries(folder).Any()) Directory.Delete(folder);
     }
 
     private void Keep(Saved s)
@@ -334,5 +365,7 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
     {
         (saved, read) = (null, true);
         File.Delete(file);
+        // Otherwise the next start would bring it back.
+        if (old is not null) File.Delete(old.File);
     }
 }

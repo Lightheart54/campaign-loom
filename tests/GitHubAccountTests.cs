@@ -94,12 +94,27 @@ public sealed class GitHubAccountTests : IDisposable
     }
 
     [Fact]
-    public void A_sign_in_saved_under_the_apps_old_name_still_works()
+    public async Task A_sign_in_saved_under_the_apps_old_name_moves_to_the_new_place()
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(Place)!);
-        File.WriteAllText(Place, keys.CreateProtector("GmStudio.GitHub.SignIn").Protect(
+        var before = new OldSignIn(Path.Combine(root, "GmStudio", "github-sign-in"), keys.CreateProtector("GmStudio.GitHub.SignIn"));
+        GitHubAccount Updated() => new(new HttpClient(github), keys, "public-id", Place, clock, old: before);
+        Directory.CreateDirectory(Path.GetDirectoryName(before.File)!);
+        File.WriteAllText(before.File, "not a sign-in");
+        Assert.Null(Updated().Login);
+        Assert.True(File.Exists(before.File));
+
+        File.WriteAllText(before.File, keys.CreateProtector("GmStudio.GitHub.SignIn").Protect(
             $$"""{"Token":"token-1","Expires":"{{clock.Time.AddHours(8):O}}","Refresh":"refresh-1","RefreshExpires":"{{clock.Time.AddDays(180):O}}","Login":"gm","Id":42}"""));
-        Assert.Equal("gm", Account().Login);
+        Assert.Equal("gm", Updated().Login);
+        Assert.False(Directory.Exists(Path.GetDirectoryName(before.File)));
+        Assert.DoesNotContain("token-1", File.ReadAllText(Place));
+        Assert.Equal(("token-1", null), await Account().Token());
+
+        // One that couldn't be removed must not come back after the GM disconnects.
+        Directory.CreateDirectory(Path.GetDirectoryName(before.File)!);
+        File.WriteAllText(before.File, "left behind");
+        await Updated().Disconnect();
+        Assert.False(File.Exists(before.File));
     }
 
     [Fact]

@@ -74,8 +74,8 @@ library/<campaign>/     its own private Git repository
   sessions/   threads/   entries/   images/
 ```
 
-`library/` sits inside the app's folder but isn't part of the app's repository. Each campaign in it is its own
-repository, so nothing from a real campaign ends up in this one.
+`library/` stands for the campaigns folder, wherever it is: see "Where things are kept". Each campaign in it is its own
+repository, so nothing from a real campaign ends up in the app's.
 
 Player characters, NPCs and resources (`map`, `handout`, `stat-block`, `rules`, `location`, `loot`) are threads with a
 different `type`, in the same folder. So is `taste`, what the table enjoys. Factions can become a type the same way.
@@ -255,7 +255,7 @@ Notes from before the journal stay in the file. The page shows them as "Earlier 
 Asked for by the GM on 2026-12-27: control over the app's colors, and a color for each character or thread.
 
 - **The theme** is for the whole app, not one campaign. The palette button in the top bar opens it. It is saved in
-  `library/theme.json`, beside the campaigns and in none of them, so it stays on this PC. Only colors that differ from the
+  `theme.json` with the app's settings, and in no campaign, so it stays on this PC. Only colors that differ from the
   usual ones are in it.
 - `Components/Theme.cs` holds the usual colors, which are the mockups', and three ready-made themes: Studio (the usual one),
   Ember and Parchment (light). The GM changes 14 colors, and the softer tints are worked out from them. `app.css` and
@@ -302,6 +302,28 @@ Asked for by the GM on 2026-12-26. The top bar shows how many changes aren't on 
   repository is refused, so a campaign can't end up in the app's repository.
 - It uses the PC's own Git, with Git's saved GitHub sign-in or the app's own: see "Connecting GitHub". The app never asks for a password. The code is `Campaigns/Sync.cs`.
 
+## Where things are kept
+
+Asked for by the GM on 2026-12-27, so that Fractal Stories can become an installed app: an update replaces the app's folder, so nothing of the GM's can be in it.
+The code is `Campaigns/Places.cs` and `Campaigns/MoveLibrary.cs`.
+
+| What | Where |
+|:--|:--|
+| Campaigns, with their chats and backups | `Fractal Stories` in the GM's user folder, or a folder they choose |
+| Colors, the GitHub sign-in, and which campaigns folder to use | `%AppData%\FractalStories` |
+
+- It isn't Documents, because OneDrive often syncs that and can damage a Git repository. The app warns about synced and network folders, and refuses its own
+  folder, a folder in another Git repository and a whole drive.
+- The folder is settled while the app starts, before a campaign is open. When the GM changes it, the app stops its pages, waits for Git, and starts over in the
+  same process.
+- A move copies every campaign whole, compares each file by checksum, and only then uses the new folder. If anything goes wrong, the old folder stays in use. The old
+  copies are never changed or deleted.
+- If the folder is gone, such as on an unplugged drive, the first page says so. It never makes an empty one in its place.
+- Campaigns that are still in `library` beside the app stay in use there until the GM moves them. For whoever works on the app, `library` stays the place for the example.
+- `CampaignsPath` in the settings or on the command line makes the app use one folder, whatever the GM chose.
+- The sign-in of the app's old name, in `%LocalAppData%\GmStudio`, is moved the first time it is needed, and removed there once the new one can be read.
+- Claude Code deletes its conversations after a while. A chat then goes on in a new one, which starts with the messages the app kept.
+
 ## New campaigns
 
 Asked for by the GM on 2026-12-27. **New campaign** on the first page makes one, empty or as a copy of the example.
@@ -323,15 +345,15 @@ serve both. It reaches only the repositories each GM picks and the ones it makes
 - Its permissions are Contents and Repository creation, both read and write. Tested on 2026-12-27 with a personal account: that is enough to make a private
   repository and send to it, also when the app is installed for selected repositories only.
 - The sign-in lasts eight hours and is renewed by the app. After about six months without use, the GM connects again.
-- It is kept encrypted in the Windows account's own app data, outside `library` and the app's folder. It is never logged, never given to Claude, and
+- It is kept encrypted in the Windows account's own app data, outside the campaigns and the app's folder. It is never logged, never given to Claude, and
   passed to Git in a way that other programs can't read from the command line and that only works for github.com.
 - The campaign is finished on this PC first. A problem with GitHub never loses it, and trying again goes on where it stopped.
 - The app makes only private repositories, never deletes one, and never sends a new campaign to one that isn't empty.
 - A campaign put on GitHub this way has `gmstudio.signin = github` in its own Git settings on this PC, and syncs with this sign-in. Any other campaign
   keeps using the PC's own Git sign-in.
 - If Git has no name and email on this PC, snapshots use the GitHub name and GitHub's private address.
-- The app was called GM Studio until 2026-12-27. Some names it saves on a PC still say so and have to stay: `gmstudio.signin`, the `GmStudio`
-  folder and names that protect the sign-in, and `gm-studio:notes` in the browser. Changing them would lose sign-ins, sync settings or unsaved notes.
+- The app was called GM Studio until 2026-12-27. Some names it saves on a PC still say so and have to stay: `gmstudio.signin` and
+  `gm-studio:notes` in the browser. Changing them would lose sync settings or unsaved notes. The sign-in moved from a `GmStudio` folder by itself: see "Where things are kept".
   The `X-Gm-Studio` header stays too, because a browser can still have the older `notes.js`.
 - `GitHub:ClientId` in `app/appsettings.json` isn't a secret. Without one, nothing about connecting GitHub is shown. Someone who shares a changed version should use
   their own. `GitHub:AppName` is the name in the GitHub App's address, and makes the link to install it exact.

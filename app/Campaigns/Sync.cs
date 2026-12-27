@@ -631,8 +631,20 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
     }
 
     /// <summary>The branch in use. Throws if this folder can't be synced safely.</summary>
-    private static string Branch(Campaign c)
+    /// <summary>Waits for Git to finish in every campaign, and starts nothing new.</summary>
+    public void Close()
     {
+        closed = true;
+        Known[] all;
+        lock (known) all = [.. known.Values];
+        foreach (var k in all) lock (k.Gate) { }
+    }
+
+    private volatile bool closed;
+
+    private string Branch(Campaign c)
+    {
+        if (closed) throw new GitException("Fractal Stories is about to start over. Try again in a moment.");
         var prefix = Git(c, "rev-parse", "--show-prefix");
         // A folder that only sits inside another repository, such as the app's own, must never be saved into that one.
         if (prefix.Code != 0 || prefix.Text.Trim().Length > 0) throw new GitException("This campaign isn't in a repository of its own yet, so it can't be saved to GitHub.");
