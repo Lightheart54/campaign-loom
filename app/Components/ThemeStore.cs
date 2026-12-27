@@ -46,7 +46,7 @@ public sealed class ThemeStore
     }
 
     /// <summary>The style for anything with the class "tinted" or "tinted-card" that stands for this page. Null if it has no color.</summary>
-    public string? Style(IPage? page) => page is CampaignThread t && Current.Name(t.Color) is { } color ? $"--who:{color}" : null;
+    public string? Style(IPage? page) => Current.Name((page as CampaignThread)?.Color ?? (page as Entry)?.Color) is { } color ? $"--who:{color}" : null;
 
     /// <summary>Adds a class only if the page has a color.</summary>
     public string? Class(IPage? page, string name = "tinted") => Style(page) is null ? null : name;

@@ -90,11 +90,11 @@
 
     /// <summary>The surest things first. What is always there goes last.</summary>
     private int Rank(Piece p) => (p.Fixed ? 100 : 0) + (p.Page == Thread ? 0 : 10) + Array.IndexOf(Order, p.Label) switch { -1 => 9, var n => n };
-    private static readonly string[] Order = [FactState.Canon, FactState.Working, FactState.Prepped, FactState.Idea, ChatContext.Note, ChatContext.Notes, ChatContext.About];
+    private static readonly string[] Order = [FactState.Canon, FactState.Working, FactState.Prepped, FactState.Idea, ChatContext.AtHand, ChatContext.Note, ChatContext.Notes, ChatContext.About];
 
     private static string Noun(string label) => label switch
     {
-        FactState.Canon or FactState.Working => "facts", FactState.Prepped => "prepped", FactState.Idea => "ideas", ChatContext.Note => "entries", ChatContext.About => "descriptions", _ => "items",
+        FactState.Canon or FactState.Working => "facts", FactState.Prepped => "prepped", FactState.Idea => "ideas", ChatContext.Note => "entries", ChatContext.AtHand => "things at hand", ChatContext.About => "descriptions", _ => "items",
     };
 
     private void Toggle(string key) { if (!expanded.Remove(key)) expanded.Add(key); }

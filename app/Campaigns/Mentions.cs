@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace CampaignLoom.Campaigns;
 
 /// <summary>A name found in plain text. Pages is longer than one if several have that name.</summary>
-public record Mention(int Start, int Length, IReadOnlyList<CampaignThread> Pages);
+public record Mention(int Start, int Length, IReadOnlyList<IPage> Pages);
 
 /// <summary>
 /// Finds the names of existing pages in text nobody linked, so the GM can see when one is used, on purpose or not. It
@@ -12,7 +12,7 @@ public record Mention(int Start, int Length, IReadOnlyList<CampaignThread> Pages
 /// </summary>
 public static class Mentions
 {
-    private sealed record Finder(string Made, Dictionary<string, List<CampaignThread>> Names, Regex? Pattern);
+    private sealed record Finder(string Made, Dictionary<string, List<IPage>> Names, Regex? Pattern);
 
     private static readonly ConditionalWeakTable<Campaign, Finder> Finders = [];
 
@@ -36,23 +36,25 @@ public static class Mentions
     }
 
     /// <summary>Every name that is looked for, with its pages.</summary>
-    public static IEnumerable<(string Name, IReadOnlyList<CampaignThread> Pages)> Names(Campaign c, IPage? except = null) =>
-        For(c).Names.Where(n => !n.Value.Contains(except)).Select(n => (n.Key, (IReadOnlyList<CampaignThread>)n.Value));
+    public static IEnumerable<(string Name, IReadOnlyList<IPage> Pages)> Names(Campaign c, IPage? except = null) =>
+        For(c).Names.Where(n => except is null || !n.Value.Contains(except)).Select(n => (n.Key, (IReadOnlyList<IPage>)n.Value));
+
+    private static IEnumerable<IPage> Known(Campaign c) => c.Threads.Concat<IPage>(c.Named);
 
     private static Finder For(Campaign c)
     {
         // Worked out again when a page is added or renamed.
-        var made = string.Join("\n", c.Threads.Select(t => $"{t.Key}|{t.Type}|{string.Join("|", t.Names)}"));
+        var made = string.Join("\n", Known(c).Select(t => $"{t.Key}|{Links.Label(t)}|{string.Join("|", t.Names)}"));
         if (Finders.TryGetValue(c, out var old) && old.Made == made) return old;
 
-        var names = new Dictionary<string, List<CampaignThread>>(StringComparer.OrdinalIgnoreCase);
-        void Add(string name, CampaignThread t)
+        var names = new Dictionary<string, List<IPage>>(StringComparer.OrdinalIgnoreCase);
+        void Add(string name, IPage t)
         {
             if (name.Length < 3) return;
             if (!names.TryGetValue(name, out var pages)) names[name] = pages = [];
             if (!pages.Contains(t)) pages.Add(t);
         }
-        foreach (var t in c.Threads)
+        foreach (var t in Known(c))
         foreach (var name in t.Names.Select(n => n?.Trim() ?? ""))
             Add(name.StartsWith("The ", StringComparison.OrdinalIgnoreCase) ? name[4..].Trim() : name, t);
 

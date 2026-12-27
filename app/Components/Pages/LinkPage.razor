@@ -15,7 +15,8 @@
         <h1>@Target</h1>
         <p>Nothing has this name yet. What should it be?</p>
         <div class="choices">
-            @foreach (var type in ThreadType.All) { <Btn Size="Size.Small" OnClick="() => Create(type)">@ThreadType.Label(type)</Btn> }
+            @foreach (var type in ThreadType.Offered) { <Btn Size="Size.Small" OnClick="() => Create(type)">@ThreadType.Label(type)</Btn> }
+            @foreach (var kind in EntryKind.All) { <Btn Size="Size.Small" OnClick="() => Add(kind)">@EntryKind.Label(kind)</Btn> }
         </div>
         @if (problem is not null) { <Problem>@problem</Problem> }
     }
@@ -46,15 +47,27 @@
     protected override void Reload()
     {
         base.Reload();
-        from = campaign?.Pages.FirstOrDefault(p => p.Key == FromKey);
+        from = campaign?.Find(FromKey);
         found = campaign is null || Target.Length == 0 ? [] : Links.Resolve(campaign, Target);
     }
 
     private void Create(string type)
     {
-        var t = ThreadEditor.New(campaign!, type, Target.Split('#')[0] is { Length: > 0 } name ? name : Target);
+        var t = ThreadEditor.New(campaign!, type, Called);
         if (Store.Create(campaign!, t)) Nav.NavigateTo(t.Url(campaign!), replace: true);
         else problem = $"{t.Key}.md already exists but couldn't be read. Fix or move that file, then try again.";
+    }
+
+    private string Called => Target.Split('#')[0] is { Length: > 0 } name ? name : Target;
+
+    /// <summary>A stat block and such goes on the page that links to it.</summary>
+    private void Add(string kind)
+    {
+        IPage home = from is Entry e ? EntryPages.Home(campaign!, e) ?? campaign!.Unplaced : from ?? campaign!.Unplaced;
+        var made = Entry.New(campaign!, home is CampaignThread { Type: ThreadType.Taste } ? campaign!.Unplaced : home, "", "gm", null, Called);
+        made.Kind = kind;
+        Store.Save(campaign!, made);
+        Nav.NavigateTo(made.Url(campaign!), replace: true);
     }
 
     private void Settle(IPage to)

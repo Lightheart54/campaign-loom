@@ -1,4 +1,4 @@
-<MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Ripple="false" Class="@($"chip {State ?? "note"}{(Solid ? " solid" : "")}")">@(Label ?? FactState.Label(State))</MudChip>
+<MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Ripple="false" Class="@($"chip {State ?? "plain"}{(Solid ? " solid" : "")}")">@(Label ?? FactState.Label(State))</MudChip>
 @code {
     [Parameter, EditorRequired] public string? State { get; set; }
     [Parameter] public string? Label { get; set; }

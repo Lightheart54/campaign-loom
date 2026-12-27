@@ -180,3 +180,6 @@ button.x:not(.mud-button-root) { flex: none; width: 24px; height: 24px; text-ali
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
 .place { margin-bottom: 20px; overflow-wrap: anywhere; } .path { overflow-wrap: anywhere; } .place p { margin: 0 0 10px; }
+.at-hand { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; font-size: 13px; } .own-row.kind form.add { margin: 0; } .own-row select, .filters select { padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--text); font: inherit; font-size: 13px; } .own-row .pages select { padding: 0; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } .gist { margin: 0 0 6px; overflow-wrap: anywhere; } .titled { flex: 1; min-width: 0; } .titled h4 { margin: 0 0 2px; } .titled .quiet { font-weight: 400; font-size: 13px; }
+.kinded .own-text { font-weight: 400; }

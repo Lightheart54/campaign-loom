@@ -1,27 +1,59 @@
 @page "/r/{Slug}/{Kind}"
 @inherits CampaignPage
 
-@if (campaign is null || !ThreadType.All.Contains(Kind))
+@if (campaign is null || !ThreadType.All.Contains(Kind) && !IsKind)
 {
     <main class="page"><p>That page wasn't found. <a href="@(campaign?.Url() ?? "/")">Go back</a></p></main>
     return;
 }
-<PageTitle>@ThreadType.Plural(Kind)</PageTitle>
+<PageTitle>@Plural</PageTitle>
 <Workspace Campaign="campaign" Kind="@Kind" @key="campaign.Slug">
     <Sheet>
         <div class="stack" @key="Kind">
-            <h1>@ThreadType.Plural(Kind)</h1>
+            <h1>@Plural</h1>
             <p class="quiet">@About</p>
             <form class="compose" @onsubmit="Add">
                 <TextBox Variant="Variant.Text" Underline="false" Immediate="true" Placeholder="@Hint" aria-label="Name" @bind-Value="name" />
                 <MainBtn ButtonType="ButtonType.Submit" Disabled="@string.IsNullOrWhiteSpace(name)">Add</MainBtn>
             </form>
             @if (problem is not null) { <p class="warn" role="alert">@problem</p> }
-            @foreach (var t in campaign.Threads.Where(t => t.Type == Kind).OrderBy(t => t.Title))
+            @if (IsKind)
+            {
+                @if (All.Count > 1)
+                {
+                    <div class="filters" role="group" aria-label="Show only">
+                        <select aria-label="Page" @bind="onPage"><option value="">Any page</option>@foreach (var p in All.SelectMany(e => EntryPages.Of(campaign, e)).Distinct().OrderBy(p => p.Title)) { <option value="@p.Key">@p.Title</option> }</select>
+                        <select aria-label="Status" @bind="state"><option value="">Any status</option><option value="none">No status</option>@foreach (var x in FactState.All.Where(x => All.Any(e => e.State == x))) { <option value="@x">@FactState.Label(x)</option> }</select>
+                        @if (All.Count(NoPage) is > 0 and var loose) { <Choice On="@unplaced" OnClick="() => unplaced = !unplaced">Not on a page yet · @loose</Choice> }
+                    </div>
+                }
+                @foreach (var e in Shown)
+                {
+                    @if (NoPage(e) && e.Name == Opened)
+                    {
+                        <div class="opened" @key="@($"open {e.Id}")"><EntryPanel Campaign="campaign" Page="campaign.Unplaced" Entry="e" OnEdit="Edit" Editor="@(editing ? Editor(e) : null)" OnSave="@(pages => Save(pages))" OnGone="@(to => Nav.NavigateTo(Urls.EntryUrl(campaign, e, to)))" /></div>
+                        continue;
+                    }
+                    <MudPaper Elevation="0" Class="@($"card entry {Tints.Class(e, "tinted-card")}")" Style="@Tints.Style(e)" @key="e.Id">
+                        <div class="entry-head"><h3><Named Page="e" Href="@e.Url(campaign)" /></h3><StateChip State="@e.State" Label="@(e.State is null ? "No status" : null)" /></div>
+                        <p class="gist">@(e.Text.Length == 0 ? "Nothing written here yet." : ChatLog.ShortTitle(Links.Said(e.Text).ReplaceLineEndings(" "), 180))</p>
+                        <p class="quiet">@(NoPage(e) ? "" : "On ")@if (NoPage(e)) { <a href="@e.Url(campaign)">Put it on a page</a> } @foreach (var p in EntryPages.Of(campaign, e)) { <span class="on-page" @key="p.Key"><Named Page="p" Href="@Urls.EntryUrl(campaign, e, p)" /></span> }</p>
+                    </MudPaper>
+                }
+                @if (All.Count == 0 && !Pages.Any()) { <p class="quiet">None yet.</p> }
+                else if (All.Count > 0 && !Shown.Any()) { <p class="quiet">None match.</p> }
+                @if (Pages.Any()) { <h2>Still pages of their own</h2> <p class="quiet">These are from before they were entries, and still work as they are.</p> }
+            }
+            @foreach (var t in Pages)
             {
                 <MudPaper Elevation="0" Class="@($"card entry {Tints.Class(t, "tinted-card")}")" Style="@Tints.Style(t)" @key="t.Key">
                     <div class="entry-head"><h3><Named Page="t" Href="@t.Url(campaign)" /></h3></div>
                     <PageBody Campaign="campaign" Thread="t" Short="true" />
+                    @if (IsKind)
+                    {
+                        @if (t.Entries.Count > 0) { <p class="quiet">It has @(t.Entries.Count == 1 ? "an entry" : $"{t.Entries.Count} entries") of its own. Use Shows on to put @(t.Entries.Count == 1 ? "it" : "them") on another page and take @(t.Entries.Count == 1 ? "it" : "them") off this one. Then this page can become an entry.</p> }
+                        else { <Btn OnClick="() => Convert(t)">Make it an entry</Btn> }
+                    }
                 </MudPaper>
             }
         </div>
@@ -30,27 +62,90 @@
 
 @code {
     [Parameter] public string Kind { get; set; } = "";
-    private string name = "";
+    /// <summary>The file name of the entry to open here, because it isn't on a page yet.</summary>
+    [SupplyParameterFromQuery(Name = "entry")] public string? Opened { get; set; }
+
+    private string name = "", onPage = "", state = "", words = "", basis = "";
     private string? problem;
+    private bool unplaced, editing;
+
+    private bool IsKind => EntryKind.All.Contains(Kind);
+    private string Plural => IsKind ? EntryKind.Plural(Kind) : ThreadType.Plural(Kind);
+    private bool NoPage(Entry e) => campaign!.Unplaced.Entries.Contains(e);
+    private List<Entry> All => campaign!.Entries.Where(e => e.Kind == Kind).OrderBy(e => e.State == FactState.Retired).ThenBy(e => e.Title).ToList();
+    private IEnumerable<Entry> Shown => All.Where(e => (onPage.Length == 0 || EntryPages.Of(campaign!, e).Any(p => p.Key == onPage))
+        && (state.Length == 0 ? e.State != FactState.Retired || e.Name == Opened : (e.State ?? "none") == state) && (!unplaced || NoPage(e)));
+    private IEnumerable<CampaignThread> Pages => campaign!.Threads.Where(t => t.Type == Kind).OrderBy(t => t.Title);
 
     private string Hint => Kind switch
     {
-        ThreadType.Taste => "A note about the group, or a player's name", ThreadType.StatBlock => "Name a stat block", ThreadType.Rules => "Name a rules reference", ThreadType.Loot => "Name some loot",
-        _ => $"Name a {ThreadType.Label(Kind).ToLowerInvariant()}",
+        ThreadType.Taste => "A note about the group, or a player's name", ThreadType.Loot => "Name some loot", EntryKind.Rules => "Name some rules",
+        _ => $"Name a {(IsKind ? EntryKind.Label(Kind) : ThreadType.Label(Kind)).ToLowerInvariant()}",
     };
 
     private string About => Kind switch
     {
         ThreadType.Taste => "What the group enjoys or is tiring of, with notes on a player if they help. This is about the table and not the world, so none of it is canon.",
-        ThreadType.StatBlock => "Link a stat block to a creature or an NPC, and it can be opened from their card at the table.",
+        EntryKind.StatBlock => "Every stat block in the campaign, wherever it was written. One on a creature's or an NPC's page can be opened from their card at the table.",
+        _ when IsKind => "Everything of this kind in the campaign, wherever it was written. Each one lives on its pages, and this is a list of them.",
         _ => "Each one is a page with its own journal, and can hold pictures. They're also at hand when you run a session.",
     };
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        (editing, problem) = (false, null);
+    }
 
     private void Add()
     {
         if (string.IsNullOrWhiteSpace(name)) return;
+        if (IsKind)
+        {
+            var e = Entry.New(campaign!, campaign!.Unplaced, "", "gm", null, name);
+            e.Kind = Kind;
+            if (!Save(campaign.Unplaced)) return;
+            name = "";
+            Nav.NavigateTo(e.Url(campaign));
+            return;
+        }
         var t = ThreadEditor.New(campaign!, Kind, name);
         if (Store.Create(campaign!, t)) Nav.NavigateTo(t.Url(campaign!));
         else problem = $"{t.Key}.md already exists but couldn't be read. Fix or move that file, then try again.";
+    }
+
+    private void Edit(Entry e) => (editing, words, basis) = (true, e.Text, e.Text);
+
+    private RenderFragment Editor(Entry e) => @<text>
+        <TextArea Lines="6" Immediate="true" AutoFocus="true" aria-label="Entry" @bind-Value="words" />
+        <div class="choices"><MainBtn OnClick="() => SaveWords(e)">Save</MainBtn><Btn OnClick="() => editing = false">Cancel</Btn></div>
+    </text>;
+
+    private void SaveWords(Entry e)
+    {
+        if (e.Text != basis) { (basis, problem) = (e.Text, "This was changed somewhere else while you were writing. Save again to keep yours, or cancel to use the other version."); return; }
+        var change = ThreadEditor.Reword(campaign!, campaign!.Unplaced, e, words.ReplaceLineEndings("\n"));
+        if (Save([.. change.Threads, .. change.Sessions])) editing = false;
+    }
+
+    private void Convert(CampaignThread t)
+    {
+        try
+        {
+            if (Store.Locked(() => KindsOfEntry.Convert(campaign!.Folder, t.Key)) == 0) problem = $"{t.Title} stays a page for now, because an entry or a session still needs it.";
+            Reload();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"Not changed: {e.Message}"; }
+    }
+
+    private bool Save(params IPage[] pages)
+    {
+        try
+        {
+            foreach (var p in pages) Store.Save(campaign!, p);
+            problem = null;
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"Not saved: {e.Message}"; return false; }
     }
 }

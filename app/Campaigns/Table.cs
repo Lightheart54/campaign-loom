@@ -52,7 +52,7 @@ public static class Table
         var named = s.Scenes.SelectMany(x => x.Secrets).ToHashSet();
         var used = s.Picks.Where(p => p.State == PickState.Picked).Select(p => p.Thread).Concat(s.Scenes.SelectMany(x => x.Cast).Select(x => x.Thread)).ToHashSet();
         return c.Threads.SelectMany(t => t.Entries).Where(e => named.Contains(e.Id) || EntryPages.Of(c, e).Any(p => used.Contains(p.Key)))
-            .Where(IsSecret).OrderByDescending(e => named.Contains(e.Id)).ToList();
+            .Where(e => IsSecret(e) && (e.Kind is null || named.Contains(e.Id))).OrderByDescending(e => named.Contains(e.Id)).ToList();
     }
 
     public static bool IsSecret(Entry e) => e.State is FactState.Prepped or FactState.Working or FactState.Canon && !Knowledge.IsPublic(e);
@@ -65,8 +65,22 @@ public static class Table
         return c.Threads.Where(t => types.Contains(t.Type)).OrderBy(t => used.Contains(t.Key) ? 0 : beside.Contains(t.Key) ? 1 : 2).ThenBy(t => t.Title).ToList();
     }
 
-    public static CampaignThread? StatBlock(Campaign c, CampaignThread t) =>
-        t.Type == ThreadType.StatBlock ? t : ThreadEditor.Related(c, t).FirstOrDefault(o => o.Type == ThreadType.StatBlock);
+    /// <summary>The entries of these kinds, wherever they are. The ones on this session's pages come first.</summary>
+    public static IReadOnlyList<Entry> AtHand(Campaign c, Session s, params string[] kinds)
+    {
+        var used = s.Scenes.SelectMany(x => x.Cast).Select(x => x.Thread).Concat(s.Picks.Where(p => p.State == PickState.Picked).Select(p => p.Thread)).ToHashSet();
+        return c.Entries.Where(e => e.State != FactState.Retired && kinds.Contains(e.Kind))
+            .OrderBy(e => used.Contains(e.Id) || e.Was is not null && used.Contains(e.Was) || EntryPages.Of(c, e).Any(p => used.Contains(p.Key)) ? 0 : 1).ThenBy(e => e.Title).ToList();
+    }
+
+    /// <summary>A stat block that shows on this page, or that it links to. It can also be a page, from before format 2.</summary>
+    public static IPage? StatBlock(Campaign c, CampaignThread t)
+    {
+        if (t.Type == ThreadType.StatBlock) return t;
+        static bool Is(Entry e) => e is { Kind: EntryKind.StatBlock, State: not FactState.Retired };
+        return EntryPages.On(c, t).FirstOrDefault(Is) ?? Links.All(c).Where(r => r.IsOn(t) && r.Targets.Count == 1).Select(r => r.Targets[0]).OfType<Entry>().FirstOrDefault(Is)
+            ?? (IPage?)ThreadEditor.Related(c, t).FirstOrDefault(o => o.Type == ThreadType.StatBlock);
+    }
 
     /// <summary>
     /// Starts the debrief with everything the plan expected, still unanswered. What the GM marked revealed is answered already,

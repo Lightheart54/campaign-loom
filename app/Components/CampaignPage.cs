@@ -48,6 +48,7 @@ public static class Urls
     {
         CampaignThread t => $"/t/{Uri.EscapeDataString(c.Slug)}/{Uri.EscapeDataString(t.Name)}",
         Session s => s.StepUrl(c, StepFor(s)),
+        Entry e => EntryUrl(c, e),
         _ => c.Url(),
     };
 
@@ -71,7 +72,11 @@ public static class Urls
 
     /// <summary>Its home, or another page that shows it, with the entry opened in the journal.</summary>
     public static string EntryUrl(Campaign c, Entry e, IPage? on = null) =>
-        ((on is not null && EntryPages.Shows(on, e) ? on : EntryPages.Home(c, e))?.Url(c) ?? "") + "?entry=" + Uri.EscapeDataString(e.Name);
+        (on is not null and not Unplaced && EntryPages.Shows(on, e) ? on.Url(c) : EntryPages.Home(c, e) switch
+        {
+            // It is only in the list of its kind.
+            Unplaced => KindUrl(c, e.Kind ?? EntryKind.StatBlock), { } home => home.Url(c), _ => "",
+        }) + "?entry=" + Uri.EscapeDataString(e.Name);
 
-    public static string Kind(this IPage page) => page is CampaignThread t ? ThreadType.Label(t.Type) : "Session";
+    public static string Kind(this IPage page) => Links.Label(page);
 }

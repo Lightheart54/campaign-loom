@@ -1,5 +1,5 @@
 <Picker Class="field" Label="Type" Value="@Value" ValueChanged="ValueChanged" ToStringFunc="@(v => ThreadType.Label(v ?? ThreadType.Story))">
-    @foreach (var type in ThreadType.All) { <MudSelectItem T="string" Value="@type">@ThreadType.Label(type)</MudSelectItem> }
+    @foreach (var type in ThreadType.Offered.Union([Value])) { <MudSelectItem T="string" Value="@type">@ThreadType.Label(type)</MudSelectItem> }
 </Picker>
 @code {
     [Parameter, EditorRequired] public string Value { get; set; } = "";

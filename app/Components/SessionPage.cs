@@ -27,6 +27,7 @@ public abstract class SessionPage : CampaignPage
     }
 
     protected void GoTo(string step) => Nav.NavigateTo(session!.StepUrl(campaign!, step));
-    protected CampaignThread? Thread(string? key) => campaign!.Threads.FirstOrDefault(t => t.Key == key);
+    /// <summary>A page, or a stat block and such, that the session uses.</summary>
+    protected IPage? Thread(string? key) => campaign!.Find(key);
     protected string? ThreadTitle(string? key) => Thread(key)?.Title;
 }

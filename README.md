@@ -160,6 +160,8 @@ For a stat block, put Markdown between these two lines, with an empty line after
 </div>
 ```
 
+To give it a name and list it under **Stat blocks**, open the entry's menu and choose **Make it a stat block, table, map…**. That works for tables, maps, handouts and rules too. Each one shows on the pages you choose, and can be opened when you run a session.
+
 Use `item-card` instead for an item, or `read-aloud` for text to read out. Scripts, page styles and pictures from the internet are left out, so it is safe to open a campaign someone shared with you.
 
 ## Update

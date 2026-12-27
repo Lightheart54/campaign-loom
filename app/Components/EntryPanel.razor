@@ -1,21 +1,24 @@
-@* One idea, prep or canon, opened where it stands in the journal: what it says, how settled it is, who knows it and where it came from. *@
-<section class="@($"own-card {Entry.State}")" aria-label="@FactState.Label(Entry.State)">
+@* One idea, prep or canon, or a stat block and such, opened where it stands in the journal: what it says, how settled it is, who knows it and where it came from. *@
+<section class="@($"own-card {Entry.State}{(Entry.Kind is null ? "" : " kinded")}")" aria-label="@(Entry.Title ?? FactState.Label(Entry.State))">
     <div class="own-head">
-        <StateChip State="@Entry.State" Solid="true" />
+        @if (Entry.Title is not null) { <h3><Named Page="Entry" /></h3> }
+        <StateChip State="@Entry.State" Solid="true" Label="@(Entry.State is null ? "No status" : null)" />
         @if (Entry.Early) { <span class="flag">Not in play yet</span> }
         <span class="quiet">@About</span>
         <TalkButton Label="Talk about it" OnClick="() => OnTalk.InvokeAsync(Entry)" />
-        <a href="@Page.Url(Campaign)">Close</a>
+        <a href="@(Page is Unplaced ? Urls.KindUrl(Campaign, Entry.Kind!) : Page.Url(Campaign))">Close</a>
     </div>
     @if (Editor is not null) { @Editor }
     else
     {
-        <div class="own-text"><Rich Small="true" Campaign="Campaign" Text="@Entry.Text" From="Page" />
+        <div class="own-text"><Rich Small="true" Campaign="Campaign" Text="@Entry.Text" From="@(Entry.Title is null ? Page : Entry)" />
+            @if (Entry.Text.Length == 0) { <p class="quiet">Nothing written here yet.</p> }
             @if (!Entry.Settled && Entry.State != FactState.Retired) { <button type="button" class="link" @onclick="() => OnEdit.InvokeAsync(Entry)">Edit text</button> }</div>
         @if (Entry.Review) { <p class="warn">Something this was built on changed. <button type="button" class="link" @onclick="StillTrue">Still true</button></p> }
         <div class="own-row" role="group" aria-label="Status">
             <span class="quiet">Status</span>
-            @if (Entry.Settled) { <span class="quiet">Established in play, so only a debrief can change it.</span> }
+            @if (EntryPages.Home(Campaign, Entry) is Session) { <span class="quiet">Put it on a thread, character or place first.</span> }
+            else if (Entry.Settled) { <span class="quiet">Established in play, so only a debrief can change it.</span> }
             else
             {
                 <div class="choices">
@@ -52,6 +55,7 @@
             </div>
         }
     }
+    @if (Editor is null) { <KindRow Campaign="Campaign" Entry="Entry" /> }
     @if (Editor is null) { <ShownOn Campaign="Campaign" Page="Page" Entry="Entry" OnSave="OnSave" OnGone="OnGone" /> }
     @if (ShowFrom && From is { } from)
     {
@@ -65,7 +69,7 @@
 
 @code {
     [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
-    [Parameter, EditorRequired] public CampaignThread Page { get; set; } = null!;
+    [Parameter, EditorRequired] public IPage Page { get; set; } = null!;
     [Parameter, EditorRequired] public Entry Entry { get; set; } = null!;
     /// <summary>The box for its words, while the GM is changing them. The journal owns it.</summary>
     [Parameter] public RenderFragment? Editor { get; set; }

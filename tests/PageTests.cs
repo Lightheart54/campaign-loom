@@ -93,6 +93,27 @@ public sealed class PageTests : IDisposable
         Assert.Contains("Edit text", open);
     }
 
+    [Fact]
+    public async Task The_list_of_a_kind_shows_what_is_on_pages_and_opens_what_isnt()
+    {
+        var c = store.Load("my game")!;
+        foreach (var (title, home) in new (string, IPage)[] { ("Marsh Hound", c.Threads[0]), ("Harbor watch", c.Unplaced) })
+            Entry.New(c, home, "**AC** 13", "gm", null, title).Kind = EntryKind.StatBlock;
+        store.Save(c, c.Threads[0]);
+        store.Save(c, c.Unplaced);
+        var (hound, watch) = (c.Threads[0].Entries[0], c.Unplaced.Entries[0]);
+
+        var list = await Render(typeof(KindPage), new() { ["Slug"] = "my game", ["Kind"] = "stat-block" });
+        Assert.Contains($"/t/my%20game/a?entry={hound.Name}", list);
+        Assert.Contains($"/r/my%20game/stat-block?entry={watch.Name}", list);
+        Assert.Contains("Not on a page yet · 1", System.Net.WebUtility.HtmlDecode(list));
+        Assert.Contains("Edit text", await Render(typeof(KindPage), new() { ["Slug"] = "my game", ["Kind"] = "stat-block" }, $"r/my%20game/stat-block?entry={watch.Name}"));
+        var page = await Render(typeof(ThreadPage), new() { ["Slug"] = "my game", ["Name"] = "a" }, $"t/my%20game/a?entry={hound.Name}");
+        Assert.Contains("No status", page);
+        Assert.Contains("At hand", page);
+        Assert.Contains("Edit text", page);
+    }
+
     [Theory, InlineData(ThreadType.Story), InlineData(ThreadType.Pc), InlineData(ThreadType.Npc)]
     public async Task A_thread_page_opens_with_no_session_and_shows_every_entry_but_the_dropped_ones(string type)
     {

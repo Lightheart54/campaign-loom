@@ -167,7 +167,7 @@ public static class Brief
         {
             b.Append($"- {x.Title}\n");
             foreach (var beat in x.Beats) b.Append($"  - {(beat.Happened ? "[happened tonight] " : "")}{beat.Text}\n");
-            if (x.Cast.Count > 0) b.Append($"  In it: {string.Join("; ", x.Cast.Select(p => $"{c.Threads.FirstOrDefault(t => t.Key == p.Thread)?.Title ?? p.Thread}{(string.IsNullOrWhiteSpace(p.Note) ? "" : $" ({p.Note})")}"))}\n");
+            if (x.Cast.Count > 0) b.Append($"  In it: {string.Join("; ", x.Cast.Select(p => $"{c.Find(p.Thread)?.Title ?? p.Thread}{(string.IsNullOrWhiteSpace(p.Note) ? "" : $" ({p.Note})")}"))}\n");
         }
         if (session.Scenes.Count == 0) b.Append("- none yet\n");
     }
@@ -208,7 +208,7 @@ public static class Brief
     {
         if (picks?.Focus is not { } id || c.Entries.FirstOrDefault(e => e.Id == id) is not { } e) return;
         var text = e.State is null ? Links.Remaining(e.Text) : e.Text;
-        if (text.Length > 0) b.Append($"\nTHE GM STARTED THIS CHAT TO TALK ABOUT\n[{(e.State is null ? "journal entry, unconfirmed" : $"{e.State}, {Knowledge.ForClaude(c, e)}")}] {text}\n");
+        if (text.Length > 0) b.Append($"\nTHE GM STARTED THIS CHAT TO TALK ABOUT\n[{(e.State is null ? e.Kind is null ? "journal entry, unconfirmed" : Named(e) : $"{e.State}, {Knowledge.ForClaude(c, e)}")}] {text}\n");
     }
 
     /// <summary>Everything that is neither a fact nor a plan for certain: journals, notes, session plans and dropped facts.</summary>
@@ -217,6 +217,12 @@ public static class Brief
         var journal = pieces.Where(p => p.Label == ChatContext.Note).OrderByDescending(p => p.Entry!.Written, StringComparer.Ordinal).ToList();
         if (journal.Count > 0) b.Append("\nGM'S JOURNAL: unconfirmed thinking, newest first. Not canon and not a plan. What the GM already took from it is listed as an idea, prep or canon instead.\n");
         foreach (var p in journal) b.Append($"[{p.Entry!.Written?.Split('T')[0] ?? "no date"}, {p.Page!.Key}] {p.Text}\n");
+
+        // Nothing else lists one that isn't on a page.
+        var hand = pieces.Where(p => p.Label == ChatContext.AtHand || p.Page is Unplaced && p.Label != FactState.Retired).ToList();
+        if (hand.Count > 0) b.Append("\nAT HAND: stat blocks, tables, maps, handouts and rules the GM keeps. Having one doesn't mean it came up in play.\n");
+        foreach (var p in hand)
+            b.Append($"- {Named(p.Entry!)}: {Lines(p.Entry!.Text)} ({string.Join(" and ", EntryPages.Of(c, p.Entry!).Select(x => x.Key).DefaultIfEmpty("not on a page yet"))}{(p.Entry!.State is { } state ? $", {FactState.Label(state).ToLowerInvariant()}" : "")})\n");
 
         foreach (var p in pieces.Where(p => p.Label == ChatContext.Notes))
             b.Append($"\nGM'S NOTES ON {p.Page!.Key}: unconfirmed. Not canon and not a plan, even if they sound certain.\n{p.Page.Body.Trim()}\n");
@@ -242,6 +248,8 @@ public static class Brief
 
     /// <summary>A fact on one line, unless it is a table or HTML, which can't be read that way.</summary>
     private static string Lines(string text) => Links.HasLayout(text) ? $"\n    {text.ReplaceLineEndings("\n    ")}\n " : text.ReplaceLineEndings(" ");
+
+    private static string Named(Entry e) => $"{e.Title} [{EntryKind.Label(e.Kind).ToLowerInvariant()}]";
 
     private static string Describe(CampaignThread t)
     {
@@ -315,7 +323,7 @@ public static class Brief
         foreach (var f in EntryPages.On(c, t).Where(f => include(t, f)))
         {
             if (!said.Add(f)) continue;
-            b.Append($"- {Lines(f.Text)} ({string.Join(" and ", EntryPages.Of(c, f).Select(p => p.Key))}");
+            b.Append($"- {(f.Kind is null ? "" : $"{Named(f)}: ")}{Lines(f.Text)} ({string.Join(" and ", EntryPages.Of(c, f).Select(p => p.Key))}");
             if (f.Session is not null) b.Append($", {f.Session}");
             b.Append($", {Knowledge.ForClaude(c, f)}");
             if (f.Shelved) b.Append(", on the shelf: prepared but not used yet");

@@ -77,9 +77,9 @@ library/<campaign>/     its own private Git repository
 `library/` stands for the campaigns folder, wherever it is: see "Where things are kept". Each campaign in it is its own
 repository, so nothing from a real campaign ends up in the app's.
 
-Player characters, NPCs and resources (`map`, `handout`, `stat-block`, `rules`, `location`, `loot`) are threads with a
+Player characters, NPCs, places (`location`) and items (`loot`) are threads with a
 different `type`, in the same folder. So is `taste`, what the table enjoys. Factions can become a type the same way.
-Resources aren't offered as threads for a session, and taste is only given to Claude if the GM adds it to a chat.
+Stat blocks, tables, maps, handouts and rules are entries: see "Kinds of entry". Places and items aren't offered as threads for a session, and taste is only given to Claude if the GM adds it to a chat.
 
 Each file is markdown with YAML front matter. A fact is an entry with a state, and each entry is its own file, so
 one NPC can have a mix of canon and tentative facts. `on` lists the pages that show it: see "Entries on several pages".
@@ -132,13 +132,46 @@ Asked for by the GM in issue 5, and built on 2026-12-27. An entry shows in full 
 - An entry on two pages connects them, and Connected threads shows it as the reason. Its links count on each of its pages.
 - Claude is told it once, with all its pages. A session that uses any of its pages has it, and a debrief marks all of them as touched.
 
+### Kinds of entry
+
+Built on 2026-12-27, as step 2 of "Draft: brainstorm first, organize after". A stat block belongs to the thread it came up in, and the Stat blocks area is only a list.
+
+```markdown
+---
+type: entry
+on: [threads/greywater]
+kind: stat-block        # stat-block | table | map | handout | rules
+title: Reedback
+was: threads/reedback   # only if it was a page before format 2
+---
+**AC** 13 **HP** 52
+```
+
+- An entry with a kind has a name (`title`, and optional `aliases` and `color`), so it can be linked, found, put in a folder and used in a scene like a page. In the code `Entry`
+  is an `IPage` too, but `Campaign.Pages` doesn't list it: use `Campaign.Find` for a key that can be either.
+- It can have a status like any entry, or none. None says only that the GM has it, and Claude is told that under "AT HAND", apart from the journal.
+- It can wait without a page, and then opens in the list of its kind. Any other entry needs a page. `Campaign.Unplaced` holds the ones that wait.
+- Any entry can be made one of these from its menu, by hand. At the table has them under Locations, Creatures, Loot and Rules, and they aren't listed as secrets.
+- Places and items stay pages, because they have a history of their own.
+
+**The update to format 2** (`Campaigns/KindsOfEntry.cs`) makes the old pages of these types into entries:
+
+- One goes on the pages it was linked with by hand, in either file. Without those, it goes on the pages whose text links to it or that it links to. Otherwise it waits without a page.
+  It gets no status, because the app can't know if it was used.
+- `was` keeps its old address, and `Campaign.Find` and links go by it. So no other file is changed, which keeps the first sync afterwards small.
+- A page with entries of its own stays a page, and so does one that a debrief or plan has something for. It is listed in its area, where the GM can make it an entry once that is moved.
+- Two PCs that update on their own write the same files, so they don't conflict. An old PC can still send an entry for a page that became one here: it is shown on the page where that
+  one went. A page it sends stays a page until the GM makes it an entry.
+- Undoing only a removed page on the Sync page brings the page back beside its entry. Nothing is lost.
+- Fields the GM had made up that now have a meaning (`kind`, `title`, `aliases`, `color`, `was` on an entry) become `my_kind` and so on.
+
 ### The format number
 
 `campaign.md` says which version of the file format the campaign has, so a later app can tell what it is opening:
 
 ```markdown
 ---
-format: 1
+format: 2
 ---
 # Winter Vale
 ```
@@ -157,6 +190,8 @@ format: 1
 - A folder without a `campaign.md` is left as it is.
 - **An older app leaves a newer campaign alone.** The first page lists it and says to update the app. It can still be deleted from the PC. It isn't
   imported, and a sync doesn't bring in a newer format from GitHub: the snapshot is saved on this PC, and the GM can go on working.
+- **The example campaign on GitHub stays in the oldest format that an installed version needs.** "Try the example" downloads its newest files, and version 0.1.0 refuses
+  one in format 2. A newer app updates its copy by itself, so the example needs no change for a new format. It can use new optional fields, because older apps keep those.
 
 ### What an entry can hold
 
@@ -586,7 +621,7 @@ Decided by the GM on 2026-12-26:
 - Each campaign gets its own private repository. This is to be settled before journals are built, so the files
   move only once. Moved on 2026-12-26: the 14 facts there were became 14 entries, with
   the same text, states and links.
-- Resources start with maps, handouts, stat blocks and rules references. This is a first cut.
+- Resources start with maps, handouts, stat blocks and rules references. This is a first cut. Since format 2 those are entries.
 - The GM wants to see an SVG mockup before anything is built: `docs/mockups/workspace.svg` and
   `docs/mockups/table.svg`. The GM is happy with both as a starting point, including the crossed-out text. The
   link between crossed-out text and what it became has to stand out, and it was redrawn for review.
@@ -747,7 +782,7 @@ Proposed by Claude:
 
 ## Draft: brainstorm first, organize after
 
-Approved by the GM on 2026-12-27. Step 1 is built, and the rest is planned.
+Approved by the GM on 2026-12-27. Steps 1 and 2 are built, and the rest is planned.
 
 The GM said: nobody jumps between threads to put each thing in its place while thinking. They brainstorm, to prepare or just because, and organize afterwards. Any
 thread can be where a brainstorm starts, but what comes up in it has to be related out. Picking, promoting and superseding stay key.
@@ -763,8 +798,7 @@ thread can be where a brainstorm starts, but what comes up in it has to be relat
 - **The chat pane stays**, for asking about things. Its chats stay on the PC, and one can be made a brainstorm.
 - **It has to work without AI** as much as possible, and it has to be clear what uses it. Each step can be done by hand, and Claude only saves work.
 
-Existing campaigns are updated automatically. A stat block, map, handout or rules page becomes an entry on the pages it is linked with, without a status, because the app
-can't know if it was used. One with entries of its own stays a page until the GM moves it, so no canon ends up on the wrong page.
+Existing campaigns are updated automatically.
 
 Build order: 1. entries on several pages, 2. stat blocks and the rest as entries, 3. brainstorms, 4. Organize, with replacing and forking.
 

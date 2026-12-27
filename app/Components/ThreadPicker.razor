@@ -8,7 +8,7 @@
     [Parameter] public string? Value { get; set; }
     /// <summary>Null when the GM goes back to no thread.</summary>
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
-    [Parameter, EditorRequired] public IEnumerable<CampaignThread> Threads { get; set; } = [];
+    [Parameter, EditorRequired] public IEnumerable<IPage> Threads { get; set; } = [];
 
     private string Name(string? key) => Threads.FirstOrDefault(t => t.Key == key)?.Title ?? None;
     private Task Picked(string? key) => ValueChanged.InvokeAsync(string.IsNullOrEmpty(key) ? null : key);

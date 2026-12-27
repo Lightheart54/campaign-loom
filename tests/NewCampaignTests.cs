@@ -57,7 +57,7 @@ public sealed class NewCampaignTests : IDisposable
         Assert.Equal(["the-grans-vale"], InLibrary());
         var c = Assert.Single(store.List());
         Assert.Equal("The Gran's Vale", c.Name);
-        Assert.Equal("---\nformat: 1\n---\n# The Gran's Vale\n", File.ReadAllText(Path.Combine(c.Folder, "campaign.md")));
+        Assert.Equal("---\nformat: 2\n---\n# The Gran's Vale\n", File.ReadAllText(Path.Combine(c.Folder, "campaign.md")));
         Assert.Empty(c.Errors);
         sync.Look(c, false);
         var state = sync.Last(c)!;
@@ -96,7 +96,7 @@ public sealed class NewCampaignTests : IDisposable
         var c = store.Load("practice")!;
         Assert.Equal("Practice", c.Name);
         Assert.Equal("Cass", Assert.Single(c.Threads).Title);
-        Assert.Equal("---\nformat: 1\n---\n# Practice\n\nWords below the name.\n", File.ReadAllText(Path.Combine(c.Folder, "campaign.md")));
+        Assert.Equal("---\nformat: 2\n---\n# Practice\n\nWords below the name.\n", File.ReadAllText(Path.Combine(c.Folder, "campaign.md")));
         // Nothing leads back to the example, so a sync can never try to send to it.
         Assert.Equal("", Run(c.Folder, "remote"));
         Assert.DoesNotContain("own history", Run(c.Folder, "log", "--all", "--format=%s"));
@@ -129,10 +129,10 @@ public sealed class NewCampaignTests : IDisposable
     [Fact]
     public void A_copy_keeps_the_examples_format_and_one_that_is_too_new_isnt_made()
     {
-        File.WriteAllText(Path.Combine(Example, "campaign.md"), "---\n# A comment\nformat: 1\n---\n# The Empty Ferry\n");
+        File.WriteAllText(Path.Combine(Example, "campaign.md"), "---\n# A comment\nformat: 2\n---\n# The Empty Ferry\n");
         Run(Example, "-c", "user.name=E", "-c", "user.email=e@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qam", "Number");
         Assert.Null(Maker().Create("Practice", true).Problem);
-        Assert.Equal("---\n# A comment\nformat: 1\n---\n# Practice\n", File.ReadAllText(Path.Combine(Library, "practice", "campaign.md")));
+        Assert.Equal("---\n# A comment\nformat: 2\n---\n# Practice\n", File.ReadAllText(Path.Combine(Library, "practice", "campaign.md")));
 
         File.WriteAllText(Path.Combine(Example, "campaign.md"), $"---\nformat: {CampaignStore.Format + 1}\n---\n# The Empty Ferry\n");
         Run(Example, "-c", "user.name=E", "-c", "user.email=e@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qam", "Newer");
