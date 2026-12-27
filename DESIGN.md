@@ -388,6 +388,15 @@ Asked for by the GM on 2026-12-27. A GM gets one file, `CampaignLoom-win-x64-Set
   colors and sign-in are elsewhere and stay: see "Where things are kept".
 - The installer isn't signed yet, so Windows warns about it. `--signParams` after the build command signs it, once there is a certificate.
 
+### Releases
+
+Asked for by the GM on 2026-12-27: the example is tagged for each release too, so **Try the example** gets a version that the app can open. The steps are under "Make a release" in `README.md`.
+
+- **Both repositories get the same tag**, such as `v0.2.0`, after `Version` in `app/CampaignLoom.csproj`.
+- The app downloads the example at the newest tag that isn't newer than itself. If a tag was forgotten, it gets the one before it. If no tag fits, it gets the newest files.
+- So the example's `main` can move to a new format or use new things together with the app. Installed versions keep the example they were made with.
+- **Tag the example before the app is published**, and never move or delete a tag that an installed app uses. To correct the example for an older app, release a new version of the app.
+
 Started from its icon, the app has no console window. The code is `app/Launch.cs`.
 
 - **It opens the browser by itself**, once it is ready.
@@ -407,7 +416,7 @@ Asked for by the GM on 2026-12-27. **New campaign** on the first page makes one,
   with a dot. A folder that is already there is never written to. The code is `Campaigns/NewCampaigns.cs`.
 - It gets a Git repository and a first snapshot. If it isn't on GitHub, the top bar says it is on this PC, and its Sync page offers to put it there.
 - A throwaway copy of the app can't make campaigns, because they would be deleted with it.
-- `ExampleCampaign` in `app/appsettings.json` says where the example is downloaded from.
+- `ExampleCampaign` in `app/appsettings.json` says where the example is downloaded from. The app takes the version of it that fits: see "Releases".
 
 ### Git
 

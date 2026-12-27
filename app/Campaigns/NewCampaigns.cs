@@ -14,12 +14,13 @@ public sealed record Deleted(string? Problem, string? Left = null);
 /// Makes campaigns in the library: empty, as the GM's own copy of the example, or from GitHub. Also deletes them from this PC. It never writes into a folder that is
 /// already there. A campaign is put together out of sight, so one that fails halfway is never seen.
 /// </summary>
-public sealed class NewCampaigns(CampaignStore store, Sync sync, string library, string example, bool available = true)
+public sealed class NewCampaigns(CampaignStore store, Sync sync, string library, string example, bool available = true, Version? app = null)
 {
     public const string ExampleName = "The Empty Ferry";
     private const string Unfinished = ".new-", Unwanted = ".deleted-";
     private const string Closed = "Campaign Loom is about to start over. Try again in a moment.";
     private readonly object gate = new();
+    private readonly Version app = app ?? typeof(NewCampaigns).Assembly.GetName().Version!;
 
     /// <summary>False when the app runs on a throwaway copy, where a new campaign would be deleted with it.</summary>
     public bool Available => available;
@@ -49,7 +50,8 @@ public sealed class NewCampaigns(CampaignStore store, Sync sync, string library,
             {
                 if (fromExample)
                 {
-                    var got = Sync.Git(c, "clone", "--quiet", "--depth", "1", example, ".");
+                    var tags = Sync.Git(c, "ls-remote", "--quiet", "--tags", "--refs", example);
+                    var got = tags.Code != 0 ? tags : Sync.Git(c, ["clone", "--quiet", "--depth", "1", .. For(app, tags.Text) is { } tag ? new[] { "--branch", tag } : [], example, "."]);
                     if (got.Code != 0) return $"The example couldn't be downloaded. {Sync.Reason(got)}";
                     // The copy is the GM's own, so it starts with a history of its own.
                     Remove(Path.Combine(c.Folder, ".git"));
@@ -193,6 +195,15 @@ public sealed class NewCampaigns(CampaignStore store, Sync sync, string library,
         store.Announce();
         return null;
     }
+
+    /// <summary>
+    /// The example's tag that fits this version of the app: the newest that isn't newer than the app. Null if there is none, and then the
+    /// newest example is used. The tags are named after the app's versions, such as v0.1.0: see "Releases" in DESIGN.md.
+    /// </summary>
+    internal static string? For(Version app, string tags) => tags.Split('\n')
+        .Select(line => System.Text.RegularExpressions.Regex.Match(line, @"\trefs/tags/(v(\d{1,6}\.\d{1,6}\.\d{1,6}))\s*$")).Where(m => m.Success)
+        .Select(m => (Tag: m.Groups[1].Value, Version: Version.Parse(m.Groups[2].Value)))
+        .Where(t => t.Version <= new Version(app.Major, app.Minor, Math.Max(app.Build, 0))).OrderByDescending(t => t.Version).Select(t => t.Tag).FirstOrDefault();
 
     private static bool IsNewer(Campaign c) =>
         Path.Combine(c.Folder, "campaign.md") is var file && File.Exists(file) && CampaignStore.Head(File.ReadAllText(file)).Format > CampaignStore.Format;
