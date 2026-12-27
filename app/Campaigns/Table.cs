@@ -14,12 +14,27 @@ public static class Table
         return note;
     }
 
-    /// <summary>Checks off something that might happen, or takes that back along with its note.</summary>
-    public static void Mark(Session s, SceneBeat beat)
+    /// <summary>
+    /// Checks off something that might happen, or takes that back along with its note. The screen may still be showing the session
+    /// as it was before the last save, so the beat is looked up in this one.
+    /// </summary>
+    public static void Mark(Session s, SceneBeat shown)
     {
+        var all = s.Scenes.SelectMany(x => x.Beats).ToList();
+        if ((all.Contains(shown) ? shown : (Current(s)?.Beats ?? []).Concat(all).FirstOrDefault(b => b.Text == shown.Text)) is not { } beat) return;
         beat.Happened = !beat.Happened;
         if (beat.Happened) Note(s, beat.Text, NoteKind.Happened);
         else if (s.Log.FindLastIndex(n => !n.Sorted && n.Kind == NoteKind.Happened && n.Text == beat.Text.Trim()) is >= 0 and var at) s.Log.RemoveAt(at);
+    }
+
+    /// <summary>Takes a note back, and the check mark that came with it.</summary>
+    public static void Remove(Session s, TableNote shown)
+    {
+        var at = s.Log.IndexOf(shown);
+        if (at < 0) at = s.Log.FindIndex(n => n.At == shown.At && n.Kind == shown.Kind && n.Text == shown.Text && n.Entry == shown.Entry);
+        if (at < 0) return;
+        s.Log.RemoveAt(at);
+        if (shown.Kind == NoteKind.Happened) foreach (var b in s.Scenes.SelectMany(x => x.Beats).Where(b => b.Text.Trim() == shown.Text)) b.Happened = false;
     }
 
     public static bool Logged(Session s, Entry secret, string kind) => s.Log.Any(n => n.Entry == secret.Id && n.Kind == kind);
@@ -28,7 +43,7 @@ public static class Table
     public static void Tap(Campaign c, Session s, Entry secret, string kind)
     {
         if (s.Log.FindLastIndex(n => !n.Sorted && n.Entry == secret.Id && n.Kind == kind) is >= 0 and var at) s.Log.RemoveAt(at);
-        else if (!Logged(s, secret, kind)) Note(s, Links.Plain(secret.Text), kind, secret, c.Threads.FirstOrDefault(t => t.Entries.Contains(secret))?.Key);
+        else if (!Logged(s, secret, kind)) Note(s, Links.Plain(secret.Text), kind, secret, c.Threads.FirstOrDefault(t => t.Entries.Any(e => e.Id == secret.Id))?.Key);
     }
 
     /// <summary>What the party doesn't know, on the threads this session uses and in its scenes.</summary>
