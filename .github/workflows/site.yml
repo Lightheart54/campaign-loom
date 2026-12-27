@@ -1,0 +1,37 @@
+# Puts site/ on GitHub Pages, as https://campaignloom.net
+name: Landing page
+
+on:
+  push:
+    branches: [main]
+    paths: [site/**, .github/workflows/site.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that the download works
+        run: |
+          links=$(grep -o 'https://[^"]*/releases/download/[^"]*' site/index.html | sort -u)
+          test -n "$links"
+          for link in $links; do
+            curl -fsSIL --retry 3 -o /dev/null "$link" || { echo "::error::$link doesn't work. Publish that release first, then run this again."; exit 1; }
+          done
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - uses: actions/deploy-pages@v5
+        id: pages

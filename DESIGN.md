@@ -432,6 +432,18 @@ Asked for by the GM on 2026-12-27: the example is tagged for each release too, s
 - So the example's `main` can move to a new format or use new things together with the app. Installed versions keep the example they were made with.
 - **Tag the example before the app is published**, and never move or delete a tag that an installed app uses. To correct the example for an older app, release a new version of the app.
 
+### The landing page
+
+Asked for by the GM on 2026-12-27: campaignloom.net is where a GM who isn't a developer finds the app. It is plain HTML in `site/`, on GitHub Pages.
+
+- **It says what uses AI and what doesn't**, side by side, and that the app works without it. Keep both lists true when a feature is added.
+- It warns about the unsigned installer before the download, and says this is an early test. Search engines are asked to leave it out until the public release.
+- Its pictures and names are only from the example campaign, never from a real one.
+- It loads nothing from other sites, and has no scripts, cookies or visitor counting. The fonts are in `site/fonts`.
+- `.github/workflows/site.yml` publishes it, and stops if the download link doesn't work. So a version on the page is always one that a GM can get.
+
+### Starting
+
 Started from its icon, the app has no console window. The code is `app/Launch.cs`.
 
 - **It opens the browser by itself**, once it is ready.
