@@ -34,6 +34,8 @@ public sealed class PageTests : IDisposable
     public void Dispose()
     {
         store.Dispose();
+        // Git marks its files as read-only, and Windows won't delete those.
+        foreach (var f in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal);
         Directory.Delete(root, true);
     }
 
