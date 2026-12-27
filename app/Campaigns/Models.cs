@@ -385,6 +385,8 @@ public class Brainstorm : IPage
     public string? Started { get; set; }
     /// <summary>The page the GM was on. It doesn't decide where anything in it goes.</summary>
     public string? StartedOn { get; set; }
+    /// <summary>The GM is done with it. It stays in the campaign, but out of the lists until they want it back.</summary>
+    public bool Archived { get; set; }
 
     /// <summary>The file name, which is also its address in the app.</summary>
     [YamlIgnore] public string Name => Key[(Key.IndexOf('/') + 1)..];

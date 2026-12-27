@@ -33,6 +33,8 @@ public static class Brainstorms
         // Two parts from the same second would have no order.
         if (last is not null && string.CompareOrdinal(part.Written, last) <= 0 && DateTime.TryParse(last, CultureInfo.InvariantCulture, out var then))
             part.Written = then.AddSeconds(1).ToString(Stamp, CultureInfo.InvariantCulture);
+        // Whoever adds to it is working on it again.
+        b.Archived = false;
         if (b.Title == Brainstorm.Unnamed && Links.Said(text).Trim() is { Length: > 0 } said) b.Title = ChatLog.ShortTitle(said, 48);
         return part;
     }

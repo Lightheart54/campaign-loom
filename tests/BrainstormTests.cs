@@ -173,6 +173,26 @@ public sealed class BrainstormTests : IDisposable
     }
 
     [Fact]
+    public void An_archived_one_keeps_everything_and_is_active_again_once_something_is_added()
+    {
+        var file = Path.Combine(G, Storm(null, "Wren did it.").Key + ".md");
+        var before = File.ReadAllText(file);
+        var c = Load();
+        var b = c.Brainstorms[0];
+        b.Archived = true;
+        store.Save(c, b);
+        Assert.Contains("archived: true\n", File.ReadAllText(file));
+        c = Load();
+        b = c.Brainstorms[0];
+        Assert.True(b.Archived);
+        Assert.Equal([b], Links.Resolve(c, "Wren did it."));
+        Assert.Single(Brainstorms.Parts(b));
+        Brainstorms.Say(c, b, "Or not.", "gm");
+        store.Save(c, b);
+        Assert.Equal(before, File.ReadAllText(file));
+    }
+
+    [Fact]
     public void A_chat_can_be_made_a_brainstorm()
     {
         var c = Load();

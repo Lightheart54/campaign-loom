@@ -11,6 +11,7 @@
             <a href="@s.StepUrl(Campaign, "table")">At the table</a>
         </nav>
     }
+    <a class="brainstorm" href="@Urls.NewBrainstormUrl(Campaign)" title="Start a new brainstorm" aria-label="New Brainstorm"><MudIcon Icon="@Icons.Material.Outlined.Lightbulb" Size="Size.Small" /><span>New Brainstorm</span></a>
     <button type="button" class="search" data-find="true"><span>Find a page or entry</span><kbd>Ctrl K</kbd></button>
     @if (Sync.Last(Campaign) is { Blocked: null, OnlyHere: true } here)
     {

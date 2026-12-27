@@ -140,11 +140,12 @@ A campaign you clone this way syncs with Git's own sign-in on this PC, not with 
 
 ## Brainstorm
 
-Choose **+ New brainstorm** in the left column, or **+ Brainstorm from here** beside a page. Write whatever comes up, without deciding where it goes. **Add as a note** keeps it, and **✦ Ask Claude** keeps it and gets an answer in the same place. You don't need Claude to use it.
+Choose **New Brainstorm** in the top bar, or **+ Brainstorm from here** beside a page. Write whatever comes up, without deciding where it goes. **Add as a note** keeps it, and **✦ Ask Claude** keeps it and gets an answer in the same place. You don't need Claude to use it.
 
 - Select any words, yours or Claude's, to make them an idea, prep, working canon or canon on a page you choose.
 - The list on the right shows what Claude can see. Pages join when you name them, and you can take them out.
 - Brainstorms are saved with the campaign, including Claude's answers, and are synced with it.
+- When you're done with one, choose **Archive**. It leaves the left column, and **Show archived** there finds it again.
 - To keep a chat, choose **Make this chat a brainstorm** below it.
 
 ## Tables, items and stat blocks

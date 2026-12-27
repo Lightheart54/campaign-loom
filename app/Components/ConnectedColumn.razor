@@ -12,7 +12,8 @@
 @if (Page is not CampaignThread { Type: ThreadType.Taste })
 {
     <h2>Brainstorms</h2>
-    @foreach (var b in Started) { <p @key="b.Key"><Named Page="b" Href="@b.Url(Campaign)" /> <span class="quiet">@Journal.Day(b.Started, DateTime.Now)</span></p> }
+    @foreach (var b in Started.Where(b => !b.Archived || archived)) { <p @key="b.Key"><Named Page="b" Href="@b.Url(Campaign)" /> <span class="quiet">@Journal.Day(b.Started, DateTime.Now)@(b.Archived ? ", archived" : "")</span></p> }
+    @if (!archived && Started.Count(b => b.Archived) is > 0 and var put) { <p><button type="button" class="link" @onclick="() => archived = true">Show @put archived</button></p> }
     <p><a href="@Urls.NewBrainstormUrl(Campaign, Page)">+ Brainstorm from here</a></p>
 }
 <h2>Connected threads</h2>
@@ -83,6 +84,7 @@ else { <p class="quiet">Notes about the table stay on their own.</p> }
     /// <summary>The brainstorms that started on this page, the latest first.</summary>
     private List<Brainstorm> Started => Campaign.Brainstorms.Where(b => b.StartedOn == Page.Key).OrderByDescending(b => b.Started, StringComparer.Ordinal).ToList();
 
+    private bool archived;
     private CancellationTokenSource? asking;
     private string? problem;
 

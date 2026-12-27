@@ -88,8 +88,15 @@ public sealed class PageTests : IDisposable
         Assert.True(html.IndexOf("First thing.") is > 0 and var first && html.IndexOf("Second thing.") > first);
         Assert.Contains("claudes", html);
         Assert.Contains("Ask Claude", html);
-        // The page it started on leads to it.
+        // Sessions are always above brainstorms in the left column.
+        Assert.True(html.IndexOf("Plan Session 1") is > 0 and var plan && html.IndexOf(">Brainstorms<") > plan);
+        // The page it started on leads to it, until it is archived.
         Assert.Contains($"/{b.Name}\"", await Render(typeof(ThreadPage), new() { ["Slug"] = "my game", ["Name"] = "a" }));
+        b.Archived = true;
+        store.Save(c, b);
+        html = await Render(typeof(ThreadPage), new() { ["Slug"] = "my game", ["Name"] = "a" });
+        Assert.DoesNotContain($"/{b.Name}\"", html);
+        Assert.Contains("Show 1 archived", html);
         Assert.Contains("That brainstorm was", await Render(typeof(BrainstormPage), new() { ["Slug"] = "my game", ["Name"] = "gone" }));
     }
 

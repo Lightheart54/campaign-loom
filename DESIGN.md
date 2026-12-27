@@ -177,6 +177,7 @@ type: brainstorm
 title: Who cut the rope?
 started: 2026-12-27T20:12:05
 started_on: threads/the-empty-ferry   # where the GM was. It decides nothing
+archived: true                        # only once the GM has put it away
 ---
 ```
 
@@ -185,6 +186,8 @@ started_on: threads/the-empty-ferry   # where the GM was. It decides nothing
 - Like a session, it holds words only: an idea, prep or canon has to be on a thread (`EntryPages.OnlyWords`). Selected words go to a thread the GM picks, and the one it
   started from is filled in. The idea keeps who said it.
 - It reads from top to bottom. A new one has no file until something is written in it, and is named after its first words until the GM names it.
+- **Active or archived**, asked for by the GM on 2026-12-27: once everything is in its place, a brainstorm shouldn't be in the way. **Archive** takes it out of the left column
+  and the list beside its page, where "Show archived" brings the list back. It can still be found and linked, and nothing in it changes. Adding to it makes it active again.
 - Claude's words can't be edited there, because the page shows who said what. The GM can take any of them and change them after that.
 - **What Claude can see** is listed beside it, page by page: everything on the page it started from, what is canon, working canon, prep or at hand on the pages the GM
   names, what already came out of the brainstorm, and the names of all other pages. Names are found by comparing words. A page Claude names doesn't join. The GM can take
@@ -331,6 +334,7 @@ The mockups in `docs/mockups/` are the reference for both screens.
 
 - *Topics*, on the left. The GM makes and names folders, and drags pages into them. A page sits in one folder. Anything
   not in a folder is listed below, by kind. Folders are saved in `topics.md`; which ones are open is not.
+  Sessions are always on top, then the active brainstorms. The top bar has **New Brainstorm** on every page. The GM asked for both on 2026-12-27.
 - *The sheet*, in the middle: details, summary, then the journal. A session's sheet has its steps above the journal.
   Claude can draft a summary. It never replaces the GM's words until the GM says so. An idea, prep or canon opens where it stands in
   the journal, with its words, status, who knows it and the text it came from. The GM asked for this on 2026-12-27. The mockup
