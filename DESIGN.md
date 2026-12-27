@@ -1,6 +1,6 @@
 # Campaign Loom: design draft
 
-Status: all six steps are built. Threads and sessions share one screen, the workspace, and a session is run from At the table. Both follow the mockups in `docs/mockups/`. Campaigns are made, imported from GitHub, synced and deleted from this PC in the app. Table feedback, explained secrets and forking entries are planned, not built: see "Draft: journals and working canon". Checked against parts of six chats from two real
+Status: all six steps are built. Threads and sessions share one screen, the workspace, and a session is run from At the table. Both follow the mockups in `docs/mockups/`. Campaigns are made, imported from GitHub, synced, copied to a file and deleted from this PC in the app. Table feedback, explained secrets and forking entries are planned, not built: see "Draft: journals and working canon". Checked against parts of six chats from two real
 campaigns. No real campaign's content belongs in this repository, so the names and examples here are made up.
 
 `docs/architecture.svg` shows how the parts fit together, and which exist and which are planned.
@@ -324,6 +324,10 @@ Asked for by the GM on 2026-12-26. The top bar shows how many changes aren't on 
   - The undone version is kept in `.studio/backups/`. The page can bring it back until the app is restarted, unless the file has changed since.
   - Undoing a new file removes it. The page says what else mentions it. If that would leave another file unreadable, such as an entry
     without its page, nothing is changed and the page says which file to undo first.
+- **Save history** was asked for by the GM on 2026-12-27. It is linked from the Sync page and lists every snapshot by day, with its note, what kinds of pages
+  changed and whether it is on GitHub yet. Opening one shows its files, and what changed in each. The code is `Campaigns/Sync.History.cs`.
+  - What a sync brought in at once is one save in the list, because it changed this campaign at once.
+  - It only shows the history. Going back to an earlier save isn't built, and whether it should be is the GM's to decide.
 - `.studio/` (chats and backups) is never saved, whatever the ignore list says. A campaign folder that isn't its own
   repository is refused, so a campaign can't end up in the app's repository.
 - It uses the PC's own Git, with Git's saved GitHub sign-in or the app's own: see "Connecting GitHub". The app never asks for a password. The code is `Campaigns/Sync.cs`.
@@ -417,6 +421,21 @@ Asked for by the GM on 2026-12-27: import a campaign from GitHub, and delete the
 - It only counts for what the GM was shown. The app checks again right before, and deletes nothing if something has changed.
 - The folder leaves the library in one step and is deleted after that. If Windows is still using it, nothing is deleted. A reply from Claude that arrives
   later doesn't bring the folder back.
+
+### Copies in a file
+
+Asked for by the GM on 2026-12-27: a way to "save as" on the PC, so a campaign has a backup without GitHub. The code is `Campaigns/Copies.cs`.
+
+- **Save a copy**, on the Sync page and on the page that deletes a campaign, puts the whole campaign in one zip file: its files, changes that aren't in a
+  snapshot, chats, backups and history. It is one file, not a folder, because a synced folder can damage a Git repository and one file can't be copied by halves.
+- The browser asks where to save it, in Edge and Chrome. Other browsers put it with their downloads.
+- The app reads the file back before it hands it over: every file by checksum, and the history by loading it in an empty repository.
+- The history is a Git bundle, `.studio/history.bundle`, with the snapshots of the branch in use. The `.git` folder itself is never in a copy, and never taken out of
+  one, because its settings can run programs and a copy can come from someone else. File names that lead out of the campaign's folder are refused too.
+- **Open a copy**, on the first page, makes it a campaign of its own. It never replaces one, and gets "(copy)" after its name if that name is taken.
+- It isn't tied to the original's repository on GitHub. Otherwise the next sync would bring in everything newer, which undoes going back to a copy.
+- Claude Code's conversations aren't shared with the original. A chat goes on from the messages the app kept.
+- A copy has the GM's secrets and chats in it, and the page says so. The app never makes one by itself.
 
 ## Between sessions
 

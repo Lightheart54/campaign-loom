@@ -1,0 +1,120 @@
+@page "/c/{Slug}/history"
+@inherits CampaignPage
+@inject Sync Sync
+
+@if (campaign is null) { <main class="page"><p>That campaign wasn't found. <a href="/">Go to your campaigns</a></p></main> return; }
+<PageTitle>Save history of @campaign.Name</PageTitle>
+<Workspace Campaign="campaign">
+    <Sheet>
+        <div class="stack">
+            <h1>Save history</h1>
+            <p><a href="@Urls.SyncUrl(campaign)">← Sync</a></p>
+            <p>The campaign as it was each time you saved a snapshot, synced or finished a debrief. Open a save to see what was new in it.</p>
+            @if (problem is not null) { <Problem>@problem</Problem> }
+            @if (Sync.Last(campaign) is { Unsaved.Count: > 0 and var unsaved }) { <p class="quiet">@(unsaved == 1 ? "1 change isn't" : $"{unsaved} changes aren't") in a save yet. <a href="@Urls.SyncUrl(campaign)">Look at @(unsaved == 1 ? "it" : "them")</a></p> }
+            @if (saves is null) { <p class="quiet" role="status">Looking…</p> }
+            else if (saves.Count == 0 && problem is null) { <p>Nothing has been saved yet.</p> }
+            else
+            {
+                @foreach (var day in saves.Take(most).GroupBy(s => s.When.LocalDateTime.Date))
+                {
+                    <MudPaper Elevation="0" Class="card changes" role="region" aria-label="@Day(day.Key)" @key="day.Key">
+                        <h2>@Day(day.Key)</h2>
+                        @foreach (var s in day)
+                        {
+                            var on = open.TryGetValue(s.Id, out var files);
+                            <div class="change" @key="s.Id">
+                                <button type="button" class="change-head" aria-expanded="@(on ? "true" : "false")" @onclick="() => Toggle(s)">
+                                    <span class="quiet">@s.When.LocalDateTime.ToString("t")</span>
+                                    <span>@(s.Note == Sync.NoNote ? $"Changes to {Sync.Summary(s.Files)}" : s.Note)@if (s.Note != Sync.NoNote) { <span class="quiet about">@Sync.Summary(s.Files)</span> }@if (s.Waiting) { <span class="quiet about">Not on GitHub yet</span> }</span>
+                                    <MudIcon Icon="@(on ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Size="Size.Small" />
+                                </button>
+                                @if (on && files is null) { <p class="quiet">Looking…</p> }
+                                else if (on)
+                                {
+                                    <div class="saved">
+                                        @foreach (var x in whole.Contains(s.Id) ? files! : files!.Take(40))
+                                        {
+                                            var seen = views.TryGetValue((s.Id, x.Path), out var view);
+                                            <div class="change" @key="x.Path">
+                                                <button type="button" class="change-head" aria-expanded="@(seen ? "true" : "false")" title="@x.Path" @onclick="() => Look(s, x.Path)">
+                                                    <span class="quiet">@x.Kind</span><span>@x.Title</span>
+                                                    <MudIcon Icon="@(seen ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Size="Size.Small" />
+                                                </button>
+                                                @if (seen && view is null) { <p class="quiet">Looking…</p> }
+                                                else if (seen) { <div class="change-body"><ChangeView Campaign="campaign" View="view!" Pictures="true" /></div> }
+                                            </div>
+                                        }
+                                        @if (files!.Count > 40 && !whole.Contains(s.Id)) { <button type="button" class="link" @onclick="() => whole.Add(s.Id)">Show @(files.Count - 40) more</button> }
+                                        @if (files.Count == 0) { <p class="quiet">Nothing in the campaign was different.</p> }
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </MudPaper>
+                }
+                @if (saves.Count > most) { <div class="choices"><Btn OnClick="More">Show earlier saves</Btn></div> }
+            }
+        </div>
+    </Sheet>
+</Workspace>
+
+@code {
+    private int most = 50;
+    private string? problem;
+    private List<PastSave>? saves;
+    /// <summary>What the GM has open. Null while it is being looked up.</summary>
+    private readonly Dictionary<string, List<SyncChange>?> open = [];
+    private readonly Dictionary<(string Save, string Path), SyncView?> views = [];
+    private readonly HashSet<string> whole = [];
+
+    private static string Day(DateTime day) => day == DateTime.Today ? "Today" : day == DateTime.Today.AddDays(-1) ? "Yesterday" : day.ToString("D");
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Sync.Changed += Show;
+    }
+
+    protected override Task OnAfterRenderAsync(bool first) => first ? Load() : Task.CompletedTask;
+
+    /// <summary>A sync or a snapshot in another tab adds to the history.</summary>
+    private void Show() => _ = InvokeAsync(Load);
+
+    private async Task Load()
+    {
+        if (campaign is not { } c) return;
+        // One more than is shown tells whether there are earlier ones.
+        (saves, problem) = await Task.Run(() => Sync.History(c, most + 1));
+        StateHasChanged();
+    }
+
+    private Task More()
+    {
+        most += 50;
+        return Load();
+    }
+
+    private async Task Toggle(PastSave s)
+    {
+        if (campaign is not { } c || open.Remove(s.Id)) return;
+        open[s.Id] = null;
+        var files = await Task.Run(() => Sync.Changes(c, s));
+        if (open.ContainsKey(s.Id)) open[s.Id] = files;
+    }
+
+    private async Task Look(PastSave s, string path)
+    {
+        if (campaign is not { } c || views.Remove((s.Id, path))) return;
+        views[(s.Id, path)] = null;
+        var view = await Task.Run(() => Sync.Past(c, s.Id, path));
+        if (!views.ContainsKey((s.Id, path))) return;
+        if (view is null) views.Remove((s.Id, path)); else views[(s.Id, path)] = view;
+    }
+
+    public override void Dispose()
+    {
+        Sync.Changed -= Show;
+        base.Dispose();
+    }
+}

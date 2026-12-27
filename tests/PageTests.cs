@@ -172,6 +172,17 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public async Task Saves_and_copies_can_be_reached_from_the_pages_that_need_them()
+    {
+        var c = store.Load(new NewCampaigns(store, new Sync(store), root, "nowhere").Create("Next", false).Slug!)!;
+        Assert.Contains("href=\"/open\"", await Render(typeof(Home), []));
+        Assert.Contains("type=\"file\"", await Render(typeof(OpenPage), []));
+        Assert.Contains($"href=\"{Urls.HistoryUrl(c)}\"", await Render(typeof(SyncPage), new() { ["Slug"] = c.Slug }));
+        Assert.Contains("Save history", await Render(typeof(HistoryPage), new() { ["Slug"] = c.Slug }));
+        Assert.Contains("Save a copy", await Render(typeof(SaveCopy), new() { ["Campaign"] = c }));
+    }
+
+    [Fact]
     public async Task A_campaign_from_a_newer_app_is_listed_but_cant_be_opened()
     {
         File.WriteAllText(Path.Combine(root, "my game", "campaign.md"), $"---\nformat: {CampaignStore.Format + 1}\n---\n# My game\n");
