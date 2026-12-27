@@ -77,6 +77,33 @@ public sealed class WorkspaceTests : IDisposable
     }
 
     [Fact]
+    public void A_tap_that_lands_before_the_screen_has_caught_up_still_counts()
+    {
+        var c = Load();
+        var s = c.Sessions[0];
+        var secret = Entry.New(c, c.Threads[0], "The bell is hollow.", "gm", FactState.Prepped);
+        s.Scenes.Add(new() { Title = "Gate", Beats = [new() { Text = "It opens" }, new() { Text = "It closes" }], Secrets = [secret.Id] });
+        store.Save(c, c.Threads[0]);
+        store.Save(c, s);
+        // What is on the screen, and what the page has loaded since.
+        var (shown, now) = (Load(), Load());
+        var (old, live) = (shown.Sessions[0], now.Sessions[0]);
+
+        Table.Mark(live, old.Scenes[0].Beats[1]);
+        Assert.Equal([false, true], live.Scenes[0].Beats.Select(b => b.Happened));
+        Table.Tap(now, live, shown.Entries.Single(e => e.Id == secret.Id), NoteKind.Hinted);
+        Assert.Equal("threads/a", live.Log[1].Thread);
+        store.Save(now, live);
+
+        var later = Load().Sessions[0];
+        Table.Remove(later, live.Log[0]);
+        Assert.Equal(NoteKind.Hinted, Assert.Single(later.Log).Kind);
+        Assert.All(later.Scenes[0].Beats, b => Assert.False(b.Happened));
+        Table.Mark(later, new() { Text = "Gone from the plan" });
+        Assert.Single(later.Log);
+    }
+
+    [Fact]
     public void What_is_marked_at_the_table_is_never_canon_until_the_debrief()
     {
         var c = Load();
