@@ -4,6 +4,11 @@
       "commandName": "Project",
       "applicationUrl": "http://localhost:5210",
       "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development" }
+    },
+    "example": {
+      "commandName": "Project",
+      "applicationUrl": "http://localhost:5211",
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development", "TryCopyOf": "../library/gm-studio-example" }
     }
   }
 }
