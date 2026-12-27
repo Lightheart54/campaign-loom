@@ -12,7 +12,7 @@ public class ThreadTests
         var pc = new CampaignThread
         {
             Key = "threads/bran", Type = ThreadType.Pc, Title = "Bran", Player = "Sam", Summary = "A quiet smith",
-            Entries = [new() { Id = "f1", Text = "PC CANON", State = FactState.Canon }, new() { Id = "f2", Text = "PC PREP", State = FactState.Prepped }, new() { Id = "f3", Text = "PC IDEA", State = FactState.Idea }],
+            Entries = [new() { Id = "bran-f1", Text = "PC CANON", State = FactState.Canon }, new() { Id = "bran-f2", Text = "PC PREP", State = FactState.Prepped }, new() { Id = "bran-f3", Text = "PC IDEA", State = FactState.Idea }],
         };
         var npc = new CampaignThread
         {
@@ -26,16 +26,16 @@ public class ThreadTests
         var story = new CampaignThread
         {
             Key = "threads/story", Title = "Story",
-            Entries = [new() { Id = "f1", Text = "STORY CANON", State = FactState.Canon }, new() { Id = "f2", Text = "STORY IDEA", State = FactState.Idea }],
+            Entries = [new() { Id = "story-f1", Text = "STORY CANON", State = FactState.Canon }, new() { Id = "story-f2", Text = "STORY IDEA", State = FactState.Idea }],
         };
         var far = new CampaignThread
         {
             Key = "threads/far", Title = "Far",
             Entries =
             [
-                new() { Id = "f1", Text = "UNRELATED CANON", State = FactState.Canon },
-                new() { Id = "f2", Text = "Gran left the village.", State = FactState.Canon },
-                new() { Id = "f3", Text = "Grand plans are afoot.", State = FactState.Canon },
+                new() { Id = "far-f1", Text = "UNRELATED CANON", State = FactState.Canon },
+                new() { Id = "far-f2", Text = "Gran left the village.", State = FactState.Canon },
+                new() { Id = "far-f3", Text = "Grand plans are afoot.", State = FactState.Canon },
             ],
         };
         c.Threads.AddRange([pc, npc, story, far]);
@@ -148,7 +148,7 @@ public class ThreadTests
         }
         ThreadEditor.SetState(c, npc, f, FactState.Retired);
         npc.Entries.Add(new() { Id = "f9", Text = "Newer", State = FactState.Idea, Replaces = f.Id });
-        Assert.False(ThreadEditor.CanSetState(npc, f, FactState.Idea));
+        Assert.False(ThreadEditor.CanSetState(c, f, FactState.Idea));
     }
 
     [Fact]

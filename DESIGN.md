@@ -1,6 +1,6 @@
 # Campaign Loom: design draft
 
-Status: all six steps are built. Threads and sessions share one screen, the workspace, and a session is run from At the table. Both follow the mockups in `docs/mockups/`. Campaigns are made, imported from GitHub, synced and deleted from this PC in the app. Table feedback, explained secrets and forking entries are planned, not built: see "Draft: journals and working canon". Checked against parts of six chats from two real
+Status: all six steps are built. Threads and sessions share one screen, the workspace, and a session is run from At the table. Both follow the mockups in `docs/mockups/`. Campaigns are made, imported from GitHub, synced and deleted from this PC in the app. Table feedback, explained secrets and forking entries are planned, not built: see "Draft: journals and working canon". Brainstorms are planned too: see "Draft: brainstorm first, organize after". Checked against parts of six chats from two real
 campaigns. No real campaign's content belongs in this repository, so the names and examples here are made up.
 
 `docs/architecture.svg` shows how the parts fit together, and which exist and which are planned.
@@ -82,7 +82,7 @@ different `type`, in the same folder. So is `taste`, what the table enjoys. Fact
 Resources aren't offered as threads for a session, and taste is only given to Claude if the GM adds it to a chat.
 
 Each file is markdown with YAML front matter. A fact is an entry with a state, and each entry is its own file, so
-one NPC can have a mix of canon and tentative facts. The first page in `on` is the thread the entry belongs to.
+one NPC can have a mix of canon and tentative facts. `on` lists the pages that show it: see "Entries on several pages".
 The body of a thread is free-form notes, never treated as canon. The examples are sample text.
 
 ```markdown
@@ -118,6 +118,19 @@ thread is missing is reported too.
 Any thread can also have `aliases` and a `summary`. A player character has a `player`, and an NPC has a
 `role`. The summary is the GM's own description, passed to Claude as a description and not as canon.
 Links work both ways, whichever file holds them. Any thread can have a `color`, such as `'#62a8ff'`: see "Colors".
+
+### Entries on several pages
+
+Asked for by the GM in issue 5, and built on 2026-12-27. An entry shows in full on every page it is about, and is changed in one place.
+
+- The first page in `on` is the entry's home. It is saved with that page, and taking it off its home makes the next thread its home. The last page can't be
+  taken away. The code is `Campaigns/EntryPages.cs`: use `EntryPages.On` for what a page shows, and `page.Entries` only for what is saved with it.
+- The format didn't change, because `on` was always a list. A page in it that doesn't exist is ignored and stays in the file, unless it is the first.
+- The GM picks the pages under **Shows on**. Pages that its words link to or name are offered first, by comparing names, without Claude.
+- An idea, prep or canon needs a thread as its home. A note from a session's journal can show on threads too. A session shows only what was written there, even if
+  an entry lists it. Notes on what the table enjoys stay on their own.
+- An entry on two pages connects them, and Connected threads shows it as the reason. Its links count on each of its pages.
+- Claude is told it once, with all its pages. A session that uses any of its pages has it, and a debrief marks all of them as touched.
 
 ### The format number
 
@@ -595,7 +608,7 @@ because older canon can lack one.
   entry with its label, so an idea already taken isn't offered again.
 - Backups copy `threads/`, `sessions/` and `entries/`.
 - Built so far: entries with and without a state, `from`, promoting part of an entry or all of it, and links both
-  ways, `working` and early canon. Forking and showing an entry on several pages are not built.
+  ways, `working` and early canon, and showing an entry on several pages. Forking is not built.
 
 ### How settled, and who knows
 
@@ -675,6 +688,29 @@ Proposed by Claude:
 - Does prep get a likelihood rating, or does the count of moments a secret explains do that job?
 - Does something marked canon early get checked again at the debrief? For now only if it was logged or in the plan.
 - What carries back from an entry's sub-conversation to the interview? Today each step has one conversation.
+
+## Draft: brainstorm first, organize after
+
+Approved by the GM on 2026-12-27. Step 1 is built, and the rest is planned.
+
+The GM said: nobody jumps between threads to put each thing in its place while thinking. They brainstorm, to prepare or just because, and organize afterwards. Any
+thread can be where a brainstorm starts, but what comes up in it has to be related out. Picking, promoting and superseding stay key.
+
+- **A brainstorm** is a page of its own, with notes and replies in one stream. It can start anywhere, and that doesn't decide where its ideas go. It is saved with the
+  campaign, including Claude's replies, so it is synced.
+- **Each part says who wrote it**, and what is made from it keeps that. This prepares for several people working together.
+- **Organize** shows the brainstorm beside a list of things to place: ideas on every page they are about, new pages, and replacements for what is there. The GM fills the
+  list by selecting words, or asks Claude to. Nothing is saved until the GM accepts it, and it is an idea unless the GM picks something firmer.
+- Claude leaves open what the GM hasn't decided. It suggests a summary only from prep, working canon and canon, so an idea can't slip in as a description.
+- **Stat blocks, tables, maps, handouts and rules** become entries with a kind and a name, on a page or in a brainstorm. Their areas list every entry of that kind.
+  Characters, places, storylines and items stay pages.
+- **The chat pane stays**, for asking about things. Its chats stay on the PC, and one can be made a brainstorm.
+- **It has to work without AI** as much as possible, and it has to be clear what uses it. Each step can be done by hand, and Claude only saves work.
+
+Existing campaigns are updated automatically. A stat block, map, handout or rules page becomes an entry on the pages it is linked with, without a status, because the app
+can't know if it was used. One with entries of its own stays a page until the GM moves it, so no canon ends up on the wrong page.
+
+Build order: 1. entries on several pages, 2. stat blocks and the rest as entries, 3. brainstorms, 4. Organize, with replacing and forking.
 
 ## Technology
 

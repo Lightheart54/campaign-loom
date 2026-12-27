@@ -88,7 +88,7 @@
                         </div>
                         @if (open)
                         {
-                            @foreach (var e in t.Entries.Where(e => e.State is FactState.Canon or FactState.Working or FactState.Prepped).OrderBy(e => Array.IndexOf(Order, e.State)).ThenByDescending(e => e.Written).Take(6))
+                            @foreach (var e in EntryPages.On(campaign, t).Where(e => e.State is FactState.Canon or FactState.Working or FactState.Prepped).OrderBy(e => Array.IndexOf(Order, e.State)).ThenByDescending(e => e.Written).Take(6))
                             {
                                 <div class="fact" @key="e.Id"><StateChip State="@e.State" /><Rich Small="true" Campaign="campaign" Text="@e.Text" Link="false" /></div>
                             }

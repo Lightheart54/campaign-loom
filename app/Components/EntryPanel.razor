@@ -21,7 +21,7 @@
                 <div class="choices">
                     @foreach (var (state, label) in States)
                     {
-                        @if (Entry.State == state || ThreadEditor.CanSetState(Page, Entry, state)) { <Choice @key="state" On="@(Entry.State == state)" OnClick="() => Move(state)">@label</Choice> }
+                        @if (Entry.State == state || ThreadEditor.CanSetState(Campaign, Entry, state)) { <Choice @key="state" On="@(Entry.State == state)" OnClick="() => Move(state)">@label</Choice> }
                     }
                 </div>
             }
@@ -52,6 +52,7 @@
             </div>
         }
     }
+    @if (Editor is null) { <ShownOn Campaign="Campaign" Page="Page" Entry="Entry" OnSave="OnSave" OnGone="OnGone" /> }
     @if (ShowFrom && From is { } from)
     {
         <div class="came-from">
@@ -73,6 +74,8 @@
     [Parameter] public EventCallback<Entry> OnTalk { get; set; }
     [Parameter] public EventCallback<Entry> OnEdit { get; set; }
     [Parameter, EditorRequired] public Action<IPage[]> OnSave { get; set; } = null!;
+
+    [Parameter] public EventCallback<IPage> OnGone { get; set; }
 
     private static readonly (string State, string Label)[] States = [.. Journal.Targets.Select(t => t.State == FactState.Canon ? (t.State, "Canon before play") : t), (FactState.Retired, "Drop")];
 
@@ -106,7 +109,7 @@
     {
         choosing = false;
         change(Entry);
-        OnSave([Page]);
+        OnSave([EntryPages.Home(Campaign, Entry) ?? Page]);
     }
 
     private void HideFromAll()
@@ -126,6 +129,6 @@
     private void StillTrue()
     {
         Entry.Review = false;
-        OnSave([Page]);
+        OnSave([EntryPages.Home(Campaign, Entry) ?? Page]);
     }
 }

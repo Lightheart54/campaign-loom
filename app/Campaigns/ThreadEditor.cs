@@ -24,20 +24,20 @@ public static class ThreadEditor
     {
         text = text?.Trim();
         if (string.IsNullOrEmpty(text)
-            || t.Entries.Any(f => f.State is not null and not FactState.Retired && f.Text.Equals(text, StringComparison.OrdinalIgnoreCase))) return false;
+            || EntryPages.On(c, t).Any(f => f.State is not null and not FactState.Retired && f.Text.Equals(text, StringComparison.OrdinalIgnoreCase))) return false;
         Entry.New(c, t, text, source, FactState.Idea);
         return true;
     }
 
     /// <summary>Canon marked here is early: it hasn't come up in play. What play established and what was replaced can't be changed.</summary>
-    public static bool CanSetState(CampaignThread t, Entry f, string state) =>
+    public static bool CanSetState(Campaign c, Entry f, string state) =>
         !f.Settled && f.State != state && (f.State is not null || Journal.CanPromoteAll(f))
         && state is (FactState.Idea or FactState.Prepped or FactState.Working or FactState.Canon or FactState.Retired)
-        && (f.State != FactState.Retired || !t.Entries.Any(o => o.Replaces == f.Id));
+        && (f.State != FactState.Retired || !c.Entries.Any(o => o.Replaces == f.Id));
 
     public static ThreadChange SetState(Campaign c, CampaignThread t, Entry f, string state)
     {
-        if (!CanSetState(t, f, state)) return Nothing;
+        if (!CanSetState(c, f, state)) return Nothing;
         var reliedOn = f.State is FactState.Prepped or FactState.Working or FactState.Canon;
         var firmer = reliedOn && state is FactState.Working or FactState.Canon;
         (f.State, f.Early) = (state, state == FactState.Canon);
@@ -76,12 +76,12 @@ public static class ThreadEditor
     public static IReadOnlyList<CampaignThread> Linked(Campaign c, CampaignThread t) =>
         c.Threads.Where(o => o != t && (t.Links.Contains(o.Key) || o.Links.Contains(t.Key))).ToList();
 
-    /// <summary>Threads joined to this one by a link in either file, or by a [[link]] in what either one says.</summary>
+    /// <summary>Threads joined to this one by a link in either file, by a [[link]] in what either one says, or by an entry that both show.</summary>
     public static IReadOnlyList<CampaignThread> Related(Campaign c, CampaignThread t)
     {
         var refs = Links.All(c).Where(r => r.Targets.Count == 1).ToList();
-        return c.Threads.Where(o => o != t && (t.Links.Contains(o.Key) || o.Links.Contains(t.Key)
-            || refs.Any(r => (r.From == t && r.Targets[0] == o) || (r.From == o && r.Targets[0] == t)))).ToList();
+        return c.Threads.Where(o => o != t && (t.Links.Contains(o.Key) || o.Links.Contains(t.Key) || EntryPages.Shared(c, t, o).Any()
+            || refs.Any(r => (r.IsOn(t) && r.Targets[0] == o) || (r.IsOn(o) && r.Targets[0] == t)))).ToList();
     }
 
     /// <summary>True if the text uses the thread's name or an alias as whole words.</summary>
@@ -94,12 +94,13 @@ public static class ThreadEditor
     /// <summary>Keeps session plans in step with the GM's latest word, and flags what was built on the fact.</summary>
     internal static ThreadChange Changed(Campaign c, CampaignThread t, Entry f, bool flag)
     {
-        var threads = new HashSet<CampaignThread> { t };
+        // It is saved with its home, whichever page the GM changed it on.
+        var threads = new HashSet<CampaignThread> { EntryPages.Home(c, f) as CampaignThread ?? t };
         if (flag) Codifier.Flag(c, f.Id, null, threads, []);
 
         var sessions = new HashSet<Session>();
         foreach (var s in c.Sessions)
-        foreach (var piece in s.Concept?.Pieces.Where(p => p.Thread == t.Key && p.Entry == f.Id) ?? [])
+        foreach (var piece in s.Concept?.Pieces.Where(p => p.Entry == f.Id) ?? [])
         {
             piece.Text = f.Text;
             piece.Decision = f.State switch

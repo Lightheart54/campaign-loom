@@ -80,7 +80,7 @@ public static class Planner
     public static bool IsLocked(Campaign c, ConceptPiece p) =>
         p.Entry is not null
         && (FactOf(c, p) is { Settled: true }
-            || c.Sessions.Any(s => s.Items.Any(i => i.Codified && i.Thread == p.Thread && i.Entry == p.Entry)));
+            || c.Sessions.Any(s => s.Items.Any(i => i.Codified && i.Entry == p.Entry)));
 
     /// <summary>What still stops the concept from being approved, or null when it is ready.</summary>
     public static string? Blocker(Session s)
@@ -125,7 +125,8 @@ public static class Planner
             // Using it in a session doesn't make it less settled than the GM already said it is.
             if (state != FactState.Prepped || fact.State is not (FactState.Working or FactState.Canon)) (fact.State, fact.Early) = (state, false);
             fact.Text = piece.Text;
-            touched.Add(thread);
+            // It may have moved to another page since.
+            touched.Add(EntryPages.Home(c, fact) as CampaignThread ?? thread);
             applied++;
         }
         s.Concept.Approved = true;
@@ -136,5 +137,5 @@ public static class Planner
     }
 
     private static Entry? FactOf(Campaign c, ConceptPiece p) =>
-        c.Threads.FirstOrDefault(t => t.Key == p.Thread)?.Entries.FirstOrDefault(f => f.Id == p.Entry);
+        p.Entry is null ? null : c.Entries.FirstOrDefault(f => f.Id == p.Entry);
 }

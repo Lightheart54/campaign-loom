@@ -19,12 +19,16 @@ public static class Codifier
         foreach (var item in session.Items.Where(i => IsReady(c, i)))
         {
             var thread = c.Threads.First(t => t.Key == item.Thread);
-            var fact = thread.Entries.FirstOrDefault(f => f.Id == item.Entry);
+            // It may have moved to another page since it was put on the list.
+            var fact = item.Entry is null ? null : c.Threads.SelectMany(t => t.Entries).FirstOrDefault(f => f.Id == item.Entry);
             if (fact is null)
             {
                 fact = Entry.New(c, thread, item.Text, item.Source, null);
                 item.Entry = fact.Id;
             }
+
+            var home = (CampaignThread)EntryPages.Home(c, fact)!;
+            var shown = EntryPages.Of(c, fact).OfType<CampaignThread>().Append(thread).ToList();
 
             switch (item.Outcome)
             {
@@ -32,7 +36,9 @@ public static class Codifier
                     MakeCanon(fact, item, session);
                     break;
                 case Outcome.Changed:
-                    var actual = Entry.New(c, thread, item.Actual!, "table", null);
+                    var actual = Entry.New(c, home, item.Actual!, "table", null);
+                    // What really happened is about the same pages.
+                    if (fact.On.Count > 0) actual.On = [.. fact.On];
                     (actual.Replaces, actual.DependsOn) = (fact.Id, [.. fact.DependsOn]);
                     MakeCanon(actual, item, session);
                     Retire(fact);
@@ -48,9 +54,9 @@ public static class Codifier
                     break;
             }
 
-            if (item.Outcome is Outcome.Happened or Outcome.Changed) thread.LastTouched = session.Id;
+            if (item.Outcome is Outcome.Happened or Outcome.Changed) shown.ForEach(t => t.LastTouched = session.Id);
             item.Codified = true;
-            touched.Add(thread);
+            touched.UnionWith(shown);
             applied++;
         }
         foreach (var recap in session.Recaps.Where(r => touched.Any(t => t.Key == r.Thread) && !string.IsNullOrWhiteSpace(r.Text)).ToList())

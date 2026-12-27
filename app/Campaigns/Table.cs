@@ -51,7 +51,7 @@ public static class Table
     {
         var named = s.Scenes.SelectMany(x => x.Secrets).ToHashSet();
         var used = s.Picks.Where(p => p.State == PickState.Picked).Select(p => p.Thread).Concat(s.Scenes.SelectMany(x => x.Cast).Select(x => x.Thread)).ToHashSet();
-        return c.Threads.SelectMany(t => t.Entries.Where(e => named.Contains(e.Id) || used.Contains(t.Key)))
+        return c.Threads.SelectMany(t => t.Entries).Where(e => named.Contains(e.Id) || EntryPages.Of(c, e).Any(p => used.Contains(p.Key)))
             .Where(IsSecret).OrderByDescending(e => named.Contains(e.Id)).ToList();
     }
 

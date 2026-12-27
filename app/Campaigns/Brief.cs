@@ -79,7 +79,7 @@ public static class Brief
         // What happened to a player character is true whether or not their own thread is picked.
         Canon(b, c, c.Threads.Where(t => picked.Contains(t) || t is { Type: ThreadType.Pc, IsLive: true }));
         // The draft below has the GM's latest word on its own pieces, which may not be saved as facts yet.
-        Prepped(b, c, picked, (t, f) => !pieces.Any(p => p.Thread == t.Key && p.Entry == f.Id));
+        Prepped(b, c, picked, (t, f) => !pieces.Any(p => p.Entry == f.Id));
 
         b.Append("\nCONCEPT DRAFT\n");
         if (session.Concept is { } draft)
@@ -307,20 +307,21 @@ public static class Brief
     private static void Section(StringBuilder b, Campaign c, IEnumerable<CampaignThread> threads, string title, Func<CampaignThread, Entry, bool> include, bool quiet = false)
     {
         threads = threads.ToList();
-        if (quiet && !threads.Any(t => t.Entries.Any(f => include(t, f)))) return;
+        if (quiet && !threads.Any(t => EntryPages.On(c, t).Any(f => include(t, f)))) return;
         b.Append($"\n{title}\n");
-        var any = false;
+        // One that shows on several pages is said once, with all of them.
+        var said = new HashSet<Entry>();
         foreach (var t in threads)
-        foreach (var f in t.Entries.Where(f => include(t, f)))
+        foreach (var f in EntryPages.On(c, t).Where(f => include(t, f)))
         {
-            any = true;
-            b.Append($"- {Lines(f.Text)} ({t.Key}");
+            if (!said.Add(f)) continue;
+            b.Append($"- {Lines(f.Text)} ({string.Join(" and ", EntryPages.Of(c, f).Select(p => p.Key))}");
             if (f.Session is not null) b.Append($", {f.Session}");
             b.Append($", {Knowledge.ForClaude(c, f)}");
             if (f.Shelved) b.Append(", on the shelf: prepared but not used yet");
             if (f.Review) b.Append(", needs review: something it was built on changed");
             b.Append(")\n");
         }
-        if (!any) b.Append("- none recorded\n");
+        if (said.Count == 0) b.Append("- none recorded\n");
     }
 }

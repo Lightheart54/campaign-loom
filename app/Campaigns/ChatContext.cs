@@ -33,20 +33,23 @@ public static class ChatContext
         if (Undecided(c).Count > 0) found.Add(new(Open, Open, "Questions you're leaving open", null, Fixed: true));
 
         found.AddRange(linked.Select(Description));
-        bool Relevant(CampaignThread t, Entry e) => t == thread || linked.Contains(t) || ThreadEditor.Mentions(thread, e.Text);
+        bool Here(Entry e) => EntryPages.Shows(thread, e);
+        bool Relevant(Entry e) => Here(e) || linked.Any(l => EntryPages.Shows(l, e)) || ThreadEditor.Mentions(thread, e.Text);
         foreach (var t in c.Threads.OrderByDescending(t => t == thread))
             found.AddRange(t.Entries.Where(e => e.State switch
             {
-                FactState.Canon or FactState.Working => Relevant(t, e),
-                FactState.Prepped => (t == thread || t.IsLive) && Relevant(t, e),
+                FactState.Canon or FactState.Working => Relevant(e),
+                FactState.Prepped => (Here(e) || EntryPages.Of(c, e).Any(p => p is CampaignThread { IsLive: true })) && Relevant(e),
                 // Only this thread's own ideas and journal: the GM opened it to work on them.
-                FactState.Idea or null => t == thread,
+                FactState.Idea or null => Here(e),
                 _ => false,
-            }).SelectMany(e => Of(e, t)));
+            }).SelectMany(e => Of(e, Here(e) ? thread : t)));
+        // Written during a session, and shown here too.
+        found.AddRange(c.Sessions.SelectMany(s => s.Entries).Where(e => e.State is null && Here(e)).SelectMany(e => Of(e, thread)));
         found.AddRange(NotesOn(thread));
 
         var hidden = picks?.Hidden ?? [];
-        return found.Where(p => p.Fixed || !hidden.Contains(p.Key)).Concat(Added(c, picks)).DistinctBy(p => (p.Key, p.Page)).ToList();
+        return found.Where(p => p.Fixed || !hidden.Contains(p.Key)).Concat(Added(c, picks)).DistinctBy(Same).ToList();
     }
 
     /// <summary>Only what the GM added. A session step already has what it needs.</summary>
@@ -58,16 +61,19 @@ public static class ChatContext
         {
             foreach (var t in c.Threads)
             {
-                if (t.Key == key) found.AddRange([Description(t), .. t.Entries.Where(e => e.State != FactState.Retired).SelectMany(e => Of(e, t)).Where(Kept), .. NotesOn(t).Where(Kept)]);
+                if (t.Key == key) found.AddRange([Description(t), .. EntryPages.On(c, t).Where(e => e.State != FactState.Retired).SelectMany(e => Of(e, t)).Where(Kept), .. NotesOn(t).Where(Kept)]);
             }
             foreach (var p in c.Pages) found.AddRange(p.Entries.Where(e => e.Id == key).SelectMany(e => Of(e, p)));
             if (c.Sessions.FirstOrDefault(s => s.Key == key) is { } session)
                 found.AddRange([new(session.Key, Plan, $"The plan for {session.Title}", session), .. session.Entries.Where(e => e.State != FactState.Retired).SelectMany(e => Of(e, session)).Where(Kept), .. NotesOn(session).Where(Kept)]);
         }
-        return found.DistinctBy(p => (p.Key, p.Page)).ToList();
+        return found.DistinctBy(Same).ToList();
 
         bool Kept(Piece p) => !picks.Hidden.Contains(p.Key);
     }
+
+    /// <summary>An entry that shows on several pages is still one thing.</summary>
+    private static (string, IPage?) Same(Piece p) => (p.Key, p.Entry is null ? p.Page : null);
 
     /// <summary>What the GM could add: everything that isn't already there.</summary>
     public static IEnumerable<PieceOption> Options(Campaign c, IReadOnlyCollection<Piece> shown, string search)
