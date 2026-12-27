@@ -26,7 +26,7 @@
         <ul class="links">
             @foreach (var p in found)
             {
-                <li><Named Page="p" Href="@p.Url(campaign)" /> <span class="quiet">@p.Kind()@(p is CampaignThread { Summary: { Length: > 0 } s } ? $". {Links.Plain(s)}" : "")</span>
+                <li><Named Page="p" Href="@p.Url(campaign)" /> <span class="quiet">@p.Kind()@(p is CampaignThread { Summary: { Length: > 0 } s } ? $". {Links.Said(s)}" : "")</span>
                     @if (from is not null && found.Count > 1) { <Btn Variant="Variant.Text" Size="Size.Small" OnClick="() => Settle(p)">Always use this one in @from.Title</Btn> }</li>
             }
         </ul>

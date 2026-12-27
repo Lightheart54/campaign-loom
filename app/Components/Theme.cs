@@ -90,6 +90,9 @@ public sealed class Theme
     public string Css { get; }
     public MudTheme Mud { get; }
 
+    /// <summary>Every background text can be on.</summary>
+    public IReadOnlyCollection<string> Behind => behind;
+
     /// <summary>True if the backgrounds are so far apart that no color can be read on all of them.</summary>
     public bool Clashes => Shade.Worst(this[Text], behind) < Shade.Enough;
 

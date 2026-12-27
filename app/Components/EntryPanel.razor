@@ -10,8 +10,8 @@
     @if (Editor is not null) { @Editor }
     else
     {
-        <p class="own-text"><LinkedText Campaign="Campaign" Text="@Entry.Text" From="Page" />
-            @if (!Entry.Settled && Entry.State != FactState.Retired) { <button type="button" class="link" @onclick="() => OnEdit.InvokeAsync(Entry)">Edit text</button> }</p>
+        <div class="own-text"><Rich Small="true" Campaign="Campaign" Text="@Entry.Text" From="Page" />
+            @if (!Entry.Settled && Entry.State != FactState.Retired) { <button type="button" class="link" @onclick="() => OnEdit.InvokeAsync(Entry)">Edit text</button> }</div>
         @if (Entry.Review) { <p class="warn">Something this was built on changed. <button type="button" class="link" @onclick="StillTrue">Still true</button></p> }
         <div class="own-row" role="group" aria-label="Status">
             <span class="quiet">Status</span>
@@ -56,7 +56,7 @@
     {
         <div class="came-from">
             <strong>← Came from @Day(from)</strong>
-            @if (Journal.OldWords(from, Entry) is { } old) { <p><del>@Links.Plain(old)</del></p> }
+            @if (Journal.OldWords(from, Entry) is { } old) { <p><del>@Links.Said(old)</del></p> }
             <a href="@Urls.EntryUrl(Campaign, from)">Go to the entry</a>
         </div>
     }

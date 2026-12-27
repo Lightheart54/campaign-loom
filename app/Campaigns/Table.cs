@@ -43,7 +43,7 @@ public static class Table
     public static void Tap(Campaign c, Session s, Entry secret, string kind)
     {
         if (s.Log.FindLastIndex(n => !n.Sorted && n.Entry == secret.Id && n.Kind == kind) is >= 0 and var at) s.Log.RemoveAt(at);
-        else if (!Logged(s, secret, kind)) Note(s, Links.Plain(secret.Text), kind, secret, c.Threads.FirstOrDefault(t => t.Entries.Any(e => e.Id == secret.Id))?.Key);
+        else if (!Logged(s, secret, kind)) Note(s, Links.Said(secret.Text), kind, secret, c.Threads.FirstOrDefault(t => t.Entries.Any(e => e.Id == secret.Id))?.Key);
     }
 
     /// <summary>What not every player knows, on the threads this session uses and in its scenes.</summary>

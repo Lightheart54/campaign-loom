@@ -11,11 +11,11 @@
     }
     else
     {
-        @if (!string.IsNullOrWhiteSpace(Thread.Summary)) { <p><LinkedText Campaign="Campaign" Text="@Thread.Summary" From="Thread" /></p> }
+        @if (!string.IsNullOrWhiteSpace(Thread.Summary)) { <Rich Small="true" Campaign="Campaign" Text="@Thread.Summary" From="Thread" /> }
         @if (draft is not null)
         {
             <div class="drafted">
-                <strong>Claude's version</strong><p><Mentioned Campaign="Campaign" Text="@draft" From="Thread" /></p>
+                <strong>Claude's version</strong><Rich Small="true" Campaign="Campaign" Text="@draft" From="Thread" />
                 <div class="choices"><MainBtn OnClick="() => Use(draft)">Use this</MainBtn><Btn OnClick="() => (editing, text, draft) = (true, draft, null)">Edit it first</Btn><Btn OnClick="() => draft = null">Dismiss</Btn></div>
             </div>
         }

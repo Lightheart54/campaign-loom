@@ -2,7 +2,6 @@
 @inject ClaudeCode Claude
 @inject IWebHostEnvironment Env
 @inject IJSRuntime Js
-@inject ThemeStore Tints
 
 <aside class="chat" aria-label="Chat with Claude">
     @Top
@@ -16,19 +15,19 @@
         @foreach (var m in chat.Messages)
         {
             <div class="msg @m.Role">
-                @if (m.Role == "gm") { <Mentioned Campaign="Campaign" Text="@m.Text" /> }
+                @if (m.Role == "gm") { <Rich Small="true" Lines="true" Campaign="Campaign" Text="@m.Text" /> }
                 else
                 {
                     var (fit, text) = Proposals.Fit(m.Text);
                     @if (fit is not null) { <p><span class="@($"fit {fit}")">@(fit switch { "fits" => "Fits", "explain" => "Fits with an explanation", _ => "Breaks something" })</span></p> }
-                    @Html(text)
+                    <Rich Small="true" Campaign="Campaign" Text="@text" />
                 }
                 @if (m.Proposed > 0) { <p class="quiet">@string.Format(Added, m.Proposed)</p> }
             </div>
         }
         @if (busy)
         {
-            <div class="msg claude">@if (partial.Length == 0) { <span class="quiet">Thinking…</span> } else { @Html(Visible(partial)) }</div>
+            <div class="msg claude">@if (partial.Length == 0) { <span class="quiet">Thinking…</span> } else { <Rich Small="true" Campaign="Campaign" Text="@Visible(partial)" /> }</div>
         }
         @if (OnKeep is not null && chat.Suggestions.Count > 0)
         {
@@ -38,7 +37,7 @@
                     <div @key="p">
                         <MudPaper Elevation="0" Class="suggested">
                             <span class="quiet">@(Home(p) == Thread ? "Suggested idea" : "Suggested idea for ")@if (Home(p) is { } home && home != Thread) { <Named Page="home" /> }</span>
-                            <p><Mentioned Campaign="Campaign" Text="@p.Text" /></p>
+                            <Rich Small="true" Campaign="Campaign" Text="@p.Text" />
                             <div class="choices">
                                 <MainBtn OnClick="() => Answer(p, true)">Keep as an idea</MainBtn>
                                 <Btn OnClick="() => Answer(p, false)">Dismiss</Btn>
@@ -48,7 +47,7 @@
                         {
                             <div class="near">
                                 <strong>Close to something you already have</strong>
-                                <p><StateChip State="@near.State" /> <a href="@Urls.EntryUrl(Campaign, near)">@Links.Plain(near.Text)</a></p>
+                                <p><StateChip State="@near.State" /> <a href="@Urls.EntryUrl(Campaign, near)">@Links.Said(near.Text)</a></p>
                                 <p class="quiet">Keeping this makes a second one. To keep only the first, dismiss this and edit that one.</p>
                             </div>
                         }
@@ -111,7 +110,6 @@
         draft = chat.Draft ?? "";
     }
 
-    private MarkupString Html(string text) => new(Links.Html(Campaign, text, (target, found) => Urls.LinkUrl(Campaign, target, found, Thread), Tints.Style));
     private static string Visible(string text)
     {
         // The verdict line gets a label of its own once the reply is complete.

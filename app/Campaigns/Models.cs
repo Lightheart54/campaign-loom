@@ -108,7 +108,7 @@ public class Entry : ICampaignFile
     public static Entry New(Campaign c, IPage home, string text, string? source, string? state)
     {
         var now = DateTime.Now;
-        var name = ThreadEditor.FileName(text);
+        var name = ThreadEditor.FileName(Links.Said(text));
         if (name.Length > 40) name = name[..40][..Math.Max(name[..40].LastIndexOf('-'), 1)];
         var id = $"entries/{now:yyyy-MM-dd}-{name}";
         bool Taken(string key) => c.Entries.Any(e => e.Id.Equals(key, StringComparison.OrdinalIgnoreCase))

@@ -1,9 +1,8 @@
-using Markdig;
-using Markdig.Extensions.EmphasisExtras;
 using Markdig.Renderers;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
+using TextTable = Markdig.Extensions.Tables.Table;
 
 namespace GmStudio.Campaigns;
 
@@ -15,15 +14,17 @@ public record Taken(int Start, int Length, string Words, string Became);
 
 public static partial class Links
 {
-    // UsePreciseSourceLocation is what lets a selection on the page be found again in the file.
-    private static readonly MarkdownPipeline JournalPipeline = new MarkdownPipelineBuilder().UsePreciseSourceLocation().DisableHtml()
-        .UseEmphasisExtras(EmphasisExtraOptions.Strikethrough).Use<LinkExtension>().Use<PlaceExtension>().Build();
-
     /// <summary>The crossed-out passages that link to an entry. Crossing out without a link is only the GM's own.</summary>
     public static IReadOnlyList<Taken> TakenIn(string text) =>
-        !text.Contains("~~") ? [] : Crossed(Markdown.Parse(text, JournalPipeline)).Select(x => new Taken(
+        !text.Contains("~~") && !text.Contains("<del>", StringComparison.OrdinalIgnoreCase) ? [] : TakenIn(text, Read(text));
+
+    private static List<Taken> TakenIn(string text, MarkdownDocument doc)
+    {
+        var html = CrossedInHtml(text, doc);
+        return html.Concat(Crossed(doc).Where(x => !html.Any(h => x.Passage.Span.Start > h.Start && x.Passage.Span.Start < h.Start + h.Length)).Select(x => new Taken(
             x.Passage.Span.Start, x.Link.Span.End + 1 - x.Passage.Span.Start,
-            text[(x.Passage.Span.Start + 2)..(x.Passage.Span.End - 1)], x.Link.Target)).ToList();
+            text[(x.Passage.Span.Start + 2)..(x.Passage.Span.End - 1)], x.Link.Target))).OrderBy(t => t.Start).ToList();
+    }
 
     private static IEnumerable<(EmphasisInline Passage, WikiLink Link)> Crossed(MarkdownDocument doc)
     {
@@ -44,9 +45,10 @@ public static partial class Links
     }
 
     /// <summary>A journal entry as a web page. Each piece of text carries its place in the file, for <see cref="Journal.Promote"/>.</summary>
-    public static string JournalHtml(Campaign c, string markdown, Func<string, IReadOnlyList<IPage>, string> url, Func<Entry, string> entryUrl, Func<IPage, string?>? style = null, IPage? from = null)
+    public static string JournalHtml(Campaign c, string markdown, Func<string, IReadOnlyList<IPage>, string> url, Func<Entry, string> entryUrl, Func<IPage, string?>? style = null, IPage? from = null, IReadOnlyCollection<string>? behind = null)
     {
-        var doc = Markdown.Parse(markdown, JournalPipeline);
+        var doc = Read(markdown);
+        var taken = TakenIn(markdown, doc);
         foreach (var l in doc.Descendants<WikiLink>().ToList())
         {
             l.Placed = true;
@@ -59,28 +61,23 @@ public static partial class Links
             var found = Resolve(c, l.Target);
             Lead(l, found, url, style);
         }
-        PlaceImages(c, doc);
         foreach (var (passage, _) in Crossed(doc)) passage.GetAttributes().AddClass("taken");
+        // Rows of a table are crossed out cell by cell. Saying once what they became is enough.
+        foreach (var table in doc.Descendants<TextTable>().ToList())
+        foreach (var same in table.Descendants<WikiLink>().Where(l => l.Class.StartsWith("became")).GroupBy(l => l.Target).ToList())
+        foreach (var l in same.SkipLast(1)) l.Remove();
+        Clean(c, doc, behind, taken);
         PointOut(c, doc, url, style, from);
-        return doc.ToHtml(JournalPipeline);
-    }
-
-    private sealed class PlaceExtension : IMarkdownExtension
-    {
-        public void Setup(MarkdownPipelineBuilder pipeline) { }
-
-        public void Setup(MarkdownPipeline pipeline, IMarkdownRenderer renderer)
-        {
-            if (renderer is HtmlRenderer html) html.ObjectRenderers.Insert(0, new PlaceRenderer());
-        }
+        return Write(doc, true, false);
     }
 
     private sealed class PlaceRenderer : HtmlObjectRenderer<LiteralInline>
     {
         protected override void Write(HtmlRenderer html, LiteralInline l)
         {
-            // Text that reads differently in the file, such as an escaped star, has no exact place to point at.
-            if (l.Span.Length != l.Content.Length) { html.WriteEscape(l.Content); return; }
+            // Text that reads differently in the file, such as an escaped star, has no exact place to point at. Spaces between the
+            // tags of an HTML table have to stay bare, or the browser moves them out of it.
+            if (l.Span.Length != l.Content.Length || l.Content.IsEmptyOrWhitespace()) { html.WriteEscape(l.Content); return; }
             html.Write($"<span data-at=\"{l.Span.Start}\">").WriteEscape(l.Content).Write("</span>");
         }
     }

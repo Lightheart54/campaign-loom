@@ -20,6 +20,13 @@ builder.Services.AddSingleton<Sync>();
 
 var app = builder.Build();
 if (copy is not null) app.Lifetime.ApplicationStopped.Register(copy.Dispose);
+// An entry can hold HTML from someone else. Markup.cs already keeps it from loading anything, and this makes the browser refuse too.
+app.Use((context, next) =>
+{
+    context.Response.Headers.ContentSecurityPolicy =
+        "img-src 'self' data: blob:; media-src 'self'; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; form-action 'self'; base-uri 'self'";
+    return next();
+});
 app.UseStaticFiles();
 app.UseAntiforgery();
 app.MapDefaultEndpoints();

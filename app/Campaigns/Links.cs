@@ -18,11 +18,9 @@ public static partial class Links
 {
     public const string InNotes = "notes", InSummary = "summary", InJournal = "journal";
 
-    [GeneratedRegex(@"\[\[([^\[\]|\r\n]+)(?:\|([^\[\]\r\n]*))?\]\]")]
+    // In a table, Obsidian writes the line in the middle as "\|".
+    [GeneratedRegex(@"\[\[([^\[\]|\r\n]+?)(?:\\?\|([^\[\]\r\n]*))?\]\]")]
     private static partial Regex Pattern();
-
-    private static readonly MarkdownPipeline Pipeline =
-        new MarkdownPipelineBuilder().UsePreciseSourceLocation().DisableHtml().Use<LinkExtension>().Build();
 
     /// <summary>Every page a link could mean. A title or alias wins over a file name.</summary>
     public static IReadOnlyList<IPage> Resolve(Campaign c, string target)
@@ -159,25 +157,19 @@ public static partial class Links
 
     [GeneratedRegex(@"!\[[^\]\r\n]*\]\([^)\r\n]*\)")] private static partial Regex Image();
 
-    /// <summary>Points pictures kept with the campaign at the address the app serves them from.</summary>
-    private static void PlaceImages(Campaign c, MarkdownDocument doc)
+    /// <summary>
+    /// Text as a web page, with each link sent through <paramref name="url"/>. A page with a color of its own gets it from
+    /// <paramref name="style"/>. Colors in the text are kept readable on what is <paramref name="behind"/> it. With
+    /// <paramref name="lines"/>, a new line in the text is one on the page too.
+    /// </summary>
+    public static string Html(Campaign c, string markdown, Func<string, IReadOnlyList<IPage>, string> url, Func<IPage, string?>? style = null, IPage? from = null,
+        IReadOnlyCollection<string>? behind = null, bool lines = false)
     {
-        foreach (var i in doc.Descendants<LinkInline>().Where(i => i.IsImage && i.Url?.StartsWith("images/") == true))
-            i.Url = $"/image/{Uri.EscapeDataString(c.Slug)}/{i.Url!["images/".Length..]}";
-    }
-
-    /// <summary>Notes as a web page, with each link sent through <paramref name="url"/>. A page with a color of its own gets it from <paramref name="style"/>.</summary>
-    public static string Html(Campaign c, string markdown, Func<string, IReadOnlyList<IPage>, string> url, Func<IPage, string?>? style = null, IPage? from = null)
-    {
-        var doc = Markdown.Parse(markdown, Pipeline);
-        foreach (var l in doc.Descendants<WikiLink>().ToList())
-        {
-            var found = Resolve(c, l.Target);
-            Lead(l, found, url, style);
-        }
-        PlaceImages(c, doc);
+        var doc = Read(markdown);
+        foreach (var l in doc.Descendants<WikiLink>().ToList()) Lead(l, Resolve(c, l.Target), url, style);
+        Clean(c, doc, behind, []);
         PointOut(c, doc, url, style, from);
-        return doc.ToHtml(Pipeline);
+        return Write(doc, false, lines);
     }
 
     /// <summary>Marks the names of existing pages that aren't linked. An empty address leaves them as plain text with a mark.</summary>
@@ -214,6 +206,7 @@ public static partial class Links
         static bool InLink(Inline i)
         {
             for (var p = i.Parent; p is not null; p = p.Parent) if (p is LinkInline) return true;
+            for (var p = i.PreviousSibling; p is not null; p = p.PreviousSibling) if (p is SafeInline { IsLink: true } or SafeInline { EndsLink: true }) return p is SafeInline { IsLink: true };
             return false;
         }
     }
@@ -248,7 +241,7 @@ public static partial class Links
 
     // Read as Markdown, so an example inside a code block isn't a link.
     private static IEnumerable<Found> Find(string markdown) => !markdown.Contains("[[") ? []
-        : Markdown.Parse(markdown, Pipeline).Descendants<WikiLink>().Select(l => new Found(l.Span.Start, l.Span.Length, l.Target, l.Shown)).ToList();
+        : Read(markdown).Descendants<WikiLink>().Select(l => new Found(l.Span.Start, l.Span.Length, l.Target, l.Shown)).ToList();
 
     private static IEnumerable<Found> FindPlain(string? text) =>
         Pattern().Matches(text ?? "").Where(m => m.Groups[1].Value.Trim().Length > 0).Select(m => new Found(m.Index, m.Length, m.Groups[1].Value.Trim(), Shown(m)));
@@ -312,11 +305,12 @@ public static partial class Links
     {
         protected override void Write(HtmlRenderer html, WikiLink l)
         {
-            html.Write(l.Placed ? $"<a data-at=\"{l.Span.Start}\" data-len=\"{l.Span.Length}\" class=\"" : "<a class=\"").Write(l.Class);
+            // Without an address it is only a name, such as at the table.
+            var tag = l.Url.Length > 0 ? "a" : "span";
+            html.Write(l.Placed ? $"<{tag} data-at=\"{l.Span.Start}\" data-len=\"{l.Span.Length}\" class=\"" : $"<{tag} class=\"").Write(l.Class);
             if (l.Style is not null) html.Write("\" style=\"").WriteEscape(l.Style);
-            html.Write("\" href=\"").WriteEscapeUrl(l.Url).Write("\">");
-            html.WriteEscape(l.Shown ?? l.Target);
-            html.Write("</a>");
+            if (l.Url.Length > 0) html.Write("\" href=\"").WriteEscapeUrl(l.Url);
+            html.Write("\">").WriteEscape(l.Shown ?? l.Target).Write($"</{tag}>");
         }
     }
 
