@@ -68,7 +68,7 @@
     /// <summary>Starts a chat about one entry, beside the ones already there.</summary>
     public void Start(Entry e)
     {
-        var text = Links.Plain(e.State is null ? Links.Remaining(e.Text) : e.Text).ReplaceLineEndings(" ");
+        var text = Links.Said(e.State is null ? Links.Remaining(e.Text) : e.Text).ReplaceLineEndings(" ");
         Start(ChatLog.ShortTitle(text), e.Id);
         StateHasChanged();
     }

@@ -24,7 +24,7 @@
             {
                 <MudPaper Elevation="0" role="region" Class="card draft" aria-label="Claude's draft">
                     <h2>@(s.Title ?? "Claude's new summary")</h2>
-                    <p><Mentioned Campaign="campaign" Text="@s.Summary" /></p>
+                    <Rich Small="true" Campaign="campaign" Text="@s.Summary" />
                     <div class="choices">
                         <MainBtn OnClick="UseDraft">Use this wording</MainBtn>
                         <Btn OnClick="() => { C.Suggested = null; Save(); }">Dismiss</Btn>
@@ -40,7 +40,7 @@
             {
                 var locked = Planner.IsLocked(campaign, p);
                 <MudPaper Elevation="0" role="article" Class="@("card item " + (p.Decision is Decision.Idea or Decision.Dropped ? "codified" : ""))" @key="p.Id">
-                    @if (locked) { <p><LinkedText Campaign="campaign" Text="@p.Text" /></p><p class="quiet">Already settled in play.</p> }
+                    @if (locked) { <Rich Small="true" Campaign="campaign" Text="@p.Text" /><p class="quiet">Already settled in play.</p> }
                     else
                     {
                         <TextArea Lines="2" aria-label="Piece" Value="@p.Text" ValueChanged="@(e => Reword(p, Text(e)))" />

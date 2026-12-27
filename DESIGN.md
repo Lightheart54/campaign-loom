@@ -119,6 +119,41 @@ Any thread can also have `aliases` and a `summary`. A player character has a `pl
 `role`. The summary is the GM's own description, passed to Claude as a description and not as canon.
 Links work both ways, whichever file holds them. Any thread can have a `color`, such as `'#62a8ff'`: see "Colors".
 
+### What an entry can hold
+
+Asked for by the GM on 2026-12-27: an entry can be Markdown, HTML, plain text or a mix. That settles tables, items and stat
+blocks for now, and is what later customizing builds on.
+
+- It works wherever such text is read: the journal, summaries, notes, facts, scenes, At the table and the chat. Files from before need no
+  change. New screens use `Rich.razor`. Labels, titles and search use the words without the formatting: `Links.Said`.
+- Tables are written with `|`, and can sit right against the text around them. In HTML, an empty line switches back to Markdown.
+- There are three ready-made looks: `stat-block`, `item-card` and `read-aloud`. The file stays readable without the app:
+
+  ```markdown
+  <div class="stat-block">
+
+  ### Marsh Hound
+  **Armor Class** 13
+
+  | STR | DEX | CON |
+  |:-:|:-:|:-:|
+  | 14 (+2) | 12 (+1) | 13 (+1) |
+
+  </div>
+  ```
+
+- **HTML can come from someone else**, because campaigns are shared. `Campaigns/Markup.cs` has lists of the tags, attributes and
+  styles that are allowed, and writes each tag again from them. Nothing the entry says is copied to the page as it is. So there are no scripts
+  or forms, no classes of the app's own, and nothing that moves over the rest of the screen. To allow something new, add it to those lists and to `MarkupTests.cs`.
+- Nothing is loaded from the internet. A picture from a website is shown as a link to it. The browser is told to refuse too, in `Program.cs`.
+- `<style>`, SVG drawings, videos and embedded pages are left out, and the page says so. Styles on a tag are kept if they are on the list.
+- A text color is made readable on the theme, or on the background the entry gives it. A background without a text color gets black or white text.
+- Something in angle brackets that isn't HTML, such as `<DC 15>`, is only text.
+- Promoting works inside all of it. One cell is taken alone. Several cells take their whole rows, with the table's heading. A whole table, or a
+  selection across HTML, is taken as a block with every tag closed. All the words of a stat block mean the block itself.
+- Inside HTML and around whole blocks, crossed-out text is `<del>…</del>` instead of `~~…~~`. The link to what it became follows it in the same way.
+- Claude gets tables and HTML with their lines kept, and may suggest them as ideas.
+
 ### Links and notes
 
 Obsidian does this well, and it was considered as a replacement. The decision was to keep this app and
@@ -421,7 +456,7 @@ because older canon can lack one.
 | Fork | A copy to change, with `from` | Unchanged, and still live |
 | Supersede a whole entry | Has `replaces` | Becomes `retired`, and keeps its words |
 
-- **A superseded passage** is Markdown strikethrough followed straight away by a link to an entry whose `from`
+- **A superseded passage** is strikethrough (Markdown, or `<del>` in HTML and around tables) followed straight away by a link to an entry whose `from`
   is this file. It stays readable in any editor. Strikethrough without that link is only the GM's own
   crossing-out. A passage that runs over several paragraphs is marked in each one.
 - **The page shows the new entry's state now**, such as "Now prep". The state isn't written into the old file, so

@@ -34,5 +34,9 @@ something down, end your reply with one block in exactly this form:
 [{"text": "One plain sentence stating the idea.", "thread": "threads/example"}]
 ```
 
+A table, stat block or item can be an idea too, if the GM asks for one. Then `text` holds all of it, as Markdown with
+`\n` for each new line. Put a stat block between `<div class="stat-block">` and `</div>`, and an item between
+`<div class="item-card">` and `</div>`, each tag on its own line with an empty line on both sides. The same works in your reply.
+
 Use the key of this thread, or of a linked thread if the idea belongs there. Leave the block out when
 there is nothing worth keeping. The GM chooses which ones are saved, and they are saved as ideas.

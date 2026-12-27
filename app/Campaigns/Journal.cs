@@ -54,7 +54,18 @@ public static partial class Journal
         while (end > start && char.IsWhiteSpace(note.Text[end - 1])) end--;
         if (start >= end) return new(Problem: "Select some text first.");
         var taken = Links.TakenIn(note.Text);
+        var cut = Links.CutFor(note.Text, start, end);
+        if (cut is not null) (start, end) = (cut.Parts[0].Start, cut.Parts[^1].End);
         if (taken.Any(x => start < x.Start + x.Length && end > x.Start)) return new(Problem: "Part of that was already taken. Select only text that isn't crossed out.");
+        if (cut is not null)
+        {
+            if (use is null && !anyway && Close(c, cut.Words) is { } near) return new(Existing: near);
+            // Tried with a name of the same form first, so that nothing is made if it wouldn't read back.
+            if (CrossOut(note.Text, cut, "entries/x", taken.Count) is null) return new(Problem: "That selection can't be taken on its own. Select a little more or less.");
+            var whole = use ?? Entry.New(c, t, cut.Words, note.Source, state);
+            note.Text = CrossOut(note.Text, cut, whole.Id, taken.Count)!;
+            return Made(whole);
+        }
 
         // On the page, bold text is selected without its stars. If only one end is inside, take the stars too.
         var (wideStart, wideEnd) = (start, end);
@@ -69,10 +80,27 @@ public static partial class Journal
 
         var made = use ?? Entry.New(c, t, words, note.Source, state);
         note.Text = CrossOut(note.Text, range.Start, range.End, made.Id, taken.Count)!;
-        if (use is null && state == FactState.Canon) made.Early = true;
-        // Canon is left exactly as the debrief wrote it. The link in the note is enough to find the way.
-        if (!made.Settled) made.From ??= note.Id;
-        return new(made);
+        return Made(made);
+
+        PromoteResult Made(Entry made)
+        {
+            if (use is null && state == FactState.Canon) made.Early = true;
+            // Canon is left exactly as the debrief wrote it. The link in the note is enough to find the way.
+            if (!made.Settled) made.From ??= note.Id;
+            return new(made);
+        }
+    }
+
+    /// <summary>Crosses out cells of a table, or a piece of HTML. Null if it wouldn't read back the same.</summary>
+    private static string? CrossOut(string text, Links.Cut cut, string id, int already)
+    {
+        var result = text;
+        foreach (var (a, b) in cut.Parts.Reverse())
+            result = cut.Block ? $"{result[..a].TrimEnd('\n')}{(a > 0 ? "\n\n" : "")}<del>\n\n{result[a..b].Trim('\n')}\n\n</del>\n\n[[{id}]]\n\n{result[b..].TrimStart('\n')}".TrimEnd('\n')
+                : cut.Html ? $"{result[..a]}<del>{result[a..b]}</del> [[{id}]]{(b < text.Length && char.IsLetterOrDigit(text[b]) ? " " : "")}{result[b..]}"
+                : $"{result[..a]}~~{result[a..b]}~~ [[{id}]]{result[b..]}";
+        var found = Links.TakenIn(result);
+        return found.Count == already + cut.Parts.Count && found.Where(x => x.Became == id).Select(x => x.Words).SequenceEqual(cut.Parts.Select(p => text[p.Start..p.End].Trim())) ? result : null;
     }
 
     /// <summary>Crosses out a range, once for each paragraph in it, or each line of a list. Null if it wouldn't read back the same.</summary>
@@ -126,7 +154,7 @@ public static partial class Journal
     /// <summary>A live entry that uses nearly the same words. It compares words only, so it misses the same idea said another way.</summary>
     public static Entry? Close(Campaign c, string text)
     {
-        static HashSet<string> Words(string s) => Word().Matches(Links.Plain(s)).Select(m => m.Value.ToLowerInvariant()).Where(w => !Small.Contains(w)).ToHashSet();
+        static HashSet<string> Words(string s) => Word().Matches(Links.Said(s)).Select(m => m.Value.ToLowerInvariant()).Where(w => !Small.Contains(w)).ToHashSet();
         var mine = Words(text);
         if (mine.Count == 0) return null;
         return c.Entries.Where(e => e.State is not null and not FactState.Retired)

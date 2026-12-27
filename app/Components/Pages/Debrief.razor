@@ -40,14 +40,14 @@
                     @foreach (var i in group.Where(i => i.Codified))
                     {
                         <div class="fact" @key="i.Id"><StateChip State="@(i.Outcome switch { Outcome.Dropped => FactState.Retired, Outcome.NotYet => FactState.Prepped, _ => FactState.Canon })" Label="@(i.Outcome == Outcome.NotYet ? "Not yet" : null)" />
-                            <p><LinkedText Campaign="campaign" Text="@(i.Outcome == Outcome.Changed ? i.Actual : i.Text)" /></p></div>
+                            <Rich Small="true" Campaign="campaign" Text="@(i.Outcome == Outcome.Changed ? i.Actual : i.Text)" /></div>
                     }
                 </MudPaper>
             }
             @foreach (var item in group.Where(i => !i.Codified))
             {
                 <MudPaper Elevation="0" role="article" Class="card item" @key="item.Id">
-                    <p><LinkedText Campaign="campaign" Text="@item.Text" /></p>
+                    <Rich Small="true" Campaign="campaign" Text="@item.Text" />
                     <p class="quiet">@SourceText(item.Source)</p>
                         <div class="choices" role="group" aria-label="Outcome">
                             @foreach (var (value, label) in Labels)

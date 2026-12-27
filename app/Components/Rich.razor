@@ -1,0 +1,18 @@
+@inject ThemeStore Tints
+@* Text the GM or Claude wrote: Markdown, HTML, plain text or a mix. Use this wherever such text is read, not only named. *@
+<div class="@($"prose {(Small ? "small" : "")} {Class}".TrimEnd())">@(new MarkupString(Links.Html(Campaign, Text ?? "", Url, Tints.Style, From, Tints.Current.Behind, Lines)))</div>
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter] public string? Text { get; set; }
+    /// <summary>The page the text is on. Its own names aren't pointed out, and an unclear link can be settled there.</summary>
+    [Parameter] public IPage? From { get; set; }
+    /// <summary>False where leaving by accident would be a nuisance, or inside a button.</summary>
+    [Parameter] public bool Link { get; set; } = true;
+    /// <summary>A new line in the text is one on the page too, as in something typed into a box.</summary>
+    [Parameter] public bool Lines { get; set; }
+    /// <summary>The size of the text around it, and not of an entry.</summary>
+    [Parameter] public bool Small { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private string Url(string target, IReadOnlyList<IPage> found) => Link ? Urls.LinkUrl(Campaign, target, found, From) : "";
+}

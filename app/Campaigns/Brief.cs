@@ -133,7 +133,7 @@ public static class Brief
         Prepped(b, c, picked);
         b.Append("\nPOSSIBLE SECRETS: not all the players know these. Use the id to put one in a scene.\n");
         var secrets = Table.Secrets(c, session);
-        foreach (var e in secrets) b.Append($"- {e.Id}: {e.Text.ReplaceLineEndings(" ")} ({Knowledge.ForClaude(c, e)})\n");
+        foreach (var e in secrets) b.Append($"- {e.Id}: {Lines(e.Text)} ({Knowledge.ForClaude(c, e)})\n");
         if (secrets.Count == 0) b.Append("- none\n");
         Scenes(b, c, session);
         return Links.Plain(b.ToString());
@@ -240,13 +240,16 @@ public static class Brief
         if (pcs.Count == 0) b.Append("- the GM has not added any yet\n");
     }
 
+    /// <summary>A fact on one line, unless it is a table or HTML, which can't be read that way.</summary>
+    private static string Lines(string text) => Links.HasLayout(text) ? $"\n    {text.ReplaceLineEndings("\n    ")}\n " : text.ReplaceLineEndings(" ");
+
     private static string Describe(CampaignThread t)
     {
         var about = new List<string> { ThreadType.Label(t.Type).ToLowerInvariant() };
         if (t.Type == ThreadType.Pc && !string.IsNullOrWhiteSpace(t.Player)) about.Add($"played by {t.Player}");
         if (t.Type == ThreadType.Npc && !string.IsNullOrWhiteSpace(t.Role)) about.Add(t.Role);
         if (t.Aliases.Count > 0) about.Add($"also called {string.Join(", ", t.Aliases)}");
-        var summary = string.IsNullOrWhiteSpace(t.Summary) ? "" : $" GM's description: {t.Summary.ReplaceLineEndings(" ")}";
+        var summary = string.IsNullOrWhiteSpace(t.Summary) ? "" : $" GM's description: {Lines(t.Summary)}";
         return $"{t.Title} [{string.Join("; ", about)}].{summary}";
     }
 
@@ -311,7 +314,7 @@ public static class Brief
         foreach (var f in t.Entries.Where(f => include(t, f)))
         {
             any = true;
-            b.Append($"- {f.Text.ReplaceLineEndings(" ")} ({t.Key}");
+            b.Append($"- {Lines(f.Text)} ({t.Key}");
             if (f.Session is not null) b.Append($", {f.Session}");
             b.Append($", {Knowledge.ForClaude(c, f)}");
             if (f.Shelved) b.Append(", on the shelf: prepared but not used yet");

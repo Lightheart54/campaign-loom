@@ -22,7 +22,7 @@
 {
     <MudPaper Elevation="0" Class="card draft" role="region" aria-label="Two versions">
         <p><strong>These notes were changed somewhere else while you were writing.</strong> Yours aren't saved yet. This is the version in the file:</p>
-        <div class="prose">@Html(theirs)</div>
+        <Rich Campaign="Campaign" Text="@theirs" From="Page" />
         <div class="choices">
             <MainBtn OnClick="KeepMine">Keep mine</MainBtn>
             <Btn OnClick="UseTheirs">Use the file's version</Btn>
@@ -34,7 +34,7 @@
     @* A plain text box, because the browser owns the text while the GM types. See notes.js. *@
     <div class="editor"><textarea @ref="box" aria-label="Notes" spellcheck="true"></textarea></div>
 }
-else { <div class="prose">@Html(Page.Body)</div> }
+else { <Rich Campaign="Campaign" Text="@Page.Body" From="Page" /> }
 </MudPaper>
 
 @code {
@@ -51,9 +51,6 @@ else { <div class="prose">@Html(Page.Body)</div> }
     private string? theirs;
 
     private string DraftKey => $"{Campaign.Slug}/{Page.Key}";
-
-    private MarkupString Html(string text) =>
-        new(Links.Html(Campaign, text, (target, found) => Urls.LinkUrl(Campaign, target, found, Page), Tints.Style, Page));
 
     protected override void OnInitialized() => leaving = Nav.RegisterLocationChangingHandler(async _ => await Flush());
 

@@ -117,6 +117,30 @@ git clone https://github.com/YOUR-GITHUB-NAME/YOUR-CAMPAIGN.git library/YOUR-CAM
 
 GM Studio's own repository ignores everything in `library`, so your campaigns never end up in it.
 
+## Tables, items and stat blocks
+
+An entry can be Markdown, HTML, plain text or a mix. A table looks like this:
+
+```markdown
+| d4 | Find |
+|:-:|:--|
+| 1 | A rope |
+| 2 | Muddy boots |
+```
+
+For a stat block, put Markdown between these two lines, with an empty line after the first and before the last:
+
+```markdown
+<div class="stat-block">
+
+### Marsh Hound
+**Armor Class** 13
+
+</div>
+```
+
+Use `item-card` instead for an item, or `read-aloud` for text to read out. Scripts, page styles and pictures from the internet are left out, so it is safe to open a campaign someone shared with you.
+
 ## Update
 
 Stop the app, then run these from the `gm-studio` folder and start it again:

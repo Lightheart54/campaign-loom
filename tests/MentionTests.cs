@@ -42,10 +42,10 @@ public class MentionTests
     [Fact]
     public void Names_in_notes_are_marked_but_links_and_code_are_left_alone()
     {
-        var html = Links.Html(Setup(Usual), "**Cass** & [[Cass Reed]], `Cass`, [Cass](http://x) <b>", (_, _) => "/x", _ => "--who:#ff7fae");
+        var html = Links.Html(Setup(Usual), "**Cass** & [[Cass Reed]], `Cass`, [Cass](http://x) <DC 15>", (_, _) => "/x", _ => "--who:#ff7fae");
         Assert.Single(Regex.Matches(html, "class=\"mention tinted\""));
         Assert.Contains("title=\"Cass Reed, NPC\"", html);
-        Assert.Contains("&lt;b&gt;", html);
+        Assert.Contains("&lt;DC 15&gt;", html);
         Assert.Contains("<span class=\"mention\"", Links.Html(Setup(Usual), "Cass", (_, _) => ""));
     }
 

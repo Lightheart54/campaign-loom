@@ -64,7 +64,7 @@
                 {
                     <div class="near" data-promote role="alert">
                         <strong>Close to something you already have</strong>
-                        <p><StateChip State="@near.Existing.State" /> <a href="@Urls.EntryUrl(Campaign, near.Existing)">@Links.Plain(near.Existing.Text)</a></p>
+                        <p><StateChip State="@near.Existing.State" /> <a href="@Urls.EntryUrl(Campaign, near.Existing)">@Links.Said(near.Existing.Text)</a></p>
                         <div class="choices">
                             @if (!near.All) { <Btn OnClick="() => Promote(near.State, false, near.Existing.Id)">Point to that one</Btn> }
                             <Btn OnClick="() => AddAnyway(near)">Add this as well</Btn>
@@ -81,7 +81,7 @@
                     }
                     @* What play established is listed under its session too, and that one is opened. *@
                     <div class="@($"became-card {e.State}")" id="@(e.State is null || e.Settled ? null : e.Name)" @key="e.Id">
-                        <div><StateChip State="@e.State" Solid="true" /><strong><Mentioned Campaign="Campaign" Text="@Links.Plain(e.Text)" From="Page" /></strong></div>
+                        <div><StateChip State="@e.State" Solid="true" /><Rich Small="true" Class="became-text" Campaign="Campaign" Text="@e.Text" From="Page" /></div>
                         <div><span>@(e.State == FactState.Retired ? "Dropped since. Claude sees neither version." : e.Early ? "Replaces the crossed-out text. It hasn't come up in play yet." : "Replaces the crossed-out text. Claude uses this version only.")</span>
                             <MudButton Href="@Urls.EntryUrl(Campaign, e)" Variant="Variant.Filled" DropShadow="false" Class="open">Open @Short(e.State)</MudButton></div>
                     </div>
@@ -96,10 +96,10 @@
                 }
                 <div class="@($"fact {f.State}")" id="@f.Name" @key="f.Id">
                     <StateChip State="@f.State" />
-                    <p><LinkedText Campaign="Campaign" Text="@f.Text" From="Page" /></p>
+                    <Rich Small="true" Campaign="Campaign" Text="@f.Text" From="Page" />
                     @if (f.Review) { <span class="warn">Check this</span> }
                     <span class="quiet" title="@($"Known to: {Knowledge.Label(Campaign, f)}")">@(f.Early ? "Not in play yet · " : f.Shelved ? "On the shelf · " : "")@Who(f)</span>
-                    <a href="@Urls.EntryUrl(Campaign, f)" aria-label="@($"Edit: {Links.Plain(f.Text)}")">Edit</a>
+                    <a href="@Urls.EntryUrl(Campaign, f)" aria-label="@($"Edit: {Links.Said(f.Text)}")">Edit</a>
                 </div>
             }
         </MudPaper>
@@ -113,7 +113,7 @@
             <MudPaper Elevation="0" Class="card entry dropped">
                 @foreach (var f in Dropped)
                 {
-                    <div class="fact retired" id="@f.Name" @key="f.Id"><StateChip State="@f.State" /><p>@Links.Plain(f.Text)</p>
+                    <div class="fact retired" id="@f.Name" @key="f.Id"><StateChip State="@f.State" /><Rich Small="true" Campaign="Campaign" Text="@f.Text" From="Page" Link="false" />
                         @if (Page is Session) { <button type="button" class="link" @onclick="() => BringBack(f)">Bring back</button> }
                         else { <a class="quiet" href="@Urls.EntryUrl(Campaign, f)">Open</a> }</div>
                 }
@@ -203,7 +203,7 @@
     }
 
     private MarkupString Html(Entry e) => new(Links.JournalHtml(Campaign, e.Text,
-        (target, found) => Urls.LinkUrl(Campaign, target, found, Page), o => Urls.EntryUrl(Campaign, o), Tints.Style, Page));
+        (target, found) => Urls.LinkUrl(Campaign, target, found, Page), o => Urls.EntryUrl(Campaign, o), Tints.Style, Page, Tints.Current.Behind));
 
     protected override void OnParametersSet()
     {

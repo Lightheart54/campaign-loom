@@ -159,7 +159,7 @@ public class JournalTests
         }
         Assert.Contains("class=\"taken\"", html);
         Assert.Contains("→ Now prep", html);
-        Assert.DoesNotContain("<b>", html);
+        Assert.Contains("<b><span data-at=\"23\">x</span></b>", html);
         made.State = FactState.Canon;
         Assert.Contains("→ Now canon", Links.JournalHtml(c, note.Text, (_, _) => "", _ => ""));
     }
