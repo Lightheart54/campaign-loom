@@ -155,6 +155,64 @@
         text: box => box.value,
     };
 
+    // Pictures go to the campaign's images folder, and the entry gets a link to the file.
+    async function picture(box, blob) {
+        const s = open.get(box);
+        if (!s) return;
+        const slug = s.key.split("/")[0], editor = box.closest(".editor");
+        editor.classList.add("busy");
+        try {
+            const r = await fetch(`/image/${encodeURIComponent(slug)}`, { method: "POST", body: blob, headers: { "X-Gm-Studio": "1" } });
+            const text = await r.text();
+            if (!r.ok) throw new Error(text || "The picture wasn't saved.");
+            const at = box.selectionStart, before = at && box.value[at - 1] !== "\n" ? "\n\n" : "";
+            box.setRangeText(`${before}${text}\n\n`, at, box.selectionEnd, "end");
+            box.dispatchEvent(new Event("input"));
+            box.focus();
+        } catch (e) { alert(e.message); }
+        finally { editor.classList.remove("busy"); }
+    }
+    const image = list => [...list ?? []].find(f => f.type.startsWith("image/"));
+    addEventListener("paste", e => {
+        const file = e.target.matches?.(".editor textarea") && image(e.clipboardData?.files);
+        if (file) { e.preventDefault(); picture(e.target, file); }
+    });
+    addEventListener("dragover", e => { if (e.target.matches?.(".editor textarea") && e.dataTransfer.types.includes("Files")) e.preventDefault(); });
+    addEventListener("drop", e => {
+        const file = e.target.matches?.(".editor textarea") && image(e.dataTransfer?.files);
+        if (file) { e.preventDefault(); picture(e.target, file); }
+    });
+
+    function draw(box) {
+        const pad = document.createElement("dialog"), strokes = [];
+        pad.className = "pad";
+        pad.innerHTML = `<canvas width="1600" height="1000" aria-label="Drawing"></canvas><div><button type="button" data-do="undo">Undo</button><button type="button" data-do="cancel">Cancel</button><button type="button" class="go" data-do="add">Add to the entry</button></div>`;
+        const canvas = pad.firstChild, pen = canvas.getContext("2d");
+        const paint = () => {
+            pen.fillStyle = "#f7f5ef"; pen.fillRect(0, 0, 1600, 1000);
+            Object.assign(pen, { strokeStyle: "#1c2426", lineWidth: 5, lineCap: "round", lineJoin: "round" });
+            for (const line of strokes) { pen.beginPath(); line.forEach(([x, y], i) => i ? pen.lineTo(x, y) : pen.moveTo(x, y)); if (line.length === 1) pen.lineTo(line[0][0] + .1, line[0][1]); pen.stroke(); }
+        };
+        const spot = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) * 1600 / r.width, (e.clientY - r.top) * 1000 / r.height]; };
+        canvas.onpointerdown = e => { canvas.setPointerCapture(e.pointerId); strokes.push([spot(e)]); paint(); };
+        canvas.onpointermove = e => { if (e.buttons && strokes.length) { strokes.at(-1).push(spot(e)); paint(); } };
+        pad.onclick = e => {
+            const what = e.target.dataset?.do;
+            if (what === "undo") { strokes.pop(); paint(); }
+            if (what === "cancel") pad.close();
+            if (what === "add") { if (strokes.length) canvas.toBlob(b => picture(box, b)); pad.close(); }
+        };
+        pad.onclose = () => pad.remove();
+        document.body.append(pad);
+        paint();
+        pad.showModal();
+    }
+    addEventListener("click", e => {
+        const button = e.target.closest?.("[data-draw]");
+        const box = button?.closest(".compose, .entry")?.querySelector("textarea");
+        if (box) draw(box);
+    });
+
     // Turns a selection on the page into its place in the entry's file. The server marks each piece of text with where it starts.
     const watched = new WeakMap();
     function selected() {
@@ -196,9 +254,36 @@
             const hold = e => { if (e.target.closest("[data-promote]")) e.preventDefault(); };
             document.addEventListener("selectionchange", changed);
             root.addEventListener("mousedown", hold);
-            watched.set(root, () => { clearTimeout(timer); document.removeEventListener("selectionchange", changed); });
+            watched.set(root, () => { root.arrowsWatch?.disconnect(); clearTimeout(timer); document.removeEventListener("selectionchange", changed); });
         },
         stop(root) { watched.get(root)?.(); },
+        // Draws the line from "Now prep" down to the card of what it became. Only the first card under a text has a clear way up.
+        arrows(root) {
+            const place = () => root.querySelectorAll(".prose + .became-card").forEach(card => {
+                const open = card.querySelector("a.open")?.getAttribute("href");
+                const mark = [...card.previousElementSibling.querySelectorAll("a.became")].filter(a => a.getAttribute("href") === open).pop();
+                if (!mark) { delete card.dataset.arrow; return; }
+                const from = mark.getBoundingClientRect(), to = card.getBoundingClientRect();
+                card.style.setProperty("--x", `${from.left + from.width / 2 - to.left - 7}px`);
+                const words = document.createRange(), x = from.left + from.width / 2;
+                words.selectNodeContents(card.previousElementSibling);
+                const crossed = [...words.getClientRects()].some(r => r.top >= from.bottom - 4 && r.left < x + 4 && r.right > x - 4 && r.height < 40);
+                card.style.setProperty("--h", `${crossed ? 11 : Math.max(9, to.top - from.bottom)}px`);
+                card.dataset.arrow = "";
+            });
+            place();
+            if (root.arrowsWatch) return;
+            root.arrowsWatch = new ResizeObserver(place);
+            root.arrowsWatch.observe(root);
+        },
+        show(id, flash = true) {
+            const spot = document.getElementById(id);
+            if (!spot) return;
+            spot.scrollIntoView({ block: "nearest" });
+            if (!flash) return;
+            spot.classList.remove("shown");
+            requestAnimationFrame(() => spot.classList.add("shown"));
+        },
     };
 
     Object.assign(window.studio, {

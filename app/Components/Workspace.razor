@@ -1,0 +1,33 @@
+@* The one layout every page inside a campaign uses: topics, the sheet, what is connected to it, and chat. *@
+<div class="@($"work {(topics ? "topics-open" : "")} {(Side is null ? "no-side" : "")} {(Chat is null ? "no-chat" : "")}")">
+    <TopBar Campaign="Campaign" Session="Page as Session" OnTopics="() => topics = !topics" />
+    <TopicsColumn Campaign="Campaign" Page="Page" Kind="@Kind" />
+    <div class="center">
+        <main class="sheet">
+            <Problems Campaign="Campaign" />
+            @Sheet
+        </main>
+        @if (Side is not null) { <aside class="side" aria-label="Connected">@Side</aside> }
+    </div>
+    @Chat
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    /// <summary>The page being worked on, marked in the left column.</summary>
+    [Parameter] public IPage? Page { get; set; }
+    /// <summary>The kind of resource being listed, instead of a page.</summary>
+    [Parameter] public string? Kind { get; set; }
+    [Parameter, EditorRequired] public RenderFragment Sheet { get; set; } = null!;
+    [Parameter] public RenderFragment? Side { get; set; }
+    [Parameter] public RenderFragment? Chat { get; set; }
+
+    /// <summary>Only on a small screen, where the left column is hidden until asked for.</summary>
+    private bool topics;
+    private string? shown;
+
+    protected override void OnParametersSet()
+    {
+        if (shown != (Page?.Key ?? Kind)) (shown, topics) = (Page?.Key ?? Kind, false);
+    }
+}

@@ -6,12 +6,9 @@
     <main class="page"><p>That session wasn't found. <a href="/">Go to your campaigns</a></p></main>
     return;
 }
-<PageTitle>@session.Title interview</PageTitle>
-<div class="studio">
-    <SessionHeader Campaign="campaign" Session="session" Current="Interview" />
-
-    <main class="review">
-        <Problems Campaign="campaign" />
+<SessionSheet Campaign="campaign" Session="session" Current="interview" Entry="@Entry"
+    Brief="() => Brief.Interview(campaign, session)"
+    Intro="Claude can interview you about the next session. It sees canon and your current prep. Old and rejected ideas stay out unless you add them." StartLabel="Interview me" StartPrompt="Start the interview. Ask me your first question." Placeholder="What do you want from this session?" Added="Claude drafted a direction for you to check." OnProposal="AddDraft" >
         <p class="quiet">Decide where this session should go. Let Claude interview you, or fill this in yourself.</p>
 
         @if (session.SuggestedDirection is { } s)
@@ -28,7 +25,7 @@
                 </dl>
                 <div class="choices">
                     <MainBtn OnClick="UseDraft">Use this draft</MainBtn>
-                    <Btn Size="Size.Small" OnClick="() => { session.SuggestedDirection = null; Save(); }">Dismiss</Btn>
+                    <Btn OnClick="() => { session.SuggestedDirection = null; Save(); }">Dismiss</Btn>
                 </div>
                 @if (session.Direction is { IsBlank: false }) { <p class="quiet">Using it replaces what's below. Your open questions are kept.</p> }
             </MudPaper>
@@ -45,13 +42,7 @@
             @if (D.Confirmed) { <MainBtn OnClick='() => GoTo("threads")'>Go to threads</MainBtn> }
             else { <MainBtn Disabled="@D.IsBlank" OnClick="Confirm">Confirm direction</MainBtn> }
         </footer>
-    </main>
-
-    <ChatPanel @key="session.Id" Campaign="campaign" Conversation="@($"{session.Id}-interview")" Step="interview" Brief="() => Brief.Interview(campaign, session)"
-        Intro="Claude can interview you about the next session. It sees canon and your current prep. Old and rejected ideas stay out unless you add them."
-        StartLabel="Interview me" StartPrompt="Start the interview. Ask me your first question."
-        Placeholder="What do you want from this session?" Added="Claude drafted a direction for you to check." OnProposal="AddDraft" />
-</div>
+</SessionSheet>
 
 @code {
     private static readonly Direction Empty = new();

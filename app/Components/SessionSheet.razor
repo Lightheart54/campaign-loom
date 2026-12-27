@@ -1,0 +1,72 @@
+@* A session in the same layout as a thread. The steps are parts of one sheet, with the session's own journal below. *@
+<PageTitle>@Session.Title</PageTitle>
+<Workspace Campaign="Campaign" Page="Session" @key="Campaign.Slug">
+    <Sheet>
+        <div class="stack" @key="Session.Key">
+            <h1>@Session.Title</h1>
+            <PageDetails Campaign="Campaign" Page="Session" />
+            <nav class="steps" aria-label="Steps">
+                @foreach (var (step, label) in Steps.Where(s => s.Step == Current || s.Step == "debrief" || Session.Direction is not null || Session.Items.Count == 0))
+                {
+                    <a href="@Session.StepUrl(Campaign, step)" aria-current="@(step == Current ? "step" : null)" class="@(Done(step) ? "done" : "")">@label</a>
+                }
+            </nav>
+            <section class="step" aria-label="@Steps.First(s => s.Step == Current).Label">@ChildContent</section>
+            @if (Campaign.Entries.Any(e => e.Review && e.State != FactState.Retired))
+            {
+                <MudPaper Elevation="0" Class="card entry">
+                    <div class="entry-head"><h3>Needs a second look</h3><span class="quiet">Something these were built on changed</span></div>
+                    @foreach (var e in Campaign.Entries.Where(e => e.Review && e.State != FactState.Retired))
+                    {
+                        <div class="fact" @key="e.Id"><StateChip State="@e.State" /><p>@Links.Plain(e.Text)</p><a class="quiet" href="@Urls.EntryUrl(Campaign, e)">Open</a></div>
+                    }
+                </MudPaper>
+            }
+            <div class="journal-title"><h2>Journal for this session</h2><span class="quiet">Claude doesn't see it here unless you add it to the chat</span></div>
+            <JournalPanel Campaign="Campaign" Page="Session" Open="@Entry" OnTalk="@(e => chats?.Start(e))" />
+            <NotesEditor Campaign="Campaign" Page="Session" />
+        </div>
+    </Sheet>
+    <Side><ConnectedColumn @key="Session.Key" Campaign="Campaign" Page="Session" OnChat="Include" InChat="@(key => chats?.Has(key) == true)" /></Side>
+    <Chat>
+        @if (Brief is null) { <aside class="chat" aria-label="Chat with Claude"><div class="log"><p class="quiet">@Intro</p></div></aside> }
+        else
+        {
+            <Chats @ref="chats" @key="@($"{Session.Id}-{Current}")" Campaign="Campaign" First="@($"{Session.Id}-{Current}")" Main="This session" Step="@Current" Brief="Brief"
+                Intro="@Intro" StartLabel="@StartLabel" StartPrompt="@StartPrompt" Placeholder="@Placeholder" Added="@Added" OnProposal="OnProposal" />
+        }
+    </Chat>
+</Workspace>
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter, EditorRequired] public Session Session { get; set; } = null!;
+    [Parameter, EditorRequired] public string Current { get; set; } = "";
+    [Parameter] public string? Entry { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>What Claude is told in this step. Without it the step has no chat yet.</summary>
+    [Parameter] public Func<string>? Brief { get; set; }
+    [Parameter] public string Intro { get; set; } = "";
+    [Parameter] public string StartLabel { get; set; } = "";
+    [Parameter] public string StartPrompt { get; set; } = "";
+    [Parameter] public string Placeholder { get; set; } = "";
+    [Parameter] public string Added { get; set; } = "";
+    [Parameter] public Func<string, int>? OnProposal { get; set; }
+
+    private static readonly (string Step, string Label)[] Steps =
+        [("interview", "Direction"), ("threads", "Threads"), ("concept", "Concept"), ("prep", "Scenes"), ("debrief", "Debrief")];
+
+    private Chats? chats;
+
+    private bool Done(string step) => step switch
+    {
+        "interview" => Session.Direction is { Confirmed: true }, "threads" => Session.Picks.Any(p => p.State == PickState.Picked),
+        "concept" => Session.Concept is { Approved: true }, "prep" => Session.Scenes.Count > 0, _ => Session.Items.Count > 0 && Session.Items.All(i => i.Codified),
+    };
+
+    private void Include(string key)
+    {
+        chats?.Include(key);
+        StateHasChanged();
+    }
+}

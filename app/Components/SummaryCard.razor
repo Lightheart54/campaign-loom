@@ -1,0 +1,61 @@
+@inject CampaignStore Store
+@inject ClaudeCode Claude
+@inject IWebHostEnvironment Env
+@implements IDisposable
+<section class="summary" aria-label="Summary">
+    <div class="summary-head"><h2>Summary</h2><span class="quiet">@(string.IsNullOrWhiteSpace(Thread.Summary) ? "Nothing here yet" : "Yours to edit. Claude reads it as a description, not as canon")</span></div>
+    @if (editing)
+    {
+        <TextArea Lines="3" Immediate="true" aria-label="Summary" @bind-Value="text" />
+        <div class="choices"><MainBtn OnClick="() => Use(text)">Save</MainBtn><Btn OnClick="() => editing = false">Cancel</Btn></div>
+    }
+    else
+    {
+        @if (!string.IsNullOrWhiteSpace(Thread.Summary)) { <p><LinkedText Campaign="Campaign" Text="@Thread.Summary" From="Thread" /></p> }
+        @if (draft is not null)
+        {
+            <div class="drafted">
+                <strong>Claude's version</strong><p>@draft</p>
+                <div class="choices"><MainBtn OnClick="() => Use(draft)">Use this</MainBtn><Btn OnClick="() => (editing, text, draft) = (true, draft, null)">Edit it first</Btn><Btn OnClick="() => draft = null">Dismiss</Btn></div>
+            </div>
+        }
+        @if (problem is not null) { <p class="warn" role="alert">@problem</p> }
+        <div class="summary-foot">
+            <button type="button" class="link" @onclick="() => (editing, text) = (true, Thread.Summary)">@(string.IsNullOrWhiteSpace(Thread.Summary) ? "Write one" : "Edit")</button>
+            <button type="button" class="link" disabled="@(asking is not null)" @onclick="Ask">@(asking is not null ? "Claude is writing…" : string.IsNullOrWhiteSpace(Thread.Summary) ? "Draft it from the entries" : "Suggest an update")</button>
+            <span class="quiet">Your edits are never overwritten</span>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter, EditorRequired] public CampaignThread Thread { get; set; } = null!;
+
+    private bool editing;
+    private string? text, draft, problem;
+    private CancellationTokenSource? asking;
+
+    private void Use(string? words)
+    {
+        Thread.Summary = words?.Trim() is { Length: > 0 } t ? t : null;
+        Store.Save(Campaign, Thread);
+        (editing, draft) = (false, null);
+    }
+
+    private async Task Ask()
+    {
+        (asking, problem, draft) = (new(), null, null);
+        var cancel = asking.Token;
+        try
+        {
+            var instructions = await File.ReadAllTextAsync(Path.Combine(Env.ContentRootPath, "Steps", "summary.md"), cancel);
+            var (answer, error) = await Claude.Ask(ClaudeCode.Prompt(Brief.Ideation(Campaign, Thread), null, "Write the summary of this thread."), instructions, Campaign.Folder, cancel);
+            if (!cancel.IsCancellationRequested) (draft, problem) = (answer?.Trim() is { Length: > 0 } a ? a : null, error);
+        }
+        catch (OperationCanceledException) { }
+        finally { asking = null; }
+    }
+
+    public void Dispose() => asking?.Cancel();
+}

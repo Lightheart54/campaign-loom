@@ -4,8 +4,13 @@ namespace GmStudio.Campaigns;
 
 public static class FactState
 {
-    public const string Idea = "idea", Prepped = "prepped", Canon = "canon", Retired = "retired";
-    public static readonly string[] All = [Idea, Prepped, Canon, Retired];
+    public const string Idea = "idea", Prepped = "prepped", Working = "working", Canon = "canon", Retired = "retired";
+    public static readonly string[] All = [Idea, Prepped, Working, Canon, Retired];
+
+    public static string Label(string? state) => state switch
+    {
+        Idea => "Idea", Prepped => "Prep", Working => "Working canon", Canon => "Canon", Retired => "Dropped", _ => "Entry",
+    };
 }
 
 public static class Outcome
@@ -15,13 +20,27 @@ public static class Outcome
     public static readonly string[] All = [Pending, Happened, Changed, NotYet, Dropped];
 }
 
-/// <summary>Player characters and NPCs are threads too. A file without a type is a story thread.</summary>
+/// <summary>Player characters, NPCs and resources are threads too. A file without a type is a story thread.</summary>
 public static class ThreadType
 {
-    public const string Story = "thread", Pc = "pc", Npc = "npc";
-    public static readonly string[] All = [Story, Pc, Npc];
+    public const string Story = "thread", Pc = "pc", Npc = "npc",
+        Map = "map", Handout = "handout", StatBlock = "stat-block", Rules = "rules", Location = "location", Loot = "loot", Taste = "taste";
+    /// <summary>What a session can be about.</summary>
+    public static readonly string[] Living = [Story, Pc, Npc];
+    /// <summary>Things to have at hand. No session is planned around them.</summary>
+    public static readonly string[] Resources = [Map, Handout, StatBlock, Rules, Location, Loot];
+    public static readonly string[] All = [.. Living, .. Resources, Taste];
 
-    public static string Label(string type) => type switch { Pc => "Player character", Npc => "NPC", _ => "Story thread" };
+    public static string Label(string type) => type switch
+    {
+        Pc => "Player character", Npc => "NPC", Map => "Map", Handout => "Handout", StatBlock => "Stat block",
+        Rules => "Rules reference", Location => "Location", Loot => "Loot", Taste => "What the table enjoys", _ => "Story thread",
+    };
+
+    public static string Plural(string type) => type switch
+    {
+        Map => "Maps", Handout => "Handouts", StatBlock => "Stat blocks", Rules => "Rules references", Location => "Locations", _ => Label(type),
+    };
 }
 
 public static class PickState
@@ -58,6 +77,8 @@ public class Entry : ICampaignFile
     public string? Source { get; set; }
     /// <summary>The session that made it canon.</summary>
     public string? Session { get; set; }
+    /// <summary>The GM marked it canon, but it hasn't come up in play yet.</summary>
+    public bool Early { get; set; }
     public List<string> KnownBy { get; set; } = [];
     /// <summary>The ids of the entries it is built on.</summary>
     public List<string> DependsOn { get; set; } = [];
@@ -70,6 +91,8 @@ public class Entry : ICampaignFile
     /// <summary>Something this was built on has changed.</summary>
     public bool Review { get; set; }
 
+    /// <summary>Established in play. Only a debrief can change it after that.</summary>
+    [YamlIgnore] public bool Settled => State == FactState.Canon && !Early;
     /// <summary>Its file, such as "entries/2026-12-25-the-ward". It never changes, even if the wording does.</summary>
     [YamlIgnore] public string Id { get; set; } = "";
     [YamlIgnore] public string Text { get; set; } = "";
@@ -80,8 +103,8 @@ public class Entry : ICampaignFile
     /// <summary>What its file said when it was read or saved. Null if it has no file yet.</summary>
     [YamlIgnore] public string? Saved { get; set; }
 
-    /// <summary>Adds an entry to a thread, under a file name nothing else in the campaign has.</summary>
-    public static Entry New(Campaign c, CampaignThread home, string text, string? source, string? state)
+    /// <summary>Adds an entry to a page, under a file name nothing else in the campaign has.</summary>
+    public static Entry New(Campaign c, IPage home, string text, string? source, string? state)
     {
         var now = DateTime.Now;
         var name = ThreadEditor.FileName(text);
@@ -113,6 +136,8 @@ public interface IPage : ICampaignFile
     string Title { get; set; }
     /// <summary>The GM's free-form notes. They are never treated as facts.</summary>
     string Body { get; set; }
+    /// <summary>The entries that belong to this page. They are saved with it, each in its own file.</summary>
+    List<Entry> Entries { get; }
     /// <summary>What a link can call it.</summary>
     IEnumerable<string> Names { get; }
 }
@@ -134,8 +159,10 @@ public class CampaignThread : IPage
 
     /// <summary>The file name, which is also its address in the app.</summary>
     [YamlIgnore] public string Name => Key[(Key.IndexOf('/') + 1)..];
-    /// <summary>Resolved and dropped threads stay on the board but are not planned around.</summary>
-    [YamlIgnore] public bool IsLive => Status is "open" or "dormant";
+    /// <summary>A story, a player character or an NPC, and not a resource.</summary>
+    [YamlIgnore] public bool IsLiving => ThreadType.Living.Contains(Type);
+    /// <summary>Resolved and dropped threads keep their pages but are not planned around. Neither are resources.</summary>
+    [YamlIgnore] public bool IsLive => IsLiving && Status is "open" or "dormant";
 
     /// <summary>The entries that belong to this thread. They are saved with it, each in its own file.</summary>
     [YamlIgnore] public List<Entry> Entries { get; set; } = [];
@@ -213,6 +240,59 @@ public class Concept
     public bool Approved { get; set; }
 }
 
+/// <summary>Someone or something the GM wants at hand during a scene.</summary>
+public class SceneCast
+{
+    public string Thread { get; set; } = "";
+    /// <summary>Where they are or what they are doing, in a few words.</summary>
+    public string? Note { get; set; }
+}
+
+public class SceneBeat
+{
+    public string Text { get; set; } = "";
+    public bool Happened { get; set; }
+}
+
+/// <summary>One scene of the plan. It is prep: nothing in it has happened.</summary>
+public class Scene
+{
+    public string Title { get; set; } = "";
+    public string? ReadAloud { get; set; }
+    /// <summary>What might happen.</summary>
+    public List<SceneBeat> Beats { get; set; } = [];
+    public List<SceneCast> Cast { get; set; } = [];
+    /// <summary>The ids of the entries that are secrets in this scene.</summary>
+    public List<string> Secrets { get; set; } = [];
+}
+
+public static class NoteKind
+{
+    public const string Note = "note", Happened = "happened", Hinted = "hinted", Revealed = "revealed", Used = "used";
+    public static readonly string[] All = [Note, Happened, Hinted, Revealed, Used];
+}
+
+/// <summary>What happened on one thread, in the GM's words. The debrief adds it to that thread's journal.</summary>
+public class Recap
+{
+    public string Thread { get; set; } = "";
+    public string Text { get; set; } = "";
+}
+
+/// <summary>Something logged while playing. It is raw material for the debrief, not canon.</summary>
+public class TableNote
+{
+    /// <summary>When, such as "2026-12-26T20:14:05".</summary>
+    public string At { get; set; } = "";
+    public string Kind { get; set; } = NoteKind.Note;
+    public string Text { get; set; } = "";
+    /// <summary>The entry it is about.</summary>
+    public string? Entry { get; set; }
+    public string? Thread { get; set; }
+    /// <summary>The GM dealt with it in the debrief.</summary>
+    public bool Sorted { get; set; }
+}
+
 public class Session : IPage
 {
     public string Type { get; set; } = "session";
@@ -225,16 +305,33 @@ public class Session : IPage
     public Direction? SuggestedDirection { get; set; }
     public List<ThreadPick> Picks { get; set; } = [];
     public Concept? Concept { get; set; }
+    public List<Scene> Scenes { get; set; } = [];
+    /// <summary>Claude's scenes, waiting for the GM to use or dismiss each one.</summary>
+    public List<Scene> SuggestedScenes { get; set; } = [];
+    /// <summary>The scene the GM is on, counted from 0.</summary>
+    public int SceneAt { get; set; }
+    public List<TableNote> Log { get; set; } = [];
     public List<DebriefItem> Items { get; set; } = [];
+    public List<Recap> Recaps { get; set; } = [];
 
     /// <summary>The number in the id, so s10 sorts after s9.</summary>
     [YamlIgnore] public int Number => int.TryParse(Id.TrimStart('s'), out var n) ? n : 0;
 
     [YamlIgnore] public string Key { get; set; } = "";
     [YamlIgnore] public string Body { get; set; } = "";
+    /// <summary>Its journal. Anything that becomes an idea, prep or canon goes to a thread instead.</summary>
+    [YamlIgnore] public List<Entry> Entries { get; set; } = [];
     [YamlIgnore] public List<ExtraField> Extra { get; set; } = [];
     [YamlIgnore] public IEnumerable<string> Names =>
         new[] { Title, Id, $"Session {Number}" }.Distinct(StringComparer.OrdinalIgnoreCase);
+}
+
+/// <summary>A folder in the left column. The GM names it and decides what goes in it.</summary>
+public class Folder
+{
+    public string Name { get; set; } = "";
+    /// <summary>The keys of its pages, in order.</summary>
+    public List<string> Pages { get; set; } = [];
 }
 
 public class Campaign
@@ -242,9 +339,10 @@ public class Campaign
     public string Slug { get; init; } = "";
     public string Name { get; init; } = "";
     public string Folder { get; init; } = "";
+    public List<Folder> Topics { get; set; } = [];
     public List<CampaignThread> Threads { get; } = [];
     public List<Session> Sessions { get; } = [];
-    public IEnumerable<Entry> Entries => Threads.SelectMany(t => t.Entries);
+    public IEnumerable<Entry> Entries => Pages.SelectMany(p => p.Entries);
     public IEnumerable<IPage> Pages => Threads.Concat<IPage>(Sessions);
     /// <summary>Files that could not be read. They are never written to.</summary>
     public List<string> Errors { get; } = [];

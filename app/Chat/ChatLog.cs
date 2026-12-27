@@ -36,12 +36,12 @@ public class ChatLog
         return name;
     }
 
-    public static string ShortTitle(string text)
+    public static string ShortTitle(string text, int most = 28)
     {
         text = text.ReplaceLineEndings(" ").Trim();
-        if (text.Length <= 28) return text;
-        var cut = text[..28].LastIndexOf(' ');
-        return text[..(cut > 10 ? cut : 28)].TrimEnd('.', ',') + "…";
+        if (text.Length <= most) return text;
+        var cut = text[..most].LastIndexOf(' ');
+        return text[..(cut > 10 ? cut : most)].TrimEnd('.', ',') + "…";
     }
 
     private static IEnumerable<int> Numbers(string folder, string first)

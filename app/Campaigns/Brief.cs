@@ -108,10 +108,80 @@ public static class Brief
         if (others.Count == 0) b.Append("- none\n");
         Undecided(b, ChatContext.Undecided(c));
 
-        Section(b, c.Threads, "CANON: happened in play. Treat as fact.", (_, f) => f.State == FactState.Canon && entries.Contains(f));
+        Canon(b, c.Threads, entries.Contains);
         Section(b, c.Threads, "PREPPED: the GM's current plan. Not established, may change.", (_, f) => f.State == FactState.Prepped && entries.Contains(f));
         Section(b, c.Threads, "IDEAS: only possibilities. They may contradict each other.", (_, f) => f.State == FactState.Idea && entries.Contains(f));
         Loose(b, pieces);
+        return Links.Plain(b.ToString());
+    }
+
+    /// <summary>Step 4: the plan so far, and what could be a secret in it, each with the id to name it by.</summary>
+    public static string Prep(Campaign c, Session session)
+    {
+        var b = Start(c, session);
+        var picked = Planner.PickedThreads(c, session).ToList();
+        Direction(b, session, session.Direction is { Confirmed: true } ? "DIRECTION: confirmed by the GM." : "DIRECTION SO FAR: the GM can still change it.");
+        Undecided(b, session);
+        if (session.Concept is { } k)
+        {
+            b.Append($"\nCONCEPT: {(k.Approved ? "approved by the GM" : "not approved yet")}.\n{k.Title}. {k.Summary}\n");
+            foreach (var p in k.Pieces.Where(p => p.Decision == Decision.Accepted)) b.Append($"- {p.Text} ({p.Thread ?? "no thread"})\n");
+        }
+        Characters(b, c);
+        Board(b, c.Threads.Where(t => t.IsLive), session);
+        Canon(b, c.Threads.Where(t => picked.Contains(t) || t is { Type: ThreadType.Pc or ThreadType.Npc, IsLive: true }));
+        Prepped(b, picked);
+        b.Append("\nPOSSIBLE SECRETS: the party doesn't know these. Use the id to put one in a scene.\n");
+        var secrets = Table.Secrets(c, session);
+        foreach (var e in secrets) b.Append($"- {e.Id}: {e.Text.ReplaceLineEndings(" ")}\n");
+        if (secrets.Count == 0) b.Append("- none\n");
+        Scenes(b, c, session);
+        return Links.Plain(b.ToString());
+    }
+
+    /// <summary>Step 5: the scene being played, who is in it and what has just happened.</summary>
+    public static string AtTable(Campaign c, Session session, string? about)
+    {
+        var b = Start(c, session);
+        var scene = Table.Current(session);
+        if (scene is not null) b.Append($"\nTHE SCENE NOW: {scene.Title}\n");
+        if (about is not null) b.Append($"\nTHE GM IS ASKING ABOUT\n{about}\n");
+        Undecided(b, session);
+        Characters(b, c);
+        var near = c.Threads.Where(t => scene?.Cast.Any(x => x.Thread == t.Key) == true || t is { Type: ThreadType.Pc, IsLive: true }
+            || session.Picks.Any(p => p.Thread == t.Key && p.State == PickState.Picked)).ToList();
+        Board(b, near, session);
+        Canon(b, near);
+        Prepped(b, near);
+        Scenes(b, c, session);
+        b.Append("\nLOG SO FAR TONIGHT: what the GM noted while playing. Not canon until the debrief.\n");
+        foreach (var n in session.Log) b.Append($"- {n.At[(n.At.IndexOf('T') + 1)..]} [{n.Kind}] {n.Text}\n");
+        if (session.Log.Count == 0) b.Append("- nothing yet\n");
+        return Links.Plain(b.ToString());
+    }
+
+    private static void Scenes(StringBuilder b, Campaign c, Session session)
+    {
+        b.Append("\nPLANNED SCENES: a plan. None of it has happened unless it is marked.\n");
+        foreach (var x in session.Scenes)
+        {
+            b.Append($"- {x.Title}\n");
+            foreach (var beat in x.Beats) b.Append($"  - {(beat.Happened ? "[happened tonight] " : "")}{beat.Text}\n");
+            if (x.Cast.Count > 0) b.Append($"  In it: {string.Join("; ", x.Cast.Select(p => $"{c.Threads.FirstOrDefault(t => t.Key == p.Thread)?.Title ?? p.Thread}{(string.IsNullOrWhiteSpace(p.Note) ? "" : $" ({p.Note})")}"))}\n");
+        }
+        if (session.Scenes.Count == 0) b.Append("- none yet\n");
+    }
+
+    /// <summary>Every page that could be connected to this one, for Claude to say which are and why.</summary>
+    public static string Connect(Campaign c, CampaignThread thread)
+    {
+        var b = new StringBuilder(Ideation(c, thread));
+        b.Append("\nPAGES THAT AREN'T LINKED YET\n");
+        var linked = Connections.Mentioned(c, thread, DateTime.Now).Select(m => m.Page).ToHashSet();
+        var others = c.Threads.Where(t => t != thread && !linked.Contains(t) && t.Type != ThreadType.Taste).ToList();
+        foreach (var t in others) b.Append($"- {t.Key}: {Describe(t)} ({t.Status})\n");
+        if (others.Count == 0) b.Append("- none\n");
+        Canon(b, others);
         return Links.Plain(b.ToString());
     }
 
@@ -122,9 +192,11 @@ public static class Brief
         if (pieces.Count == 0) return "";
         var b = new StringBuilder("\nADDED BY THE GM TO THIS CHAT. Each part says how certain it is. Being added here doesn't make anything more certain.\n");
         foreach (var t in pieces.Where(p => p.Label == ChatContext.About).Select(p => p.Page).OfType<CampaignThread>()) b.Append($"- {t.Key}: {Describe(t)} ({t.Status})\n");
+        var entries = pieces.Select(p => p.Entry).OfType<Entry>().ToHashSet();
+        if (entries.Any(e => e.State is FactState.Canon or FactState.Working)) Canon(b, c.Threads, entries.Contains);
         foreach (var (state, title) in new[]
         {
-            (FactState.Canon, "CANON: happened in play. Treat as fact."), (FactState.Prepped, "PREPPED: the GM's current plan. Not established, may change."),
+            (FactState.Prepped, "PREPPED: the GM's current plan. Not established, may change."),
             (FactState.Idea, "IDEAS: only possibilities. The GM has not chosen them."),
         })
             if (pieces.Any(p => p.Entry?.State == state)) Section(b, c.Threads, title, (_, f) => f.State == state && pieces.Any(p => p.Entry == f));
@@ -181,8 +253,16 @@ public static class Brief
     private static StringBuilder Start(Campaign c, Session s) =>
         new($"Campaign: {c.Name}\nSession: {s.Id}, {s.Title}\n");
 
-    private static void Canon(StringBuilder b, IEnumerable<CampaignThread> threads) =>
-        Section(b, threads, "CANON: happened in play. Treat as fact.", (_, f) => f.State == FactState.Canon);
+    /// <summary>What is true: established in play first, then what is only true because the GM says so.</summary>
+    private static void Canon(StringBuilder b, IEnumerable<CampaignThread> threads, Func<Entry, bool>? only = null)
+    {
+        var from = threads.ToList();
+        bool Has(Entry f, bool match) => match && (only is null || only(f));
+        Section(b, from, "CANON: happened in play. Treat as fact.", (_, f) => Has(f, f.Settled));
+        Section(b, from, "MARKED CANON EARLY: the GM decided it, but it has not come up in play. Never say that it happened.", (_, f) => Has(f, f.Early), quiet: true);
+        Section(b, from, "WORKING CANON: true in the world, and it shapes what people do. It can still change, as long as everything the players saw still makes sense.",
+            (_, f) => Has(f, f.State == FactState.Working), quiet: true);
+    }
 
     private static void Prepped(StringBuilder b, IEnumerable<CampaignThread> threads, Func<CampaignThread, Entry, bool>? also = null) =>
         Section(b, threads, "PREPPED: the GM's current plan. Not established, may change.",
@@ -191,7 +271,7 @@ public static class Brief
     private static void Board(StringBuilder b, IEnumerable<CampaignThread> threads, Session session)
     {
         b.Append("\nTHREADS\n");
-        foreach (var t in threads)
+        foreach (var t in threads.Where(t => t.IsLiving))
         {
             var ago = int.TryParse(t.LastTouched?.TrimStart('s'), out var n) && session.Number - n > 1
                 ? $", {session.Number - n} sessions ago" : "";
@@ -217,8 +297,10 @@ public static class Brief
             if (lines.Count > 0) b.Append($"{name}: {string.Join("; ", lines)}\n");
     }
 
-    private static void Section(StringBuilder b, IEnumerable<CampaignThread> threads, string title, Func<CampaignThread, Entry, bool> include)
+    private static void Section(StringBuilder b, IEnumerable<CampaignThread> threads, string title, Func<CampaignThread, Entry, bool> include, bool quiet = false)
     {
+        threads = threads.ToList();
+        if (quiet && !threads.Any(t => t.Entries.Any(f => include(t, f)))) return;
         b.Append($"\n{title}\n");
         var any = false;
         foreach (var t in threads)

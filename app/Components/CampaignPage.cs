@@ -18,7 +18,7 @@ public abstract class CampaignPage : ComponentBase, IDisposable
 
     private void Refresh() => _ = InvokeAsync(() => { Reload(); StateHasChanged(); });
 
-    public void Dispose() => Store.Changed -= Refresh;
+    public virtual void Dispose() => Store.Changed -= Refresh;
 }
 
 public static class Urls
@@ -26,8 +26,18 @@ public static class Urls
     public static string Url(this IPage page, Campaign c) => page switch
     {
         CampaignThread t => $"/t/{Uri.EscapeDataString(c.Slug)}/{Uri.EscapeDataString(t.Name)}",
-        Session s => $"/c/{Uri.EscapeDataString(c.Slug)}/{Uri.EscapeDataString(s.Id)}/notes",
-        _ => $"/c/{Uri.EscapeDataString(c.Slug)}",
+        Session s => s.StepUrl(c, StepFor(s)),
+        _ => c.Url(),
+    };
+
+    public static string Url(this Campaign c) => $"/c/{Uri.EscapeDataString(c.Slug)}";
+    public static string StepUrl(this Session s, Campaign c, string step) => $"{c.Url()}/{Uri.EscapeDataString(s.Id)}/{step}";
+    public static string KindUrl(Campaign c, string type) => $"/r/{Uri.EscapeDataString(c.Slug)}/{type}";
+
+    /// <summary>The step a session is on. One that was only imported to be debriefed has no planning steps.</summary>
+    public static string StepFor(Session s) => s.Step switch
+    {
+        "interview" or "threads" or "concept" or "prep" => s.Step, "run" => "prep", _ => "debrief",
     };
 
     /// <summary>Where a [[link]] goes. One that leads nowhere, or to several pages, opens a page that asks.</summary>
@@ -35,9 +45,9 @@ public static class Urls
         found.Count == 1 ? found[0].Url(c)
             : $"/link/{Uri.EscapeDataString(c.Slug)}?name={Uri.EscapeDataString(target)}{(from is null ? "" : $"&from={Uri.EscapeDataString(from.Key)}")}";
 
-    /// <summary>The place on its thread's page where an entry is shown.</summary>
+    /// <summary>Its page, with the entry opened beside it.</summary>
     public static string EntryUrl(Campaign c, Entry e) =>
-        (c.Threads.FirstOrDefault(t => t.Entries.Contains(e))?.Url(c) ?? "") + "#" + e.Name;
+        (c.Pages.FirstOrDefault(p => p.Entries.Contains(e))?.Url(c) ?? "") + "?entry=" + Uri.EscapeDataString(e.Name);
 
     public static string Kind(this IPage page) => page is CampaignThread t ? ThreadType.Label(t.Type) : "Session";
 }

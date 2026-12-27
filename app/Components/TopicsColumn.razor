@@ -1,0 +1,179 @@
+@inject CampaignStore Store
+@inject NavigationManager Nav
+
+<nav class="topics" aria-label="Topics">
+    <div class="topics-head">
+        <h2>Topics</h2>
+        <button type="button" class="link" @onclick="() => Adding(true)">+ Page</button>
+        <button type="button" class="link" @onclick="() => Adding(false)">+ Folder</button>
+    </div>
+    @if (adding is { } page)
+    {
+        <form class="topic-form" @onsubmit="Add">
+            <TextBox Label="@(page ? "Page name" : "Folder name")" Immediate="true" AutoFocus="true" @bind-Value="name" />
+            @if (page) { <TypePicker @bind-Value="type" /> }
+            <div class="choices"><MainBtn ButtonType="ButtonType.Submit" Disabled="@string.IsNullOrWhiteSpace(name)">Add</MainBtn><Btn OnClick="() => adding = null">Cancel</Btn></div>
+        </form>
+    }
+    @if (problem is not null) { <p class="warn" role="alert">@problem</p> }
+
+    @if (Newest is { } s)
+    {
+        @Group($"Session {s.Number}", true, @<text>
+            @Leaf(s, "Session prep as a whole")
+            @Plan()
+        </text>)
+    }
+    else { @Group("Sessions", true, @<text>@Plan()</text>) }
+
+    @foreach (var g in Topics.Own(Campaign))
+    {
+        <div class="@($"group {(over == g.Name ? "over" : "")}")" @key="g.Name" @ondragover:preventDefault="true" @ondragenter="() => over = g.Name" @ondrop="() => Drop(g.Name, null)">
+            @if (renaming == g.Name)
+            {
+                <form class="topic-form" @onsubmit="() => Rename(g.Name)">
+                    <TextBox Label="Folder name" Immediate="true" AutoFocus="true" @bind-Value="name" />
+                    <div class="choices"><MainBtn ButtonType="ButtonType.Submit">Rename</MainBtn><Btn OnClick="() => renaming = null">Cancel</Btn></div>
+                </form>
+            }
+            else
+            {
+                <div class="group-head" draggable="true" @ondragstart="() => (dragged, folder) = (null, g.Name)" @ondragend="Done">
+                    @Toggle(g.Name, true)
+                    <MudMenu Icon="@Icons.Material.Filled.MoreHoriz" Dense="true" Size="Size.Small" Class="group-menu" AriaLabel="@($"Options for the folder {g.Name}")">
+                        <MudMenuItem OnClick="() => (renaming, name) = (g.Name, g.Name)">Rename</MudMenuItem>
+                        <MudMenuItem OnClick="() => Remove(g.Name)">Remove the folder, keep its pages</MudMenuItem>
+                    </MudMenu>
+                </div>
+            }
+            @if (IsOpen(g.Name, true))
+            {
+                @foreach (var p in g.Pages) { @Leaf(p, p.Title, g.Name) }
+                @if (g.Pages.Count == 0) { <p class="hint">Drag a page here.</p> }
+            }
+        </div>
+    }
+
+    @foreach (var (name, types, usual) in Kinds)
+    {
+        var pages = Topics.Loose(Campaign, types);
+        if (pages.Count == 0 && name != Topics.Characters) { continue; }
+        <div class="@($"group {(over == name ? "over" : "")}")" @key="name" @ondragover:preventDefault="true" @ondragenter="() => over = name" @ondrop="() => Drop(null, null)">
+            <div class="group-head">@Toggle(name, usual)</div>
+            @if (IsOpen(name, usual))
+            {
+                @foreach (var p in pages) { @Leaf(p, p.Title) }
+                @if (pages.Count == 0) { <p class="hint">None yet. Add one with + Page.</p> }
+            }
+        </div>
+    }
+
+    @Group("Resources", true, @<text>
+        @foreach (var t in ThreadType.Resources)
+        {
+            // Every kind can be opened, so the first page of a kind has somewhere to be made.
+            <a class="leaf" href="@Urls.KindUrl(Campaign, t)" aria-current="@(Kind == t || Page is CampaignThread now && now.Type == t && Topics.FolderOf(Campaign, now) is null ? "page" : null)">@ThreadType.Plural(t)</a>
+        }
+    </text>)
+
+    @Group(Topics.Taste, false, @<text>
+        @foreach (var t in Topics.Loose(Campaign, ThreadType.Taste)) { @Leaf(t, t.Title) }
+        <a class="leaf" href="@Urls.KindUrl(Campaign, ThreadType.Taste)" aria-current="@(Kind == ThreadType.Taste ? "page" : null)">All notes on the table</a>
+    </text>)
+
+    @if (Campaign.Sessions.Count > 1)
+    {
+        @Group("Earlier sessions", false, @<text>
+            @foreach (var old in Campaign.Sessions.Where(x => x != Newest).OrderByDescending(x => x.Number)) { @Leaf(old, old.Title == $"Session {old.Number}" ? old.Title : $"{old.Number}. {old.Title}") }
+        </text>)
+    }
+    <p class="hint">Drag pages into any folder. The folders are yours to name.</p>
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter] public IPage? Page { get; set; }
+    [Parameter] public string? Kind { get; set; }
+
+    private static readonly (string Name, string[] Types, bool Open)[] Kinds =
+        [(Topics.Threads, [ThreadType.Story], true), (Topics.Characters, [ThreadType.Pc, ThreadType.Npc], false)];
+
+    private HashSet<string> flipped = [];
+    private bool? adding;
+    private string name = "", type = ThreadType.Story;
+    private string? problem, renaming, over, dragged, folder;
+
+    private Session? Newest => Campaign.Sessions.MaxBy(s => s.Number);
+
+    protected override void OnInitialized() => flipped = Remembered.Flipped(Campaign);
+
+    private bool IsOpen(string group, bool usual) => flipped.Contains(group) != usual;
+
+    private RenderFragment Toggle(string group, bool usual) => @<button type="button" class="fold" aria-expanded="@(IsOpen(group, usual) ? "true" : "false")" @onclick="() => Flip(group)">
+        <svg viewBox="0 0 10 10" aria-hidden="true"><path d="@(IsOpen(group, usual) ? "M0 2h10L5 9z" : "M2 0v10l7-5z")" /></svg><span>@group</span></button>;
+
+    private RenderFragment Group(string group, bool usual, RenderFragment inside) =>
+        @<div class="group"><div class="group-head">@Toggle(group, usual)</div>@if (IsOpen(group, usual)) { @inside }</div>;
+
+    private RenderFragment Leaf(IPage p, string text, string? inFolder = null) =>
+        @<a class="leaf" @key="p.Key" href="@p.Url(Campaign)" title="@text" aria-current="@(p.Key == Page?.Key ? "page" : null)" draggable="@(p is CampaignThread ? "true" : "false")"
+            @ondragstart="() => (dragged, folder) = (p.Key, null)" @ondragend="Done" @ondrop="() => Drop(inFolder, p.Key)" @ondrop:stopPropagation="true" @ondragover:preventDefault="true">@text</a>;
+
+    private RenderFragment Plan() => @<text>
+        @if (Planner.Next(Campaign) is { } next) { <button type="button" class="leaf new" @onclick="() => Start(next)">+ Plan Session @next.Number</button> }
+    </text>;
+
+    private void Flip(string group)
+    {
+        if (!flipped.Remove(group)) flipped.Add(group);
+        Remembered.SaveFlipped(Campaign, flipped);
+    }
+
+    private void Adding(bool page) => (adding, name, problem) = (page, "", null);
+
+    private void Add()
+    {
+        if (adding == true) { Make(ThreadEditor.New(Campaign, type, name)); return; }
+        if ((problem = Topics.NameProblem(Campaign, name)) is not null) return;
+        Campaign.Topics.Insert(0, new() { Name = name.Trim() });
+        if (Save()) adding = null;
+    }
+
+    private void Start(Session s) => Make(s);
+
+    private void Make(IPage page)
+    {
+        if (string.IsNullOrWhiteSpace(page.Title)) return;
+        if (!Store.Create(Campaign, page)) { problem = $"{page.Key}.md already exists but couldn't be read. Fix or move that file, then try again."; return; }
+        adding = null;
+        Nav.NavigateTo(page.Url(Campaign));
+    }
+
+    private void Rename(string old)
+    {
+        if ((problem = Topics.NameProblem(Campaign, name, old)) is not null) return;
+        Campaign.Topics.First(f => f.Name == old).Name = name.Trim();
+        if (Save()) renaming = null;
+    }
+
+    private void Remove(string old)
+    {
+        Campaign.Topics.RemoveAll(f => f.Name == old);
+        Save();
+    }
+
+    private void Drop(string? to, string? before)
+    {
+        if (dragged is { } page) { if (Topics.Move(Campaign, page, to, before)) Save(); }
+        else if (folder is { } moved && to is not null) { Topics.MoveFolder(Campaign, moved, to); Save(); }
+        Done();
+    }
+
+    private void Done() => (dragged, folder, over) = (null, null, null);
+
+    private bool Save()
+    {
+        problem = Store.SaveTopics(Campaign) ? null : "The folders weren't saved, because topics.md couldn't be read. Fix that file first.";
+        return problem is null;
+    }
+}

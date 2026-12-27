@@ -1,0 +1,93 @@
+@* The strip under a page's name, and everything about the page that can be changed. *@
+@inject CampaignStore Store
+@inject NavigationManager Nav
+<MudPaper Elevation="0" Class="strip">
+    <dl>
+        @foreach (var (name, value) in Facts) { <div><dt>@name</dt><dd title="@value">@value</dd></div> }
+    </dl>
+    <button type="button" class="link" aria-expanded="@(open ? "true" : "false")" @onclick="() => open = !open">@(open ? "Done" : "Edit")</button>
+</MudPaper>
+@if (open)
+{
+    <MudPaper Elevation="0" Class="details card">
+        <NameField Campaign="Campaign" Page="Page" />
+        @if (Page is CampaignThread t)
+        {
+            <div class="two">
+                <TypePicker Value="@t.Type" ValueChanged="@(v => Edit(x => x.Type = v))" />
+                <Picker Label="Status" Value="@t.Status" ValueChanged="@(v => Edit(x => x.Status = v ?? x.Status))" ToStringFunc="Capital">
+                    @foreach (var s in Statuses.Union([t.Status])) { <MudSelectItem T="string" Value="@s">@Capital(s)</MudSelectItem> }
+                </Picker>
+            </div>
+            @if (t.Type == ThreadType.Pc) { <TextBox Label="Player" Value="@t.Player" ValueChanged="@(e => Edit(x => x.Player = Text(e)))" /> }
+            @if (t.Type == ThreadType.Npc) { <TextBox Label="Role" Value="@t.Role" Placeholder="Such as: elder of the village" ValueChanged="@(e => Edit(x => x.Role = Text(e)))" /> }
+            <TextBox Label="Also called" HelperText="Separate names with commas" Value="@(string.Join(", ", t.Aliases))" ValueChanged="SetAliases" />
+            @if (lost is not null) { <p class="warn" role="status">@lost</p> }
+            <div class="two">
+                <Picker Label="Folder" Value="@(Topics.FolderOf(Campaign, t)?.Name ?? "")" ValueChanged="Move" ToStringFunc="@(v => string.IsNullOrEmpty(v) ? "None" : v)">
+                    <MudSelectItem T="string" Value="@("")">None</MudSelectItem>
+                    @foreach (var f in Campaign.Topics) { <MudSelectItem T="string" Value="@f.Name">@f.Name</MudSelectItem> }
+                </Picker>
+                @* A new box each time, so it goes back to empty after a thread is linked. *@
+                <ThreadPicker @key="Unlinked.Count()" Label="Link another page" Threads="Unlinked" ValueChanged="LinkTo" />
+            </div>
+        }
+        <ExtraFields Campaign="Campaign" Page="Page" />
+    </MudPaper>
+}
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter, EditorRequired] public IPage Page { get; set; } = null!;
+
+    private static readonly string[] Statuses = ["open", "dormant", "resolved", "dropped"];
+    private bool open;
+    private string? lost;
+
+    private IEnumerable<(string Name, string Value)> Facts => Page switch
+    {
+        CampaignThread t => new[]
+        {
+            ("Type", ThreadType.Label(t.Type)), ("Status", Capital(t.Status)),
+            (t.IsLiving ? "Last touched" : "", t.LastTouched is null ? "Not in play yet" : Connections.Session(Campaign, t.LastTouched)),
+            (t.Type == ThreadType.Pc ? "Player" : "", t.Player ?? ""), (t.Type == ThreadType.Npc ? "Role" : "", t.Role ?? ""),
+            ("Also called", string.Join(", ", t.Aliases)),
+        }.Where(f => f.Item1.Length > 0 && f.Item2.Length > 0),
+        Session s => new[]
+        {
+            ("Type", "Session"), ("Step", Capital(s.Step)), ("Date", s.Date ?? ""),
+            ("Threads", Planner.PickedThreads(Campaign, s).Count() is > 0 and var n ? $"{n} picked" : "None picked yet"),
+            ("Concept", s.Concept is { Approved: true } ? "Approved" : s.Concept?.Pieces.Count > 0 ? "Draft" : ""),
+        }.Where(f => f.Item2.Length > 0),
+        _ => [],
+    };
+
+    private IEnumerable<CampaignThread> Unlinked => Page is CampaignThread t
+        ? Campaign.Threads.Except(ThreadEditor.Linked(Campaign, t)).Where(o => o != t).OrderBy(o => o.Title) : [];
+
+    private static string Capital(string? s) => string.IsNullOrEmpty(s) ? "" : char.ToUpperInvariant(s[0]) + s[1..];
+    private static string? Text(string? e) => e?.Trim() is { Length: > 0 } t ? t : null;
+
+    private void Edit(Action<CampaignThread> change)
+    {
+        change((CampaignThread)Page);
+        Store.Save(Campaign, Page);
+    }
+
+    private void SetAliases(string? e)
+    {
+        var thread = (CampaignThread)Page;
+        var next = Proposals.Lines(Text(e)?.Split(','));
+        var gone = thread.Aliases.Where(a => a != thread.Title && !next.Contains(a, StringComparer.OrdinalIgnoreCase)
+            && Links.Using(Campaign, thread, a).Count > 0).ToList();
+        lost = gone.Count == 0 ? null : $"Some links still use {string.Join(", ", gone)} and no longer lead here. Add the name back to fix them.";
+        Edit(t => t.Aliases = next);
+    }
+
+    private void Move(string? folder)
+    {
+        if (Topics.Move(Campaign, Page.Key, string.IsNullOrEmpty(folder) ? null : folder)) Store.SaveTopics(Campaign);
+    }
+
+    private void LinkTo(string? e) => Edit(t => ThreadEditor.Link(t, Text(e)));
+}

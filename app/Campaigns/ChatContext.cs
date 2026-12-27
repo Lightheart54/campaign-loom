@@ -37,7 +37,7 @@ public static class ChatContext
         foreach (var t in c.Threads.OrderByDescending(t => t == thread))
             found.AddRange(t.Entries.Where(e => e.State switch
             {
-                FactState.Canon => Relevant(t, e),
+                FactState.Canon or FactState.Working => Relevant(t, e),
                 FactState.Prepped => (t == thread || t.IsLive) && Relevant(t, e),
                 // Only this thread's own ideas and journal: the GM opened it to work on them.
                 FactState.Idea or null => t == thread,
@@ -59,10 +59,10 @@ public static class ChatContext
             foreach (var t in c.Threads)
             {
                 if (t.Key == key) found.AddRange([Description(t), .. t.Entries.Where(e => e.State != FactState.Retired).SelectMany(e => Of(e, t)).Where(Kept), .. NotesOn(t).Where(Kept)]);
-                found.AddRange(t.Entries.Where(e => e.Id == key).SelectMany(e => Of(e, t)));
             }
+            foreach (var p in c.Pages) found.AddRange(p.Entries.Where(e => e.Id == key).SelectMany(e => Of(e, p)));
             if (c.Sessions.FirstOrDefault(s => s.Key == key) is { } session)
-                found.AddRange([new(session.Key, Plan, $"The plan for {session.Title}", session), .. NotesOn(session).Where(Kept)]);
+                found.AddRange([new(session.Key, Plan, $"The plan for {session.Title}", session), .. session.Entries.Where(e => e.State != FactState.Retired).SelectMany(e => Of(e, session)).Where(Kept), .. NotesOn(session).Where(Kept)]);
         }
         return found.DistinctBy(p => (p.Key, p.Page)).ToList();
 
@@ -74,7 +74,7 @@ public static class ChatContext
     {
         var all = c.Threads.Select(t => new PieceOption(t.Key, About, $"Everything on {t.Title}", ThreadType.Label(t.Type)))
             .Concat(c.Sessions.Select(s => new PieceOption(s.Key, Plan, s.Title, s.Id)))
-            .Concat(c.Threads.SelectMany(t => t.Entries.SelectMany(e => Of(e, t)).Select(p => new PieceOption(p.Key, p.Label, p.Text, t.Title))));
+            .Concat(c.Pages.SelectMany(t => t.Entries.SelectMany(e => Of(e, t)).Select(p => new PieceOption(p.Key, p.Label, p.Text, t.Title))));
         var have = shown.Where(p => p.Label != About || p.Fixed).Select(p => p.Key).ToHashSet();
         var words = search.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         return all.Where(o => !have.Contains(o.Key) && words.All(w => $"{o.Label} {o.Text} {o.From}".Contains(w, StringComparison.OrdinalIgnoreCase)));
@@ -103,7 +103,7 @@ public static class ChatContext
 
     private static Piece Description(CampaignThread t) => new(t.Key, About, $"What {t.Title} is", t);
 
-    private static IEnumerable<Piece> Of(Entry e, CampaignThread t)
+    private static IEnumerable<Piece> Of(Entry e, IPage t)
     {
         // Words that became something else are left out, so a note that was used up has nothing to show.
         var text = e.State is null ? Links.Remaining(e.Text) : e.Text;

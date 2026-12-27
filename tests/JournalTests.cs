@@ -59,12 +59,26 @@ public class JournalTests
     }
 
     [Fact]
-    public void Only_the_debrief_makes_canon()
+    public void Text_made_canon_here_is_flagged_as_not_in_play_yet()
     {
-        var (c, t, note) = Setup("Something.");
-        Assert.NotNull(Journal.Promote(c, t, note, 0, 9, FactState.Canon).Problem);
-        Assert.False(ThreadEditor.CanSetState(t, note, FactState.Canon));
-        Assert.Single(t.Entries);
+        var (c, t, note) = Setup("Something. Else.");
+        var made = Journal.Promote(c, t, note, 0, 10, FactState.Canon).Made!;
+        Assert.True(made is { Early: true, Settled: false, State: FactState.Canon });
+        Assert.Equal(note.Id, made.From);
+        Assert.NotNull(Journal.Promote(c, t, note, 0, 1, FactState.Retired).Problem);
+    }
+
+    [Fact]
+    public void Text_from_a_session_journal_goes_to_the_thread_the_gm_chose()
+    {
+        var (c, t, _) = Setup("x");
+        var s = new Session { Id = "s1", Key = "sessions/s1" };
+        c.Sessions.Add(s);
+        var note = Journal.Write(c, s, "The bell rings alone.")!;
+        var made = Journal.Promote(c, t, note, 0, 21, FactState.Working).Made!;
+        Assert.Contains(made, t.Entries);
+        Assert.Equal([note], s.Entries);
+        Assert.Contains("~~The bell rings alone.~~", note.Text);
     }
 
     [Fact]

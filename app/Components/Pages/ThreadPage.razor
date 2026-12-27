@@ -3,108 +3,42 @@
 
 @if (campaign is null || thread is null)
 {
-    <main class="page"><p>That thread wasn't found. <a href="@(campaign is null ? "/" : $"/c/{campaign.Slug}")">Go back</a></p></main>
+    <main class="page"><p>That page wasn't found. <a href="@(campaign?.Url() ?? "/")">Go back</a></p></main>
     return;
 }
 <PageTitle>@thread.Title</PageTitle>
-<div class="studio" @key="thread.Key">
-    <header>
-        <a href="/c/@campaign.Slug">← Back to @campaign.Name</a>
-        <h1>@thread.Title <small>@ThreadType.Label(thread.Type)</small></h1>
-        <FindButton />
-    </header>
-
-    <main class="review">
-        <Problems Campaign="campaign" />
-        <NameField Campaign="campaign" Page="thread" />
-        <TypePicker Value="@thread.Type" ValueChanged="@(v => Edit(t => t.Type = v))" />
-        @if (thread.Type == ThreadType.Pc)
+<Workspace Campaign="campaign" Page="thread" @key="campaign.Slug">
+    <Sheet>
+        <div @key="thread.Key" class="stack">
+            <h1>@thread.Title</h1>
+            <PageDetails Campaign="campaign" Page="thread" />
+            <SummaryCard Campaign="campaign" Thread="thread" />
+            <JournalPanel Campaign="campaign" Page="thread" Open="@Entry" CanPromote="@(thread.Type != ThreadType.Taste)" OnTalk="@(e => chats?.Start(e))" />
+            <NotesEditor Campaign="campaign" Page="thread" />
+        </div>
+    </Sheet>
+    <Side>
+        <ConnectedColumn @key="thread.Key" Campaign="campaign" Page="thread" OnChat="Include" InChat="@(key => chats?.Has(key) == true)" />
+        @if (thread.Entries.FirstOrDefault(e => e.Name == Entry && e.State is not null) is { } entry)
         {
-            <TextBox Class="field" Label="Player" Value="@thread.Player" ValueChanged="@(e => Edit(t => t.Player = Text(e)))" />
+            <EntryPanel @key="entry.Id" Campaign="campaign" Page="thread" Entry="entry" OnTalk="@(e => chats?.Start(e))" />
         }
-        @if (thread.Type == ThreadType.Npc)
-        {
-            <TextBox Class="field" Label="Role" Value="@thread.Role" Placeholder="Such as: elder of the village" ValueChanged="@(e => Edit(t => t.Role = Text(e)))" />
-        }
-        <TextBox Class="field" Label="Also called" HelperText="Separate names with commas" Value="@(string.Join(", ", thread.Aliases))" ValueChanged="SetAliases" />
-        @if (lost is not null) { <p class="warn" role="status">@lost</p> }
-        <TextArea Class="field" Label="Summary" Lines="4" Value="@thread.Summary" ValueChanged="@(e => Edit(t => t.Summary = Text(e)))" />
-        <JournalPanel Campaign="campaign" Thread="thread" OnTalk="@(e => chats?.Start(e))">
-            <Canon Context="f">
-                <p><StateChip State="@f.State" /> <LinkedText Campaign="campaign" Text="@f.Text" From="thread" /> <span class="quiet">@(f.KnownBy.Contains("party") ? "The party knows." : "The party doesn't know.")</span></p>
-                @CameFrom(f)
-                @Review(f)
-            </Canon>
-        </JournalPanel>
-        @foreach (var (state, title, about) in Groups)
-        {
-            var facts = thread.Entries.Where(f => f.State == state).ToList();
-            if (facts.Count == 0 && state != FactState.Idea) { continue; }
-            <h2>@title</h2>
-            <p class="quiet">@about</p>
-            @foreach (var f in facts)
-            {
-                <MudPaper Elevation="0" role="article" Class="@("card item " + (state == FactState.Retired ? "codified" : ""))" id="@f.Name" @key="f.Id">
-                    @if (state is FactState.Idea or FactState.Prepped)
-                    {
-                        <TextArea Lines="2" aria-label="@state" Value="@f.Text" ValueChanged="@(e => Apply(f, x => ThreadEditor.Reword(campaign, thread, x, Text(e))))" />
-                    }
-                    else { <p><LinkedText Campaign="campaign" Text="@f.Text" From="thread" /></p> }
-                    <p class="quiet">@Source(f)</p>
-                    @CameFrom(f)
-                    @Review(f)
-                    <div class="choices">
-                        @if (state != FactState.Retired) { <Btn Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="() => chats?.Start(f)">Talk about it</Btn> }
-                        @foreach (var (to, label) in Moves(f))
-                        {
-                            <Btn Size="Size.Small" OnClick="() => Apply(f, x => ThreadEditor.SetState(campaign, thread, x, to))">@label</Btn>
-                        }
-                    </div>
-                </MudPaper>
-            }
-            @if (state == FactState.Idea)
-            {
-                <form class="add" @onsubmit="AddOwn">
-                    <TextBox Label="An idea of your own" Immediate="true" @bind-Value="newIdea" />
-                    <Btn ButtonType="ButtonType.Submit" Disabled="@string.IsNullOrWhiteSpace(newIdea)">Add</Btn>
-                </form>
-            }
-        }
-
-        <NotesEditor Campaign="campaign" Page="thread" Hint="Never treated as fact. Claude sees them only in this page's chat, marked as unconfirmed." />
-        <PageLinks Campaign="campaign" Page="thread" OnUnlink="Unlink" />
-        @* A new box each time, so it goes back to empty after a thread is linked. *@
-        <ThreadPicker @key="Unlinked.Count()" Label="Link another thread" Threads="Unlinked" ValueChanged="LinkTo" />
-        <ExtraFields Campaign="campaign" Page="thread" />
-    </main>
-
-    <ThreadChats @ref="chats" Campaign="campaign" Thread="thread" OnKeep="Keep" />
-</div>
+    </Side>
+    <Chat>
+        <Chats @ref="chats" @key="thread.Key" Campaign="campaign" Thread="thread" First="@($"thread-{thread.Name}")" Main="@(thread.IsLiving ? "This thread" : "This page")" Step="ideate"
+            Intro="Think out loud with Claude about this. The list above is all it sees, and you can change it."
+            StartLabel="Explore this" StartPrompt="Help me explore this. What possibilities do you see?"
+            Placeholder="@(thread.IsLiving ? "Ask about this thread" : "Ask about this page")" Added="{0} to consider below." OnKeep="Keep" />
+    </Chat>
+</Workspace>
 
 @code {
     [Parameter] public string Name { get; set; } = "";
-
-    private static readonly (string State, string Title, string About)[] Groups =
-    [
-        (FactState.Prepped, "Prepped", "Your current plan. Session prep uses it."),
-        (FactState.Idea, "Ideas", "Possibilities. Session prep doesn't see these until you prep them."),
-        (FactState.Retired, "Retired", "Dropped or replaced. Claude never sees these."),
-    ];
+    /// <summary>The file name of the entry to open beside the journal.</summary>
+    [SupplyParameterFromQuery(Name = "entry")] public string? Entry { get; set; }
 
     private CampaignThread? thread;
-    private ThreadChats? chats;
-    private string newIdea = "";
-    private string? lost;
-
-    private IEnumerable<CampaignThread> Unlinked =>
-        campaign!.Threads.Except(ThreadEditor.Linked(campaign, thread!)).Where(t => t != thread).OrderBy(t => t.Title);
-
-    protected override void OnParametersSet()
-    {
-        var before = thread?.Key;
-        base.OnParametersSet();
-        if (thread?.Key != before) (newIdea, lost) = ("", null);
-    }
+    private Chats? chats;
 
     protected override void Reload()
     {
@@ -112,63 +46,10 @@
         thread = campaign?.Threads.FirstOrDefault(t => t.Name.Equals(Name, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static string? Text(string? e) => e?.Trim() is { Length: > 0 } t ? t : null;
-
-    private static string Source(Entry f)
+    private void Include(string key)
     {
-        var from = f.Source switch { "claude" => "Claude's idea.", "gm" => "Your idea.", "table" => "From your session notes.", "chat" => "From the chat.", _ => "" };
-        return f.Shelved ? $"{from} On the shelf." : from;
-    }
-
-    private IEnumerable<(string State, string Label)> Moves(Entry f) =>
-        new[]
-        {
-            (FactState.Prepped, "Make prepped"),
-            (FactState.Idea, f.State == FactState.Retired ? "Bring back as an idea" : "Back to an idea"),
-            (FactState.Retired, "Drop"),
-        }.Where(m => ThreadEditor.CanSetState(thread!, f, m.Item1) && (f.State != FactState.Retired || m.Item1 == FactState.Idea));
-
-    private void Edit(Action<CampaignThread> change)
-    {
-        change(thread!);
-        Store.Save(campaign!, thread!);
-    }
-
-    private void SetAliases(string? e)
-    {
-        var next = Proposals.Lines(Text(e)?.Split(','));
-        var gone = thread!.Aliases.Where(a => a != thread.Title && !next.Contains(a, StringComparer.OrdinalIgnoreCase)
-            && Links.Using(campaign!, thread, a).Count > 0).ToList();
-        lost = gone.Count == 0 ? null : $"Some links still use {string.Join(", ", gone)} and no longer lead here. Add the name back to fix them.";
-        Edit(t => t.Aliases = next);
-    }
-
-    private void Apply(Entry f, Func<Entry, ThreadChange> change)
-    {
-        var result = change(f);
-        foreach (var t in result.Threads) Store.Save(campaign!, t);
-        foreach (var s in result.Sessions) Store.Save(campaign!, s);
-    }
-
-    private RenderFragment Review(Entry f) => @<text>@if (f.Review) { <p class="warn">Something this was built on changed. <Btn Variant="Variant.Text" Size="Size.Small" OnClick="() => StillTrue(f)">Still true</Btn></p> }</text>;
-
-    /// <summary>The journal text an entry took over, seen from the entry's end.</summary>
-    private RenderFragment CameFrom(Entry f) => @<text>
-        @if (f.From is not null && campaign!.Entries.FirstOrDefault(e => e.Id == f.From) is { } from)
-        {
-            <div class="@($"came-from {f.State}")">
-                <a href="@Urls.EntryUrl(campaign, from)">← Came from the journal: @Journal.Day(from.Written, DateTime.Now)</a>
-                @if (Journal.OldWords(from, f) is { } old) { <p><del>@Links.Plain(old)</del></p> }
-            </div>
-        }
-    </text>;
-
-    private void StillTrue(Entry f) => Edit(_ => f.Review = false);
-
-    private void AddOwn()
-    {
-        if (ThreadEditor.AddIdea(campaign!, thread!, newIdea, "gm")) Store.Save(campaign!, thread!);
-        newIdea = "";
+        chats?.Include(key);
+        StateHasChanged();
     }
 
     private void Keep(Proposal p)
@@ -177,12 +58,5 @@
         var target = campaign!.Threads.FirstOrDefault(t => t.Key == p.Thread) ?? thread!;
         if (ThreadEditor.AddIdea(campaign!, target, p.Text, "claude")) Store.Save(campaign!, target);
         StateHasChanged();
-    }
-
-    private void LinkTo(string? e) => Edit(t => ThreadEditor.Link(t, Text(e)));
-
-    private void Unlink(CampaignThread other)
-    {
-        foreach (var t in ThreadEditor.Unlink(thread!, other)) Store.Save(campaign!, t);
     }
 }

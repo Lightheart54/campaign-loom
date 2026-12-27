@@ -59,6 +59,7 @@ public static partial class Links
             var found = Resolve(c, l.Target);
             (l.Url, l.Class) = (url(l.Target, found), Class(found));
         }
+        PlaceImages(c, doc);
         foreach (var (passage, _) in Crossed(doc)) passage.GetAttributes().AddClass("taken");
         return doc.ToHtml(JournalPipeline);
     }

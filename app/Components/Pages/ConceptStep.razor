@@ -6,22 +6,18 @@
     <main class="page"><p>That session wasn't found. <a href="/">Go to your campaigns</a></p></main>
     return;
 }
-<PageTitle>@session.Title concept</PageTitle>
-<div class="studio">
-    <SessionHeader Campaign="campaign" Session="session" Current="Concept" />
+<SessionSheet Campaign="campaign" Session="session" Current="concept" Entry="@Entry"
+    Brief="() => Brief.Concept(campaign, session)"
+    Intro="Claude drafts from your direction and the threads you picked. Its ideas stay undecided until you choose." StartLabel="Draft a concept" StartPrompt="Draft a concept for this session." Placeholder="What should change?" Added="The draft is updated for you to decide on." OnProposal="AddDraft" >
 
     @if (!Planner.CanDraftConcept(session))
     {
-        <main class="review">
             <p>The concept is built from your direction and the threads you pick, so finish those first.</p>
-            <a href="/c/@campaign.Slug/@session.Id/@(Planner.CanPickThreads(session) ? "threads" : "interview")">
+            <a href="@session.StepUrl(campaign, Planner.CanPickThreads(session) ? "threads" : "interview")">
                 @(Planner.CanPickThreads(session) ? "Pick threads" : "Go to the interview")</a>
-        </main>
     }
     else
     {
-        <main class="review">
-            <Problems Campaign="campaign" />
             <p class="quiet">Shape the concept until it's right. Approving it saves what you use as prepped, never as canon.</p>
 
             @if (C.Suggested is { } s)
@@ -31,7 +27,7 @@
                     <p>@s.Summary</p>
                     <div class="choices">
                         <MainBtn OnClick="UseDraft">Use this wording</MainBtn>
-                        <Btn Size="Size.Small" OnClick="() => { C.Suggested = null; Save(); }">Dismiss</Btn>
+                        <Btn OnClick="() => { C.Suggested = null; Save(); }">Dismiss</Btn>
                     </div>
                 </MudPaper>
             }
@@ -68,16 +64,11 @@
             </form>
             <footer>
                 <span role="status">@(notice ?? (C.Approved ? "Approved and saved as prepped" : Planner.Blocker(session) ?? "Ready to approve"))</span>
-                <MainBtn Disabled="@(C.Approved || Planner.Blocker(session) is not null)" OnClick="Approve">Approve concept</MainBtn>
+                @if (C.Approved) { <MainBtn OnClick="@(() => GoTo("prep"))">Go to scenes</MainBtn> }
+                else { <MainBtn Disabled="@(Planner.Blocker(session) is not null)" OnClick="Approve">Approve concept</MainBtn> }
             </footer>
-        </main>
-
-        <ChatPanel @key="session.Id" Campaign="campaign" Conversation="@($"{session.Id}-concept")" Step="concept" Brief="() => Brief.Concept(campaign, session)"
-            Intro="Claude drafts from your direction and the threads you picked. Its ideas stay undecided until you choose."
-            StartLabel="Draft a concept" StartPrompt="Draft a concept for this session."
-            Placeholder="What should change?" Added="The draft is updated for you to decide on." OnProposal="AddDraft" />
     }
-</div>
+</SessionSheet>
 
 @code {
     private static readonly (string Value, string Label)[] Labels =
@@ -137,6 +128,6 @@
         foreach (var t in result.Threads) Store.Save(campaign!, t);
         Save();
         if (result.Flagged.Count > 0)
-            notice = $"Approved. {result.Flagged.Count} related facts need a second look on the thread board.";
+            notice = $"Approved. {result.Flagged.Count} related facts need a second look. They are listed below.";
     }
 }

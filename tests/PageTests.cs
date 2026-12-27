@@ -39,7 +39,7 @@ public sealed class PageTests : IDisposable
     public static TheoryData<Type, string> Pages()
     {
         var data = new TheoryData<Type, string>();
-        foreach (var page in new[] { typeof(InterviewStep), typeof(ThreadsStep), typeof(ConceptStep), typeof(Debrief), typeof(SessionNotes), typeof(Home) })
+        foreach (var page in new[] { typeof(InterviewStep), typeof(ThreadsStep), typeof(ConceptStep), typeof(PrepStep), typeof(Debrief), typeof(TablePage) })
         foreach (var state in new[] { "new", "unconfirmed", "confirmed", "picked", "approved" })
             data.Add(page, state);
         return data;
@@ -62,27 +62,28 @@ public sealed class PageTests : IDisposable
         }
         Assert.True(store.Create(c, s));
 
-        var html = await Render(page, page == typeof(Home) ? new() { ["Slug"] = "my game" }
-            : new() { ["Slug"] = "my game", ["SessionId"] = "s1" });
-        Assert.Contains(page == typeof(Home) ? "href=\"/\"" : "href=\"/c/my game\"", html);
+        var html = await Render(page, new() { ["Slug"] = "my game", ["SessionId"] = "s1" });
+        Assert.Contains("href=\"/\"", html);
+        Assert.Contains("At the table", html);
         Assert.DoesNotContain("wasn't found", html);
     }
 
     [Theory, InlineData(ThreadType.Story), InlineData(ThreadType.Pc), InlineData(ThreadType.Npc)]
-    public async Task A_thread_page_opens_with_no_session_and_offers_no_way_to_make_canon(string type)
+    public async Task A_thread_page_opens_with_no_session_and_shows_every_entry_but_the_dropped_ones(string type)
     {
         var c = store.Load("my game")!;
         var t = ThreadEditor.New(c, type, "Someone");
+        if (type == ThreadType.Pc) t.Player = "Sam";
         t.Links = ["threads/a"];
         foreach (var state in FactState.All) t.Entries.Add(new() { Id = $"entries/{state}", Text = $"A {state} fact", State = state });
         Assert.True(store.Create(c, t));
 
         var html = await Render(typeof(ThreadPage), new() { ["Slug"] = "my game", ["Name"] = "someone" });
-        foreach (var state in FactState.All) Assert.Contains($"A {state} fact", html);
-        Assert.Contains("href=\"/c/my game\"", html);
+        foreach (var state in FactState.All) Assert.Equal(state != FactState.Retired, html.Contains($"A {state} fact"));
+        Assert.Contains("Show 1 dropped", html);
+        Assert.Contains("href=\"/\"", html);
         Assert.Contains("href=\"/t/my%20game/a\"", html);
-        Assert.DoesNotContain("Make canon", html);
-        Assert.Equal(type == ThreadType.Pc, html.Contains(">Player<"));
+        Assert.Equal(type == ThreadType.Pc, html.Contains("<dt>Player<"));
         Assert.Contains("wasn&#x27;t found", (await Render(typeof(ThreadPage), new() { ["Slug"] = "my game", ["Name"] = "nobody" })).Replace("wasn't", "wasn&#x27;t"));
     }
 

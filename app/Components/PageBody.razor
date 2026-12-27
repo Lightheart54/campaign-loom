@@ -1,0 +1,22 @@
+@* What a page says, to read without opening it. *@
+@if (!string.IsNullOrWhiteSpace(Thread.Summary)) { <p><LinkedText Campaign="Campaign" Text="@Thread.Summary" From="Thread" /></p> }
+@foreach (var e in Thread.Entries.Where(e => e.State is not null and not FactState.Retired).OrderBy(e => Array.IndexOf(Order, e.State)).Take(Short ? 3 : 100))
+{
+    <div class="fact" @key="e.Id"><StateChip State="@e.State" /><p><LinkedText Campaign="Campaign" Text="@e.Text" From="Thread" /></p></div>
+}
+@if (!Short || string.IsNullOrWhiteSpace(Thread.Summary))
+{
+    @foreach (var note in Journal.Notes(Thread).Take(Short ? 1 : 100)) { <div class="prose" @key="note.Id">@Html(Links.Remaining(note.Text))</div> }
+    @if (!string.IsNullOrWhiteSpace(Thread.Body)) { <div class="prose">@Html(Thread.Body)</div> }
+}
+@if (Empty) { <p class="quiet">Nothing written here yet.</p> }
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter, EditorRequired] public CampaignThread Thread { get; set; } = null!;
+    [Parameter] public bool Short { get; set; }
+
+    private static readonly string[] Order = [FactState.Canon, FactState.Working, FactState.Prepped, FactState.Idea];
+    private bool Empty => string.IsNullOrWhiteSpace(Thread.Summary) && string.IsNullOrWhiteSpace(Thread.Body) && Thread.Entries.All(e => e.State == FactState.Retired);
+    private MarkupString Html(string text) => new(Links.Html(Campaign, text, (target, found) => Urls.LinkUrl(Campaign, target, found, Thread)));
+}

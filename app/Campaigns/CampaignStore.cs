@@ -70,6 +70,8 @@ public sealed class CampaignStore : IDisposable
                 foreach (var i in s.Items)
                     if (!Outcome.All.Contains(i.Outcome))
                         throw new InvalidDataException($"item {i.Id} has unknown outcome '{i.Outcome}'");
+                foreach (var n in s.Log)
+                    if (!NoteKind.All.Contains(n.Kind)) throw new InvalidDataException($"a table note has unknown kind '{n.Kind}'");
                 foreach (var p in s.Picks)
                     if (!PickState.All.Contains(p.State))
                         throw new InvalidDataException($"pick {p.Thread} has unknown state '{p.State}'");
@@ -79,12 +81,15 @@ public sealed class CampaignStore : IDisposable
                 (s.Key, s.Body) = (key, body);
                 campaign.Sessions.Add(s);
             });
+            ReadTopics(campaign);
             Read<Entry>(campaign, "entries", (e, key, body) =>
             {
                 if (e.Type != "entry") throw new InvalidDataException($"unknown entry type '{e.Type}'");
                 if (e.State is not null && !FactState.All.Contains(e.State)) throw new InvalidDataException($"unknown state '{e.State}'");
-                var home = campaign.Threads.FirstOrDefault(t => t.Key == e.On.FirstOrDefault())
-                    ?? throw new InvalidDataException($"its thread '{e.On.FirstOrDefault()}' wasn't found");
+                var home = campaign.Pages.FirstOrDefault(p => p.Key == e.On.FirstOrDefault())
+                    ?? throw new InvalidDataException($"its page '{e.On.FirstOrDefault()}' wasn't found");
+                if (home is Campaigns.Session && e.State is not null and not FactState.Retired)
+                    throw new InvalidDataException("an idea, prep or canon has to be on a thread, not on a session");
                 (e.Id, e.Text) = (key, body.Trim());
                 e.Saved = Contents(e);
                 home.Entries.Add(e);
@@ -94,14 +99,14 @@ public sealed class CampaignStore : IDisposable
     }
 
     /// <summary>
-    /// Saves a page, and the entries of a thread that have changed. The notes are left as they are in the
+    /// Saves a page, and its entries that have changed. The notes are left as they are in the
     /// file, because only <see cref="SaveNotes"/> writes them.
     /// </summary>
     public void Save(Campaign c, IPage page)
     {
         lock (gate)
         {
-            if (page is CampaignThread t) foreach (var e in t.Entries) SaveEntry(c, t, e);
+            foreach (var e in page.Entries) SaveEntry(c, page, e);
             // The notes may have been saved since this page was loaded, so the file has the latest.
             var path = PathFor(c, page.Key);
             var body = File.Exists(path) ? Split(File.ReadAllText(path)).Body : page.Body;
@@ -109,7 +114,7 @@ public sealed class CampaignStore : IDisposable
         }
     }
 
-    private static void SaveEntry(Campaign c, CampaignThread home, Entry e)
+    private static void SaveEntry(Campaign c, IPage home, Entry e)
     {
         if (e.On.Count == 0) e.On.Add(home.Key);
         var contents = Contents(e);
@@ -171,6 +176,30 @@ public sealed class CampaignStore : IDisposable
             Save(c, page);
             return true;
         }
+    }
+
+    private class TopicsFile { public List<Folder> Folders { get; set; } = []; }
+
+    private static void ReadTopics(Campaign c)
+    {
+        var path = PathFor(c, "topics");
+        if (!File.Exists(path)) return;
+        try { c.Topics = Reader.Deserialize<TopicsFile>(Split(File.ReadAllText(path)).Yaml)?.Folders ?? []; }
+        catch (Exception e) { c.Errors.Add($"topics.md: {e.InnerException?.Message ?? e.Message}"); }
+    }
+
+    /// <summary>Saves the folders of the left column. False if their file couldn't be read, because saving would lose it.</summary>
+    public bool SaveTopics(Campaign c)
+    {
+        lock (gate)
+        {
+            if (c.Errors.Any(e => e.StartsWith("topics.md:"))) return false;
+            var yaml = Writer.Serialize(new TopicsFile { Folders = c.Topics }).Replace("\r\n", "\n");
+            Write(PathFor(c, "topics"), $"---\n{yaml}---\n");
+        }
+        // Not left to the file watcher, so the column never lags behind the hand that moved something.
+        Changed?.Invoke();
+        return true;
     }
 
     /// <summary>Copies threads, sessions and entries aside so a codify or an approval can be undone by hand.</summary>

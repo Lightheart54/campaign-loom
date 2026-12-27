@@ -1,6 +1,6 @@
 # GM Studio: design draft
 
-Status: steps 1 to 3 (interview, threads, concept), the debrief (6) and threads that can be worked on at any time (story threads, player characters and NPCs) are built. So are links between pages and free-form notes. Facts are stored as entries, one file each, and each campaign is its own repository. Each thread page has a journal, and part of an entry can become an idea or prep. A thread can have several chats, and the GM chooses what each chat sees. Steps 4 and 5 are not built. Working canon, the three-column layout and table feedback are planned, not built: see "Draft: journals and working canon". Checked against parts of six chats from the Souls for Hire
+Status: all six steps are built. Threads and sessions share one screen, the workspace, and a session is run from At the table. Both follow the mockups in `docs/mockups/`. Table feedback, explained secrets, forking entries and snapshots are planned, not built: see "Draft: journals and working canon". Checked against parts of six chats from the Souls for Hire
 and DC Souls projects. The projects' context files (13 and 7) have not been read.
 
 `docs/architecture.svg` shows how the parts fit together, and which exist and which are planned.
@@ -20,14 +20,16 @@ changes what the tool does with the fact.
 |:--|:--|:--|
 | `idea` | A possibility. May contradict other ideas. | Left out unless asked for |
 | `prepped` | The current working truth. Free to change. | Included, labelled as changeable |
+| `working` | True in the world and shaping play, but the players haven't seen it. Can still change. | Included as true, with a check that a change still fits |
 | `canon` | Established in play. Records the session. | Included as fact |
+| `canon`, marked early | The GM is sure of it, but it hasn't come up in play. Has `early: true` and shows a flag. | Included, and told never to say it happened |
 | `retired` | Dropped or replaced. Kept for history. | Left out |
 
 Rules:
 
-1. Only something that happened in play makes a fact canon. Claude can suggest it; the GM confirms it.
-   (The draft below would allow early canon, with a flag. Until it is adopted, this rule stands.)
-2. Changing canon is a retcon: the old fact is retired and linked to its replacement.
+1. Only the GM makes something canon. The debrief is where play is recorded, and it clears the early flag. Canon marked
+   before play stays flagged and can be changed. Nothing Claude proposes becomes canon by itself.
+2. Changing canon that play established is a retcon: the old fact is retired and linked to its replacement.
 3. Being said is different from being true. If an NPC lies, it is canon that they said it. Whether
    it is true is a separate fact with its own state.
 4. `known_by` records who knows a fact. A secret can be prepped, or canon and still unknown to the party.
@@ -52,14 +54,16 @@ and the player recap had to leave it out. So there are two exports: a GM brief a
 ```
 library/<campaign>/     its own private Git repository
   campaign.md
-  sessions/   threads/   entries/
+  topics.md             the folders in the left column
+  sessions/   threads/   entries/   images/
 ```
 
 `library/` sits inside the app's folder but isn't part of the app's repository. Each campaign in it is its own
 repository: Souls for Hire and DC Souls. The Souls for Hire files from before the move stay in the app's history.
 
-Player characters and NPCs are threads with a different `type`, in the same folder. Factions and
-locations can become types the same way.
+Player characters, NPCs and resources (`map`, `handout`, `stat-block`, `rules`, `location`, `loot`) are threads with a
+different `type`, in the same folder. So is `taste`, what the table enjoys. Factions can become a type the same way.
+Resources aren't offered as threads for a session, and taste is only given to Claude if the GM adds it to a chat.
 
 Each file is markdown with YAML front matter. A fact is an entry with a state, and each entry is its own file, so
 one NPC can have a mix of canon and tentative facts. The first page in `on` is the thread the entry belongs to.
@@ -160,7 +164,36 @@ is not canon because it was suggested; the GM marks what was actually said, with
 note. The log is raw material for the debrief, not canon itself.
 
 Step 6 goes through each prepped item: *happened*, *happened differently*, *not yet* (to the shelf),
-or *drop*. Then it covers what was improvised, using the table log. Only this step creates canon.
+or *drop*. Then it covers what was improvised, using the table log. Only this step
+records what happened in play.
+
+## Screens
+
+The mockups in `docs/mockups/` are the reference for both screens.
+
+**The workspace** has four parts. Threads and sessions use the same layout.
+
+- *Topics*, on the left. The GM makes and names folders, and drags pages into them. A page sits in one folder. Anything
+  not in a folder is listed below, by kind. Folders are saved in `topics.md`; which ones are open is not.
+- *The sheet*, in the middle: details, summary, then the journal. A session's sheet has its steps above the journal.
+  Claude can draft a summary. It never replaces the GM's words until the GM says so.
+- *Connected threads*. *Mentioned* is worked out from links, with the direction and where they are. *Recommended* uses
+  plain signs (a name that comes up without a link, a shared session, a shared connection), and Claude can be asked for
+  more, with reasons. An opened entry shows here too, with the text it came from.
+- *Chat*, on the right. When the GM asks whether something fits, Claude answers with *fits*, *fits with an explanation* or
+  *breaks something*, and reasons.
+
+Pictures can be pasted, dropped or drawn into an entry. They are saved in the campaign's `images/`. Claude is told that
+a picture is there, but doesn't see it. Generating pictures is not built.
+
+**At the table** shows one scene at a time: text to read aloud, what might happen, the secrets in play, who is in it, and
+quick notes. Every tap and note goes in the session's `log`. Nothing there is canon. The debrief lists what was logged,
+with "Revealed" already answered as happened, and the GM checks it.
+
+Scenes come from the Scenes step (step 4). The GM writes them, or uses Claude's drafts one at a time. Claude can only name
+pages and secrets that exist.
+
+Notes from before the journal stay in the file. The page shows them as "Earlier notes" until the GM moves or clears them.
 
 ## Between sessions
 
@@ -168,7 +201,7 @@ Every thread has a page that can be opened at any time, with no session in progr
 there, and can talk it through with Claude.
 
 - That chat starts with the thread, its journal and notes, the threads linked to it, open questions, and canon or
-  prep elsewhere that uses its name or an alias. Only that thread's own ideas are in it, and nothing retired.
+  prep or working canon elsewhere that uses its name or an alias. Only that thread's own ideas are in it, and nothing retired.
 - "Claude can see" lists all of it, each part labeled. The GM can take parts out and add anything else: an entry,
   a whole thread or a session. The list and what Claude is told come from the same code, so they always match.
   The thread's own summary and the open questions always stay in.
@@ -177,11 +210,12 @@ there, and can talk it through with Claude.
 - A thread can have several chats. Each remembers its own choices, can be started from one entry, and can be closed
   and reopened.
 - Claude's suggestions wait in the chat until the GM keeps or dismisses them. A kept one becomes an
-  `idea`. The GM can move a fact between `idea`, `prepped` and `retired`. Canon can't be made or
-  changed there; that stays with the debrief.
-- The page is a journal. The GM writes an entry, then selects any part of it to make it an idea or prep. The part
+  `idea`. The GM can move a fact between `idea`, `prepped`, `working`, early `canon` and `retired`. What play
+  established can't be changed there; that stays with the debrief.
+- The page is a journal. The GM writes an entry, then selects any part of it to make it an idea, prep, working canon or canon. The part
   is crossed out where it was and links to what it became, and that links back. The chat gets the entry without
-  the crossed-out part, and the new version instead. Session steps never see journal entries.
+  the crossed-out part, and the new version instead. Session steps never see journal entries unless the GM adds them.
+- A session has a journal too. Text promoted from it goes to a thread the GM picks.
 - If the selected words are close to a live idea, prep or canon, that one is shown first. The GM can point to it
   or add a second one. The check compares words only, so it misses the same idea said in other words.
 - Canon is shown in the journal under the session that made it. This is worked out from the entries, not stored.
@@ -207,10 +241,11 @@ using the GM's own sign-in.
 
 ## Draft: journals and working canon
 
-Entry files, writing entries, promoting part of one, and chats with chosen context are built, approved by the GM
-on 2026-12-26. The rest is not. It comes from the GM's handwritten "Thread UI"
+Built, approved by the GM on 2026-12-26: entry files, writing entries, promoting part of one, chats with chosen context,
+the workspace, At the table, working canon and early canon. Not built: forking an entry, `explains`, table feedback, a
+likelihood rating and snapshots. This part keeps how it was decided. It comes from the GM's handwritten "Thread UI"
 page and the brainstorm that followed, both on 2026-12-25. Everything above describes the app as
-it is. Each part keeps what the GM said apart from what Claude proposed, and a proposal is not a
+it is, and wins where the two differ. Each part keeps what the GM said apart from what Claude proposed, and a proposal is not a
 decision.
 
 ### Threads as journals
@@ -313,7 +348,8 @@ The gnomes hold the Lord's signet, and he won't leave without it.
 ```
 
 An entry with a state can also have `session`, `known_by`, `depends_on` and `replaces`.
-Canon marked before play has no `session`, and that is what the flag is based on.
+Canon marked before play has `early: true`, and that is what the flag is based on. A missing `session` isn't enough,
+because older canon can lack one.
 
 | What the GM does | New entry | Old entry |
 |:--|:--|:--|
@@ -333,8 +369,7 @@ Canon marked before play has no `session`, and that is what the flag is based on
   entry with its label, so an idea already taken isn't offered again.
 - Backups copy `threads/`, `sessions/` and `entries/`.
 - Built so far: entries with and without a state, `from`, promoting part of an entry or all of it, and links both
-  ways. Forking, showing an entry on several pages, `working` and early canon are not built, so the only choices
-  when promoting are idea and prep.
+  ways, `working` and early canon. Forking and showing an entry on several pages are not built.
 
 ### How settled, and who knows
 
@@ -360,10 +395,7 @@ Proposed by Claude: treat this as two separate questions.
 *Who knows it* stays in `known_by`. A reveal changes who knows a fact, not whether it is true. To tell
 prep from working canon, ask: "If this never comes up, is it still true?"
 
-**This departs from the current rules.** Today only play creates canon, only the debrief can record it,
-and there is no working canon state. The GM wants early canon to be possible, so if this is adopted,
-rule 1 under Certainty, the debrief's "only this step creates canon" and the limits under Between
-sessions all need rewriting. The project's own canon rule says the same as rule 1 and would change too.
+Both are now built, as the mockups show them. The project's own canon rule still says that only play makes canon.
 
 ### Changing something already true
 
@@ -412,13 +444,11 @@ Proposed by Claude:
 ### Still open
 
 - What are the two unlabeled boxes under the status in the sketch's options box?
-- Can a thread sit in more than one place in the left column?
-- When a generated summary is refreshed, what happens to the GM's edits?
+- Can a thread sit in more than one place in the left column? For now it sits in one.
 - Does a session prepared this way still go through separate steps, each with its own gate?
 - Does prep get a likelihood rating, or does the count of moments a secret explains do that job?
-- Does something marked canon early get checked again at the debrief?
+- Does something marked canon early get checked again at the debrief? For now only if it was logged or in the plan.
 - What carries back from an entry's sub-conversation to the interview? Today each step has one conversation.
-- Do entries replace the free-form notes? Today notes are one block in the body of a thread or session file.
 
 ## Technology
 

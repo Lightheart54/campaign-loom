@@ -1,0 +1,113 @@
+@inject CampaignStore Store
+@inject ClaudeCode Claude
+@inject IWebHostEnvironment Env
+@implements IDisposable
+@{
+    var mentioned = Connections.Mentioned(Campaign, Page, DateTime.Now);
+    var picks = Page is Session s ? s.Picks.Where(p => p.State != PickState.Passed).Select(p => (Pick: p, To: Campaign.Threads.FirstOrDefault(t => t.Key == p.Thread)!)).Where(p => p.To != null).ToList() : [];
+    var used = picks.Where(p => p.Pick.State == PickState.Picked).ToList();
+    var missing = Links.All(Campaign).Where(r => r.From == Page && r.Targets.Count != 1).DistinctBy(r => r.Target.ToLowerInvariant()).ToList();
+}
+<h2>Connected threads</h2>
+<h3>Mentioned</h3>
+@foreach (var (pick, to) in used)
+{
+    <MudPaper Elevation="0" Class="conn" @key="pick">
+        <div class="conn-head"><a href="@to.Url(Campaign)">@to.Title</a>@ChatLink(to)</div>
+        <p><span class="way">Picked</span> <span class="quiet">For this session</span></p>
+    </MudPaper>
+}
+@foreach (var m in mentioned.Where(m => used.All(u => u.To!.Key != m.Page.Key)))
+{
+    <MudPaper Elevation="0" Class="conn" @key="m.Page.Key">
+        <div class="conn-head"><a href="@m.Page.Url(Campaign)">@m.Page.Title</a>@ChatLink(m.Page)</div>
+        <p><span class="way">@(m.Out ? m.In ? "↔ Both ways" : "→ Linked from here" : m.In ? "← Links here" : "Linked by hand")</span> <span class="quiet">@(m.Out || m.In ? m.Why : "")</span>
+            @if (m.ByHand && !m.Out && !m.In) { <button type="button" class="link" @onclick="() => Unlink((CampaignThread)m.Page)">Unlink</button> }</p>
+    </MudPaper>
+}
+@foreach (var r in missing)
+{
+    <MudPaper Elevation="0" Class="conn" @key="@($"missing {r.Target}")">
+        <div class="conn-head"><a class="@Links.Class(r.Targets)" href="@Urls.LinkUrl(Campaign, r.Target, r.Targets, Page)">@r.Target</a></div>
+        <p class="quiet">@(r.Targets.Count == 0 ? "No page yet. Open it to make one." : $"Could mean {r.Targets.Count} pages. Open it to choose.")</p>
+    </MudPaper>
+}
+@if (used.Count + mentioned.Count + missing.Count == 0) { <p class="quiet">Nothing yet. Write [[ in an entry to link a page.</p> }
+
+<hr />
+<h3>Recommended</h3>
+@if (Page is CampaignThread { Type: not ThreadType.Taste } thread)
+{
+    var found = Connections.Recommended(Campaign, thread, Remembered.Reasons(Campaign, thread).Select(r => (r.Thread, r.Why)).ToList());
+    @foreach (var r in found)
+    {
+        <MudPaper Elevation="0" Class="conn" @key="r.Page.Key">
+            <div class="conn-head"><a href="@r.Page.Url(Campaign)">@r.Page.Title</a>@ChatLink(r.Page)</div>
+            <p class="quiet">@r.Why</p>
+            <button type="button" class="link" @onclick="() => Link(thread, r.Page)">Link</button>
+        </MudPaper>
+    }
+    <p class="quiet">@(found.Count > 0 ? "Link one to move it up to Mentioned." : "Nothing stands out yet.")
+        <button type="button" class="link" disabled="@(asking is not null)" @onclick="() => Ask(thread)">@(asking is null ? "Ask Claude what fits" : "Claude is looking…")</button></p>
+    @if (problem is not null) { <p class="warn" role="alert">@problem</p> }
+}
+else if (Page is Session)
+{
+    var offered = picks.Where(p => p.Pick.State == PickState.Suggested).ToList();
+    @foreach (var (pick, to) in offered)
+    {
+        <MudPaper Elevation="0" Class="conn" @key="pick">
+            <div class="conn-head"><a href="@to.Url(Campaign)">@to.Title</a>@ChatLink(to)</div>
+            <p class="quiet">@pick.Reason</p>
+        </MudPaper>
+    }
+    @if (offered.Count == 0) { <p class="quiet">Ask Claude for suggestions in the Threads step.</p> }
+}
+else { <p class="quiet">Notes about the table stay on their own.</p> }
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter, EditorRequired] public IPage Page { get; set; } = null!;
+    /// <summary>Puts a page into the open chat.</summary>
+    [Parameter] public Action<string>? OnChat { get; set; }
+    /// <summary>True if the GM already put that page into the open chat.</summary>
+    [Parameter] public Func<string, bool>? InChat { get; set; }
+
+    private CancellationTokenSource? asking;
+    private string? problem;
+
+    private RenderFragment ChatLink(IPage p) => @<text>
+        @if (InChat?.Invoke(p.Key) == true) { <span class="quiet">In chat</span> }
+        else { <button type="button" class="link" title="@($"Let Claude see everything on {p.Title} in the open chat")" @onclick="() => OnChat?.Invoke(p.Key)">+ Chat</button> }
+    </text>;
+
+    private void Link(CampaignThread t, IPage other)
+    {
+        ThreadEditor.Link(t, other.Key);
+        Store.Save(Campaign, t);
+    }
+
+    private void Unlink(CampaignThread other)
+    {
+        foreach (var t in ThreadEditor.Unlink((CampaignThread)Page, other)) Store.Save(Campaign, t);
+    }
+
+    private async Task Ask(CampaignThread t)
+    {
+        (asking, problem) = (new(), null);
+        var cancel = asking.Token;
+        try
+        {
+            var instructions = await File.ReadAllTextAsync(Path.Combine(Env.ContentRootPath, "Steps", "connect.md"), cancel);
+            var (text, error) = await Claude.Ask(ClaudeCode.Prompt(Brief.Connect(Campaign, t), null, "Which of these belong with this page?"), instructions, Campaign.Folder, cancel);
+            if (cancel.IsCancellationRequested) return;
+            var found = Proposals.Read<List<ThreadProposal>>(Proposals.Cut(text ?? "").Block);
+            problem = error ?? (found is null ? "Claude's answer couldn't be read. Try again." : found.Count == 0 ? "Claude didn't see anything else that belongs here." : null);
+            if (found is { Count: > 0 }) Remembered.SaveReasons(Campaign, t, found.Where(r => r is { Thread: not null, Reason: not null }).Select(r => new Remembered.Reason(r.Thread!, r.Reason!)).ToList());
+        }
+        catch (OperationCanceledException) { }
+        finally { asking = null; }
+    }
+
+    public void Dispose() => asking?.Cancel();
+}

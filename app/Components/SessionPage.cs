@@ -8,6 +8,9 @@ public abstract class SessionPage : CampaignPage
 {
     [Parameter] public string SessionId { get; set; } = "";
 
+    /// <summary>The file name of the journal entry to show.</summary>
+    [SupplyParameterFromQuery(Name = "entry")] public string? Entry { get; set; }
+
     protected Session? session;
     protected string? notice;
 
@@ -23,6 +26,6 @@ public abstract class SessionPage : CampaignPage
         Store.Save(campaign!, session!);
     }
 
-    protected void GoTo(string step) => Nav.NavigateTo($"/c/{campaign!.Slug}/{session!.Id}/{step}");
+    protected void GoTo(string step) => Nav.NavigateTo(session!.StepUrl(campaign!, step));
     protected string? ThreadTitle(string? key) => campaign!.Threads.FirstOrDefault(t => t.Key == key)?.Title;
 }

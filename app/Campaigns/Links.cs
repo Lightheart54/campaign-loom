@@ -11,7 +11,7 @@ using Markdig.Syntax.Inlines;
 namespace GmStudio.Campaigns;
 
 /// <summary>A [[link]] found in a page. Targets is empty if nothing has that name, and longer than one if several do.</summary>
-public record LinkRef(IPage From, string Target, string Line, string Where, IReadOnlyList<IPage> Targets);
+public record LinkRef(IPage From, string Target, string Line, string Where, IReadOnlyList<IPage> Targets, Entry? Entry = null);
 
 /// <summary>[[Name]] and [[Name|shown text]]. Always worked out from the files, so there is no list to go stale.</summary>
 public static partial class Links
@@ -60,18 +60,17 @@ public static partial class Links
         foreach (var page in c.Pages)
         {
             Add(page, InNotes, page.Body, Find(page.Body));
-            if (page is not CampaignThread t) continue;
-            Add(t, InSummary, t.Summary ?? "", FindPlain(t.Summary));
-            foreach (var f in t.Entries.Where(f => f.State is not null and not FactState.Retired)) Add(t, f.State!, f.Text, FindPlain(f.Text));
+            if (page is CampaignThread t) Add(t, InSummary, t.Summary ?? "", FindPlain(t.Summary));
+            foreach (var f in page.Entries.Where(f => f.State is not null and not FactState.Retired)) Add(page, f.State!, f.Text, FindPlain(f.Text), f);
             // What was crossed out lives on in the entry it became, so its links are counted there.
-            foreach (var text in t.Entries.Where(e => e.State is null).Select(e => Remaining(e.Text)))
-                Add(t, InJournal, text, Find(text).Where(l => !c.Entries.Any(e => e.Id.Equals(l.Target, StringComparison.OrdinalIgnoreCase))));
+            foreach (var (note, text) in page.Entries.Where(e => e.State is null).Select(e => (e, Remaining(e.Text))))
+                Add(page, InJournal, text, Find(text).Where(l => !c.Entries.Any(e => e.Id.Equals(l.Target, StringComparison.OrdinalIgnoreCase))), note);
         }
         return refs;
 
-        void Add(IPage from, string where, string text, IEnumerable<Found> links)
+        void Add(IPage from, string where, string text, IEnumerable<Found> links, Entry? entry = null)
         {
-            foreach (var l in links) refs.Add(new(from, l.Target, LineAt(text, l.Start), where, Resolve(c, l.Target)));
+            foreach (var l in links) refs.Add(new(from, l.Target, LineAt(text, l.Start), where, Resolve(c, l.Target), entry));
         }
     }
 
@@ -128,18 +127,19 @@ public static partial class Links
         {
             var body = Replace(page.Body, Find(page.Body), old, l => New(l, false));
             if (body != page.Body) notes.Add((page, body));
-            if (page is not CampaignThread t) continue;
-
-            var summary = Replace(t.Summary ?? "", FindPlain(t.Summary), old, l => New(l, false));
-            if (summary != (t.Summary ?? "")) { t.Summary = summary; changed.Add(t); }
-            foreach (var f in t.Entries.Where(f => f.State != FactState.Retired))
+            if (page is CampaignThread about)
+            {
+                var summary = Replace(about.Summary ?? "", FindPlain(about.Summary), old, l => New(l, false));
+                if (summary != (about.Summary ?? "")) { about.Summary = summary; changed.Add(about); }
+            }
+            foreach (var f in page.Entries.Where(f => f.State != FactState.Retired))
             {
                 var text = Replace(f.Text, f.State is null ? Find(f.Text) : FindPlain(f.Text), old, l => New(l, f.State == FactState.Canon));
                 if (text == f.Text) continue;
                 f.Text = text;
-                changed.Add(t);
+                changed.Add(page);
                 // Canon came from a debrief, and the plan it started as is history.
-                if (f.State != FactState.Canon) changed.UnionWith(ThreadEditor.Changed(c, t, f, flag: false).Sessions);
+                if (!f.Settled && page is CampaignThread t) changed.UnionWith(ThreadEditor.Changed(c, t, f, flag: false).Sessions);
             }
         }
         return (notes, changed);
@@ -153,9 +153,18 @@ public static partial class Links
     }
 
     /// <summary>The text without brackets, for Claude.</summary>
-    public static string Plain(string text) => Pattern().Replace(text, m =>
+    public static string Plain(string text) => Pattern().Replace(Image().Replace(text, "(an image)"), m =>
         m.Groups[2].Value.Trim() is { Length: > 0 } shown && !shown.Equals(m.Groups[1].Value.Trim(), StringComparison.OrdinalIgnoreCase)
             ? $"{shown} ({m.Groups[1].Value.Trim()})" : m.Groups[1].Value.Trim());
+
+    [GeneratedRegex(@"!\[[^\]\r\n]*\]\([^)\r\n]*\)")] private static partial Regex Image();
+
+    /// <summary>Points pictures kept with the campaign at the address the app serves them from.</summary>
+    private static void PlaceImages(Campaign c, MarkdownDocument doc)
+    {
+        foreach (var i in doc.Descendants<LinkInline>().Where(i => i.IsImage && i.Url?.StartsWith("images/") == true))
+            i.Url = $"/image/{Uri.EscapeDataString(c.Slug)}/{i.Url!["images/".Length..]}";
+    }
 
     /// <summary>Notes as a web page, with each link sent through <paramref name="url"/>.</summary>
     public static string Html(Campaign c, string markdown, Func<string, IReadOnlyList<IPage>, string> url)
@@ -166,6 +175,7 @@ public static partial class Links
             var found = Resolve(c, l.Target);
             (l.Url, l.Class) = (url(l.Target, found), Class(found));
         }
+        PlaceImages(c, doc);
         return doc.ToHtml(Pipeline);
     }
 

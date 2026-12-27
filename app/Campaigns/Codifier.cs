@@ -2,7 +2,7 @@ namespace GmStudio.Campaigns;
 
 public record CodifyResult(IReadOnlyCollection<CampaignThread> Threads, int Applied, IReadOnlyList<Entry> Flagged);
 
-/// <summary>Turns the GM's debrief decisions into entries. The only place that creates canon.</summary>
+/// <summary>Turns the GM's debrief decisions into entries. The only place that establishes something as having happened in play.</summary>
 public static class Codifier
 {
     public static bool IsReady(Campaign c, DebriefItem i) =>
@@ -53,13 +53,20 @@ public static class Codifier
             touched.Add(thread);
             applied++;
         }
+        foreach (var recap in session.Recaps.Where(r => touched.Any(t => t.Key == r.Thread) && !string.IsNullOrWhiteSpace(r.Text)).ToList())
+        {
+            Entry.New(c, touched.First(t => t.Key == recap.Thread), recap.Text, "table", null).Session = session.Id;
+            session.Recaps.Remove(recap);
+        }
         return new(touched, applied, flagged.Where(f => f.Review).Distinct().ToList());
     }
 
     private static void MakeCanon(Entry f, DebriefItem item, Session session)
     {
+        // Something already established keeps the session it comes from. The party may only just have learned it.
+        if (!f.Settled) f.Session = session.Id;
         f.State = FactState.Canon;
-        f.Session = session.Id;
+        f.Early = false;
         f.Shelved = false;
         f.Review = false;
         if (!item.Secret && !f.KnownBy.Contains("party")) f.KnownBy.Add("party");
@@ -68,6 +75,7 @@ public static class Codifier
     private static void Retire(Entry f)
     {
         f.State = FactState.Retired;
+        f.Early = false;
         f.Shelved = false;
         f.Review = false;
     }

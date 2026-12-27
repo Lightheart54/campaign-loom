@@ -12,20 +12,21 @@ public record PromoteResult(Entry? Made = null, string? Problem = null, Entry? E
 /// </summary>
 public static partial class Journal
 {
-    /// <summary>What a note can become here. Only the debrief makes canon.</summary>
-    public static readonly (string State, string Label)[] Targets = [(FactState.Idea, "Idea"), (FactState.Prepped, "Prep")];
+    /// <summary>What a note can become here. Canon made here is flagged, because it hasn't come up in play.</summary>
+    public static readonly (string State, string Label)[] Targets =
+        [(FactState.Idea, "Idea"), (FactState.Prepped, "Prep"), (FactState.Working, "Working canon"), (FactState.Canon, "Canon")];
 
-    /// <summary>The thread's notes, newest first.</summary>
-    public static IEnumerable<Entry> Notes(CampaignThread t) =>
+    /// <summary>The page's notes, newest first.</summary>
+    public static IEnumerable<Entry> Notes(IPage t) =>
         t.Entries.Where(e => e.State is null).OrderByDescending(e => e.Written, StringComparer.Ordinal).ThenByDescending(e => e.Id, StringComparer.Ordinal);
 
     public static string Now(Entry e) => e.State switch
     {
-        FactState.Idea => "Now an idea", FactState.Prepped => "Now prep", FactState.Canon => "Now canon",
+        FactState.Idea => "Now an idea", FactState.Prepped => "Now prep", FactState.Working => "Now working canon", FactState.Canon => "Now canon",
         FactState.Retired => "Since dropped", _ => "Now a note",
     };
 
-    public static Entry? Write(Campaign c, CampaignThread t, string? text) =>
+    public static Entry? Write(Campaign c, IPage t, string? text) =>
         string.IsNullOrWhiteSpace(text) ? null : Entry.New(c, t, text.ReplaceLineEndings("\n"), "gm", null);
 
     /// <summary>What the entry's crossed-out text became, in the order it was written.</summary>
@@ -68,8 +69,9 @@ public static partial class Journal
 
         var made = use ?? Entry.New(c, t, words, note.Source, state);
         note.Text = CrossOut(note.Text, range.Start, range.End, made.Id, taken.Count)!;
+        if (use is null && state == FactState.Canon) made.Early = true;
         // Canon is left exactly as the debrief wrote it. The link in the note is enough to find the way.
-        if (made.State != FactState.Canon) made.From ??= note.Id;
+        if (!made.Settled) made.From ??= note.Id;
         return new(made);
     }
 

@@ -1,136 +1,18 @@
 @page "/"
-@page "/c/{Slug}"
-@implements IDisposable
 @inject CampaignStore Store
-@inject NavigationManager Nav
+@implements IDisposable
 
 <PageTitle>GM Studio</PageTitle>
 <main class="page">
-    @if (Slug is null)
+    <h1>Campaigns</h1>
+    @foreach (var c in Store.List())
     {
-        <nav class="top"><h1>Campaigns</h1><FindButton /></nav>
-        <MudList T="string" Class="rows">
-            @foreach (var c in Store.List())
-            {
-                <MudListItem T="string" Href="@($"/c/{c.Slug}")" Text="@c.Name" SecondaryText="@($"{c.Threads.Count} threads, {c.Sessions.Count} sessions")" />
-            }
-        </MudList>
-    }
-    else if (campaign is null)
-    {
-        <p>There is no campaign called "@Slug". <a href="/">Go to your campaigns</a></p>
-    }
-    else
-    {
-        <nav class="top"><a href="/">Campaigns</a><FindButton /></nav>
-        <h1>@campaign.Name</h1>
-        <Problems Campaign="campaign" />
-        @if (problem is not null) { <Problem>@problem</Problem> }
-        <h2>Sessions</h2>
-        <MudList T="string" Class="rows">
-            @foreach (var s in campaign.Sessions.OrderBy(s => s.Number))
-            {
-                <MudListItem T="string" Href="@($"/c/{campaign.Slug}/{s.Id}/{PageFor(s)}")" Text="@s.Title" SecondaryText="@($"{s.Id}, {Progress(s)}")" />
-            }
-        </MudList>
-        @if (Planner.Next(campaign) is { } next)
-        {
-            var left = campaign.Sessions.MaxBy(s => s.Number)?.Items.Count(i => !i.Codified) ?? 0;
-            <p class="start"><MainBtn OnClick="() => StartSession(next)">Start planning session @next.Number</MainBtn>
-                @if (left > 0) { <span class="quiet">The last debrief still has @left to codify. Planning won't know about them.</span> }</p>
-        }
-        else { <p class="quiet">Debrief the last session to start planning the next one.</p> }
-        <h2>New thread</h2>
-        <form class="new" @onsubmit="CreateThread">
-            <TypePicker @bind-Value="newType" />
-            <TextBox Label="Name" Immediate="true" @bind-Value="newTitle" />
-            <Btn ButtonType="ButtonType.Submit" Disabled="@string.IsNullOrWhiteSpace(newTitle)">Create</Btn>
-        </form>
-        @foreach (var (type, heading) in Boards)
-        {
-            var threads = campaign.Threads.Where(t => t.Type == type).ToList();
-            if (threads.Count == 0) { continue; }
-            <h2>@heading</h2>
-            <div class="board">
-                @foreach (var t in threads)
-                {
-                    <MudPaper Elevation="0" role="region" Class="card">
-                        <h3><a href="@t.Url(campaign)">@t.Title</a></h3>
-                        <p class="quiet">@t.Status, @(t.LastTouched is null ? "nothing confirmed in play yet" : $"last touched in {t.LastTouched}")</p>
-                        <ul class="facts">
-                            @foreach (var f in t.Entries.Where(f => f.State is not null && (showRetired || f.State != FactState.Retired)))
-                            {
-                                <li class="@f.State">
-                                    <StateChip State="@(f.State!)" />
-                                    <span><LinkedText Campaign="campaign" Text="@f.Text" From="t" />
-                                        @if (f.State == FactState.Canon && !f.KnownBy.Contains("party")) { <em>Party doesn't know.</em> }
-                                        @if (f.Shelved) { <em>On the shelf.</em> }
-                                        @if (f.Review)
-                                        {
-                                            <em class="warn">Something this was built on changed.</em>
-                                            <Btn Variant="Variant.Text" Size="Size.Small" OnClick="() => StillTrue(t, f)">Still true</Btn>
-                                        }
-                                    </span>
-                                </li>
-                            }
-                        </ul>
-                    </MudPaper>
-                }
-            </div>
-        }
-        <MudCheckBox T="bool" Dense="true" Color="Color.Primary" Label="Show retired facts" @bind-Value="showRetired" />
+        <a class="campaign" href="@c.Url()" @key="c.Slug"><strong>@c.Name</strong><span class="quiet">@(c.Threads.Count == 1 ? "1 page" : $"{c.Threads.Count} pages"), @(c.Sessions.Count == 1 ? "1 session" : $"{c.Sessions.Count} sessions")</span></a>
     }
 </main>
 
 @code {
-    [Parameter] public string? Slug { get; set; }
-    private Campaign? campaign;
-    private bool showRetired;
-    private string? problem;
-    private string newType = ThreadType.Story, newTitle = "";
-
-    private static readonly (string Type, string Heading)[] Boards =
-        [(ThreadType.Story, "Story threads"), (ThreadType.Pc, "Player characters"), (ThreadType.Npc, "NPCs")];
-
-    // Prep and Run have no page yet, so a planned session opens its concept.
-    private static string PageFor(Session s) => s.Step switch
-    {
-        "interview" or "threads" or "concept" => s.Step,
-        "prep" => "concept",
-        _ => "debrief",
-    };
-
-    private static string Progress(Session s) => s.Step switch
-    {
-        "interview" => "setting the direction", "threads" => "picking threads", "concept" => "shaping the concept",
-        "prep" => s.Concept is { Approved: true } ? "concept approved" : "concept changed since you approved it",
-        _ => $"{s.Items.Count(i => i.Outcome == Outcome.Pending)} to review",
-    };
-
-    private void StartSession(Session s)
-    {
-        if (Store.Create(campaign!, s)) Nav.NavigateTo($"/c/{campaign!.Slug}/{s.Id}/interview");
-        else problem = $"{s.Key}.md already exists but couldn't be read. Fix or move that file, then try again.";
-    }
-
-    private void CreateThread()
-    {
-        if (string.IsNullOrWhiteSpace(newTitle)) return;
-        var t = ThreadEditor.New(campaign!, newType, newTitle);
-        if (Store.Create(campaign!, t)) Nav.NavigateTo(t.Url(campaign!));
-        else problem = $"{t.Key}.md already exists but couldn't be read. Fix or move that file, then try again.";
-    }
-
     protected override void OnInitialized() => Store.Changed += Refresh;
-    protected override void OnParametersSet() => campaign = Slug is null ? null : Store.Load(Slug);
-
-    private void Refresh() => _ = InvokeAsync(() => { OnParametersSet(); StateHasChanged(); });
-
-    private void StillTrue(CampaignThread t, Entry f)
-    {
-        f.Review = false;
-        Store.Save(campaign!, t);
-    }
-
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
     public void Dispose() => Store.Changed -= Refresh;
 }

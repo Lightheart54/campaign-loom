@@ -28,7 +28,8 @@
 <text x="76.0" y="310" font-size="12.5" fill="#9fb0b0">sessions</text>
 <rect x="274" y="250" width="198" height="78" rx="10" fill="#182022" stroke="#4dd5d5"/>
 <text x="286.0" y="273" font-size="14.5" fill="#e3e9e8" font-weight="600">Session planning</text>
-<text x="286.0" y="293" font-size="12.5" fill="#9fb0b0">Interview, threads and concept</text>
+<text x="286.0" y="293" font-size="12.5" fill="#9fb0b0">Interview, threads, concept and</text>
+<text x="286.0" y="310" font-size="12.5" fill="#9fb0b0">scenes</text>
 <rect x="484" y="250" width="198" height="78" rx="10" fill="#182022" stroke="#4dd5d5"/>
 <text x="496.0" y="273" font-size="14.5" fill="#e3e9e8" font-weight="600">Debrief</text>
 <text x="496.0" y="293" font-size="12.5" fill="#9fb0b0">You confirm what happened in</text>
@@ -37,14 +38,14 @@
 <text x="76.0" y="363" font-size="14.5" fill="#e3e9e8" font-weight="600">Thread pages</text>
 <text x="76.0" y="383" font-size="12.5" fill="#9fb0b0">Journal, facts, links and several</text>
 <text x="76.0" y="400" font-size="12.5" fill="#9fb0b0">chats</text>
-<rect x="274" y="340" width="198" height="78" rx="10" fill="#101516" stroke="#f0c078" stroke-dasharray="6 5"/>
-<text x="286.0" y="363" font-size="14.5" fill="#f0c078" font-weight="600">Workspace</text>
-<text x="286.0" y="383" font-size="12.5" fill="#e3e9e8">Topics and connected threads</text>
-<text x="286.0" y="400" font-size="12.5" fill="#e3e9e8">beside the journal</text>
-<rect x="484" y="340" width="198" height="78" rx="10" fill="#101516" stroke="#f0c078" stroke-dasharray="6 5"/>
-<text x="496.0" y="363" font-size="14.5" fill="#f0c078" font-weight="600">At the table</text>
-<text x="496.0" y="383" font-size="12.5" fill="#e3e9e8">Scene, NPCs, secrets and quick</text>
-<text x="496.0" y="400" font-size="12.5" fill="#e3e9e8">notes</text>
+<rect x="274" y="340" width="198" height="78" rx="10" fill="#182022" stroke="#4dd5d5"/>
+<text x="286.0" y="363" font-size="14.5" fill="#e3e9e8" font-weight="600">Workspace</text>
+<text x="286.0" y="383" font-size="12.5" fill="#9fb0b0">Topics and connected threads</text>
+<text x="286.0" y="400" font-size="12.5" fill="#9fb0b0">beside the journal</text>
+<rect x="484" y="340" width="198" height="78" rx="10" fill="#182022" stroke="#4dd5d5"/>
+<text x="496.0" y="363" font-size="14.5" fill="#e3e9e8" font-weight="600">At the table</text>
+<text x="496.0" y="383" font-size="12.5" fill="#9fb0b0">Scene, NPCs, secrets and quick</text>
+<text x="496.0" y="400" font-size="12.5" fill="#9fb0b0">notes</text>
 <rect x="54" y="242" width="638" height="184" rx="12" fill="none" stroke="#334043"/>
 <rect x="54" y="472" width="638" height="180" rx="12" fill="none" stroke="#334043"/>
 <path d="M377 428V469" fill="none" stroke="#9fb0b0" stroke-width="1.8" marker-end="url(#ah)" marker-start="url(#ah)"/>
@@ -56,23 +57,24 @@
 <text x="76.0" y="538" font-size="12.5" fill="#9fb0b0">the next</text>
 <rect x="274" y="478" width="198" height="78" rx="10" fill="#182022" stroke="#4dd5d5"/>
 <text x="286.0" y="501" font-size="14.5" fill="#e3e9e8" font-weight="600">Debrief rules</text>
-<text x="286.0" y="521" font-size="12.5" fill="#9fb0b0">The only place that makes</text>
-<text x="286.0" y="538" font-size="12.5" fill="#9fb0b0">canon today</text>
+<text x="286.0" y="521" font-size="12.5" fill="#9fb0b0">The only place that records</text>
+<text x="286.0" y="538" font-size="12.5" fill="#9fb0b0">what happened in play</text>
 <rect x="484" y="478" width="198" height="78" rx="10" fill="#182022" stroke="#4dd5d5"/>
 <text x="496.0" y="501" font-size="14.5" fill="#e3e9e8" font-weight="600">Thread rules</text>
-<text x="496.0" y="521" font-size="12.5" fill="#9fb0b0">Ideas and prep, never canon</text>
+<text x="496.0" y="521" font-size="12.5" fill="#9fb0b0">Can’t change what play</text>
+<text x="496.0" y="538" font-size="12.5" fill="#9fb0b0">established</text>
 <rect x="64" y="568" width="198" height="78" rx="10" fill="#182022" stroke="#4dd5d5"/>
 <text x="76.0" y="591" font-size="14.5" fill="#e3e9e8" font-weight="600">Links and search</text>
 <text x="76.0" y="611" font-size="12.5" fill="#9fb0b0">Backlinks from text. Search</text>
 <text x="76.0" y="628" font-size="12.5" fill="#9fb0b0">finds page names</text>
 <rect x="274" y="568" width="198" height="78" rx="10" fill="#182022" stroke="#4dd5d5"/>
 <text x="286.0" y="591" font-size="14.5" fill="#e3e9e8" font-weight="600">Promote text</text>
-<text x="286.0" y="611" font-size="12.5" fill="#9fb0b0">Make an idea or prep. Shows</text>
+<text x="286.0" y="611" font-size="12.5" fill="#9fb0b0">Idea, prep or canon. Shows</text>
 <text x="286.0" y="628" font-size="12.5" fill="#9fb0b0">close matches first</text>
-<rect x="484" y="568" width="198" height="78" rx="10" fill="#101516" stroke="#f0c078" stroke-dasharray="6 5"/>
-<text x="496.0" y="591" font-size="14.5" fill="#f0c078" font-weight="600">Working and early canon</text>
-<text x="496.0" y="611" font-size="12.5" fill="#e3e9e8">With a check that a change still</text>
-<text x="496.0" y="628" font-size="12.5" fill="#e3e9e8">fits</text>
+<rect x="484" y="568" width="198" height="78" rx="10" fill="#182022" stroke="#4dd5d5"/>
+<text x="496.0" y="591" font-size="14.5" fill="#e3e9e8" font-weight="600">Working and early canon</text>
+<text x="496.0" y="611" font-size="12.5" fill="#9fb0b0">True but unseen, or flagged as</text>
+<text x="496.0" y="628" font-size="12.5" fill="#9fb0b0">not in play yet</text>
 <path d="M377 654V691" fill="none" stroke="#9fb0b0" stroke-width="1.8" marker-end="url(#ah)" marker-start="url(#ah)"/>
 <rect x="64" y="694" width="618" height="72" rx="10" fill="#182022" stroke="#4dd5d5"/>
 <text x="76.0" y="717" font-size="14.5" fill="#e3e9e8" font-weight="600">Campaign store</text>
@@ -132,10 +134,10 @@
 <text x="612.0" y="963" font-size="14.5" fill="#e3e9e8" font-weight="600">entries/</text>
 <text x="612.0" y="983" font-size="12.5" fill="#9fb0b0">Journal entries, ideas, prep</text>
 <text x="612.0" y="1000" font-size="12.5" fill="#9fb0b0">and canon, one file each</text>
-<rect x="802" y="940" width="206" height="76" rx="10" fill="#101516" stroke="#f0c078" stroke-dasharray="6 5"/>
-<text x="814.0" y="963" font-size="14.5" fill="#f0c078" font-weight="600">Resources</text>
-<text x="814.0" y="983" font-size="12.5" fill="#e3e9e8">Maps, handouts, stat blocks,</text>
-<text x="814.0" y="1000" font-size="12.5" fill="#e3e9e8">rules</text>
+<rect x="802" y="940" width="206" height="76" rx="10" fill="#182022" stroke="#4dd5d5"/>
+<text x="814.0" y="963" font-size="14.5" fill="#e3e9e8" font-weight="600">Resources, images/</text>
+<text x="814.0" y="983" font-size="12.5" fill="#9fb0b0">Maps, handouts, stat blocks, and</text>
+<text x="814.0" y="1000" font-size="12.5" fill="#9fb0b0">pictures</text>
 <rect x="1020" y="940" width="176" height="76" rx="10" fill="#101516" stroke="#f0c078" stroke-dasharray="6 5"/>
 <text x="1032.0" y="963" font-size="14.5" fill="#f0c078" font-weight="600">Table taste</text>
 <text x="1032.0" y="983" font-size="12.5" fill="#e3e9e8">What the group enjoys</text>
@@ -157,6 +159,6 @@
 <text x="1292.0" y="1137" font-size="12.5" fill="#9fb0b0">Private copies</text>
 <path d="M674 1188V1198H1360V1190" fill="none" stroke="#9fb0b0" stroke-width="1.8" marker-end="url(#ah)"/>
 <path d="M214 1188V1198H680" fill="none" stroke="#9fb0b0" stroke-width="1.8"/>
-<text x="24.0" y="1240" font-size="13.5" fill="#9fb0b0">Links and search work on the current branch but aren’t merged into main yet. The planned parts come from the design draft.</text>
+<text x="24.0" y="1240" font-size="13.5" fill="#9fb0b0">The current branch isn’t merged into main yet. The planned parts come from the design draft.</text>
 <text x="24.0" y="1264" font-size="13.5" fill="#9fb0b0">When snapshots are taken is still a suggestion.</text>
 </svg>

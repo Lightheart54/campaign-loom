@@ -6,21 +6,17 @@
     <main class="page"><p>That session wasn't found. <a href="/">Go to your campaigns</a></p></main>
     return;
 }
-<PageTitle>@session.Title threads</PageTitle>
-<div class="studio">
-    <SessionHeader Campaign="campaign" Session="session" Current="Threads" />
+<SessionSheet Campaign="campaign" Session="session" Current="threads" Entry="@Entry"
+    Brief="() => Brief.Threads(campaign, session)"
+    Intro="Claude can suggest threads that fit your direction and say why. You choose which ones to use." StartLabel="Suggest threads" StartPrompt="Suggest the threads that fit this direction." Placeholder="Ask about a thread" Added="Suggestions are in your list." OnProposal="AddSuggestions" >
 
     @if (!Planner.CanPickThreads(session))
     {
-        <main class="review">
             <p>Threads are chosen to fit your direction, so confirm that first.</p>
-            <a href="/c/@campaign.Slug/@session.Id/interview">Go to the interview</a>
-        </main>
+            <a href="@session.StepUrl(campaign, "interview")">Go to the interview</a>
     }
     else
     {
-        <main class="review">
-            <Problems Campaign="campaign" />
             <p class="quiet">Pick the threads this session will use. The concept is built only from the ones you pick.</p>
             @foreach (var t in campaign.Threads.Where(t => t.IsLive).OrderBy(t => PickOf(t) is null))
             {
@@ -28,7 +24,7 @@
                 <MudPaper Elevation="0" role="article" Class="@("card item " + (pick?.State == PickState.Passed ? "codified" : ""))" @key="t.Key">
                     <h3><a href="@t.Url(campaign)">@t.Title</a></h3>
                     @if (pick?.Reason is not null) { <p>@pick.Reason</p> }
-                    <p class="quiet">@ThreadType.Label(t.Type). @(pick?.Reason is null ? "" : "Suggested by Claude. ")@(t.LastTouched is null ? "Nothing confirmed in play yet." : $"Last touched in {t.LastTouched}.")</p>
+                    <p class="quiet">@ThreadType.Label(t.Type). @(pick?.Reason is null ? "" : "Suggested by Claude. ")@(t.LastTouched is null ? "Nothing confirmed in play yet." : $"Last touched in {Connections.Session(campaign, t.LastTouched)}.")</p>
                     <div class="choices" role="group" aria-label="@t.Title">
                         <Choice On="@Pressed(pick, PickState.Picked)" OnClick="() => Choose(t, PickState.Picked)">Pick</Choice>
                         <Choice On="@Pressed(pick, PickState.Passed)" OnClick="() => Choose(t, PickState.Passed)">Not this time</Choice>
@@ -39,14 +35,8 @@
                 <span role="status">@Picked picked</span>
                 <MainBtn Disabled="@(Picked == 0)" OnClick="Continue">Go to concept</MainBtn>
             </footer>
-        </main>
-
-        <ChatPanel @key="session.Id" Campaign="campaign" Conversation="@($"{session.Id}-threads")" Step="threads" Brief="() => Brief.Threads(campaign, session)"
-            Intro="Claude can suggest threads that fit your direction and say why. You choose which ones to use."
-            StartLabel="Suggest threads" StartPrompt="Suggest the threads that fit this direction."
-            Placeholder="Ask about a thread" Added="Suggestions are in your list." OnProposal="AddSuggestions" />
     }
-</div>
+</SessionSheet>
 
 @code {
     private int Picked => Planner.PickedThreads(campaign!, session!).Count();

@@ -1,3 +1,6 @@
-<MudChip T="string" Size="Size.Small" Variant="Variant.Text" Ripple="false" Class="state" Color="@(State switch
-    { FactState.Canon => Color.Primary, FactState.Prepped => Color.Warning, _ => Color.Default })">@(State ?? "note")</MudChip>
-@code { [Parameter, EditorRequired] public string? State { get; set; } }
+<MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Ripple="false" Class="@($"chip {State ?? "note"}{(Solid ? " solid" : "")}")">@(Label ?? FactState.Label(State))</MudChip>
+@code {
+    [Parameter, EditorRequired] public string? State { get; set; }
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public bool Solid { get; set; }
+}

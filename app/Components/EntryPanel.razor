@@ -1,0 +1,94 @@
+@* One idea, prep or canon, seen from its own end: what it says, where it came from and what can be done with it. *@
+@inject CampaignStore Store
+<section class="own" aria-label="@Title">
+    <div class="own-head"><h2>@Title</h2><a href="@Page.Url(Campaign)" aria-label="Close">Close</a></div>
+    <MudPaper Elevation="0" Class="@($"own-card {Entry.State}")">
+        <StateChip State="@Entry.State" Solid="true" />
+        @if (Entry.Early) { <span class="flag">Not in play yet</span> }
+        @if (editing)
+        {
+            <TextArea Lines="3" Immediate="true" aria-label="What it says" @bind-Value="text" />
+            <div class="choices"><MainBtn OnClick="Save" Disabled="@string.IsNullOrWhiteSpace(text)">Save</MainBtn><Btn OnClick="() => editing = false">Cancel</Btn></div>
+        }
+        else { <p class="own-text"><LinkedText Campaign="Campaign" Text="@Entry.Text" From="Page" /></p> }
+        <p class="quiet">@About</p>
+        @if (Entry.Review) { <p class="warn">Something this was built on changed. <button type="button" class="link" @onclick="StillTrue">Still true</button></p> }
+        @if (From is { } from)
+        {
+            <div class="came-from">
+                <strong>← Came from @Day(from)</strong>
+                @if (Journal.OldWords(from, Entry) is { } old) { <p><del>@Links.Plain(old)</del></p> }
+                <a href="@Urls.EntryUrl(Campaign, from)">Go to the entry</a>
+            </div>
+        }
+        @if (!editing)
+        {
+            <div class="choices">
+                <Btn OnClick="() => OnTalk.InvokeAsync(Entry)">Talk about it</Btn>
+                @if (!Entry.Settled && Entry.State != FactState.Retired) { <Btn OnClick="() => (editing, text) = (true, Entry.Text)">Edit</Btn> }
+                @if (Moves.Count > 0)
+                {
+                    <MudMenu Label="@(Entry.State == FactState.Retired ? "Bring back" : "Change")" Dense="true" Size="Size.Small" Variant="Variant.Outlined" EndIcon="@Icons.Material.Filled.KeyboardArrowDown">
+                        @foreach (var (state, label) in Moves) { <MudMenuItem OnClick="() => Move(state)">@label</MudMenuItem> }
+                    </MudMenu>
+                }
+            </div>
+        }
+        @if (Entry.Settled) { <p class="quiet">Established in play, so only a debrief can change it.</p> }
+    </MudPaper>
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter, EditorRequired] public CampaignThread Page { get; set; } = null!;
+    [Parameter, EditorRequired] public Entry Entry { get; set; } = null!;
+    [Parameter] public EventCallback<Entry> OnTalk { get; set; }
+
+    private bool editing;
+    private string text = "";
+
+    private string Title => Entry.State switch
+    {
+        FactState.Prepped => "This prep", FactState.Idea => "This idea", FactState.Working => "This working canon", FactState.Canon => "This canon", _ => "Dropped",
+    };
+
+    private Entry? From => Entry.From is null ? null : Campaign.Entries.FirstOrDefault(e => e.Id == Entry.From);
+
+    private static string Day(Entry e) => Journal.Day(e.Written, DateTime.Now) switch { "Today" => "today", "Yesterday" => "yesterday", "No date" => "an entry", var day => day };
+
+    private string About
+    {
+        get
+        {
+            var who = Entry.Source switch { "claude" => "Claude's idea.", "gm" => "Yours.", "table" => "From the table.", "chat" => "From the chat.", _ => "" };
+            var known = Entry.State is FactState.Canon or FactState.Working ? Entry.KnownBy.Contains("party") ? " The party knows." : " The party doesn't know." : "";
+            return $"{who}{(Entry.Session is { } s ? $" Established in {Connections.Session(Campaign, s)}." : "")}{known}{(Entry.Shelved ? " On the shelf: prepared but not used yet." : "")}".Trim();
+        }
+    }
+
+    private IReadOnlyList<(string State, string Label)> Moves => new[]
+        {
+            (FactState.Idea, Entry.State == FactState.Retired ? "As an idea" : "Make it an idea"), (FactState.Prepped, "Make it prep"), (FactState.Working, "Make it working canon"),
+            (FactState.Canon, "Make it canon before play"), (FactState.Retired, "Drop it"),
+        }.Where(m => ThreadEditor.CanSetState(Page, Entry, m.Item1) && (Entry.State != FactState.Retired || m.Item1 == FactState.Idea)).ToList();
+
+    private void Move(string state) => Apply(ThreadEditor.SetState(Campaign, Page, Entry, state));
+
+    private void Save()
+    {
+        Apply(ThreadEditor.Reword(Campaign, Page, Entry, text));
+        editing = false;
+    }
+
+    private void StillTrue()
+    {
+        Entry.Review = false;
+        Store.Save(Campaign, Page);
+    }
+
+    private void Apply(ThreadChange change)
+    {
+        foreach (var t in change.Threads) Store.Save(Campaign, t);
+        foreach (var s in change.Sessions) Store.Save(Campaign, s);
+    }
+}

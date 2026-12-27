@@ -6,23 +6,48 @@
     <main class="page"><p>That session wasn't found. <a href="/">Go to your campaigns</a></p></main>
     return;
 }
-<PageTitle>@session.Title debrief</PageTitle>
-<div class="studio">
-    <SessionHeader Campaign="campaign" Session="session" Current="Debrief" />
-
-    <main class="review">
-        <Problems Campaign="campaign" />
-        <p class="quiet">Mark what really happened. Nothing becomes canon until you codify it.</p>
+<SessionSheet Campaign="campaign" Session="session" Current="debrief" Entry="@Entry"
+    Brief="() => Brief.Build(campaign, session)"
+    Intro="Tell Claude how the session went, or let it ask you. It only sees canon, your current prep and this list. Old and rejected ideas stay out unless you add them." StartLabel="Ask me about the session" StartPrompt="Start the debrief. Ask me your first question." Placeholder="What happened at the table?" Added="Added {0} to your list to confirm." OnProposal="AddProposals" >
+        <p class="quiet">Mark what really happened. Nothing here becomes canon until you codify it.</p>
+        @if (session.Step != "debrief")
+        {
+            <MudPaper Elevation="0" Class="card draft">
+                <p>Start here once you've played. It brings in what you planned and what you marked at the table, for you to answer.</p>
+                <div class="choices"><MainBtn OnClick="Begin">Start the debrief</MainBtn></div>
+            </MudPaper>
+        }
+        @if (session.Log.Any(n => !n.Sorted))
+        {
+            <h2>From the table</h2>
+            <MudPaper Elevation="0" Class="card entry">
+                @foreach (var n in session.Log.Where(n => !n.Sorted))
+                {
+                    <div class="fact" @key="n"><span class="quiet">@Clock(n)</span><p>@(n.Kind == NoteKind.Note ? "" : $"{Kinds[n.Kind]}: ")@n.Text</p>
+                        <button type="button" class="link" @onclick="() => { Table.Expect(session, n); Save(); }">Add to the list</button>
+                        <button type="button" class="link" @onclick="() => ToJournal(n)">Keep as a note</button>
+                        <button type="button" class="link" @onclick="() => { n.Sorted = true; Save(); }">Skip</button></div>
+                }
+            </MudPaper>
+        }
         @foreach (var group in session.Items.GroupBy(i => i.Thread))
         {
             <h2>@(ThreadTitle(group.Key) ?? "No thread yet")</h2>
-            @foreach (var item in group)
+            @if (group.Any(i => i.Codified))
             {
-                <MudPaper Elevation="0" role="article" Class="@("card item " + (item.Codified ? "codified" : ""))" @key="item.Id">
-                    <p><LinkedText Campaign="campaign" Text="@item.Text" /></p>
-                    <p class="quiet">@SourceText(item.Source)@(item.Codified ? $" Codified as {Labels[item.Outcome].ToLower()}." : "")</p>
-                    @if (!item.Codified)
+                <MudPaper Elevation="0" Class="card entry">
+                    @foreach (var i in group.Where(i => i.Codified))
                     {
+                        <div class="fact" @key="i.Id"><StateChip State="@(i.Outcome switch { Outcome.Dropped => FactState.Retired, Outcome.NotYet => FactState.Prepped, _ => FactState.Canon })" Label="@(i.Outcome == Outcome.NotYet ? "Not yet" : null)" />
+                            <p><LinkedText Campaign="campaign" Text="@(i.Outcome == Outcome.Changed ? i.Actual : i.Text)" /></p></div>
+                    }
+                </MudPaper>
+            }
+            @foreach (var item in group.Where(i => !i.Codified))
+            {
+                <MudPaper Elevation="0" role="article" Class="card item" @key="item.Id">
+                    <p><LinkedText Campaign="campaign" Text="@item.Text" /></p>
+                    <p class="quiet">@SourceText(item.Source)</p>
                         <div class="choices" role="group" aria-label="Outcome">
                             @foreach (var (value, label) in Labels)
                             {
@@ -39,10 +64,14 @@
                         }
                         @if (ThreadTitle(item.Thread) is null)
                         {
-                            <ThreadPicker ValueChanged="@(v => { item.Thread = v; Save(); })" Threads="campaign.Threads" />
+                            <ThreadPicker ValueChanged="@(v => { item.Thread = v; Save(); })" Threads="campaign.Threads.Where(t => t.Type != ThreadType.Taste)" />
                         }
-                    }
                 </MudPaper>
+            }
+            @if (ThreadTitle(group.Key) is not null && group.Any(i => !i.Codified))
+            {
+                <TextArea Class="field" Label="What happened here, in a sentence or two" HelperText="Optional. It goes in this thread's journal when you codify." Lines="2"
+                    Value="@(session.Recaps.FirstOrDefault(r => r.Thread == group.Key)?.Text)" ValueChanged="@(e => Recap(group.Key!, e))" />
             }
         }
         <form class="add" @onsubmit="AddOwn">
@@ -53,13 +82,7 @@
             <span role="status">@(notice ?? $"{Pending} still to review")</span>
             <MainBtn Disabled="@(Ready == 0)" OnClick="Codify">Codify @Ready @(Ready == 1 ? "item" : "items")</MainBtn>
         </footer>
-    </main>
-
-    <ChatPanel @key="session.Id" Campaign="campaign" Conversation="@($"{session.Id}-debrief")" Step="debrief" Brief="() => Brief.Build(campaign, session)"
-        Intro="Tell Claude how the session went, or let it ask you. It only sees canon, your current prep and this list. Old and rejected ideas stay out unless you add them."
-        StartLabel="Ask me about the session" StartPrompt="Start the debrief. Ask me your first question."
-        Placeholder="What happened at the table?" Added="Added {0} to your list to confirm." OnProposal="AddProposals" />
-</div>
+</SessionSheet>
 
 @code {
     private static readonly Dictionary<string, string> Labels = new()
@@ -68,14 +91,42 @@
         [Outcome.NotYet] = "Not yet", [Outcome.Dropped] = "Drop",
     };
 
+    private static readonly Dictionary<string, string> Kinds = new()
+    {
+        [NoteKind.Note] = "Note", [NoteKind.Happened] = "Happened", [NoteKind.Hinted] = "Hinted", [NoteKind.Revealed] = "Revealed", [NoteKind.Used] = "Used",
+    };
+
     private string newItem = "";
+
+    private static string Clock(TableNote n) => DateTime.TryParse(n.At, out var at) ? at.ToString("h:mm") : "";
+
+    private void Begin()
+    {
+        Reload();
+        Table.StartDebrief(campaign!, session!);
+        Save();
+    }
+
+    private void ToJournal(TableNote n)
+    {
+        if (Journal.Write(campaign!, session!, n.Text) is { } entry) entry.Source = "table";
+        n.Sorted = true;
+        Save();
+    }
+
+    private void Recap(string thread, string? text)
+    {
+        session!.Recaps.RemoveAll(r => r.Thread == thread);
+        if (!string.IsNullOrWhiteSpace(text)) session.Recaps.Add(new() { Thread = thread, Text = text.Trim() });
+        Save();
+    }
 
     private int Ready => session!.Items.Count(i => Codifier.IsReady(campaign!, i));
     private int Pending => session!.Items.Count(i => i.Outcome == Outcome.Pending);
 
     private static string SourceText(string? source) => source switch
     {
-        "table" => "From your session notes.", "gm" => "You decided this.",
+        "table" => "From the table.", "gm" => "You decided this.",
         "claude" => "Claude's guess.", "chat" => "From the chat.", _ => "",
     };
 
@@ -117,6 +168,6 @@
         session!.Step = "debrief";
         Store.Save(campaign!, session);
         notice = $"Codified {result.Applied}."
-            + (result.Flagged.Count > 0 ? $" {result.Flagged.Count} related facts need a second look on the thread board." : "");
+            + (result.Flagged.Count > 0 ? $" {result.Flagged.Count} related facts need a second look. They are listed below." : "");
     }
 }

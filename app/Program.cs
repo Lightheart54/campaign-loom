@@ -18,5 +18,6 @@ var app = builder.Build();
 app.UseStaticFiles();
 app.UseAntiforgery();
 app.MapDefaultEndpoints();
+app.MapImages();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 app.Run();

@@ -1,0 +1,56 @@
+@page "/r/{Slug}/{Kind}"
+@inherits CampaignPage
+
+@if (campaign is null || !ThreadType.All.Contains(Kind))
+{
+    <main class="page"><p>That page wasn't found. <a href="@(campaign?.Url() ?? "/")">Go back</a></p></main>
+    return;
+}
+<PageTitle>@ThreadType.Plural(Kind)</PageTitle>
+<Workspace Campaign="campaign" Kind="@Kind" @key="campaign.Slug">
+    <Sheet>
+        <div class="stack" @key="Kind">
+            <h1>@ThreadType.Plural(Kind)</h1>
+            <p class="quiet">@About</p>
+            <form class="compose" @onsubmit="Add">
+                <TextBox Variant="Variant.Text" Underline="false" Immediate="true" Placeholder="@Hint" aria-label="Name" @bind-Value="name" />
+                <MainBtn ButtonType="ButtonType.Submit" Disabled="@string.IsNullOrWhiteSpace(name)">Add</MainBtn>
+            </form>
+            @if (problem is not null) { <p class="warn" role="alert">@problem</p> }
+            @foreach (var t in campaign.Threads.Where(t => t.Type == Kind).OrderBy(t => t.Title))
+            {
+                <MudPaper Elevation="0" Class="card entry" @key="t.Key">
+                    <div class="entry-head"><h3><a href="@t.Url(campaign)">@t.Title</a></h3></div>
+                    <PageBody Campaign="campaign" Thread="t" Short="true" />
+                </MudPaper>
+            }
+        </div>
+    </Sheet>
+</Workspace>
+
+@code {
+    [Parameter] public string Kind { get; set; } = "";
+    private string name = "";
+    private string? problem;
+
+    private string Hint => Kind switch
+    {
+        ThreadType.Taste => "A note about the group, or a player's name", ThreadType.StatBlock => "Name a stat block", ThreadType.Rules => "Name a rules reference", ThreadType.Loot => "Name some loot",
+        _ => $"Name a {ThreadType.Label(Kind).ToLowerInvariant()}",
+    };
+
+    private string About => Kind switch
+    {
+        ThreadType.Taste => "What the group enjoys or is tiring of, with notes on a player if they help. This is about the table and not the world, so none of it is canon.",
+        ThreadType.StatBlock => "Link a stat block to a creature or an NPC, and it can be opened from their card at the table.",
+        _ => "Each one is a page with its own journal, and can hold pictures. They're also at hand when you run a session.",
+    };
+
+    private void Add()
+    {
+        if (string.IsNullOrWhiteSpace(name)) return;
+        var t = ThreadEditor.New(campaign!, Kind, name);
+        if (Store.Create(campaign!, t)) Nav.NavigateTo(t.Url(campaign!));
+        else problem = $"{t.Key}.md already exists but couldn't be read. Fix or move that file, then try again.";
+    }
+}

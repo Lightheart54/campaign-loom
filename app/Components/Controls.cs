@@ -23,11 +23,11 @@ public class Picker : MudSelect<string>
 /// <summary>A MudBlazor button with the app's settings.</summary>
 public class Btn : MudButton
 {
-    public Btn() => (Variant, DropShadow) = (Variant.Outlined, false);
+    public Btn() => (Variant, DropShadow, Size) = (Variant.Outlined, false, Size.Small);
 }
 
 /// <summary>The one button a page wants pressed next.</summary>
 public class MainBtn : MudButton
 {
-    public MainBtn() => (Variant, Color, DropShadow) = (Variant.Filled, Color.Primary, false);
+    public MainBtn() => (Variant, Color, DropShadow, Size) = (Variant.Filled, Color.Primary, false, Size.Small);
 }

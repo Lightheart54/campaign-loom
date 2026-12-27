@@ -1,7 +1,7 @@
 @* What Claude can see in one chat. The same list is what Claude is told: see ChatContext. *@
 <section class="context" aria-label="What Claude can see">
     <button type="button" class="context-head" aria-expanded="@(open ? "true" : "false")" @onclick="() => open = !open">
-        <strong>Claude can see</strong><span class="quiet">@Count</span><span aria-hidden="true">@(open ? "▾" : "▸")</span>
+        <strong>Claude can see</strong><span class="quiet">@Count</span><span class="quiet" aria-hidden="true">@(open ? "Hide" : "Show")</span>
     </button>
     @if (open)
     {
@@ -26,16 +26,16 @@
                 {
                     @foreach (var p in g.Pieces)
                     {
-                        <li class="part" @key="p.Key"><span>@p.Text</span>
+                        <li class="part" @key="p.Key"><span>@p.Text @if (p.Page != Thread && p.Entry is not null) { <span class="quiet">@p.Page?.Title</span> }</span>
                             <button type="button" class="x" disabled="@Busy" aria-label="@($"Take out {p.Text}")" @onclick="() => Remove([p])">×</button></li>
                     }
                 }
             }
         </ul>
         <div class="context-foot">
-            <Btn Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" Disabled="Busy" OnClick="() => (adding, search) = (!adding, string.Empty)">@(adding ? "Done adding" : "+ Add anything")</Btn>
-            @if (Hidden > 0) { <Btn Size="Size.Small" Variant="Variant.Text" Disabled="Busy" OnClick="PutBack">Put back @Hidden taken out</Btn> }
-            @if (RetiredOut > 0) { <span class="quiet">@RetiredOut retired left out</span> }
+            <button type="button" class="link" disabled="@Busy" @onclick="() => (adding, search) = (!adding, string.Empty)">@(adding ? "Done adding" : "+ Add anything")</button>
+            @if (Hidden > 0) { <button type="button" class="link" disabled="@Busy" @onclick="PutBack">Put back @Hidden taken out</button> }
+            @if (RetiredOut > 0) { <span class="quiet">@RetiredOut retired @(RetiredOut == 1 ? "fact" : "facts") left out</span> }
         </div>
         @if (adding)
         {
@@ -76,12 +76,22 @@
     private int RetiredOut => Thread?.Entries.Count(e => e.State == FactState.Retired && pieces.All(p => p.Entry != e)) ?? 0;
     private List<PieceOption> Options => ChatContext.Options(Campaign, pieces, search).Take(8).ToList();
 
-    private IEnumerable<Group> Groups => pieces.GroupBy(p => p.Entry is null ? p.Key : $"{p.Label} {p.Page!.Key}").Select(g =>
+    private IEnumerable<Group> Groups => pieces.GroupBy(p => p.Fixed ? p.Key : $"{p.Label} {p.Page == Thread}").OrderBy(g => Rank(g.First())).Select(g =>
     {
         var list = g.ToList();
-        var where = list[0].Page == Thread ? "this thread" : list[0].Page?.Title;
-        return new Group(g.Key, list[0].Label, list.Count == 1 ? list[0].Text : $"{list.Count} from {where}", list);
+        var pages = list.Select(p => p.Page).Distinct().ToList();
+        var where = pages.Count > 1 ? $"{pages.Count} other pages" : pages[0] == Thread ? "this thread" : pages[0]?.Title;
+        return new Group(g.Key, list[0].Label, list.Count == 1 ? list[0].Text : $"{list.Count} {Noun(list[0].Label)} from {where}", list);
     });
+
+    /// <summary>The surest things first. What is always there goes last.</summary>
+    private int Rank(Piece p) => (p.Fixed ? 100 : 0) + (p.Page == Thread ? 0 : 10) + Array.IndexOf(Order, p.Label) switch { < 0 => 9, var n => n };
+    private static readonly string[] Order = [FactState.Canon, FactState.Working, FactState.Prepped, FactState.Idea, ChatContext.Note, ChatContext.Notes, ChatContext.About];
+
+    private static string Noun(string label) => label switch
+    {
+        FactState.Canon or FactState.Working => "facts", FactState.Prepped => "prepped", FactState.Idea => "ideas", ChatContext.Note => "entries", ChatContext.About => "descriptions", _ => "items",
+    };
 
     private void Toggle(string key) { if (!expanded.Remove(key)) expanded.Add(key); }
 

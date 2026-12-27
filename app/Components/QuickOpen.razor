@@ -7,7 +7,7 @@
     <DialogContent>
         <div onkeydown="studio.keepCaret(event)">
             <TextBox AutoFocus="true" Immediate="true" Value="@text" ValueChanged="Type" OnKeyDown="Key"
-                Label="Find a thread, character or session" autocomplete="off" />
+                Label="Find a page or entry" autocomplete="off" />
         </div>
         <div class="results">
             @for (var n = 0; n < results.Count; n++)
@@ -15,7 +15,7 @@
                 var r = results[n];
                 <a class="@(n == active ? "active" : "")" href="@r.Url" @onclick="Close"><strong>@r.Name</strong><span>@r.About</span></a>
             }
-            @if (results.Count == 0) { <p class="quiet">Nothing has that name.</p> }
+            @if (results.Count == 0) { <p class="quiet">Nothing matches.</p> }
         </div>
     </DialogContent>
 </MudDialog>
@@ -83,6 +83,9 @@
                 (r.Match == r.Page.Title ? "" : $"{r.Match}, ") + r.Page.Kind() + (campaigns.Count > 1 ? $", {r.Campaign.Name}" : ""),
                 r.Page.Url(r.Campaign)))
             .ToList();
+        if (q.Length > 1)
+            results.AddRange(campaigns.SelectMany(c => c.Pages.SelectMany(p => p.Entries.Where(e => e.State != FactState.Retired && Links.Plain(e.Text).Contains(q, StringComparison.OrdinalIgnoreCase))
+                .Select(e => new Result(ChatLog.ShortTitle(Links.Plain(e.State is null ? Links.Remaining(e.Text) : e.Text), 60), $"{FactState.Label(e.State)}, {p.Title}", Urls.EntryUrl(c, e))))).Take(12));
         if (q.Length > 0 && campaigns is [var only] && Links.Resolve(only, q).Count == 0)
             results.Add(new($"Create \"{q}\"", "New page", Urls.LinkUrl(only, q, [], null)));
     }

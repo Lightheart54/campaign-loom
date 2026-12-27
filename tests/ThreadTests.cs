@@ -91,14 +91,40 @@ public class ThreadTests
     }
 
     [Fact]
-    public void Nothing_here_can_make_or_change_canon()
+    public void Canon_marked_before_play_is_flagged_can_be_undone_and_never_reads_as_having_happened()
     {
         var (c, _, npc, _) = Setup();
-        foreach (var f in npc.Entries.ToList())
-        {
-            Assert.False(ThreadEditor.CanSetState(npc, f, FactState.Canon));
-            Assert.Empty(ThreadEditor.SetState(c, npc, f, FactState.Canon).Threads);
-        }
+        var f = npc.Entries[1];
+        ThreadEditor.SetState(c, npc, f, FactState.Canon);
+        Assert.True(f is { State: FactState.Canon, Early: true, Settled: false, Session: null });
+        var brief = Brief.Ideation(c, npc);
+        Assert.True(brief.IndexOf("MARKED CANON EARLY") is > 0 and var at && brief.IndexOf("NPC PREP") > at);
+        ThreadEditor.SetState(c, npc, f, FactState.Working);
+        Assert.False(f.Early);
+        Assert.Contains("WORKING CANON", Brief.Ideation(c, npc));
+        ThreadEditor.SetState(c, npc, f, FactState.Canon);
+
+        var s = c.Sessions[0];
+        s.Items.Add(new() { Id = "i1", Text = f.Text, Thread = npc.Key, Entry = f.Id, Outcome = Outcome.Happened });
+        Codifier.Apply(c, s);
+        Assert.True(f is { Early: false, Settled: true, Session: "s1" });
+    }
+
+    [Fact]
+    public void Learning_something_already_established_changes_who_knows_it_and_not_where_it_came_from()
+    {
+        var (c, _, npc, _) = Setup();
+        npc.Entries[0].Session = "s0";
+        c.Sessions[0].Items.Add(new() { Id = "i1", Thread = npc.Key, Entry = "f1", Outcome = Outcome.Happened });
+        Codifier.Apply(c, c.Sessions[0]);
+        Assert.Equal("s0", npc.Entries[0].Session);
+        Assert.Contains("party", npc.Entries[0].KnownBy);
+    }
+
+    [Fact]
+    public void What_play_established_cannot_be_changed_here()
+    {
+        var (c, _, npc, _) = Setup();
         var canon = npc.Entries[0];
         foreach (var state in FactState.All) ThreadEditor.SetState(c, npc, canon, state);
         ThreadEditor.Reword(c, npc, canon, "Changed");

@@ -1,0 +1,5 @@
+<button type="button" class="talk" title="@Label" aria-label="@Label" @onclick="OnClick"><svg viewBox="0 0 17 16" aria-hidden="true"><path d="M1 1h15v10H8l-4 4v-4H1z" /></svg></button>
+@code {
+    [Parameter] public string Label { get; set; } = "Talk about it";
+    [Parameter] public EventCallback OnClick { get; set; }
+}

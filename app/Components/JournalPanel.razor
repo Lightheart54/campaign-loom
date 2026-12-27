@@ -3,94 +3,125 @@
 @inject IJSRuntime Js
 
 <section class="journal" aria-label="Journal" @ref="root">
-    <h2>Journal</h2>
-    <p class="quiet">Write things as they come. An entry is only a note until you select part of it and make it an idea or prep.</p>
     <form class="compose" @onsubmit="Add">
         @* Plain text boxes, because the browser owns the text while the GM types. See notes.js. *@
-        <div class="editor"><textarea @ref="box" aria-label="New entry" placeholder="Write an entry. Use [[ to link to a page." spellcheck="true"></textarea></div>
-        <Btn ButtonType="ButtonType.Submit">Add entry</Btn>
+        <div class="editor"><textarea @ref="box" rows="1" aria-label="New entry" placeholder="Write an entry. Use [[ to link, or paste or draw an image." spellcheck="true"></textarea></div>
+        <button type="button" class="link" data-draw="true">Draw</button>
+        <MainBtn ButtonType="ButtonType.Submit">Add</MainBtn>
     </form>
     @if (problem is not null) { <p class="warn" role="alert">@problem</p> }
 
     @foreach (var item in Timeline())
     {
-        if (item.Note is not { } note)
-        {
-            <MudPaper Elevation="0" role="article" Class="card item" @key="item.Key">
-                <div class="entry-head"><h3>@item.Title</h3><span class="quiet">@(item.Session is null ? "Happened in play" : "Added by the debrief")</span></div>
-                @foreach (var f in item.Canon) { <div class="canon" id="@f.Name" @key="f.Id">@Canon(f)</div> }
-            </MudPaper>
-            continue;
-        }
-        <MudPaper Elevation="0" role="article" Class="card item" id="@note.Name" @key="note.Id">
+        <MudPaper Elevation="0" role="article" Class="card entry" id="@(item.Note?.Name)" @key="item.Key">
             <div class="entry-head">
-                <h3>@item.Title</h3><span class="quiet">@By(note)</span>
-                <MudMenu Icon="@Icons.Material.Filled.MoreHoriz" Dense="true" Size="Size.Small" AriaLabel="@($"Options for the entry from {item.Title}")">
-                    <MudMenuItem OnClick="() => OnTalk.InvokeAsync(note)">Talk about it</MudMenuItem>
-                    <MudMenuItem OnClick="() => Edit(note)">Edit</MudMenuItem>
-                    @if (Journal.CanPromoteAll(note))
-                    {
-                        @foreach (var (state, label) in Journal.Targets)
+                <h3>@item.Title</h3><span class="quiet">@item.By</span>
+                @if (item.Note is { } n && editing != n.Id)
+                {
+                    <TalkButton Label="@($"Talk about the entry from {item.Title}")" OnClick="() => OnTalk.InvokeAsync(n)" />
+                    <MudMenu Icon="@Icons.Material.Filled.MoreHoriz" Dense="true" Size="Size.Small" Class="dots" AriaLabel="@($"Options for the entry from {item.Title}")">
+                        <MudMenuItem OnClick="() => Edit(n)">Edit</MudMenuItem>
+                        @if (Journal.CanPromoteAll(n))
                         {
-                            <MudMenuItem OnClick="() => PromoteAll(note.Id, state, false)">Make all of it @(state == FactState.Idea ? "an idea" : "prep")</MudMenuItem>
+                            @if (CanPromote && Page is CampaignThread)
+                            {
+                                @foreach (var (state, _) in Journal.Targets) { <MudMenuItem OnClick="() => PromoteAll(n.Id, state, false)">@AllOfIt(state)</MudMenuItem> }
+                            }
+                            <MudMenuItem OnClick="() => SetState(n, FactState.Retired)">Drop</MudMenuItem>
                         }
-                        <MudMenuItem OnClick="() => SetState(note, FactState.Retired)">Drop</MudMenuItem>
-                    }
-                </MudMenu>
+                    </MudMenu>
+                }
             </div>
-            @if (editing == note.Id)
+            @if (item.Note is { } note)
             {
-                <div class="editor"><textarea @ref="editBox" aria-label="Entry" spellcheck="true"></textarea></div>
-                <div class="choices"><MainBtn Size="Size.Small" OnClick="SaveEdit">Save</MainBtn><Btn Size="Size.Small" OnClick="CancelEdit">Cancel</Btn></div>
-            }
-            else
-            {
-                <div class="prose" data-entry="@note.Id">@Html(note)</div>
-            }
-            @if (picked is { } p && p.Id == note.Id && close is null)
-            {
-                <div class="promote" data-promote role="group" aria-label="Make the selected text">
-                    <span class="quiet">Make the selected text</span>
-                    @foreach (var (state, label) in Journal.Targets)
-                    {
-                        <Btn Size="Size.Small" Class="@state" OnClick="() => Promote(state, false, null)">@label</Btn>
-                    }
-                </div>
-            }
-            @if (close is { } near && near.Note == note.Id)
-            {
-                <div class="promote" data-promote role="alert">
-                    <strong class="warn">Close to something you already have</strong>
-                    <p><StateChip State="@near.Existing.State" /> <a href="@Urls.EntryUrl(Campaign, near.Existing)">@Links.Plain(near.Existing.Text)</a></p>
-                    <div class="choices">
-                        @if (!near.All) { <Btn Size="Size.Small" OnClick="() => Promote(near.State, false, near.Existing.Id)">Point to that one</Btn> }
-                        <Btn Size="Size.Small" OnClick="() => AddAnyway(near)">Add this as well</Btn>
-                        <Btn Size="Size.Small" Variant="Variant.Text" OnClick="Forget">Cancel</Btn>
+                @if (editing == note.Id)
+                {
+                    <div class="editor"><textarea @ref="editBox" aria-label="Entry" spellcheck="true"></textarea></div>
+                    <div class="choices"><MainBtn OnClick="SaveEdit">Save</MainBtn><Btn OnClick="CancelEdit">Cancel</Btn><button type="button" class="link" data-draw="true">Draw</button></div>
+                }
+                else { <div class="prose" data-entry="@note.Id">@Html(note)</div> }
+                @if (CanPromote && picked is { } p && p.Id == note.Id && close is null)
+                {
+                    <div class="promote" data-promote role="group" aria-label="Make the selected text">
+                        <span class="quiet">Make the selected text</span>
+                        @if (Page is Session)
+                        {
+                            <select aria-label="The thread it goes on" @bind="target">
+                                <option value="">Choose a thread for it</option>
+                                @foreach (var t in Campaign.Threads.Where(t => t.IsLiving).OrderBy(t => t.Title)) { <option value="@t.Key">@t.Title</option> }
+                            </select>
+                        }
+                        <div>
+                            @foreach (var (state, label) in Journal.Targets)
+                            {
+                                <Btn Class="@($"to {state}")" Disabled="@(Target is null)" OnClick="() => Promote(state, false, null)">@label</Btn>
+                            }
+                            <span class="quiet">Canon before play gets a flag</span>
+                        </div>
                     </div>
-                </div>
+                }
+                @if (close is { } near && near.Note == note.Id)
+                {
+                    <div class="near" data-promote role="alert">
+                        <strong>Close to something you already have</strong>
+                        <p><StateChip State="@near.Existing.State" /> <a href="@Urls.EntryUrl(Campaign, near.Existing)">@Links.Plain(near.Existing.Text)</a></p>
+                        <div class="choices">
+                            @if (!near.All) { <Btn OnClick="() => Promote(near.State, false, near.Existing.Id)">Point to that one</Btn> }
+                            <Btn OnClick="() => AddAnyway(near)">Add this as well</Btn>
+                            <Btn Variant="Variant.Text" OnClick="Forget">Cancel</Btn>
+                        </div>
+                    </div>
+                }
+                @foreach (var e in Journal.Became(Campaign, note))
+                {
+                    <div class="@($"became-card {e.State}")" id="@(e.State is null ? null : e.Name)" @key="e.Id">
+                        <div><StateChip State="@e.State" Solid="true" /><strong>@Links.Plain(e.Text)</strong></div>
+                        <div><span>@(e.State == FactState.Retired ? "Dropped since. Claude sees neither version." : e.Early ? "Replaces the crossed-out text. It hasn't come up in play yet." : "Replaces the crossed-out text. Claude uses this version only.")</span>
+                            <MudButton Href="@Urls.EntryUrl(Campaign, e)" Variant="Variant.Filled" DropShadow="false" Class="open">Open @Short(e.State)</MudButton></div>
+                    </div>
+                }
             }
-            @foreach (var e in Journal.Became(Campaign, note))
+            @foreach (var f in item.Facts)
             {
-                <div class="@($"became-card {e.State}")" @key="e.Id">
-                    <div><StateChip State="@e.State" /><strong>@Links.Plain(e.Text)</strong></div>
-                    <div><span class="quiet">@(e.State == FactState.Retired ? "Dropped since. Claude sees neither version." : "Replaces the crossed-out text. Claude uses this version only.")</span>
-                        <a href="@Urls.EntryUrl(Campaign, e)">Open</a></div>
+                <div class="@($"fact {(Open == f.Name ? "open" : "")} {f.State}")" id="@f.Name" @key="f.Id">
+                    <StateChip State="@f.State" />
+                    <p><LinkedText Campaign="Campaign" Text="@f.Text" From="Page" /></p>
+                    @if (f.Review) { <span class="warn">Check this</span> }
+                    <a class="quiet" href="@Urls.EntryUrl(Campaign, f)" title="Open it beside the journal">@(f.Early ? "Not in play yet" : f.Shelved ? "On the shelf" : f.State is FactState.Canon or FactState.Working ? f.KnownBy.Contains("party") ? "Party knows" : "Party doesn't know" : "Open")</a>
                 </div>
             }
         </MudPaper>
+    }
+
+    @if (Dropped.Count > 0)
+    {
+        <button type="button" class="link" aria-expanded="@(showDropped ? "true" : "false")" @onclick="() => showDropped = !showDropped">@(showDropped ? "Hide" : "Show") @Dropped.Count dropped</button>
+        @if (showDropped)
+        {
+            <MudPaper Elevation="0" Class="card entry dropped">
+                @foreach (var f in Dropped)
+                {
+                    <div class="fact retired" id="@f.Name" @key="f.Id"><StateChip State="@f.State" /><p>@Links.Plain(f.Text)</p>
+                        @if (Page is Session) { <button type="button" class="link" @onclick="() => BringBack(f)">Bring back</button> }
+                        else { <a class="quiet" href="@Urls.EntryUrl(Campaign, f)">Open</a> }</div>
+                }
+            </MudPaper>
+        }
     }
 </section>
 
 @code {
     [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
-    [Parameter, EditorRequired] public CampaignThread Thread { get; set; } = null!;
-    /// <summary>How the page shows something that happened in play.</summary>
-    [Parameter, EditorRequired] public RenderFragment<Entry> Canon { get; set; } = null!;
+    [Parameter, EditorRequired] public IPage Page { get; set; } = null!;
+    /// <summary>The file name of the entry that is open beside the journal.</summary>
+    [Parameter] public string? Open { get; set; }
+    /// <summary>False where nothing is ever a fact, such as notes on what the table enjoys.</summary>
+    [Parameter] public bool CanPromote { get; set; } = true;
 
     /// <summary>The GM wants a chat about this entry.</summary>
     [Parameter] public EventCallback<Entry> OnTalk { get; set; }
 
-    private record Item(string Key, string Title, string When, Entry? Note, string? Session, IReadOnlyList<Entry> Canon);
+    private record Item(string Key, string Title, string By, string When, Entry? Note, IReadOnlyList<Entry> Facts);
     private record Picked(string Id, int Start, int End, string Text);
     private record Near(string Note, Entry Existing, string State, bool All);
     public record Draft(string Text, string Basis);
@@ -99,27 +130,56 @@
     private DotNetObjectReference<JournalPanel>? self;
     private Picked? picked;
     private Near? close;
-    private string? editing, opened, problem;
+    private string? editing, opened, problem, shown;
     private string basis = "";
+    private string target = "";
+    private bool showDropped;
+
+    /// <summary>Where promoted text goes. A session has no facts of its own, so there the GM chooses a thread.</summary>
+    private CampaignThread? Target => Page as CampaignThread ?? Campaign.Threads.FirstOrDefault(t => t.Key == target);
+    private List<Entry> Dropped => Page.Entries.Where(e => e.State == FactState.Retired).OrderByDescending(e => e.Written, StringComparer.Ordinal).ToList();
+
+    private static string Short(string? state) => state switch { FactState.Prepped => "prep", FactState.Idea => "idea", FactState.Working or FactState.Canon => "canon", _ => "it" };
+    private static string AllOfIt(string state) => state switch
+    {
+        FactState.Idea => "Make all of it an idea", FactState.Prepped => "Make all of it prep", FactState.Working => "Make all of it working canon", _ => "Make all of it canon before play",
+    };
 
     private string Key(string name) => $"{Campaign.Slug}/{name}";
 
-    /// <summary>The GM's entries, and one card for each session that made canon here, newest first.</summary>
+    /// <summary>
+    /// Newest first: the GM's entries, one card for each session that made canon here, and one for each day's other ideas and prep.
+    /// What a note here turned into is shown under that note instead.
+    /// </summary>
     private IEnumerable<Item> Timeline()
     {
-        var notes = Journal.Notes(Thread).Select(e => new Item(e.Id, Journal.Day(e.Written, DateTime.Now), e.Written ?? "", e, null, []));
-        var played = Thread.Entries.Where(e => e.State == FactState.Canon).GroupBy(e => e.Session).Select(g =>
+        var recaps = Page.Entries.Where(e => e is { State: null, Session: not null }).GroupBy(e => e.Session).ToDictionary(g => g.Key!, g => g.OrderBy(e => e.Written).First());
+        var notes = Journal.Notes(Page).Where(e => !recaps.ContainsValue(e)).ToList();
+        var here = notes.Concat(recaps.Values).SelectMany(n => Journal.Became(Campaign, n)).ToHashSet();
+        var items = notes.Select(e => new Item(e.Id, Journal.Day(e.Written, DateTime.Now), By(e), e.Written ?? "", e, [])).ToList();
+
+        var facts = Page.Entries.Where(e => e.State is not null and not FactState.Retired).ToList();
+        items.AddRange(facts.Where(e => e.Settled).Select(e => e.Session).Concat(recaps.Keys).Distinct().Select(id =>
         {
-            var session = Campaign.Sessions.FirstOrDefault(s => s.Id == g.Key);
-            return new Item($"session-{g.Key}", session is null ? g.Key ?? "Before the app" : $"Session {session.Number}", g.Max(e => e.Written) ?? "", null, g.Key, g.ToList());
-        });
-        return notes.Concat(played).OrderByDescending(i => i.When, StringComparer.Ordinal);
+            var made = facts.Where(e => e.Settled && e.Session == id).OrderBy(e => Campaign.Sessions.FirstOrDefault(s => s.Id == id)?.Items.FindIndex(i => i.Entry == e.Id) ?? 0).ToList();
+            var recap = id is null ? null : recaps.GetValueOrDefault(id);
+            var when = made.Append(recap).Max(e => e?.Written) ?? "";
+            return new Item($"session-{id}", id is null ? "Before the app" : Connections.Session(Campaign, id), id is null ? "Happened in play" : "Added by the debrief", when, recap, made);
+        }));
+        items.AddRange(facts.Where(e => !e.Settled && !here.Contains(e)).GroupBy(e => (Day: e.Written?.Split('T')[0], e.Source)).Select(g =>
+            new Item($"day-{g.Key}", Journal.Day(g.Key.Day, DateTime.Now), g.Key.Source switch { "claude" => "Claude's, kept by you", "table" => "From the table", _ => "Added by you" }, g.Max(e => e.Written) ?? "", null, g.ToList())));
+        return items.OrderByDescending(i => i.When, StringComparer.Ordinal);
     }
 
     private static string By(Entry e) => e.Source switch { "claude" => "Written by Claude", "table" => "From the table", _ => "Written by you" };
 
+    private void BringBack(Entry e)
+    {
+        if (Page is Session s && ThreadEditor.ChangeNote(s, e, e.Text)) Save(s);
+    }
+
     private MarkupString Html(Entry e) => new(Links.JournalHtml(Campaign, e.Text,
-        (target, found) => Urls.LinkUrl(Campaign, target, found, Thread), o => Urls.EntryUrl(Campaign, o)));
+        (target, found) => Urls.LinkUrl(Campaign, target, found, Page), o => Urls.EntryUrl(Campaign, o)));
 
     protected override async Task OnAfterRenderAsync(bool first)
     {
@@ -127,10 +187,20 @@
         {
             self = DotNetObjectReference.Create(this);
             await Js.InvokeVoidAsync("journal.watch", root, self);
-            await Js.InvokeAsync<Draft?>("notes.open", box, null, Key($"{Thread.Key}/new-entry"), "", Names(), true);
+            await Js.InvokeAsync<Draft?>("notes.open", box, null, Key($"{Page.Key}/new-entry"), "", Names(), true);
         }
         else await Js.InvokeVoidAsync("notes.names", box, Names());
 
+        await Js.InvokeVoidAsync("journal.arrows", root);
+        if (Open != shown)
+        {
+            shown = Open;
+            if (Open is not null)
+            {
+                if (Dropped.Any(e => e.Name == Open) && !showDropped) { showDropped = true; StateHasChanged(); await Task.Yield(); }
+                await Js.InvokeVoidAsync("journal.show", Open);
+            }
+        }
         if (editing is not null && opened != editing)
         {
             opened = editing;
@@ -139,15 +209,15 @@
         }
     }
 
-    private object[] Names() => Links.Suggestions(Campaign, Thread).Select(n => (object)new { name = n.Name, kind = n.Page.Kind(), link = n.Link }).ToArray();
+    private object[] Names() => Links.Suggestions(Campaign, Page).Select(n => (object)new { name = n.Name, kind = n.Page.Kind(), link = n.Link }).ToArray();
 
-    private Entry? Find(string id) => Thread.Entries.FirstOrDefault(e => e.Id == id);
+    private Entry? Find(string id) => Page.Entries.FirstOrDefault(e => e.Id == id);
 
     private async Task Add()
     {
         var text = await Js.InvokeAsync<string>("notes.text", box);
-        if (Journal.Write(Campaign, Thread, text) is null) return;
-        if (Save(Thread)) await Js.InvokeVoidAsync("notes.replace", box, "");
+        if (Journal.Write(Campaign, Page, text) is null) return;
+        if (Save(Page)) await Js.InvokeVoidAsync("notes.replace", box, "");
     }
 
     private void Edit(Entry e)
@@ -167,7 +237,9 @@
             problem = "This entry was changed somewhere else while you were writing. Save again to keep yours, or cancel to use the other version.";
             return;
         }
-        var change = ThreadEditor.Reword(Campaign, Thread, note, text.ReplaceLineEndings("\n"));
+        text = text.ReplaceLineEndings("\n");
+        if (Page is Session s) { if (ThreadEditor.ChangeNote(s, note, text) && Save(s)) await CancelEdit(); return; }
+        var change = ThreadEditor.Reword(Campaign, (CampaignThread)Page, note, text);
         if (Save([.. change.Threads, .. change.Sessions])) await CancelEdit();
     }
 
@@ -189,7 +261,7 @@
 
     private void Promote(string state, bool anyway, string? use)
     {
-        if (picked is not { } p) return;
+        if (picked is not { } p || Target is not { } thread) return;
         if (Find(p.Id) is not { } note || note.Text != p.Text)
         {
             Forget();
@@ -197,12 +269,12 @@
             return;
         }
         var existing = use is null ? null : Campaign.Entries.FirstOrDefault(e => e.Id == use);
-        var result = Journal.Promote(Campaign, Thread, note, p.Start, p.End, state, anyway, existing);
+        var result = Journal.Promote(Campaign, thread, note, p.Start, p.End, state, anyway, existing);
         if (result.Existing is { } near) { close = new(p.Id, near, state, false); return; }
         Forget();
         problem = result.Problem;
         // The new entry goes to its file with the thread it belongs to, which may not be this one.
-        if (result.Made is { } made) Save(Campaign.Threads.Where(t => t == Thread || t.Entries.Contains(made)).ToArray<IPage>());
+        if (result.Made is { } made) Save(Campaign.Pages.Where(t => t == Page || t.Entries.Contains(made)).ToArray());
     }
 
     private void PromoteAll(string id, string state, bool anyway)
@@ -220,7 +292,8 @@
 
     private void SetState(Entry e, string state)
     {
-        var change = ThreadEditor.SetState(Campaign, Thread, e, state);
+        if (Page is Session s) { if (ThreadEditor.ChangeNote(s, e, e.Text, state == FactState.Retired)) Save(s); return; }
+        var change = ThreadEditor.SetState(Campaign, (CampaignThread)Page, e, state);
         Save([.. change.Threads, .. change.Sessions]);
     }
 

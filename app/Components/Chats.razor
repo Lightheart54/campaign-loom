@@ -1,12 +1,12 @@
-@* A thread's conversations. The first one is always there, and each remembers what the GM let it see. *@
-<ChatPanel @key="current" Campaign="Campaign" Thread="Thread" Conversation="@current" Step="ideate"
-    Intro="Think out loud with Claude about this thread. The list above is all it sees, and you can change it."
-    StartLabel="@(focused ? "Talk about this entry" : "Explore this thread")"
-    StartPrompt="@(focused ? "Help me think about the entry I started this chat for. What possibilities do you see?" : "Help me explore this. What possibilities do you see?")"
-    Placeholder="@($"Talk about {Thread.Title}")" Added="{0} to consider below." OnKeep="OnKeep" OnNamed="Load">
+@* The conversations beside a page. The first one is always there, and each remembers what the GM let it see. *@
+<ChatPanel @key="current" @ref="panel" Campaign="Campaign" Thread="Thread" Conversation="@current" Step="@Step" Brief="Brief"
+    Intro="@Intro"
+    StartLabel="@(focused ? "Talk about this entry" : StartLabel)"
+    StartPrompt="@(focused ? "Help me think about the entry I started this chat for. What possibilities do you see?" : StartPrompt)"
+    Placeholder="@Placeholder" Added="@Added" OnProposal="OnProposal" OnKeep="OnKeep" OnNamed="Load">
     <Top>
-        <div class="tabs" role="tablist" aria-label="Chats about this thread">
-            <button type="button" role="tab" aria-selected="@(current == First ? "true" : "false")" @onclick="() => Open(First)">This thread</button>
+        <div class="tabs" role="tablist" aria-label="Chats">
+            <button type="button" role="tab" aria-selected="@(current == First ? "true" : "false")" @onclick="() => Open(First)">@Main</button>
             @foreach (var (name, chat) in extra.Where(x => !x.Chat.Closed))
             {
                 <span class="tab" @key="name">
@@ -14,7 +14,7 @@
                     @if (current == name) { <button type="button" class="x" aria-label="@($"Close the chat {chat.Title}")" @onclick="() => Close(name)">×</button> }
                 </span>
             }
-            <Btn Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="@(() => Start("New chat", null))">+ New chat</Btn>
+            <button type="button" class="link" @onclick="@(() => Start("New chat", null))">+ New chat</button>
             @if (extra.Any(x => x.Chat.Closed))
             {
                 <MudMenu Label="Closed" Dense="true" Size="Size.Small" Variant="Variant.Text">
@@ -27,13 +27,31 @@
 
 @code {
     [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
-    [Parameter, EditorRequired] public CampaignThread Thread { get; set; } = null!;
+    /// <summary>The thread the chats are about. Without one they belong to a session step.</summary>
+    [Parameter] public CampaignThread? Thread { get; set; }
+    /// <summary>The name the first chat is saved under. The others get the same name and a number.</summary>
+    [Parameter, EditorRequired] public string First { get; set; } = "";
+    [Parameter] public string Main { get; set; } = "This thread";
+    [Parameter, EditorRequired] public string Step { get; set; } = "";
+    [Parameter] public Func<string>? Brief { get; set; }
+    [Parameter, EditorRequired] public string Intro { get; set; } = "";
+    [Parameter, EditorRequired] public string StartLabel { get; set; } = "";
+    [Parameter, EditorRequired] public string StartPrompt { get; set; } = "";
+    [Parameter] public string Placeholder { get; set; } = "";
+    [Parameter] public string Added { get; set; } = "";
+    [Parameter] public Func<string, int>? OnProposal { get; set; }
     [Parameter] public Action<Proposal>? OnKeep { get; set; }
 
     private string current = "";
     private IReadOnlyList<(string Name, ChatLog Chat)> extra = [];
 
-    private string First => $"thread-{Thread.Name}";
+    private ChatPanel? panel;
+
+    /// <summary>True if the GM put this into the chat that is open.</summary>
+    public bool Has(string key) => panel?.Has(key) == true;
+
+    public void Include(string key) => panel?.Include(key);
+
     private bool focused => extra.FirstOrDefault(x => x.Name == current).Chat?.Picks.Focus is not null;
 
     protected override void OnInitialized()

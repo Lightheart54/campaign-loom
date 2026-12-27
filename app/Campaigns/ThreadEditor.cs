@@ -6,7 +6,7 @@ namespace GmStudio.Campaigns;
 
 public record ThreadChange(IReadOnlyCollection<CampaignThread> Threads, IReadOnlyCollection<Session> Sessions);
 
-/// <summary>What the GM can do to a thread at any time, outside a session. Nothing here creates or changes canon.</summary>
+/// <summary>What the GM can do to a thread at any time, outside a session. What play established is out of reach here: only a debrief changes that.</summary>
 public static class ThreadEditor
 {
     private static readonly ThreadChange Nothing = new([], []);
@@ -29,28 +29,38 @@ public static class ThreadEditor
         return true;
     }
 
-    /// <summary>Only the debrief makes canon, and a replaced fact stays in the past.</summary>
+    /// <summary>Canon marked here is early: it hasn't come up in play. What play established and what was replaced can't be changed.</summary>
     public static bool CanSetState(CampaignThread t, Entry f, string state) =>
-        f.State != FactState.Canon && f.State != state && (f.State is not null || Journal.CanPromoteAll(f))
-        && state is (FactState.Idea or FactState.Prepped or FactState.Retired)
+        !f.Settled && f.State != state && (f.State is not null || Journal.CanPromoteAll(f))
+        && state is (FactState.Idea or FactState.Prepped or FactState.Working or FactState.Canon or FactState.Retired)
         && (f.State != FactState.Retired || !t.Entries.Any(o => o.Replaces == f.Id));
 
     public static ThreadChange SetState(Campaign c, CampaignThread t, Entry f, string state)
     {
         if (!CanSetState(t, f, state)) return Nothing;
-        var wasPrepped = f.State == FactState.Prepped;
-        f.State = state;
+        var reliedOn = f.State is FactState.Prepped or FactState.Working or FactState.Canon;
+        var firmer = reliedOn && state is FactState.Working or FactState.Canon;
+        (f.State, f.Early) = (state, state == FactState.Canon);
         f.Review = false;
         if (state != FactState.Prepped) f.Shelved = false;
-        return Changed(c, t, f, flag: wasPrepped);
+        return Changed(c, t, f, flag: reliedOn && !firmer);
     }
 
     public static ThreadChange Reword(Campaign c, CampaignThread t, Entry f, string? text)
     {
         text = text?.Trim();
-        if (string.IsNullOrEmpty(text) || text == f.Text || f.State is FactState.Canon or FactState.Retired) return Nothing;
+        if (string.IsNullOrEmpty(text) || text == f.Text || f.Settled || f.State == FactState.Retired) return Nothing;
         f.Text = text;
         return Changed(c, t, f, flag: true);
+    }
+
+    /// <summary>Changes a note in a session's journal, or drops it and brings it back.</summary>
+    public static bool ChangeNote(Session s, Entry e, string? text, bool dropped = false)
+    {
+        text = text?.Trim();
+        if (!s.Entries.Contains(e) || string.IsNullOrEmpty(text)) return false;
+        (e.Text, e.State) = (text, dropped ? FactState.Retired : null);
+        return true;
     }
 
     public static void Link(CampaignThread t, string? other)
@@ -94,7 +104,7 @@ public static class ThreadEditor
             piece.Text = f.Text;
             piece.Decision = f.State switch
             {
-                FactState.Prepped => Decision.Accepted,
+                FactState.Prepped or FactState.Working or FactState.Canon => Decision.Accepted,
                 FactState.Idea => Decision.Idea,
                 _ => Decision.Dropped,
             };

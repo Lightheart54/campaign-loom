@@ -67,6 +67,22 @@ public class ClaudeCode(IConfiguration config)
         yield return new ChatFailed(detail.Length > 0 ? detail : "Claude Code stopped without an answer.");
     }
 
+    /// <summary>One question outside any conversation. Gives the whole answer, or what went wrong.</summary>
+    public async Task<(string? Text, string? Error)> Ask(string prompt, string instructions, string folder, CancellationToken cancel)
+    {
+        await foreach (var e in Send(prompt, instructions, folder, null, cancel))
+            switch (e)
+            {
+                case ChatDone d: return (d.Text, null);
+                case ChatFailed f: return (null, f.Message);
+            }
+        return (null, null);
+    }
+
+    /// <summary>A message with the brief in front of it, unless Claude already has that brief.</summary>
+    public static string Prompt(string brief, string? last, string text) =>
+        brief == last ? text : $"<campaign_brief>\n{brief}</campaign_brief>\n\n{text}";
+
     public static ChatEvent? Parse(string line)
     {
         if (!line.StartsWith('{')) return null;

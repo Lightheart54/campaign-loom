@@ -79,7 +79,7 @@ public static class Planner
     /// <summary>True once play has settled the piece. Planning can't change it after that.</summary>
     public static bool IsLocked(Campaign c, ConceptPiece p) =>
         p.Entry is not null
-        && (FactOf(c, p)?.State == FactState.Canon
+        && (FactOf(c, p) is { Settled: true }
             || c.Sessions.Any(s => s.Items.Any(i => i.Codified && i.Thread == p.Thread && i.Entry == p.Entry)));
 
     /// <summary>What still stops the concept from being approved, or null when it is ready.</summary>
@@ -119,10 +119,12 @@ public static class Planner
                 fact = Entry.New(c, thread, piece.Text, piece.Source, state);
                 piece.Entry = fact.Id;
             }
-            else if (fact.State == state && fact.Text == piece.Text) continue;
+            else if ((fact.State == state || state == FactState.Prepped && fact.State is FactState.Working or FactState.Canon) && fact.Text == piece.Text) continue;
             else Codifier.Flag(c, fact.Id, null, touched, flagged);
 
-            (fact.Text, fact.State) = (piece.Text, state);
+            // Using it in a session doesn't make it less settled than the GM already said it is.
+            if (state != FactState.Prepped || fact.State is not (FactState.Working or FactState.Canon)) (fact.State, fact.Early) = (state, false);
+            fact.Text = piece.Text;
             touched.Add(thread);
             applied++;
         }

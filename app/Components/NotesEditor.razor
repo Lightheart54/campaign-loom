@@ -3,12 +3,20 @@
 @inject NavigationManager Nav
 @inject IJSRuntime Js
 
-<div class="section">
-    <h2>Notes</h2>
-    @if (editing) { <Btn Size="Size.Small" OnClick="Done">Done</Btn> } else { <Btn Size="Size.Small" OnClick="Edit">Edit</Btn> }
-    <span class="quiet" role="status">@status</span>
+@if (!editing && string.IsNullOrWhiteSpace(Page.Body)) { return; }
+@* Notes from before the journal. They stay in the page's own file, and look like any other entry. *@
+<MudPaper Elevation="0" role="article" Class="card entry" id="earlier-notes">
+<div class="entry-head">
+    <h3>Earlier notes</h3><span class="quiet">@(status.Length > 0 ? status : "From before the journal")</span>
+    @if (editing) { <Btn OnClick="Done">Done</Btn> }
+    else
+    {
+        <MudMenu Icon="@Icons.Material.Filled.MoreHoriz" Dense="true" Size="Size.Small" Class="dots" AriaLabel="Options for the earlier notes">
+            <MudMenuItem OnClick="Edit">Edit</MudMenuItem>
+            <MudMenuItem OnClick="ToEntry">Move into the journal</MudMenuItem>
+        </MudMenu>
+    }
 </div>
-<p class="quiet">@Hint @(editing ? "Type [[ to link to a page." : "")</p>
 @if (theirs is not null)
 {
     <MudPaper Elevation="0" Class="card draft" role="region" aria-label="Two versions">
@@ -25,13 +33,12 @@
     @* A plain text box, because the browser owns the text while the GM types. See notes.js. *@
     <div class="editor"><textarea @ref="box" aria-label="Notes" spellcheck="true"></textarea></div>
 }
-else if (string.IsNullOrWhiteSpace(Page.Body)) { <p class="quiet">No notes yet.</p> }
 else { <div class="prose">@Html(Page.Body)</div> }
+</MudPaper>
 
 @code {
     [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
     [Parameter, EditorRequired] public IPage Page { get; set; } = null!;
-    [Parameter] public string Hint { get; set; } = "";
 
     private ElementReference box;
     private DotNetObjectReference<NotesEditor>? self;
@@ -69,6 +76,15 @@ else { <div class="prose">@Html(Page.Body)</div> }
         await Js.InvokeVoidAsync("notes.names", box, Names());
         // Someone else changed the file. Follow it, unless the GM has written something since.
         if (Page.Body != basis && theirs is null && await Js.InvokeAsync<bool>("notes.follow", box, Page.Body)) basis = Page.Body;
+    }
+
+    /// <summary>Makes the notes an entry, so parts of them can become ideas or prep. The words are saved there before they leave here.</summary>
+    private void ToEntry()
+    {
+        if (Journal.Write(Campaign, Page, Page.Body) is null) return;
+        Store.Backup(Campaign);
+        Store.Save(Campaign, Page);
+        if (Store.SaveNotes(Campaign, Page, "", Page.Body) is not null) status = "The notes just changed, so they were copied and not moved.";
     }
 
     private object[] Names() => Links.Suggestions(Campaign, Page).Select(n => (object)new { name = n.Name, kind = n.Page.Kind(), link = n.Link }).ToArray();
