@@ -1,14 +1,18 @@
 @page "/"
 @inject CampaignStore Store
+@inject NewCampaigns New
 @implements IDisposable
 
+@{ var campaigns = Store.List(); }
 <PageTitle>GM Studio</PageTitle>
 <main class="page">
     <h1>Campaigns</h1>
-    @foreach (var c in Store.List())
+    @if (campaigns.Count == 0) { <p>There are no campaigns on this PC yet. Make one, or try the example first.</p> }
+    @foreach (var c in campaigns)
     {
         <a class="campaign" href="@c.Url()" @key="c.Slug"><strong>@c.Name</strong><span class="quiet">@(c.Threads.Count == 1 ? "1 page" : $"{c.Threads.Count} pages"), @(c.Sessions.Count == 1 ? "1 session" : $"{c.Sessions.Count} sessions")</span></a>
     }
+    @if (New.Available) { <div class="choices"><MainBtn Href="/new">New campaign</MainBtn><Btn Href="/new?from=example">Try the example</Btn></div> }
     <a class="sync" href="/colors"><MudIcon Icon="@Icons.Material.Outlined.Palette" Size="Size.Small" />Colors</a>
 </main>
 

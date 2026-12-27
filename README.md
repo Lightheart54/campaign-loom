@@ -58,11 +58,7 @@ git clone https://github.com/Lightheart54/gm-studio.git
 cd gm-studio
 ```
 
-### 5. Add a campaign
-
-The app opens the campaigns it finds in the `library` folder. It can't create a new one yet, so start with the example below.
-
-### 6. Start it
+### 5. Start it
 
 From the `gm-studio` folder:
 
@@ -72,28 +68,30 @@ dotnet run --project app
 
 The first start takes a little longer. When it says `Now listening on`, open http://localhost:5210. Press Ctrl+C in PowerShell to stop it.
 
-## Add the example campaign
+## Make a campaign
 
-[*The Empty Ferry*](https://github.com/Lightheart54/gm-studio-example) is a small made-up campaign with two sessions played and a third ready to run. Its README lists what to look at.
+On the first page, choose **New campaign** and give it a name. Or choose **Try the example** for a copy of [*The Empty Ferry*](https://github.com/Lightheart54/gm-studio-example), a small made-up campaign with two sessions played and a third ready to run. Its README lists what to look at. The copy is yours, so change anything you like.
 
-**With your own copy on GitHub.** Choose this if you want Sync to work.
+A new campaign is a folder in `library`, saved on this PC only.
 
-1. Open [gm-studio-example](https://github.com/Lightheart54/gm-studio-example) on GitHub, choose **Fork**, then **Create fork**. A fork of a public repository is public too, so don't put a real campaign's secrets in it.
-2. From the `gm-studio` folder, clone your fork into `library`. Put your GitHub name in the address:
+### Put it on GitHub
 
-   ```powershell
-   git clone https://github.com/YOUR-GITHUB-NAME/gm-studio-example.git library/gm-studio-example
-   ```
+The app can't do this for you yet. It is needed only if you want a copy online or on another PC.
 
-3. Check that this PC can send to your fork. It may open a browser window to sign you in, and then says `Everything up-to-date`:
+1. On GitHub, make a [new repository](https://github.com/new?visibility=private). Keep it **Private**, because a campaign holds your secrets, and don't add a README or any other file.
+2. From the `gm-studio` folder, connect the campaign to it. Put in the campaign's folder, your GitHub name and the repository's name:
 
    ```powershell
-   git -C library/gm-studio-example push
+   git -C library/YOUR-CAMPAIGN remote add origin https://github.com/YOUR-GITHUB-NAME/YOUR-CAMPAIGN.git
    ```
 
-4. Start the app, or reload the page if it's running, and choose **The Empty Ferry**.
+3. Send it. This may open a browser window to sign you in:
 
-**Without a GitHub copy.** Clone `https://github.com/Lightheart54/gm-studio-example.git` in step 2 instead, and skip steps 1 and 3. You can change anything on your PC, but Sync can't send it.
+   ```powershell
+   git -C library/YOUR-CAMPAIGN push -u origin main
+   ```
+
+After that, use **Sync** in the app.
 
 ### Sync
 
@@ -105,7 +103,11 @@ The top bar shows whether there's anything to sync. Open it to see what has chan
 dotnet run --project app --launch-profile example
 ```
 
-This opens a throwaway copy of the example at http://localhost:5211. Each start is a fresh copy.
+This opens a throwaway copy of the example at http://localhost:5211. Each start is a fresh copy. It needs the example in `library/gm-studio-example`:
+
+```powershell
+git clone https://github.com/Lightheart54/gm-studio-example.git library/gm-studio-example
+```
 
 ## Add a campaign you already have
 
@@ -159,7 +161,7 @@ winget upgrade -e --id Anthropic.ClaudeCode
 dotnet test tests
 ```
 
-Three of them use the example campaign, and are skipped when it isn't in `library`.
+Three of them use the example campaign, and are skipped when it isn't in `library/gm-studio-example`.
 
 ## Safety
 
@@ -176,7 +178,7 @@ Three of them use the example campaign, and are skipped when it isn't in `librar
 | GitHub didn't accept this PC's sign-in | Run `git push` in the campaign's folder once. |
 | Git asks who you are | Do step 2. |
 | The address is already in use | GM Studio is already running in another window. |
-| The list of campaigns is empty | Check that the campaign is in `library`, with its `campaign.md` directly inside its own folder. |
+| A campaign you added isn't in the list | Check that it is in `library`, with its `campaign.md` directly inside its own folder. |
 
 ## License
 

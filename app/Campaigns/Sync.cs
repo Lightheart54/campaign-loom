@@ -35,6 +35,8 @@ public sealed record SyncState
 {
     /// <summary>Why this campaign can't be saved or synced at all.</summary>
     public string? Blocked { get; init; }
+    /// <summary>True if the campaign has no repository on GitHub, so its snapshots stay on this PC.</summary>
+    public bool OnlyHere { get; init; }
     public List<SyncChange> Unsaved { get; init; } = [];
     /// <summary>Saved in a snapshot, but not on GitHub yet.</summary>
     public List<SyncChange> Outgoing { get; init; } = [];
@@ -61,8 +63,8 @@ public sealed class Sync(CampaignStore store)
         public List<SyncUndone> Undone = [];
     }
 
-    private sealed class GitException(string message) : Exception(message);
-    private sealed record Reply(int Code, byte[] Bytes, string Error) { public string Text => Encoding.UTF8.GetString(Bytes); }
+    internal sealed class GitException(string message) : Exception(message);
+    internal sealed record Reply(int Code, byte[] Bytes, string Error) { public string Text => Encoding.UTF8.GetString(Bytes); }
 
     private readonly Dictionary<string, Known> known = [];
 
@@ -106,6 +108,7 @@ public sealed class Sync(CampaignStore store)
                 var start = head is null || up is null ? null : Base(c, head, up);
                 state = new()
                 {
+                    OnlyHere = Git(c, "remote", "get-url", "origin").Code != 0,
                     Unsaved = Unsaved(c),
                     Outgoing = head is null ? [] : Titles(c, Diff(c, start ?? Empty(c), head), "HEAD", up),
                     Incoming = up is null ? [] : Titles(c, Diff(c, start ?? Empty(c), up), up, "HEAD"),
@@ -473,7 +476,7 @@ public sealed class Sync(CampaignStore store)
         return r.Code == 0 ? null : Reason(r);
     }
 
-    private static string Reason(Reply r)
+    internal static string Reason(Reply r)
     {
         var e = r.Error;
         if (e.Contains("Could not resolve host") || e.Contains("Failed to connect") || e.Contains("Could not connect") || e.Contains("timed out")) return "GitHub couldn't be reached. Check your connection.";
@@ -553,7 +556,7 @@ public sealed class Sync(CampaignStore store)
 
     private static string Must(Reply r) => r.Code == 0 ? r.Text : throw new GitException(Reason(r));
 
-    private static Reply Git(Campaign c, params string[] args) => Feed(c, null, null, args);
+    internal static Reply Git(Campaign c, params string[] args) => Feed(c, null, null, args);
 
     private static Reply Feed(Campaign c, byte[]? input, string? index, params string[] args)
     {

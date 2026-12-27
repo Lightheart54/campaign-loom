@@ -1,6 +1,6 @@
 # GM Studio: design draft
 
-Status: all six steps are built. Threads and sessions share one screen, the workspace, and a session is run from At the table. Both follow the mockups in `docs/mockups/`. Campaigns are saved and synced with GitHub from the app. Table feedback, explained secrets and forking entries are planned, not built: see "Draft: journals and working canon". Checked against parts of six chats from two real
+Status: all six steps are built. Threads and sessions share one screen, the workspace, and a session is run from At the table. Both follow the mockups in `docs/mockups/`. Campaigns are made, saved and synced with GitHub from the app. Table feedback, explained secrets and forking entries are planned, not built: see "Draft: journals and working canon". Checked against parts of six chats from two real
 campaigns. No real campaign's content belongs in this repository, so the names and examples here are made up.
 
 `docs/architecture.svg` shows how the parts fit together, and which exist and which are planned.
@@ -300,6 +300,26 @@ Asked for by the GM on 2026-12-26. The top bar shows how many changes aren't on 
 - `.studio/` (chats and backups) is never saved, whatever the ignore list says. A campaign folder that isn't its own
   repository is refused, so a campaign can't end up in the app's repository.
 - It uses the PC's own Git and its saved GitHub sign-in. The app never asks for a password. The code is `Campaigns/Sync.cs`.
+
+## New campaigns
+
+Asked for by the GM on 2026-12-27. **New campaign** on the first page makes one, empty or as a copy of the example.
+
+- The example is copied, not forked. GitHub makes every fork of a public repository public, and a GM's notes would be too. The
+  copy starts with a history of its own and no link back, so later changes to the example don't reach it.
+- A campaign is put together in `library/.new-…` and moved into place once it is complete. The store skips folders that start
+  with a dot. A folder that is already there is never written to. The code is `Campaigns/NewCampaigns.cs`.
+- It gets a Git repository and a first snapshot, and is on this PC only. The top bar says so until it has a repository on GitHub.
+- A throwaway copy of the app can't make campaigns, because they would be deleted with it.
+- `ExampleCampaign` in `app/appsettings.json` says where the example is downloaded from.
+
+**Decided, not built: a GitHub App.** The GM wants to host GM Studio or hand it out as an installable app one day, and one GitHub App can
+serve both. It reaches only the repositories each GM picks and the ones it makes.
+
+- On a PC, the GM signs in by entering a code on GitHub, which needs no secret in the public code. A hosted version would keep a secret on its server.
+- The sign-in is stored encrypted, outside `library` and the app's folder. It is never logged and never given to Claude.
+- The app makes only private repositories, never deletes one, and never sends to one that isn't empty.
+- New campaigns sync with the same sign-in. Campaigns that sync with the PC's own Git sign-in keep doing so.
 
 ## Between sessions
 

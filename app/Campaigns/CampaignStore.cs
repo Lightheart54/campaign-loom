@@ -43,14 +43,17 @@ public sealed class CampaignStore : IDisposable
     }
 
     public IReadOnlyList<Campaign> List() =>
-        Directory.GetDirectories(root).Select(Path.GetFileName).Order().Select(s => Load(s!)!).ToList();
+        Folders().Select(Path.GetFileName).Order().Select(s => Load(s!)!).ToList();
+
+    /// <summary>A name that starts with a dot is a new campaign that isn't finished, or something that isn't a campaign.</summary>
+    private IEnumerable<string> Folders() => Directory.GetDirectories(root).Where(d => !Path.GetFileName(d).StartsWith('.'));
 
     public Campaign? Load(string slug)
     {
         lock (gate)
         {
             // Matching against real folder names keeps a crafted URL from leaving the campaigns folder.
-            var folder = Directory.GetDirectories(root)
+            var folder = Folders()
                 .FirstOrDefault(d => string.Equals(Path.GetFileName(d), slug, StringComparison.OrdinalIgnoreCase));
             if (folder is null) return null;
 
