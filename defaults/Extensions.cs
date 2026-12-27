@@ -8,7 +8,7 @@ using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
 
-namespace GmStudio.ServiceDefaults;
+namespace FractalStories.ServiceDefaults;
 
 /// <summary>
 /// Aspire's shared settings for logs, measurements and health checks. Its defaults for calling other

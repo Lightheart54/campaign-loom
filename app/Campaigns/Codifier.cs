@@ -1,4 +1,4 @@
-namespace GmStudio.Campaigns;
+namespace FractalStories.Campaigns;
 
 public record CodifyResult(IReadOnlyCollection<CampaignThread> Threads, int Applied, IReadOnlyList<Entry> Flagged);
 

@@ -1,7 +1,7 @@
-using GmStudio.Campaigns;
+using FractalStories.Campaigns;
 using Xunit;
 
-namespace GmStudio.Tests;
+namespace FractalStories.Tests;
 
 public class KnowledgeTests
 {

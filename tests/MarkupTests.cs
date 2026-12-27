@@ -1,8 +1,8 @@
-using GmStudio.Campaigns;
-using GmStudio.Components;
+using FractalStories.Campaigns;
+using FractalStories.Components;
 using Xunit;
 
-namespace GmStudio.Tests;
+namespace FractalStories.Tests;
 
 /// <summary>Entries that are Markdown, HTML, plain text or a mix.</summary>
 public class MarkupTests

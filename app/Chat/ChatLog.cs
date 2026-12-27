@@ -1,7 +1,7 @@
 using System.Text.Json;
-using GmStudio.Campaigns;
+using FractalStories.Campaigns;
 
-namespace GmStudio.Chat;
+namespace FractalStories.Chat;
 
 public record ChatMessage(string Role, string Text, int Proposed = 0);
 

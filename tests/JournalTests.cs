@@ -1,7 +1,7 @@
-using GmStudio.Campaigns;
+using FractalStories.Campaigns;
 using Xunit;
 
-namespace GmStudio.Tests;
+namespace FractalStories.Tests;
 
 public class JournalTests
 {
@@ -167,7 +167,7 @@ public class JournalTests
     [Fact]
     public void A_journal_survives_saving_and_loading()
     {
-        var root = Directory.CreateTempSubdirectory("gmstudio").FullName;
+        var root = Directory.CreateTempSubdirectory("fractal-stories").FullName;
         try
         {
             Directory.CreateDirectory(Path.Combine(root, "g", "threads"));

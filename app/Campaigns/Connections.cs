@@ -1,4 +1,4 @@
-namespace GmStudio.Campaigns;
+namespace FractalStories.Campaigns;
 
 /// <summary>Another page this one is connected to, and why.</summary>
 public record Connection(IPage Page, string Why, bool Out = false, bool In = false, bool ByHand = false);

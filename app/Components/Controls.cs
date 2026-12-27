@@ -1,6 +1,6 @@
 using MudBlazor;
 
-namespace GmStudio.Components;
+namespace FractalStories.Components;
 
 /// <summary>A MudBlazor text box with the app's settings. Saves when the GM leaves it, unless Immediate is set.</summary>
 public class TextBox : MudTextField<string>

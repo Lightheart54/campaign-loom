@@ -1,6 +1,6 @@
 using YamlDotNet.Serialization;
 
-namespace GmStudio.Campaigns;
+namespace FractalStories.Campaigns;
 
 public static class FactState
 {

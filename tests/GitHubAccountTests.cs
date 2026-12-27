@@ -1,12 +1,12 @@
 using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
-using GmStudio.Campaigns;
-using GmStudio.GitHub;
+using FractalStories.Campaigns;
+using FractalStories.GitHub;
 using Microsoft.AspNetCore.DataProtection;
 using Xunit;
 
-namespace GmStudio.Tests;
+namespace FractalStories.Tests;
 
 /// <summary>A stand-in answers for GitHub, so nothing here is sent anywhere.</summary>
 public sealed class GitHubAccountTests : IDisposable
@@ -89,6 +89,15 @@ public sealed class GitHubAccountTests : IDisposable
         Assert.Equal(("token-1", null), await Account().Token());
         // Another PC has other keys.
         Assert.Null(new GitHubAccount(new HttpClient(github), new EphemeralDataProtectionProvider(), "public-id", Place, clock).Login);
+    }
+
+    [Fact]
+    public void A_sign_in_saved_under_the_apps_old_name_still_works()
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Place)!);
+        File.WriteAllText(Place, keys.CreateProtector("GmStudio.GitHub.SignIn").Protect(
+            $$"""{"Token":"token-1","Expires":"{{clock.Time.AddHours(8):O}}","Refresh":"refresh-1","RefreshExpires":"{{clock.Time.AddDays(180):O}}","Login":"gm","Id":42}"""));
+        Assert.Equal("gm", Account().Login);
     }
 
     [Fact]

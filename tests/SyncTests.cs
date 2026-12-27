@@ -1,8 +1,8 @@
 using System.Diagnostics;
-using GmStudio.Campaigns;
+using FractalStories.Campaigns;
 using Xunit;
 
-namespace GmStudio.Tests;
+namespace FractalStories.Tests;
 
 /// <summary>Uses throwaway repositories on disk: one stands in for GitHub, and "other" for another PC.</summary>
 public sealed class SyncTests : IDisposable

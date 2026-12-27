@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace GmStudio.Campaigns;
+namespace FractalStories.Campaigns;
 
 /// <summary>Decides what Claude is told. Session steps leave out ideas, journals and retired facts, unless the GM adds them to the chat.</summary>
 public static class Brief

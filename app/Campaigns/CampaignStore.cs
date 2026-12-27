@@ -3,7 +3,7 @@ using YamlDotNet.RepresentationModel;
 using YamlDotNet.Serialization;
 using YamlDotNet.Serialization.NamingConventions;
 
-namespace GmStudio.Campaigns;
+namespace FractalStories.Campaigns;
 
 /// <summary>Reads and writes campaign folders: markdown files with YAML front matter.</summary>
 public sealed class CampaignStore : IDisposable

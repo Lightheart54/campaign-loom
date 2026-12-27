@@ -1,4 +1,4 @@
-namespace GmStudio.Campaigns;
+namespace FractalStories.Campaigns;
 
 /// <summary>What the GM changed about what one chat can see.</summary>
 public class ChatPicks

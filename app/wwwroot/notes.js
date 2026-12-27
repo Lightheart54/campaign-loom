@@ -2,6 +2,7 @@
 // Text goes to the file through .NET. Until that works it is also kept in this browser.
 (() => {
     const open = new WeakMap();
+    // The app's old name. Notes that aren't saved yet are kept under it.
     const store = key => `gm-studio:notes:${key}`;
     const read = key => { try { return JSON.parse(localStorage.getItem(store(key))); } catch { return null; } };
     const keep = s => { try { localStorage.setItem(store(s.key), JSON.stringify({ text: s.box.value, basis: s.saved })); } catch { } };

@@ -1,7 +1,7 @@
-using GmStudio.Campaigns;
+using FractalStories.Campaigns;
 using Microsoft.AspNetCore.Components;
 
-namespace GmStudio.Components;
+namespace FractalStories.Components;
 
 /// <summary>A page inside a campaign. It always works from the files, and follows changes to them.</summary>
 public abstract class CampaignPage : ComponentBase, IDisposable

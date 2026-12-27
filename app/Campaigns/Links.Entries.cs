@@ -4,7 +4,7 @@ using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 using TextTable = Markdig.Extensions.Tables.Table;
 
-namespace GmStudio.Campaigns;
+namespace FractalStories.Campaigns;
 
 /// <summary>
 /// Text in a journal entry that something else took over. In the file it is ~~crossed out~~ and followed straight

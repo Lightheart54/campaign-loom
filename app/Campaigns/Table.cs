@@ -1,4 +1,4 @@
-namespace GmStudio.Campaigns;
+namespace FractalStories.Campaigns;
 
 /// <summary>Running a session. Everything here is a log for the debrief. Nothing here is canon.</summary>
 public static class Table
