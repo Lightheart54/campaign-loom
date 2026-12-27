@@ -162,7 +162,9 @@ public sealed class PageTests : IDisposable
         var sync = new Sync(store);
         sync.Look(store.Load(made.Slug!)!, false);
         Assert.True(sync.Last(store.Load(made.Slug!)!)!.OnlyHere);
-        foreach (var page in new[] { typeof(Home), typeof(NewCampaignPage) })
+        Assert.Equal(available, (await Render(typeof(Home), [])).Contains("Import from GitHub"));
+        Assert.Contains("Delete my game from this PC?", await Render(typeof(DeletePage), new() { ["Slug"] = "my game" }));
+        foreach (var page in new[] { typeof(Home), typeof(NewCampaignPage), typeof(ImportPage) })
             Assert.Equal(available, (await Render(page, [])).Contains("Connect GitHub"));
         var html = await Render(typeof(PutOnGitHub), new() { ["Campaign"] = store.Load(made.Slug!)! });
         Assert.Contains("only on this PC", html);

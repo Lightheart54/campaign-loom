@@ -92,6 +92,16 @@ A new campaign is a folder in `library` on this PC. If GitHub is connected, leav
 
 For a campaign that is only on this PC, open **On this PC** in the top bar and choose **Put this on GitHub**.
 
+## Import a campaign from GitHub
+
+On the first page, choose **Import from GitHub**. It lists every repository that Fractal Stories may use and that has a `campaign.md`. Choose **Import** to put a copy on this PC, with its whole history. It then syncs with the same repository. Chats aren't on GitHub, so they don't come with it.
+
+If a campaign isn't listed, follow the link at the bottom of that page to let Fractal Stories use its repository, then look again.
+
+## Delete a campaign from this PC
+
+On the first page, choose the bin next to the campaign. This deletes the copy on this PC and never changes anything on GitHub. The app first checks that GitHub has everything. If something would be lost, it says what, and you have to type the campaign's name to delete it anyway. The campaign's chats and backups are only on this PC, so they are always deleted.
+
 ## Sync
 
 The top bar shows whether there's anything to sync. Open it to see what has changed. Choose a change to compare it with the version before, and undo it if you don't want it. Then choose **Sync**. That saves a snapshot, brings in what's new on GitHub and sends your changes there. Chats stay on your PC.
@@ -108,9 +118,9 @@ This opens a throwaway copy of the example at http://localhost:5211. Each start 
 git clone https://github.com/Lightheart54/fractal-stories-example.git library/fractal-stories-example
 ```
 
-## Add a campaign you already have
+## Add a campaign with Git
 
-The app can't open a campaign from GitHub by itself yet. Clone its repository into `library`, in a folder of its own:
+You only need this for a campaign that you don't want to import with **Connect GitHub**. Clone its repository into `library`, in a folder of its own:
 
 ```powershell
 git clone https://github.com/YOUR-GITHUB-NAME/YOUR-CAMPAIGN.git library/YOUR-CAMPAIGN

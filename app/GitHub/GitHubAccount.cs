@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.DataProtection;
@@ -13,6 +14,12 @@ public sealed record SignInCode(string Code, string Page, DateTime Expires, stri
 
 /// <summary>A repository that was made, or why it wasn't. ByHand means the GM can still make it on GitHub's own page.</summary>
 public sealed record MadeRepository(string? Url, string? Problem, bool ByHand = false);
+
+/// <summary>A campaign on GitHub that the app may use. Repository is its owner and name.</summary>
+public sealed record OnlineCampaign(string Repository, string Name, string Url, string Branch);
+
+/// <summary>The campaigns that were found, or why GitHub couldn't be asked. Others counts repositories that hold something else, and Unread those GitHub didn't open.</summary>
+public sealed record OnlineCampaigns(List<OnlineCampaign> Found, int Others = 0, int Unread = 0, string? Problem = null);
 
 /// <summary>
 /// The GM's GitHub sign-in, through Fractal Stories's GitHub App. The GM enters a code on GitHub, which needs no secret in this
@@ -197,6 +204,72 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
             return (bool?)made["private"] == true ? new((string)made["clone_url"]!, null) : new(null, "GitHub made the repository, but it isn't private, so nothing was sent to it.");
         }
         catch (Exception e) when (Unreachable(e, cancel)) { return new(null, $"{Offline} If the repository was made anyway, it is empty."); }
+    }
+
+    /// <summary>
+    /// Every campaign in the repositories that the GM lets the app use, their own and other people's. A repository is a campaign if
+    /// it has a campaign.md.
+    /// </summary>
+    public async Task<OnlineCampaigns> Campaigns(CancellationToken cancel = default)
+    {
+        var (token, problem) = await Token(cancel);
+        if (token is null) return new([], Problem: problem);
+        try
+        {
+            var all = new List<JsonNode>();
+            foreach (var place in await Pages("user/installations", "installations", token, cancel))
+                if (place["suspended_at"] is null) all.AddRange(await Pages($"user/installations/{(long)place["id"]!}/repositories", "repositories", token, cancel));
+            using var few = new SemaphoreSlim(8);
+            var found = await Task.WhenAll(all.DistinctBy(r => (string)r["full_name"]!).Select(async r =>
+            {
+                await few.WaitAsync(cancel);
+                try { return await Look(r, token, cancel); }
+                finally { few.Release(); }
+            }));
+            var campaigns = found.Select(f => f.Campaign).OfType<OnlineCampaign>().OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            var unread = found.Count(f => f.Unread);
+            return new(campaigns, found.Length - campaigns.Count - unread, unread);
+        }
+        catch (HttpRequestException e) when (e.StatusCode == HttpStatusCode.Unauthorized)
+        {
+            await Disconnect();
+            return new([], Problem: Again);
+        }
+        catch (HttpRequestException e) when (e.StatusCode is { } status) { return new([], Problem: $"GitHub couldn't list your repositories ({(int)status}). Try again in a moment."); }
+        catch (Exception e) when (Unreachable(e, cancel)) { return new([], Problem: Offline); }
+    }
+
+    /// <summary>The campaign in a repository, or null if there is none. Unread means GitHub didn't say.</summary>
+    private async Task<(OnlineCampaign? Campaign, bool Unread)> Look(JsonNode repository, string token, CancellationToken cancel)
+    {
+        var name = (string)repository["full_name"]!;
+        using var reply = await Call(HttpMethod.Get, $"repos/{name}/contents/campaign.md", token, null, cancel);
+        // An empty repository has nothing to find either.
+        if (reply.StatusCode == HttpStatusCode.NotFound) return (null, false);
+        if (reply.StatusCode == HttpStatusCode.Unauthorized) reply.EnsureSuccessStatusCode();
+        // One repository that GitHub won't open must not hide the others.
+        if (!reply.IsSuccessStatusCode) return (null, true);
+        var file = await reply.Content.ReadFromJsonAsync<JsonNode>(cancel);
+        var title = "";
+        // A folder with this name comes as a list.
+        if (file is not JsonObject || (string?)file["type"] != "file") return (null, false);
+        try { title = Encoding.UTF8.GetString(Convert.FromBase64String((string?)file["content"] ?? "")).Split('\n').FirstOrDefault(l => l.StartsWith("# "))?[2..].Trim(); }
+        catch (FormatException) { }
+        return (new(name, string.IsNullOrEmpty(title) ? name.Split('/')[^1] : title, (string)repository["clone_url"]!, (string)repository["default_branch"]!), false);
+    }
+
+    /// <summary>A whole list from GitHub, which gives at most 100 at a time.</summary>
+    private async Task<List<JsonNode>> Pages(string path, string list, string token, CancellationToken cancel)
+    {
+        var all = new List<JsonNode>();
+        for (var page = 1; ; page++)
+        {
+            using var reply = await Call(HttpMethod.Get, $"{path}?per_page=100&page={page}", token, null, cancel);
+            reply.EnsureSuccessStatusCode();
+            var part = (await reply.Content.ReadFromJsonAsync<JsonNode>(cancel))?[list]?.AsArray().OfType<JsonNode>().ToList() ?? [];
+            all.AddRange(part);
+            if (part.Count < 100) return all;
+        }
     }
 
     private const string Offline = "GitHub couldn't be reached. Check your connection.";

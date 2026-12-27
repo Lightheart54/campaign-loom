@@ -1,0 +1,87 @@
+@page "/delete/{Slug}"
+@inherits CampaignPage
+@inject NewCampaigns Campaigns
+@inject GitHubAccount Account
+@inject Sync Sync
+
+<PageTitle>Delete from this PC</PageTitle>
+<main class="page plain">
+    <a href="/">← Campaigns</a>
+    @if (left is not null)
+    {
+        <h1>Deleted, but not completely</h1>
+        <p>The campaign is out of Fractal Stories, but Windows is still using some of its files. They are deleted the next time you make or import a campaign. You can also delete this folder yourself: <code>@left</code></p>
+    }
+    else if (campaign is null) { @if (!busy) { <p>That campaign isn't on this PC.</p> } }
+    else
+    {
+        <h1>Delete @campaign.Name from this PC?</h1>
+        @if (!Campaigns.Available) { <p>This is a throwaway copy. It is deleted when you stop the app.</p> }
+        else if (copy is null) { <p class="quiet" role="status">Checking that everything is on GitHub…</p> }
+        else
+        {
+            @if (copy.Safe)
+            {
+                <p>Everything in it is on GitHub@(copy.Repository is null ? "" : $", in {copy.Repository}"). That copy stays, and you can get the campaign back with <strong>Import from GitHub</strong>.</p>
+                @if (!copy.UsesAccount && Account.Available) { <p class="quiet">To import it, <a href="@Account.InstallPage" target="_blank" rel="noopener">let Fractal Stories use its repository</a> if it can't yet.</p> }
+            }
+            else
+            {
+                <p class="warn">Some of this campaign may be only on this PC. If you delete it, that is gone for good:</p>
+                <ul>
+                    @if (copy.OnlyHere) { <li>The whole campaign. It isn't on GitHub.</li> }
+                    @if (copy.Unsure is { } unsure) { <li>The app can't tell what is on GitHub. @unsure</li> }
+                    @if (!copy.OnlyHere && copy.Changes > 0) { <li>@(copy.Changes == 1 ? "1 file with changes" : $"{copy.Changes} files with changes") that aren't on GitHub.</li> }
+                    else if (!copy.OnlyHere && copy.Snapshots > 0) { <li>@(copy.Snapshots == 1 ? "1 snapshot that isn't" : $"{copy.Snapshots} snapshots that aren't") on GitHub.</li> }
+                    @if (copy.LeftOut.Count > 0) { <li>Files that syncing leaves out: @string.Join(", ", copy.LeftOut.Take(5))@(copy.LeftOut.Count > 5 ? $", and {copy.LeftOut.Count - 5} more" : "")</li> }
+                </ul>
+            }
+            <p>@(copy.Chats switch { 0 => "Any backups the app made are", 1 => "Its chat and backups are", var n => $"Its {n} chats and its backups are" }) only on this PC, so they are deleted too. Nothing on GitHub changes.</p>
+            @if (!copy.Safe)
+            {
+                <div class="choices"><MainBtn Href="@Urls.SyncUrl(campaign)" Disabled="busy">@(copy.OnlyHere ? "Put it on GitHub first" : "Sync it first")</MainBtn><Btn Disabled="busy" OnClick="Check">Check again</Btn></div>
+                <p>To delete it anyway, type its name: <strong>@campaign.Name</strong></p>
+                <TextBox Class="field" Label="Campaign name" Immediate="true" Disabled="busy" @bind-Value="typed" />
+            }
+            @if (problem is not null) { <Problem>@problem</Problem> }
+            <div class="choices">
+                <Btn Color="Color.Error" Disabled="@(busy || !copy.Safe && !Named)" OnClick="Delete">@(busy ? "Deleting…" : copy.Safe ? "Delete from this PC" : "Delete it for good")</Btn>
+                <Btn Variant="Variant.Text" Href="/" Disabled="busy">Cancel</Btn>
+            </div>
+        }
+    }
+</main>
+
+@code {
+    private LocalCopy? copy;
+    private string? typed, problem, left;
+    private bool busy;
+    private bool Named => string.Equals(typed?.Trim(), campaign?.Name.Trim(), StringComparison.OrdinalIgnoreCase);
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (first && Campaigns.Available) await Check();
+    }
+
+    private async Task Check()
+    {
+        if (campaign is not { } c) return;
+        (copy, problem, typed) = (null, null, null);
+        StateHasChanged();
+        copy = await Task.Run(() => Sync.Weigh(c));
+        StateHasChanged();
+    }
+
+    private async Task Delete()
+    {
+        if (busy || campaign is not { } c || copy is not { } shown || !shown.Safe && !Named) return;
+        (busy, problem) = (true, null);
+        var result = await Task.Run(() => Campaigns.Delete(c, shown));
+        if (result.Problem is null && result.Left is null) { Nav.NavigateTo("/"); return; }
+        (busy, left) = (false, result.Left);
+        if (result.Problem is null) return;
+        // What is lost may be different now, so the GM sees that before trying again.
+        await Check();
+        problem = result.Problem;
+    }
+}

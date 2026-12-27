@@ -1,18 +1,22 @@
 using System.Text;
+using FractalStories.GitHub;
 
 namespace FractalStories.Campaigns;
 
 /// <summary>What came of making a campaign. A note is something the GM should know although the campaign was made.</summary>
 public sealed record NewCampaign(string? Slug, string? Problem, string? Note = null);
 
+/// <summary>What came of deleting a campaign from this PC. Left is a folder that is out of the library, but couldn't be deleted.</summary>
+public sealed record Deleted(string? Problem, string? Left = null);
+
 /// <summary>
-/// Makes campaigns in the library, empty or as the GM's own copy of the example. It never writes into a folder that is
+/// Makes campaigns in the library: empty, as the GM's own copy of the example, or from GitHub. Also deletes them from this PC. It never writes into a folder that is
 /// already there. A campaign is put together out of sight, so one that fails halfway is never seen.
 /// </summary>
 public sealed class NewCampaigns(CampaignStore store, Sync sync, string library, string example, bool available = true)
 {
     public const string ExampleName = "The Empty Ferry";
-    private const string Unfinished = ".new-";
+    private const string Unfinished = ".new-", Unwanted = ".deleted-";
     private readonly object gate = new();
 
     /// <summary>False when the app runs on a throwaway copy, where a new campaign would be deleted with it.</summary>
@@ -35,41 +39,106 @@ public sealed class NewCampaigns(CampaignStore store, Sync sync, string library,
         {
             if (Refuse(name) is { } refused) return new(null, refused);
             var slug = FolderFor(name);
-            var draft = Path.Combine(library, Unfinished + Guid.NewGuid().ToString("N"));
-            try
+            var stopped = Build(slug, c =>
             {
-                // Left behind if the app was closed at the wrong moment.
-                foreach (var old in Directory.GetDirectories(library, Unfinished + "*")) Remove(old);
-                Directory.CreateDirectory(draft);
-                var c = new Campaign { Folder = draft };
                 if (fromExample)
                 {
                     var got = Sync.Git(c, "clone", "--quiet", "--depth", "1", example, ".");
-                    if (got.Code != 0) return new(null, $"The example couldn't be downloaded. {Sync.Reason(got)}");
+                    if (got.Code != 0) return $"The example couldn't be downloaded. {Sync.Reason(got)}";
                     // The copy is the GM's own, so it starts with a history of its own.
-                    Remove(Path.Combine(draft, ".git"));
+                    Remove(Path.Combine(c.Folder, ".git"));
                 }
                 else
                 {
-                    Write(draft, ".gitignore", "# Chats and backups the app keeps on this PC\n.studio/\n*.md.tmp\n");
-                    Write(draft, ".gitattributes", "* text=auto eol=lf\n*.png binary\n");
+                    Write(c.Folder, ".gitignore", "# Chats and backups the app keeps on this PC\n.studio/\n*.md.tmp\n");
+                    Write(c.Folder, ".gitattributes", "* text=auto eol=lf\n*.png binary\n");
                 }
-                Rename(draft, name);
+                Rename(c.Folder, name);
                 var made = Sync.Git(c, "init", "--quiet", "-b", "main");
-                if (made.Code != 0) return new(null, Sync.Reason(made));
-                Move(draft, Path.Combine(library, slug));
-            }
-            catch (Sync.GitException e) { return new(null, e.Message); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return new(null, $"The campaign's files couldn't be written. {e.Message}"); }
-            finally
-            {
-                try { Remove(draft); }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* The next new campaign tries again. */ }
-            }
+                return made.Code == 0 ? null : Sync.Reason(made);
+            });
+            if (stopped is not null) return new(null, stopped);
 
             var problem = sync.Snapshot(store.Load(slug)!, fromExample ? $"Start from {ExampleName}" : "Start the campaign");
             return new(slug, null, problem is null ? null : $"The campaign is ready, but its first snapshot wasn't saved. {problem}");
         }
+    }
+
+    /// <summary>
+    /// Brings in a campaign that is already on GitHub, with its whole history. It keeps its own name, and syncs with the same
+    /// repository from then on.
+    /// </summary>
+    public NewCampaign Import(OnlineCampaign from)
+    {
+        if (!available) return new(null, "This is a throwaway copy, so an imported campaign would be lost.");
+        lock (gate)
+        {
+            if (Here().GetValueOrDefault(from.Repository) is { } there) return new(null, $"{there.Name} is already on this PC.");
+            var folder = FolderFor(from.Repository.Split('/')[^1]);
+            var slug = folder;
+            for (var n = 2; Path.Exists(Path.Combine(library, slug)); n++) slug = $"{folder}-{n}";
+            var problem = Build(slug, c => sync.Download(c, from.Url, from.Branch) is { } stopped ? stopped
+                : File.Exists(Path.Combine(c.Folder, "campaign.md")) ? null
+                : $"{from.Repository} has no campaign.md, so it isn't a campaign.");
+            return problem is null ? new(slug, null) : new(null, problem);
+        }
+    }
+
+    /// <summary>The campaigns on this PC that are on GitHub too, by the owner and name of their repository.</summary>
+    public Dictionary<string, Campaign> Here()
+    {
+        var here = new Dictionary<string, Campaign>(StringComparer.OrdinalIgnoreCase);
+        foreach (var c in store.List()) if (Sync.Repository(c) is { } name) here.TryAdd(name, c);
+        return here;
+    }
+
+    /// <summary>
+    /// Deletes a campaign's folder from this PC, with its chats and backups. Nothing on GitHub is touched. It only counts for what
+    /// the GM was shown. The folder leaves the library in one step, so a campaign is never left with half its files.
+    /// </summary>
+    public Deleted Delete(Campaign c, LocalCopy shown)
+    {
+        if (!available) return new("This is a throwaway copy. It is deleted when you stop the app.");
+        lock (gate)
+        {
+            var gone = Path.Combine(library, Unwanted + Guid.NewGuid().ToString("N"));
+            try
+            {
+                if (new DirectoryInfo(c.Folder).LinkTarget is not null) return new("This campaign's folder is a link to another place, so the app doesn't delete it.");
+                if (sync.Release(c, shown, () => Move(c.Folder, gone)) is { } problem) return new(problem);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                return new($"Nothing was deleted, because something is still using the campaign's folder. Close any program that has it open, and wait for Claude if it is answering in a chat. {e.Message}");
+            }
+            store.Announce();
+            try { Remove(gone); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return new(null, gone); }
+            return new(null);
+        }
+    }
+
+    /// <summary>Puts a campaign together out of sight, and moves it into place once it is complete. Returns a problem, if there was one.</summary>
+    private string? Build(string slug, Func<Campaign, string?> fill)
+    {
+        var draft = Path.Combine(library, Unfinished + Guid.NewGuid().ToString("N"));
+        try
+        {
+            // Left behind if the app was closed at the wrong moment, or if a file was in use.
+            foreach (var old in new[] { Unfinished, Unwanted }.SelectMany(p => Directory.GetDirectories(library, p + "*"))) Remove(old);
+            Directory.CreateDirectory(draft);
+            if (fill(new Campaign { Folder = draft }) is { } problem) return problem;
+            Move(draft, Path.Combine(library, slug));
+        }
+        catch (Sync.GitException e) { return e.Message; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return $"The campaign's files couldn't be written. {e.Message}"; }
+        finally
+        {
+            try { Remove(draft); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* The next new campaign tries again. */ }
+        }
+        store.Announce();
+        return null;
     }
 
     private static string Clean(string name) => string.Join(' ', name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
@@ -98,7 +167,9 @@ public sealed class NewCampaigns(CampaignStore store, Sync sync, string library,
     {
         if (!Directory.Exists(folder)) return;
         // Git marks its files as read-only, and Windows won't delete those.
-        foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)) File.SetAttributes(file, FileAttributes.Normal);
+        // What a link leads to isn't part of the campaign.
+        var all = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint };
+        foreach (var file in Directory.EnumerateFiles(folder, "*", all)) File.SetAttributes(file, FileAttributes.Normal);
         Directory.Delete(folder, true);
     }
 }

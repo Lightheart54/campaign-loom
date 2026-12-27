@@ -16,11 +16,13 @@ public sealed class GitHubAccountTests : IDisposable
         public readonly Queue<(int Status, string Body)> Replies = [];
         public readonly List<(string Url, string Body, string? Token)> Asked = [];
         public bool Offline;
+        /// <summary>Answers by address, for requests that can come in any order.</summary>
+        public Func<string, (int Status, string Body)?>? Answer;
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage ask, CancellationToken cancel)
         {
             Asked.Add((ask.RequestUri!.ToString(), ask.Content is null ? "" : await ask.Content.ReadAsStringAsync(cancel), ask.Headers.Authorization?.Parameter));
             if (Offline) throw new HttpRequestException("offline");
-            var (status, body) = Replies.Dequeue();
+            var (status, body) = Answer?.Invoke(ask.RequestUri.ToString()) ?? Replies.Dequeue();
             return new((HttpStatusCode)status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
         }
     }
@@ -228,6 +230,74 @@ public sealed class GitHubAccountTests : IDisposable
         // A campaign that doesn't use it never gets it.
         Sync.Git(c, "config", "--unset", "gmstudio.signin");
         Assert.Null(sync.Look(c, true));
+    }
+
+    private static string Listed(string name) =>
+        $$"""{"full_name":"{{name}}","clone_url":"https://github.com/{{name}}.git","default_branch":"main"}""";
+    private static string FileWith(string text) => $$"""{"type":"file","content":"{{Convert.ToBase64String(Encoding.UTF8.GetBytes(text)).Insert(4, "\\n")}}"}""";
+
+    [Fact]
+    public async Task Only_repositories_that_hold_a_campaign_are_listed_and_none_is_missed()
+    {
+        var account = await SignedIn();
+        var many = string.Join(',', Enumerable.Range(0, 100).Select(n => Listed($"gm/other-{n}")));
+        github.Answer = url => url.Split("api.github.com/")[1] switch
+        {
+            "user/installations?per_page=100&page=1" => (200, """{"installations":[{"id":1,"suspended_at":null},{"id":2,"suspended_at":null},{"id":3,"suspended_at":"2026-01-01"}]}"""),
+            "user/installations/1/repositories?per_page=100&page=1" => (200, $$"""{"repositories":[{{many}}]}"""),
+            "user/installations/1/repositories?per_page=100&page=2" => (200, $$"""{"repositories":[{{Listed("gm/winter-vale")}},{{Listed("gm/locked")}}]}"""),
+            "user/installations/2/repositories?per_page=100&page=1" => (200, $$"""{"repositories":[{{Listed("friend/marsh")}}]}"""),
+            "repos/gm/winter-vale/contents/campaign.md" => (200, FileWith("# Winter Vale – été\n")),
+            "repos/friend/marsh/contents/campaign.md" => (200, FileWith("No name here.\n")),
+            "repos/gm/locked/contents/campaign.md" => (403, "{}"),
+            _ => (404, "{}"),
+        };
+        var list = await account.Campaigns();
+        Assert.Null(list.Problem);
+        Assert.Equal([new("friend/marsh", "marsh", "https://github.com/friend/marsh.git", "main"), new("gm/winter-vale", "Winter Vale – été", "https://github.com/gm/winter-vale.git", "main")], list.Found);
+        Assert.Equal((100, 1), (list.Others, list.Unread));
+
+        github.Answer = _ => (500, "{}");
+        Assert.Contains("500", (await account.Campaigns()).Problem);
+        github.Answer = _ => (401, "{}");
+        Assert.Contains("Connect GitHub again", (await account.Campaigns()).Problem);
+        Assert.Null(account.Login);
+    }
+
+    [Fact]
+    public async Task An_imported_campaign_has_its_history_and_syncs_with_the_same_repository()
+    {
+        var account = await SignedIn();
+        var library = Path.Combine(root, "library");
+        using var store = new CampaignStore(library);
+        var sync = new Sync(store, account);
+        var maker = new NewCampaigns(store, sync, library, "nowhere");
+        var c = store.Load(maker.Create("Winter Vale", false).Slug!)!;
+        var online = Path.Combine(root, "online.git");
+        Assert.Equal(0, Sync.Git(c, "init", "--quiet", "--bare", "-b", "main", online).Code);
+        Assert.Null(sync.Connect(c, online));
+        var first = Sync.Git(c, "rev-parse", "HEAD").Text;
+
+        // The folder's name is taken by another campaign, so this one gets the next.
+        var made = maker.Import(new("gm/winter-vale", "Winter Vale", online, "main"));
+        Assert.Equal(("winter-vale-2", null), (made.Slug, made.Problem));
+        var copy = store.Load("winter-vale-2")!;
+        Assert.Equal("Winter Vale", copy.Name);
+        Assert.Equal(first, Sync.Git(copy, "rev-parse", "HEAD").Text);
+        File.WriteAllText(Path.Combine(copy.Folder, "campaign.md"), "# Winter Vale\n\nMore.\n");
+        Assert.Equal((null, 1), (sync.Run(copy).Problem, sync.Run(c).Received));
+        Assert.True(sync.Last(copy) is { OnlyHere: false, UsesAccount: true, Waiting: 0 });
+        Assert.True(sync.Weigh(copy).Safe);
+
+        // A repository without a campaign leaves nothing behind, and neither does one that can't be reached.
+        File.Delete(Path.Combine(copy.Folder, "campaign.md"));
+        Assert.Null(sync.Run(copy).Problem);
+        Assert.Contains("no campaign.md", maker.Import(new("gm/notes", "Notes", online, "main")).Problem);
+        Assert.NotNull(maker.Import(new("gm/gone", "Gone", Path.Combine(root, "gone.git"), "main")).Problem);
+        Assert.Equal(["winter-vale", "winter-vale-2"], Directory.GetDirectories(library).Select(d => Path.GetFileName(d)).Order());
+
+        Sync.Git(c, "remote", "set-url", "origin", "git@github.com:GM/Winter-Vale.git");
+        Assert.Contains("already on this PC", maker.Import(new("gm/winter-vale", "Winter Vale", online, "main")).Problem);
     }
 
     [Fact]

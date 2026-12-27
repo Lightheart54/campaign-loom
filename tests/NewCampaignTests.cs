@@ -136,6 +136,108 @@ public sealed class NewCampaignTests : IDisposable
     [InlineData("  ")]
     public void A_name_is_needed(string name) => Assert.NotNull(Maker().Create(name, false).Problem);
 
+    /// <summary>A campaign that is completely in a repository on disk, which stands in for GitHub.</summary>
+    private Campaign Synced()
+    {
+        var c = store.Load(Maker().Create("Winter Vale", false).Slug!)!;
+        Run(c.Folder, "config", "user.name", "E");
+        Run(c.Folder, "config", "user.email", "e@example.invalid");
+        Run(root, "init", "-q", "--bare", "-b", "main", "online.git");
+        Run(c.Folder, "remote", "add", "origin", Path.Combine(root, "online.git"));
+        Assert.Null(sync.Run(c).Problem);
+        return c;
+    }
+
+    [Fact]
+    public void Deleting_takes_the_whole_folder_and_nothing_on_github()
+    {
+        var c = Synced();
+        new Chat.ChatLog().Save(c.Folder, "one");
+        var there = Run(Path.Combine(root, "online.git"), "rev-parse", "main");
+        var copy = sync.Weigh(c);
+        Assert.Equal((true, 1), (copy.Safe, copy.Chats));
+        var told = 0;
+        store.Changed += () => told++;
+        Assert.Equal(new(null), Maker().Delete(c, copy));
+        Assert.Empty(InLibrary());
+        Assert.True(told > 0);
+        Assert.Equal(there, Run(Path.Combine(root, "online.git"), "rev-parse", "main"));
+
+        // A page that is still open must not bring the folder back.
+        new Chat.ChatLog().Save(c.Folder, "one");
+        Remembered.SaveFlipped(c, ["x"]);
+        Assert.Empty(InLibrary());
+    }
+
+    [Theory]
+    [InlineData("edit")]
+    [InlineData("new")]
+    [InlineData("snapshot")]
+    [InlineData("branch")]
+    [InlineData("stash")]
+    [InlineData("ignored")]
+    [InlineData("offline")]
+    [InlineData("only here")]
+    [InlineData("merge")]
+    [InlineData("no repository")]
+    public void Anything_that_is_only_on_this_PC_is_never_called_safe(string what)
+    {
+        var c = Synced();
+        var file = Path.Combine(c.Folder, "campaign.md");
+        void Edit() => File.AppendAllText(file, "\nMore.\n");
+        switch (what)
+        {
+            case "edit": Edit(); break;
+            case "new": File.WriteAllText(Path.Combine(c.Folder, "extra.txt"), "x"); break;
+            case "snapshot": Edit(); Assert.Null(sync.Snapshot(c, null)); break;
+            case "branch": Run(c.Folder, "checkout", "-q", "-b", "side"); Edit(); Run(c.Folder, "commit", "-qam", "Side"); Run(c.Folder, "checkout", "-q", "main"); break;
+            case "stash": Edit(); Run(c.Folder, "stash", "-q"); break;
+            case "ignored": File.AppendAllText(Path.Combine(c.Folder, ".gitignore"), "private/\n"); Assert.Null(sync.Run(c).Problem);
+                Directory.CreateDirectory(Path.Combine(c.Folder, "private")); File.WriteAllText(Path.Combine(c.Folder, "private", "a.txt"), "x"); break;
+            case "offline": Run(c.Folder, "remote", "set-url", "origin", Path.Combine(root, "nowhere")); break;
+            case "only here": Run(c.Folder, "remote", "remove", "origin"); break;
+            case "merge": File.WriteAllText(Path.Combine(c.Folder, ".git", "MERGE_HEAD"), ""); break;
+            default: Directory.Move(Path.Combine(c.Folder, ".git"), Path.Combine(root, "git-aside")); break;
+        }
+        var copy = sync.Weigh(c);
+        Assert.False(copy.Safe);
+        // The GM can still decide to delete it.
+        Assert.Equal(new(null), Maker().Delete(c, copy));
+        Assert.Empty(InLibrary());
+    }
+
+    [Fact]
+    public void A_campaign_that_changed_after_the_check_is_kept()
+    {
+        var c = Synced();
+        var copy = sync.Weigh(c);
+        File.WriteAllText(Path.Combine(c.Folder, "extra.txt"), "x");
+        Assert.Contains("nothing was deleted", Maker().Delete(c, copy).Problem);
+        File.Delete(Path.Combine(c.Folder, "extra.txt"));
+        Run(c.Folder, "remote", "set-url", "origin", Path.Combine(root, "nowhere"));
+        Assert.Contains("nothing was deleted", Maker().Delete(c, copy).Problem);
+        Assert.Contains("throwaway", Maker(available: false).Delete(c, copy).Problem);
+        Assert.Equal(["winter-vale"], InLibrary());
+    }
+
+    [Fact]
+    public void Deleting_never_follows_a_link_out_of_the_campaign()
+    {
+        var c = Synced();
+        var outside = Directory.CreateDirectory(Path.Combine(root, "outside")).FullName;
+        File.WriteAllText(Path.Combine(outside, "mine.txt"), "mine");
+        try { Directory.CreateSymbolicLink(Path.Combine(c.Folder, "link"), outside); }
+        // Windows allows this only in developer mode.
+        catch (IOException) { return; }
+        Assert.Equal(new(null), Maker().Delete(c, sync.Weigh(c)));
+        Assert.True(File.Exists(Path.Combine(outside, "mine.txt")));
+        Directory.CreateSymbolicLink(Path.Combine(Library, "linked"), outside);
+        var linked = store.Load("linked")!;
+        Assert.Contains("is a link", Maker().Delete(linked, sync.Weigh(linked)).Problem);
+        Directory.Delete(Path.Combine(Library, "linked"));
+        Assert.True(File.Exists(Path.Combine(outside, "mine.txt")));
+    }
+
     [Fact]
     public void A_throwaway_copy_makes_no_campaigns()
     {

@@ -1,6 +1,6 @@
 # Fractal Stories: design draft
 
-Status: all six steps are built. Threads and sessions share one screen, the workspace, and a session is run from At the table. Both follow the mockups in `docs/mockups/`. Campaigns are made, saved and synced with GitHub from the app. Table feedback, explained secrets and forking entries are planned, not built: see "Draft: journals and working canon". Checked against parts of six chats from two real
+Status: all six steps are built. Threads and sessions share one screen, the workspace, and a session is run from At the table. Both follow the mockups in `docs/mockups/`. Campaigns are made, imported from GitHub, synced and deleted from this PC in the app. Table feedback, explained secrets and forking entries are planned, not built: see "Draft: journals and working canon". Checked against parts of six chats from two real
 campaigns. No real campaign's content belongs in this repository, so the names and examples here are made up.
 
 `docs/architecture.svg` shows how the parts fit together, and which exist and which are planned.
@@ -335,7 +335,24 @@ serve both. It reaches only the repositories each GM picks and the ones it makes
   The `X-Gm-Studio` header stays too, because a browser can still have the older `notes.js`.
 - `GitHub:ClientId` in `app/appsettings.json` isn't a secret. Without one, nothing about connecting GitHub is shown. Someone who shares a changed version should use
   their own. `GitHub:AppName` is the name in the GitHub App's address, and makes the link to install it exact.
-- Not built: opening a campaign that is already on GitHub, and repositories owned by an organization.
+- Not built: making a repository that an organization owns.
+
+### Importing and deleting
+
+Asked for by the GM on 2026-12-27: import a campaign from GitHub, and delete the copy on this PC.
+
+- **Import from GitHub** lists the repositories the GM lets the app use, also other people's, if they have a `campaign.md`. One that GitHub won't open is
+  counted on the page, so a campaign is never missing without a word.
+- An imported campaign comes with its whole history and syncs with the same repository, using the app's sign-in. It is put together out of sight like a new
+  one. If its folder name is taken, it gets a number. A repository that is already on this PC isn't imported twice.
+- It can come from someone else, so links to other files are switched off in its Git settings (`core.symlinks`).
+- **Deleting** is only for this PC. Nothing in the app deletes a repository on GitHub.
+- The app asks GitHub first. It calls a campaign safe to delete only if GitHub answered and has every file and every snapshot, on all branches. Files that
+  Git was told to leave out count too. Otherwise the page lists what would be lost, and the GM has to type the campaign's name.
+- Chats and backups are never on GitHub, so they are always deleted, and the page says so.
+- It only counts for what the GM was shown. The app checks again right before, and deletes nothing if something has changed.
+- The folder leaves the library in one step and is deleted after that. If Windows is still using it, nothing is deleted. A reply from Claude that arrives
+  later doesn't bring the folder back.
 
 ## Between sessions
 

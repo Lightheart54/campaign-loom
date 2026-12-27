@@ -1,0 +1,92 @@
+@page "/import"
+@inject NewCampaigns Campaigns
+@inject GitHubAccount Account
+@inject NavigationManager Nav
+@implements IDisposable
+
+<PageTitle>Import from GitHub</PageTitle>
+<main class="page plain">
+    <a href="/">← Campaigns</a>
+    <h1>Import from GitHub</h1>
+    @if (!Campaigns.Available) { <p>This is a throwaway copy of a campaign, so an imported one would be lost. Start the app as usual to import one.</p> }
+    else if (!Account.Available) { <p>This copy of Fractal Stories isn't set up to connect to GitHub.</p> }
+    else if (Account.Login is null)
+    {
+        <p>Connect GitHub to see the campaigns you have there.</p>
+        <ConnectGitHub />
+    }
+    else
+    {
+        <p>Importing puts a copy on this PC, with its whole history. It then syncs with the same repository. Chats aren't on GitHub, so they don't come with it.</p>
+        @if (list is null) { <p class="quiet" role="status">Looking on GitHub…</p> }
+        else
+        {
+            @foreach (var x in list.Found)
+            {
+                <div class="campaign-row" @key="x.Repository">
+                    <MudPaper Elevation="0" Class="campaign"><strong>@x.Name</strong><span class="quiet">@x.Repository</span></MudPaper>
+                    @if (here.GetValueOrDefault(x.Repository) is { } c) { <Btn Variant="Variant.Text" Href="@c.Url()" title="Already on this PC">Open</Btn> }
+                    else { <Btn Disabled="@(busy is not null)" aria-label="@($"Import {x.Name}")" OnClick="() => Import(x)">@(busy == x.Repository ? "Importing…" : "Import")</Btn> }
+                </div>
+            }
+            @if (list.Problem is null && list.Found.Count == 0) { <p>No campaigns were found in the repositories that Fractal Stories may use.</p> }
+            @if ((problem ?? list.Problem) is { } wrong) { <Problem>@wrong</Problem> }
+            @if (list.Others > 0) { <p class="quiet">@(list.Others == 1 ? "1 other repository has" : $"{list.Others} other repositories have") no campaign.md, so @(list.Others == 1 ? "it isn't" : "they aren't") listed.</p> }
+            @if (list.Unread > 0) { <p class="warn">GitHub didn't open @(list.Unread == 1 ? "1 repository" : $"{list.Unread} repositories"), so a campaign may be missing here. Look again in a moment.</p> }
+            <p class="quiet">Is one missing? <a href="@Account.InstallPage" target="_blank" rel="noopener">Let Fractal Stories use its repository</a>, then <button type="button" class="link" disabled="@(busy is not null)" @onclick="Look">look again</button>.</p>
+        }
+    }
+</main>
+
+@code {
+    private OnlineCampaigns? list;
+    private Dictionary<string, Campaign> here = [];
+    private string? busy, problem, login;
+    private readonly CancellationTokenSource closed = new();
+
+    protected override void OnInitialized() => Account.Changed += Refresh;
+    protected override Task OnAfterRenderAsync(bool first) => first ? Start() : Task.CompletedTask;
+
+    private void Refresh() => _ = InvokeAsync(async () => { StateHasChanged(); await Start(); });
+
+    /// <summary>Looks once for each account, also when the GM connects on this page.</summary>
+    private async Task Start()
+    {
+        if (!Campaigns.Available || Account.Login == login) return;
+        login = Account.Login;
+        if (login is not null) await Look();
+    }
+
+    private async Task Look()
+    {
+        (list, problem) = (null, null);
+        StateHasChanged();
+        try
+        {
+            here = await Task.Run(Campaigns.Here);
+            list = await Account.Campaigns(closed.Token);
+        }
+        catch (OperationCanceledException) { return; }
+        StateHasChanged();
+    }
+
+    private async Task Import(OnlineCampaign from)
+    {
+        if (busy is not null) return;
+        (busy, problem) = (from.Repository, null);
+        try
+        {
+            var made = await Task.Run(() => Campaigns.Import(from));
+            if (made.Slug is null) problem = made.Problem;
+            // The GM may have gone to another page while it came in.
+            else if (!closed.IsCancellationRequested) Nav.NavigateTo($"/c/{Uri.EscapeDataString(made.Slug)}");
+        }
+        finally { busy = null; }
+    }
+
+    public void Dispose()
+    {
+        Account.Changed -= Refresh;
+        closed.Cancel();
+    }
+}
