@@ -10,7 +10,7 @@ public sealed class CampaignStore : IDisposable
 {
     /// <summary>
     /// The version of the file format this app reads and writes. A campaign says which one it has in campaign.md. Raise it only when an
-    /// older app would misread or damage the files, and bring older campaigns up to date in the same change: see "The format number" in DESIGN.md.
+    /// older app would misread or damage the files, and add the step that updates older campaigns to <see cref="Updates"/>: see "The format number" in DESIGN.md.
     /// </summary>
     public const int Format = 1;
 
@@ -68,9 +68,10 @@ public sealed class CampaignStore : IDisposable
 
             slug = Path.GetFileName(folder);
             var (name, format, problem) = ReadHead(folder);
-            var campaign = new Campaign { Slug = slug, Name = name ?? slug, Folder = folder, Format = format };
-            // Reading only the parts it knows would show the GM a campaign with holes in it.
-            if (campaign.IsNewer) return campaign;
+            // Reading only the parts this app knows would show the GM a campaign with holes in it.
+            var closed = format > Format ? Newer : problem is null ? Update(folder, format) : null;
+            var campaign = new Campaign { Slug = slug, Name = name ?? slug, Folder = folder, Closed = closed };
+            if (closed is not null) return campaign;
             if (problem is not null) campaign.Errors.Add($"campaign.md: {problem}");
             Read<CampaignThread>(campaign, "threads", (t, key, body) =>
             {
@@ -340,25 +341,37 @@ public sealed class CampaignStore : IDisposable
         if (ReadHead(c.Folder).Format > Format) throw new IOException($"Nothing was saved in {c.Name}. {Newer}");
     }
 
+    /// <summary>What went wrong with an update. It is tried again when the app is restarted, and not each time a page is drawn.</summary>
+    private readonly Dictionary<string, string> stuck = [];
+
+    /// <summary>Brings an older campaign up to date. Returns why it can't be opened, or null if it can.</summary>
+    private string? Update(string folder, int format)
+    {
+        if (format == Format) return null;
+        if (stuck.TryGetValue(folder, out var before)) return before;
+        return Updates.Run(folder, format, Updates.Steps) is { } problem
+            ? stuck[folder] = $"It couldn't be updated for this version of Campaign Loom. {problem} Restart Campaign Loom to try again." : null;
+    }
+
     private static (string? Name, int Format, string? Problem) ReadHead(string folder)
     {
         var file = Path.Combine(folder, "campaign.md");
-        return File.Exists(file) ? Head(File.ReadAllText(file)) : (null, 1, null);
+        return File.Exists(file) ? Head(File.ReadAllText(file)) : (null, Format, null);
     }
 
     /// <summary>
-    /// The name and format in the text of a campaign.md. Without a number the format is 1, because campaigns had none at first.
+    /// The name and format in the text of a campaign.md. Without a number the format is 0, because campaigns had none at first.
     /// </summary>
     public static (string? Name, int Format, string? Problem) Head(string text)
     {
-        var (body, format, problem) = (text, 1, (string?)null);
+        var (body, format, problem) = (text, 0, (string?)null);
         if (text.TrimStart('\uFEFF').StartsWith("---"))
             try
             {
                 (var yaml, body) = Split(text);
                 if (Parse(yaml)?.Children.FirstOrDefault(p => p.Key is YamlScalarNode { Value: "format" }).Value is { } value
                     && !(int.TryParse((value as YamlScalarNode)?.Value, out format) && format > 0))
-                    (format, problem) = (1, "its format has to be a whole number, such as 1");
+                    (format, problem) = (0, "its format has to be a whole number, such as 1");
             }
             catch (Exception e) when (e is InvalidDataException or YamlDotNet.Core.YamlException) { problem = e.Message; }
         return (body.Split('\n').FirstOrDefault(l => l.StartsWith("# "))?[2..].Trim(), format, problem);

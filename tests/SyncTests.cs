@@ -77,6 +77,39 @@ public sealed class SyncTests : IDisposable
     private const string A = "---\ntitle: A\nstatus: open\nlast_touched: s1\n---\none\ntwo\nthree\nfour\n";
 
     [Fact]
+    public void A_snapshot_needs_no_name_or_email_for_git()
+    {
+        // As on a PC where nobody has set them.
+        Run(Here, "config", "user.name", "");
+        Run(Here, "config", "user.email", "");
+        Write(Here, "threads/a.md", "---\ntitle: Mine\n---\n");
+        Assert.Null(sync.Snapshot(C, null));
+        Assert.Equal("Campaign Loom <gm@campaign-loom.invalid>", Run(Here, "log", "-1", "--format=%an <%ae>"));
+
+        // One that the GM did set is kept.
+        Identify(Here);
+        Write(Here, "threads/a.md", "---\ntitle: Mine again\n---\n");
+        Assert.Null(sync.Snapshot(C, null));
+        Assert.Equal("Test <test@example.invalid>", Run(Here, "log", "-1", "--format=%an <%ae>"));
+    }
+
+    [Fact]
+    public void The_git_that_comes_with_the_app_is_only_for_a_pc_that_has_no_good_one()
+    {
+        var included = Path.Combine(root, "included.exe");
+        Assert.Equal("git", Sync.Choose(included, "git"));
+        Assert.Equal("no-such-git", Sync.Choose(included, "no-such-git"));
+        File.WriteAllText(included, "");
+        Assert.Equal("git", Sync.Choose(included, "git"));
+        Assert.Equal(included, Sync.Choose(included, "no-such-git"));
+        if (OperatingSystem.IsWindows()) return;
+        var old = Path.Combine(root, "old-git");
+        File.WriteAllText(old, "#!/bin/sh\necho git version 2.30.9\n");
+        File.SetUnixFileMode(old, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        Assert.Equal(included, Sync.Choose(included, old));
+    }
+
+    [Fact]
     public void A_newer_format_on_github_isnt_brought_in_and_nothing_here_is_lost()
     {
         FromElsewhere(("campaign.md", $"---\nformat: {CampaignStore.Format + 1}\n---\n# G\n"), ("threads/b.md", "---\ntitle: New B\n---\n"));

@@ -17,6 +17,7 @@ public sealed class NewCampaignTests : IDisposable
     {
         Directory.CreateDirectory(Path.Combine(Example, "threads"));
         File.WriteAllText(Path.Combine(Example, "campaign.md"), "# The Empty Ferry\n\nWords below the name.\n");
+        File.WriteAllText(Path.Combine(Example, ".gitignore"), ".studio/\n");
         File.WriteAllText(Path.Combine(Example, "threads", "cass.md"), "---\ntitle: Cass\n---\nNotes.\n");
         Run(Example, "init", "-q", "-b", "main");
         Run(Example, "add", "-A");
@@ -72,7 +73,7 @@ public sealed class NewCampaignTests : IDisposable
         var c = store.Load("practice")!;
         Assert.Equal("Practice", c.Name);
         Assert.Equal("Cass", Assert.Single(c.Threads).Title);
-        Assert.Equal("# Practice\n\nWords below the name.\n", File.ReadAllText(Path.Combine(c.Folder, "campaign.md")));
+        Assert.Equal("---\nformat: 1\n---\n# Practice\n\nWords below the name.\n", File.ReadAllText(Path.Combine(c.Folder, "campaign.md")));
         // Nothing leads back to the example, so a sync can never try to send to it.
         Assert.Equal("", Run(c.Folder, "remote"));
         Assert.DoesNotContain("own history", Run(c.Folder, "log", "--all", "--format=%s"));
@@ -80,12 +81,11 @@ public sealed class NewCampaignTests : IDisposable
     }
 
     [Fact]
-    public void The_first_snapshot_holds_everything_or_the_gm_is_told()
+    public void The_first_snapshot_holds_everything()
     {
         var made = Maker().Create("Practice", true);
         var folder = Path.Combine(Library, "practice");
-        // Not every PC that runs the tests has a name set for Git.
-        if (made.Note is not null) { Assert.Contains("snapshot wasn't saved", made.Note); return; }
+        Assert.Null(made.Note);
         Assert.Equal("", Run(folder, "status", "--porcelain"));
         Assert.Equal("Start from The Empty Ferry", Run(folder, "log", "--format=%s"));
     }

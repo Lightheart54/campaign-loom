@@ -130,12 +130,18 @@ format: 1
 # Winter Vale
 ```
 
-- New campaigns get the number. One without it is format 1, because there was no number at first. The app doesn't add it to campaigns
-  that are already there, so nothing in them changes.
-- The app has one number, `CampaignStore.Format`. Raise it only for a change that an older app would misread or damage. A new optional
+- New campaigns get the number. One without it is format 0, because there was no number at first.
+- **Every format change comes with an automatic update from the format before it.** That is a rule the GM set on 2026-12-27. Raise `CampaignStore.Format`
+  and add the step to `Updates.Steps` in the same change; a test fails if one of them is missing. Someone who skipped versions gets every step in between.
+- The update runs by itself when a campaign is read, so it also reaches one that was just imported or copied into the folder. First it copies
+  the markdown files to `.studio/backups/format-…`. If a step fails, everything is put back, and the first page says why the campaign can't be opened.
+- An update isn't saved as a snapshot by itself. It shows up as changes on the Sync page, like any other.
+- A step must be safe to run twice, in case the PC is switched off halfway. The first step that changes more than the number also has to deal with
+  two things: files in the old format that a sync brings in later, from a PC that wasn't updated yet, and undoing the update file by file on the Sync page.
+- Raise the number only for a change that an older app would misread or damage. A new optional
   field at the top of a file isn't one, because the app keeps fields it doesn't know. A new field deeper in a file is one, because an older app reports that
   file as unreadable.
-- Whoever raises it also writes the step that brings older campaigns up to date: with a backup first, and one version at a time.
+- A folder without a `campaign.md` is left as it is.
 - **An older app leaves a newer campaign alone.** The first page lists it and says to update the app. It can still be deleted from the PC. It isn't
   imported, and a sync doesn't bring in a newer format from GitHub: the snapshot is saved on this PC, and the GM can go on working.
 
@@ -358,6 +364,17 @@ Asked for by the GM on 2026-12-27. **New campaign** on the first page makes one,
 - A throwaway copy of the app can't make campaigns, because they would be deleted with it.
 - `ExampleCampaign` in `app/appsettings.json` says where the example is downloaded from.
 
+### Git
+
+Decided by the GM on 2026-12-27: the app brings its own Git, so a GM never has to install it.
+
+- `dotnet publish app -c Release -r win-x64 --self-contained` puts Git for Windows' minimal version in a `git` folder beside the app. It comes from the
+  project's own package on NuGet, and its version is in `app/CampaignLoom.csproj`. Update it there when Git has a security fix. The credential manager is left out, which saves about 55 MB.
+- The PC's own Git comes first if it is version 2.31 or later, because campaigns that the GM cloned use the sign-in it keeps. An older one would ignore the app's sign-in.
+- Running from the source code, with `dotnet run`, uses the PC's Git.
+- Git is under the GPL, version 2. Its license is in the `git` folder, and the notices for a release have to say where its source is.
+- Claude Code doesn't need Git either.
+
 ### Connecting GitHub
 
 The app has a GitHub App. The GM chose that because they want to host Campaign Loom or hand it out as an installable app one day, and one GitHub App can
@@ -373,7 +390,8 @@ serve both. It reaches only the repositories each GM picks and the ones it makes
 - The app makes only private repositories, never deletes one, and never sends a new campaign to one that isn't empty.
 - A campaign put on GitHub this way has `gmstudio.signin = github` in its own Git settings on this PC, and syncs with this sign-in. Any other campaign
   keeps using the PC's own Git sign-in.
-- If Git has no name and email on this PC, snapshots use the GitHub name and GitHub's private address.
+- If Git has no name and email on this PC, snapshots use the GitHub name and GitHub's private address. Without GitHub they use "Campaign Loom" and an address
+  that can't belong to anyone, until GitHub is connected.
 - The app was called GM Studio until 2026-12-27, and Fractal Stories for a few hours after that. Some names it saves on a PC still have the oldest one and have to stay:
   `gmstudio.signin`, and `gm-studio:notes` in the browser. Changing them would lose sync settings or unsaved notes. The `X-Gm-Studio` header stays
   too, because a browser can still have the older `notes.js`.

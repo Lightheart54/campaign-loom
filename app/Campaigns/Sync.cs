@@ -550,12 +550,20 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
         return r;
     }
 
-    /// <summary>Git needs a name and email for a snapshot. If this PC has none, the GitHub account's are used, for this campaign only.</summary>
+    /// <summary>Stands in for the GM on a snapshot. Addresses that end in .invalid can't belong to anyone.</summary>
+    private const string NoName = "Campaign Loom", NoEmail = "gm@campaign-loom.invalid";
+
+    /// <summary>
+    /// Git needs a name and email for a snapshot. If this PC has none, the GitHub account's are used, for this campaign only. Without an
+    /// account, the app's own name is.
+    /// </summary>
     private void Identify(Campaign c)
     {
-        if (account is not { Login: { } login, Email: { } email } || Git(c, "config", "user.email").Text.Trim().Length > 0) return;
-        Git(c, "config", "user.email", email);
-        if (Git(c, "config", "user.name").Text.Trim().Length == 0) Git(c, "config", "user.name", login);
+        var (login, email) = account is { Login: { } l, Email: { } e } ? (l, e) : (NoName, NoEmail);
+        var (hasName, hasEmail) = (Git(c, "config", "user.name").Text.Trim(), Git(c, "config", "user.email").Text.Trim());
+        // What stood in for them makes way for the GitHub account's as soon as there is one.
+        if (hasEmail.Length == 0 || hasEmail == NoEmail && email != NoEmail) Git(c, "config", "user.email", email);
+        if (hasName.Length == 0 || hasName == NoName && login != NoName) Git(c, "config", "user.name", login);
     }
 
     /// <summary>Joins both histories in one new snapshot, without touching the files in the folder.</summary>
@@ -746,6 +754,26 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
 
     private static string Must(Reply r) => r.Code == 0 ? r.Text : throw new GitException(Reason(r));
 
+    private static readonly Lazy<string> Program = new(() => Choose(Path.Combine(AppContext.BaseDirectory, "git", "cmd", "git.exe"), "git"));
+
+    /// <summary>
+    /// The Git to use. The PC's own comes first, because campaigns that the GM cloned need the sign-in it keeps. The one that comes with
+    /// the app is for a PC without Git, or with one from before 2.31, which would ignore the app's own sign-in.
+    /// </summary>
+    internal static string Choose(string included, string own)
+    {
+        if (!File.Exists(included)) return own;
+        try
+        {
+            using var asked = Process.Start(new ProcessStartInfo(own, "--version") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!;
+            var said = asked.StandardOutput.ReadToEndAsync();
+            if (!asked.WaitForExit(TimeSpan.FromSeconds(10))) { asked.Kill(true); return included; }
+            var number = System.Text.RegularExpressions.Regex.Match(said.Result, @"^git version (\d+\.\d+)");
+            return number.Success && Version.Parse(number.Groups[1].Value) >= new Version(2, 31) ? own : included;
+        }
+        catch (System.ComponentModel.Win32Exception) { return included; }
+    }
+
     internal static Reply Git(Campaign c, params string[] args) => Feed(c, null, null, args);
 
     private static Reply Feed(Campaign c, byte[]? input, string? index, params string[] args) => Feed(c, input, index, args, null, Patience);
@@ -753,7 +781,7 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
     private static Reply Feed(Campaign c, byte[]? input, string? index, string[] args, string? token, TimeSpan wait)
     {
         var utf8 = new UTF8Encoding(false);
-        var start = new ProcessStartInfo("git")
+        var start = new ProcessStartInfo(Program.Value)
         {
             WorkingDirectory = c.Folder, UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardErrorEncoding = utf8,
@@ -777,6 +805,7 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
 
         Process process;
         try { process = Process.Start(start)!; }
+        catch (System.ComponentModel.Win32Exception) when (!Directory.Exists(c.Folder)) { throw new GitException("This campaign's folder isn't there any more."); }
         catch (System.ComponentModel.Win32Exception) { throw new GitException("Git isn't installed on this PC, so campaigns can't be saved to GitHub."); }
         using (process)
         {

@@ -24,11 +24,11 @@ winget install -e --id Anthropic.ClaudeCode
 
 Then close PowerShell and open it again, so it finds the new programs.
 
-### 2. Tell Git who you are
+### 2. Tell Git who you are (optional)
 
 Git puts a name and email on every snapshot of a campaign. **Anyone who can see a campaign's repository can see both.**
 
-If you plan to [connect GitHub](#connect-github) before you make a campaign, you can skip this step. The app then uses your GitHub name and the private address GitHub gives you. Otherwise, set them here. To keep your own email out of it, use that private address, which is under **Settings > Emails** on GitHub.
+You can skip this step. The app then uses your GitHub name and the private address GitHub gives you if you [connect GitHub](#connect-github), and "Campaign Loom" if you don't. To use a name of your own, set it here. To keep your own email out of it, use that private address, which is under **Settings > Emails** on GitHub.
 
 ```powershell
 git config --global user.name "YOUR-GITHUB-NAME"
@@ -189,7 +189,6 @@ Three of them use the example campaign, and are skipped when it isn't in `librar
 | Claude Code was not found | Do step 3. If `claude` works in PowerShell, restart the app from a new PowerShell window. |
 | The GitHub sign-in has ended | Choose **Connect GitHub** on the first page again. |
 | GitHub didn't accept this PC's sign-in | This is a campaign you cloned yourself, which uses Git's own sign-in. Run `git push` in the campaign's folder once. |
-| Git asks who you are | Connect GitHub, or do step 2. |
 | The address is already in use | Campaign Loom is already running in another window. |
 | A campaign you added isn't in the list | Check that it is in your campaigns folder, which the first page shows, with its `campaign.md` directly inside its own folder. |
 | It was saved by a newer version of Campaign Loom | Update the app on this PC. Until then the campaign can't be opened, so nothing in it is changed or lost. |
