@@ -1,8 +1,8 @@
 namespace GmStudio.Campaigns;
 
-public record CodifyResult(IReadOnlyCollection<CampaignThread> Threads, int Applied, IReadOnlyList<Fact> Flagged);
+public record CodifyResult(IReadOnlyCollection<CampaignThread> Threads, int Applied, IReadOnlyList<Entry> Flagged);
 
-/// <summary>Turns the GM's debrief decisions into facts. The only place that creates canon.</summary>
+/// <summary>Turns the GM's debrief decisions into entries. The only place that creates canon.</summary>
 public static class Codifier
 {
     public static bool IsReady(Campaign c, DebriefItem i) =>
@@ -13,18 +13,17 @@ public static class Codifier
     public static CodifyResult Apply(Campaign c, Session session)
     {
         var touched = new HashSet<CampaignThread>();
-        var flagged = new List<Fact>();
+        var flagged = new List<Entry>();
         var applied = 0;
 
         foreach (var item in session.Items.Where(i => IsReady(c, i)))
         {
             var thread = c.Threads.First(t => t.Key == item.Thread);
-            var fact = thread.Facts.FirstOrDefault(f => f.Id == item.Fact);
+            var fact = thread.Entries.FirstOrDefault(f => f.Id == item.Entry);
             if (fact is null)
             {
-                fact = new Fact { Id = NextId(thread), Text = item.Text, Source = item.Source };
-                thread.Facts.Add(fact);
-                item.Fact = fact.Id;
+                fact = Entry.New(c, thread, item.Text, item.Source, null);
+                item.Entry = fact.Id;
             }
 
             switch (item.Outcome)
@@ -33,23 +32,19 @@ public static class Codifier
                     MakeCanon(fact, item, session);
                     break;
                 case Outcome.Changed:
-                    var actual = new Fact
-                    {
-                        Id = NextId(thread), Text = item.Actual!.Trim(), Source = "table",
-                        Replaces = fact.Id, DependsOn = [.. fact.DependsOn],
-                    };
+                    var actual = Entry.New(c, thread, item.Actual!, "table", null);
+                    (actual.Replaces, actual.DependsOn) = (fact.Id, [.. fact.DependsOn]);
                     MakeCanon(actual, item, session);
                     Retire(fact);
-                    Flag(c, thread, fact.Id, actual.Id, touched, flagged);
-                    thread.Facts.Add(actual);
-                    item.Fact = actual.Id;
+                    Flag(c, fact.Id, actual.Id, touched, flagged);
+                    item.Entry = actual.Id;
                     break;
                 case Outcome.NotYet:
                     fact.Shelved = true;
                     break;
                 case Outcome.Dropped:
                     Retire(fact);
-                    Flag(c, thread, fact.Id, null, touched, flagged);
+                    Flag(c, fact.Id, null, touched, flagged);
                     break;
             }
 
@@ -61,7 +56,7 @@ public static class Codifier
         return new(touched, applied, flagged.Where(f => f.Review).Distinct().ToList());
     }
 
-    private static void MakeCanon(Fact f, DebriefItem item, Session session)
+    private static void MakeCanon(Entry f, DebriefItem item, Session session)
     {
         f.State = FactState.Canon;
         f.Session = session.Id;
@@ -70,31 +65,25 @@ public static class Codifier
         if (!item.Secret && !f.KnownBy.Contains("party")) f.KnownBy.Add("party");
     }
 
-    private static void Retire(Fact f)
+    private static void Retire(Entry f)
     {
         f.State = FactState.Retired;
         f.Shelved = false;
         f.Review = false;
     }
 
-    /// <summary>Marks every live fact built on a changed one, and points it at the replacement.</summary>
-    internal static void Flag(Campaign c, CampaignThread owner, string oldId, string? newId,
-        HashSet<CampaignThread> touched, List<Fact> flagged)
+    /// <summary>Marks every live entry built on a changed one, and points it at the replacement.</summary>
+    internal static void Flag(Campaign c, string oldId, string? newId, HashSet<CampaignThread> touched, List<Entry> flagged)
     {
         foreach (var thread in c.Threads)
-        foreach (var fact in thread.Facts.Where(f => f.State != FactState.Retired))
+        foreach (var fact in thread.Entries.Where(f => f.State != FactState.Retired))
         for (var n = 0; n < fact.DependsOn.Count; n++)
         {
-            var reference = fact.DependsOn[n];
-            var isLocal = thread == owner && reference == oldId;
-            if (!isLocal && reference != $"{owner.Key}#{oldId}") continue;
-            if (newId is not null) fact.DependsOn[n] = isLocal ? newId : $"{owner.Key}#{newId}";
+            if (fact.DependsOn[n] != oldId) continue;
+            if (newId is not null) fact.DependsOn[n] = newId;
             fact.Review = true;
             flagged.Add(fact);
             touched.Add(thread);
         }
     }
-
-    internal static string NextId(CampaignThread t) =>
-        "f" + (t.Facts.Select(f => int.TryParse(f.Id.TrimStart('f'), out var n) ? n : 0).DefaultIfEmpty().Max() + 1);
 }

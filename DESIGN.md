@@ -1,7 +1,7 @@
 # GM Studio: design draft
 
-Status: steps 1 to 3 (interview, threads, concept), the debrief (6) and threads that can be worked on at any time (story threads, player characters and NPCs) are built. So are links between pages and free-form notes. Steps 4 and 5 are not. Journal entries, working canon and
-table feedback are a draft only: see "Draft: journals and working canon". Checked against parts of six chats from the Souls for Hire
+Status: steps 1 to 3 (interview, threads, concept), the debrief (6) and threads that can be worked on at any time (story threads, player characters and NPCs) are built. So are links between pages and free-form notes. Facts are stored as entries, one file each, and each campaign is its own repository. Steps 4 and 5 are not built. Journal pages, promoting text, working canon and
+table feedback are planned, not built: see "Draft: journals and working canon". Checked against parts of six chats from the Souls for Hire
 and DC Souls projects. The projects' context files (13 and 7) have not been read.
 
 `docs/architecture.svg` shows how the parts fit together, and which exist and which are planned.
@@ -51,16 +51,20 @@ and the player recap had to leave it out. So there are two exports: a GM brief a
 ## Files
 
 ```
-campaigns/<campaign>/
+library/<campaign>/     its own private Git repository
   campaign.md
-  sessions/   threads/
+  sessions/   threads/   entries/
 ```
+
+`library/` sits inside the app's folder but isn't part of the app's repository. Each campaign in it is its own
+repository: Souls for Hire and DC Souls. The Souls for Hire files from before the move stay in the app's history.
 
 Player characters and NPCs are threads with a different `type`, in the same folder. Factions and
 locations can become types the same way.
 
-Each file is markdown with YAML front matter. Facts live in the front matter because one NPC
-usually has a mix of canon and tentative facts. The body is free-form notes, never treated as canon.
+Each file is markdown with YAML front matter. A fact is an entry with a state, and each entry is its own file, so
+one NPC can have a mix of canon and tentative facts. The first page in `on` is the thread the entry belongs to.
+The body of a thread is free-form notes, never treated as canon. The examples are sample text.
 
 ```markdown
 ---
@@ -69,26 +73,28 @@ title: Who really rules Autumn Dusk?
 status: open            # open | dormant | resolved | dropped
 last_touched: s15
 links: [threads/vaeltharion]
-facts:
-  - id: f1
-    text: The Lord of Autumn Dusk is imprisoned in the Cinders stronghold.
-    state: canon
-    session: s15
-    source: table
-    known_by: [party]
-  - id: f2
-    text: The imprisoned Lord is Vaeltharion.
-    state: prepped
-    source: gm
-    replaces: f3
-    depends_on: [f1]
-  - id: f3
-    text: Vaeltharion is only a representative of the Autumn Dusk court.
-    state: retired
-    source: claude
 ---
 Loose notes go here.
 ```
+
+`entries/2026-12-25-the-imprisoned-lord.md`:
+
+```markdown
+---
+type: entry
+on: [threads/autumn-dusk]
+written: 2026-12-25T18:40
+state: prepped
+source: gm
+replaces: entries/2026-12-24-only-a-representative
+depends_on: [entries/2026-12-25-the-lord-is-held]
+---
+The imprisoned Lord is Vaeltharion.
+```
+
+An entry can also have `session` and `known_by`. Saving writes only the entries that changed. A thread that still
+has facts in its front matter is reported as a file that couldn't be read, and is left alone. An entry whose
+thread is missing is reported too.
 
 Any thread can also have `aliases` and a `summary`. A player character has a `player`, and an NPC has a
 `role`. The summary is the GM's own description, passed to Claude as a description and not as canon.
@@ -112,10 +118,10 @@ these files, and build the linking here.
 - Notes are not facts. Only the chat on that thread's own page gets them, marked as unconfirmed. Session
   steps never do. Claude gets links as plain words.
 - A `[[link]]` between two threads joins them for the idea chat, like an entry in `links`.
-- Fields the app doesn't know are kept word for word, and the GM can add simple ones. This is only for the
-  top level of a file: an unknown key inside a fact still makes the file unreadable, and it is left alone.
-- A campaign folder holds everything about the campaign and refers to nothing outside it, so it could
-  become its own repository. In Obsidian, links by title don't resolve, because it goes by file name.
+- Fields the app doesn't know are kept word for word, and the GM can add simple ones. This works for
+  threads, sessions and entries.
+- A campaign folder holds everything about the campaign and refers to nothing outside it, because it is
+  its own repository. In Obsidian, links by title don't resolve, because it goes by file name.
 
 Thread status and fact certainty are separate: an open thread can hold canon facts.
 Factions also carry clocks. Each tick records its session and cause, and has a certainty state too,
@@ -233,7 +239,8 @@ Decided by the GM on 2026-12-26:
 - At the table the GM wants a slimmer view, closer to the earlier session prep page (the tabbed viewer made by
   the gm-prep-studio skill): the NPCs, secrets, quick notes, and chat about different elements.
 - Each campaign gets its own private repository. This is to be settled before journals are built, so the files
-  move only once. Nothing has been moved yet.
+  move only once. Moved on 2026-12-26: the 14 Souls for Hire facts became 14 entries, with
+  the same text, states and links.
 - Resources start with maps, handouts, stat blocks and rules references. This is a first cut.
 - The GM wants to see an SVG mockup before anything is built: `docs/mockups/workspace.svg` and
   `docs/mockups/table.svg`. The GM is happy with both as a starting point, including the crossed-out text. The
@@ -251,7 +258,7 @@ Decided by the GM on 2026-12-26: each journal entry is its own file. That makes 
 of one entry, and to fork or supersede it. The rest of this part is Claude's proposal for how that looks.
 
 ```
-campaigns/<campaign>/
+library/<campaign>/
   campaign.md
   sessions/   threads/
   entries/    2026-12-25-freeing-the-lord.md
@@ -290,7 +297,7 @@ known_by: []            # nobody but the GM
 The gnomes hold the Lord's signet, and he won't leave without it.
 ```
 
-An entry with a state can also have the fields a fact has: `session`, `known_by`, `depends_on` and `replaces`.
+An entry with a state can also have `session`, `known_by`, `depends_on` and `replaces`.
 Canon marked before play has no `session`, and that is what the flag is based on.
 
 | What the GM does | New entry | Old entry |
@@ -309,7 +316,9 @@ Canon marked before play has no `session`, and that is what the flag is based on
   files, like backlinks.
 - **Claude is not given superseded passages or retired entries**, unless the GM adds them. It gets the newer
   entry with its label, so an idea already taken isn't offered again.
-- Backups copy only `threads/` and `sessions/` today. They would have to include `entries/` too.
+- Backups copy `threads/`, `sessions/` and `entries/`.
+- Built so far: entries with a state, shown as facts on their thread. Entries without a state, `from`, promoting,
+  forking and showing an entry on several pages are not built.
 
 ### How settled, and who knows
 
@@ -387,8 +396,6 @@ Proposed by Claude:
 ### Still open
 
 - What are the two unlabeled boxes under the status in the sketch's options box?
-- Do the facts in a thread's front matter become entries too, or do both stay? Having both means two places where
-  canon can live. Moving them would touch every existing thread file, so nothing moves until the GM decides.
 - Can a thread sit in more than one place in the left column?
 - When a generated summary is refreshed, what happens to the GM's edits?
 - Does a session prepared this way still go through separate steps, each with its own gate?
@@ -396,6 +403,29 @@ Proposed by Claude:
 - Does something marked canon early get checked again at the debrief?
 - What carries back from an entry's sub-conversation to the interview? Today each step has one conversation.
 - Do entries replace the free-form notes? Today notes are one block in the body of a thread or session file.
+
+## Technology
+
+Decided by the GM on 2026-12-26: .NET 10, MudBlazor for the screens, and Aspire, so that putting the app online
+later is easier. This is planned. The app runs on .NET 8 with its own styles until the conversion is done.
+
+- **MudBlazor** (9.17 when checked) replaces the hand-written controls. New screens are built in it from the start.
+- **Aspire** (17.0 when checked) adds two small projects: an AppHost, which describes what runs and starts it, and
+  shared defaults for health checks and logs. The app can still be started without the AppHost.
+- An AppHost in C# needs the .NET 10 SDK and Aspire's command-line tool on the PC. Docker is only for parts that
+  run in containers, and this app has none.
+
+Hosting and sign-in are not being built now. Aspire describes and deploys the app, but doesn't solve these:
+
+| Today | What online would need |
+|:--|:--|
+| Campaigns are files in a folder on the GM's PC | Storage that outlives a restart, such as a mounted disk or a clone of each campaign's repository, and a rule for edits made in two places |
+| Chat starts the Claude Code installed on the PC, with the GM's own sign-in | Another way to reach Claude, such as the Claude API with its own key and cost, or the PC staying on to do that part |
+| Only this PC can open the app, so there is no sign-in | Sign-in before anything is public, because campaigns hold GM secrets |
+| Chats and backups sit in `.studio/`, outside Git | The same lasting, private storage |
+| One copy of the app reads and writes the files | Either stay at one copy, or add locking |
+
+To keep that possible, file access stays inside the campaign store, and starting Claude stays inside the runner.
 
 ## First version
 

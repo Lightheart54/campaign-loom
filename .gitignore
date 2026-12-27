@@ -24,3 +24,6 @@ appsettings.Local.json
 # Local Claude state
 .claude/settings.local.json
 .claude/worktrees/
+
+# Campaigns. Each one is a repo of its own.
+library/

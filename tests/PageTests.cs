@@ -73,7 +73,7 @@ public sealed class PageTests : IDisposable
         var c = store.Load("my game")!;
         var t = ThreadEditor.New(c, type, "Someone");
         t.Links = ["threads/a"];
-        foreach (var state in FactState.All) t.Facts.Add(new() { Id = $"f{t.Facts.Count + 1}", Text = $"A {state} fact", State = state });
+        foreach (var state in FactState.All) t.Entries.Add(new() { Id = $"entries/{state}", Text = $"A {state} fact", State = state });
         Assert.True(store.Create(c, t));
 
         var html = await Render(typeof(ThreadPage), new() { ["Slug"] = "my game", ["Name"] = "someone" });

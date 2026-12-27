@@ -12,26 +12,26 @@ public class ThreadTests
         var pc = new CampaignThread
         {
             Key = "threads/bran", Type = ThreadType.Pc, Title = "Bran", Player = "Sam", Summary = "A quiet smith",
-            Facts = [new() { Id = "f1", Text = "PC CANON", State = FactState.Canon }, new() { Id = "f2", Text = "PC PREP", State = FactState.Prepped }, new() { Id = "f3", Text = "PC IDEA" }],
+            Entries = [new() { Id = "f1", Text = "PC CANON", State = FactState.Canon }, new() { Id = "f2", Text = "PC PREP", State = FactState.Prepped }, new() { Id = "f3", Text = "PC IDEA", State = FactState.Idea }],
         };
         var npc = new CampaignThread
         {
             Key = "threads/maren", Type = ThreadType.Npc, Title = "Elder Maren", Role = "village elder", Aliases = ["Gran"], Links = ["threads/story"],
-            Facts =
+            Entries =
             [
                 new() { Id = "f1", Text = "NPC CANON", State = FactState.Canon }, new() { Id = "f2", Text = "NPC PREP", State = FactState.Prepped },
-                new() { Id = "f3", Text = "NPC IDEA" }, new() { Id = "f4", Text = "NPC RETIRED", State = FactState.Retired },
+                new() { Id = "f3", Text = "NPC IDEA", State = FactState.Idea }, new() { Id = "f4", Text = "NPC RETIRED", State = FactState.Retired },
             ],
         };
         var story = new CampaignThread
         {
             Key = "threads/story", Title = "Story",
-            Facts = [new() { Id = "f1", Text = "STORY CANON", State = FactState.Canon }, new() { Id = "f2", Text = "STORY IDEA" }],
+            Entries = [new() { Id = "f1", Text = "STORY CANON", State = FactState.Canon }, new() { Id = "f2", Text = "STORY IDEA", State = FactState.Idea }],
         };
         var far = new CampaignThread
         {
             Key = "threads/far", Title = "Far",
-            Facts =
+            Entries =
             [
                 new() { Id = "f1", Text = "UNRELATED CANON", State = FactState.Canon },
                 new() { Id = "f2", Text = "Gran left the village.", State = FactState.Canon },
@@ -87,23 +87,23 @@ public class ThreadTests
         s.Concept!.Pieces[0].Decision = Decision.Accepted;
         s.Concept.Summary = "S";
         Planner.Approve(c, s);
-        Assert.Equal(FactState.Prepped, Assert.Single(made.Facts).State);
+        Assert.Equal(FactState.Prepped, Assert.Single(made.Entries).State);
     }
 
     [Fact]
     public void Nothing_here_can_make_or_change_canon()
     {
         var (c, _, npc, _) = Setup();
-        foreach (var f in npc.Facts.ToList())
+        foreach (var f in npc.Entries.ToList())
         {
             Assert.False(ThreadEditor.CanSetState(npc, f, FactState.Canon));
             Assert.Empty(ThreadEditor.SetState(c, npc, f, FactState.Canon).Threads);
         }
-        var canon = npc.Facts[0];
+        var canon = npc.Entries[0];
         foreach (var state in FactState.All) ThreadEditor.SetState(c, npc, canon, state);
         ThreadEditor.Reword(c, npc, canon, "Changed");
         Assert.Equal((FactState.Canon, "NPC CANON"), (canon.State, canon.Text));
-        Assert.Single(npc.Facts, f => f.State == FactState.Canon);
+        Assert.Single(npc.Entries, f => f.State == FactState.Canon);
         Assert.Null(npc.LastTouched);
     }
 
@@ -111,9 +111,9 @@ public class ThreadTests
     public void Kept_suggestions_are_ideas_and_the_gm_can_promote_drop_and_bring_them_back()
     {
         var (c, _, npc, _) = Setup();
-        Assert.True(ThreadEditor.AddIdea(npc, " New one ", "claude"));
-        Assert.False(ThreadEditor.AddIdea(npc, "new one", "claude"));
-        var f = npc.Facts[^1];
+        Assert.True(ThreadEditor.AddIdea(c, npc, " New one ", "claude"));
+        Assert.False(ThreadEditor.AddIdea(c, npc, "new one", "claude"));
+        var f = npc.Entries[^1];
         Assert.Equal(("New one", FactState.Idea, "claude"), (f.Text, f.State, f.Source));
         foreach (var state in new[] { FactState.Prepped, FactState.Idea, FactState.Retired, FactState.Idea })
         {
@@ -121,7 +121,7 @@ public class ThreadTests
             Assert.Equal(state, f.State);
         }
         ThreadEditor.SetState(c, npc, f, FactState.Retired);
-        npc.Facts.Add(new() { Id = "f9", Text = "Newer", Replaces = f.Id });
+        npc.Entries.Add(new() { Id = "f9", Text = "Newer", State = FactState.Idea, Replaces = f.Id });
         Assert.False(ThreadEditor.CanSetState(npc, f, FactState.Idea));
     }
 
@@ -136,13 +136,13 @@ public class ThreadTests
         s.Concept!.Pieces.ForEach(p => p.Decision = Decision.Accepted);
         s.Concept.Summary = "S";
         Planner.Approve(c, s);
-        var fact = npc.Facts.Single(f => f.Text == "PLANNED");
-        story.Facts.Add(new() { Id = "f9", Text = "Built on it", State = FactState.Prepped, DependsOn = [$"{npc.Key}#{fact.Id}"] });
+        var fact = npc.Entries.Single(f => f.Text == "PLANNED");
+        story.Entries.Add(new() { Id = "f9", Text = "Built on it", State = FactState.Prepped, DependsOn = [fact.Id] });
 
         var change = ThreadEditor.SetState(c, npc, fact, FactState.Retired);
         Assert.Contains(story, change.Threads);
         Assert.Contains(s, change.Sessions);
-        Assert.True(story.Facts[^1].Review);
+        Assert.True(story.Entries[^1].Review);
         Assert.DoesNotContain("PLANNED", Brief.Concept(c, s));
         Planner.Approve(c, s);
         Assert.Equal(FactState.Retired, fact.State);
@@ -177,7 +177,7 @@ public class ThreadTests
         try
         {
             var folder = Directory.CreateDirectory(Path.Combine(root, "c", "threads")).FullName;
-            var old = "---\ntitle: Old\nfacts:\n- {id: f1, text: Hi, state: canon}\n---\nNotes\n";
+            var old = "---\ntitle: Old\n---\nNotes\n";
             File.WriteAllText(Path.Combine(folder, "old.md"), old);
             File.WriteAllText(Path.Combine(folder, "typed.md"), old.Replace("title: Old", "type: thread\ntitle: Typed"));
             File.WriteAllText(Path.Combine(folder, "odd.md"), "---\ntype: dragon\ntitle: Odd\n---\n");

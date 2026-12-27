@@ -58,7 +58,7 @@ public static partial class Links
             Add(page, InNotes, page.Body, Find(page.Body));
             if (page is not CampaignThread t) continue;
             Add(t, InSummary, t.Summary ?? "", FindPlain(t.Summary));
-            foreach (var f in t.Facts.Where(f => f.State != FactState.Retired)) Add(t, f.State, f.Text, FindPlain(f.Text));
+            foreach (var f in t.Entries.Where(f => f.State != FactState.Retired)) Add(t, f.State ?? InNotes, f.Text, FindPlain(f.Text));
         }
         return refs;
 
@@ -125,7 +125,7 @@ public static partial class Links
 
             var summary = Replace(t.Summary ?? "", FindPlain(t.Summary), old, l => New(l, false));
             if (summary != (t.Summary ?? "")) { t.Summary = summary; changed.Add(t); }
-            foreach (var f in t.Facts.Where(f => f.State != FactState.Retired))
+            foreach (var f in t.Entries.Where(f => f.State != FactState.Retired))
             {
                 var text = Replace(f.Text, FindPlain(f.Text), old, l => New(l, f.State == FactState.Canon));
                 if (text == f.Text) continue;

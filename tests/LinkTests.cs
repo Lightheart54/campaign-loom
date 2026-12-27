@@ -11,8 +11,11 @@ public sealed class LinkTests : IDisposable
     public LinkTests()
     {
         Put("threads/maren", "type: npc\ntitle: Elder Maren\naliases: [Gran]\n", "");
-        Put("threads/cassia", "title: Cassia's way out\nfacts:\n- {id: f1, text: 'Her [[gran]] waits.', state: canon}\n- {id: f2, text: 'Old [[Elder Maren]] plan', state: retired}\n- {id: f3, text: 'Ask [[Elder Maren]]', state: prepped}\n",
+        Put("threads/cassia", "title: Cassia's way out\n",
             "First line\n\n- See [[elder maren|the elder]] and [[Nobody]].\n\n`[[Elder Maren]]` is an example.\n");
+        PutEntry("1", "threads/cassia", "canon", "Her [[gran]] waits.");
+        PutEntry("2", "threads/cassia", "retired", "Old [[Elder Maren]] plan");
+        PutEntry("3", "threads/cassia", "prepped", "Ask [[Elder Maren]]");
         Put("sessions/s2", "type: session\nid: s2\ntitle: Beneath the Cinders\n", "Met [[Elder Maren]] and [[threads/cassia|Cassia]].\n");
         store = new CampaignStore(root);
     }
@@ -29,6 +32,8 @@ public sealed class LinkTests : IDisposable
         Directory.CreateDirectory(Path.GetDirectoryName(PathOf(key))!);
         File.WriteAllText(PathOf(key), $"---\n{yaml}---\n{body}");
     }
+    private void PutEntry(string name, string on, string state, string text) =>
+        Put($"entries/{name}", $"type: entry\non: [{on}]\nstate: {state}\n", text + "\n");
     private Campaign Load()
     {
         var c = store.Load("g")!;
@@ -89,9 +94,9 @@ public sealed class LinkTests : IDisposable
         var (notes, _) = Links.Rename(c, maren, "Maren of the Vale");
         Assert.Contains(notes, n => n.Notes.Contains("See [[Maren of the Vale|the elder]] and [[Nobody]]") && n.Notes.Contains("`[[Elder Maren]]`"));
         Assert.Contains(notes, n => n.Notes == "Met [[Maren of the Vale]] and [[threads/cassia|Cassia]].\n");
-        Assert.Equal(["Her [[gran]] waits.", "Old [[Elder Maren]] plan", "Ask [[Maren of the Vale]]"], ((CampaignThread)Page(c, "threads/cassia")).Facts.Select(f => f.Text));
+        Assert.Equal(["Her [[gran]] waits.", "Old [[Elder Maren]] plan", "Ask [[Maren of the Vale]]"], ((CampaignThread)Page(c, "threads/cassia")).Entries.Select(f => f.Text));
 
-        var canon = ((CampaignThread)Page(c, "threads/cassia")).Facts[0];
+        var canon = ((CampaignThread)Page(c, "threads/cassia")).Entries[0];
         canon.Text = "Her [[Maren of the Vale]] waits.";
         Links.Rename(c, maren, "M");
         Assert.Equal("Her [[M|Maren of the Vale]] waits.", canon.Text);
@@ -123,7 +128,7 @@ public sealed class LinkTests : IDisposable
     {
         var c = Load();
         var maren = Page(c, "threads/maren");
-        foreach (var name in new[] { "title", "Known", "last_touched", " " }) Assert.Equal(name == "Known", CampaignStore.CanAddField(maren, name));
+        foreach (var name in new[] { "title", "Known", "last_touched", "facts", " " }) Assert.Equal(name == "Known", CampaignStore.CanAddField(maren, name));
         maren.Extra.Add(CampaignStore.Field("home: town", "yes: #1\nline"));
         store.Save(c, maren);
         var saved = Assert.Single(Page(Load(), "threads/maren").Extra);
@@ -177,7 +182,8 @@ public sealed class LinkTests : IDisposable
     [Fact]
     public void A_retired_fact_does_not_join_threads()
     {
-        Put("threads/old", "title: Old\nfacts:\n- {id: f1, text: 'With [[Gran]]', state: retired}\n", "");
+        Put("threads/old", "title: Old\n", "");
+        PutEntry("4", "threads/old", "retired", "With [[Gran]]");
         var c = Load();
         Assert.DoesNotContain(ThreadEditor.Related(c, (CampaignThread)Page(c, "threads/maren")), t => t.Title == "Old");
     }

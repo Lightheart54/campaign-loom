@@ -12,18 +12,18 @@ public class CampaignTests
         c.Threads.Add(new CampaignThread
         {
             Key = "threads/a", Title = "A",
-            Facts =
+            Entries =
             [
                 new() { Id = "f1", Text = "Base", State = FactState.Prepped },
                 new() { Id = "f2", Text = "Built on base", State = FactState.Prepped, DependsOn = ["f1"] },
-                new() { Id = "f3", Text = "SECRET IDEA" },
+                new() { Id = "f3", Text = "SECRET IDEA", State = FactState.Idea },
                 new() { Id = "f4", Text = "OLD PLAN", State = FactState.Retired },
             ],
         });
         c.Threads.Add(new CampaignThread
         {
             Key = "threads/b", Title = "B",
-            Facts = [new() { Id = "f1", Text = "Elsewhere", State = FactState.Canon, DependsOn = ["threads/a#f1"] }],
+            Entries = [new() { Id = "b1", Text = "Elsewhere", State = FactState.Canon, DependsOn = ["f1"] }],
         });
         var s = new Session { Id = "s1", Title = "One", Items = [.. items] };
         c.Sessions.Add(s);
@@ -31,14 +31,14 @@ public class CampaignTests
     }
 
     private static DebriefItem Item(string outcome, string? fact = "f1", string? actual = null, bool secret = false) =>
-        new() { Id = "i1", Text = "Text", Thread = "threads/a", Fact = fact, Outcome = outcome, Actual = actual, Secret = secret };
+        new() { Id = "i1", Text = "Text", Thread = "threads/a", Entry = fact, Outcome = outcome, Actual = actual, Secret = secret };
 
     [Fact]
     public void Happened_makes_canon_with_its_session()
     {
         var (c, s) = Setup(Item(Outcome.Happened));
         Codifier.Apply(c, s);
-        var f = c.Threads[0].Facts[0];
+        var f = c.Threads[0].Entries[0];
         Assert.Equal((FactState.Canon, "s1"), (f.State, f.Session));
         Assert.Contains("party", f.KnownBy);
         Assert.Equal("s1", c.Threads[0].LastTouched);
@@ -49,7 +49,7 @@ public class CampaignTests
     {
         var (c, s) = Setup(Item(Outcome.Happened, secret: true));
         Codifier.Apply(c, s);
-        Assert.DoesNotContain("party", c.Threads[0].Facts[0].KnownBy);
+        Assert.DoesNotContain("party", c.Threads[0].Entries[0].KnownBy);
     }
 
     [Fact]
@@ -57,14 +57,14 @@ public class CampaignTests
     {
         var (c, s) = Setup(Item(Outcome.Changed, actual: "What really happened"));
         var result = Codifier.Apply(c, s);
-        var facts = c.Threads[0].Facts;
+        var facts = c.Threads[0].Entries;
         Assert.Equal(FactState.Retired, facts[0].State);
         var added = facts.Single(f => f.Replaces == "f1");
-        Assert.Equal(("f5", FactState.Canon, "What really happened"), (added.Id, added.State, added.Text));
+        Assert.Equal((FactState.Canon, "What really happened"), (added.State, added.Text));
         Assert.True(facts[1].Review);
-        Assert.Equal(["f5"], facts[1].DependsOn);
-        Assert.True(c.Threads[1].Facts[0].Review);
-        Assert.Equal(["threads/a#f5"], c.Threads[1].Facts[0].DependsOn);
+        Assert.Equal([added.Id], facts[1].DependsOn);
+        Assert.True(c.Threads[1].Entries[0].Review);
+        Assert.Equal([added.Id], c.Threads[1].Entries[0].DependsOn);
         Assert.Equal(2, result.Flagged.Count);
         Assert.Equal(2, result.Threads.Count);
     }
@@ -74,7 +74,7 @@ public class CampaignTests
     {
         var (c, s) = Setup(Item(Outcome.NotYet));
         Codifier.Apply(c, s);
-        var f = c.Threads[0].Facts[0];
+        var f = c.Threads[0].Entries[0];
         Assert.Equal(FactState.Prepped, f.State);
         Assert.True(f.Shelved);
         Assert.Null(c.Threads[0].LastTouched);
@@ -96,7 +96,7 @@ public class CampaignTests
         var (c, s) = Setup(Item(Outcome.Happened, fact: null));
         Assert.Equal(1, Codifier.Apply(c, s).Applied);
         Assert.Equal(0, Codifier.Apply(c, s).Applied);
-        Assert.Equal(5, c.Threads[0].Facts.Count);
+        Assert.Equal(5, c.Threads[0].Entries.Count);
     }
 
     [Fact]
@@ -110,25 +110,72 @@ public class CampaignTests
     }
 
     [Fact]
-    public void Files_round_trip_and_unknown_keys_in_a_fact_are_reported_not_lost()
+    public void Files_round_trip_and_facts_in_the_old_format_are_reported_not_hidden()
     {
         var root = Directory.CreateTempSubdirectory("gmstudio").FullName;
         try
         {
             var threads = Directory.CreateDirectory(Path.Combine(root, "c", "threads")).FullName;
             File.WriteAllText(Path.Combine(threads, "ok.md"),
-                "---\r\ntype: thread\r\ntitle: \"Yes: no\"\r\nfacts:\r\n- {id: f1, text: Hi, state: idea}\r\n---\r\nNotes\r\n---\r\nmore\r\n");
+                "---\r\ntype: thread\r\ntitle: \"Yes: no\"\r\n---\r\nNotes\r\n---\r\nmore\r\n");
             var odd = Path.Combine(threads, "odd.md");
-            File.WriteAllText(odd, "---\ntitle: Odd\nfacts:\n- {id: f1, text: Hi, mood: grim}\n---\n");
+            File.WriteAllText(odd, "---\ntitle: Odd\nfacts:\n- {id: f1, text: Hi, state: canon}\n---\n");
             using var store = new CampaignStore(root);
             var c = store.Load("c")!;
             Assert.Contains("odd.md", Assert.Single(c.Errors));
             store.Save(c, Assert.Single(c.Threads));
             var again = store.Load("c")!.Threads[0];
             Assert.Equal(("Yes: no", "Notes\n---\nmore\n"), (again.Title, again.Body));
-            Assert.Equal(FactState.Idea, again.Facts[0].State);
-            Assert.Contains("mood: grim", File.ReadAllText(odd));
+            Assert.Contains("text: Hi", File.ReadAllText(odd));
             Assert.Null(store.Load(".."));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void Entries_have_their_own_files_and_only_changed_ones_are_written()
+    {
+        var root = Directory.CreateTempSubdirectory("gmstudio").FullName;
+        try
+        {
+            string PathOf(string key) => Path.Combine(root, "c", key + ".md");
+            foreach (var kind in new[] { "threads", "entries" }) Directory.CreateDirectory(Path.Combine(root, "c", kind));
+            File.WriteAllText(PathOf("threads/a"), "---\ntitle: A\n---\n");
+            const string secret = "---\ntype: entry\non: [threads/a, sessions/s1]\nstate: canon\nsession: s1\nmood: grim   # mine\n---\nOne.\n\n- Two\n";
+            File.WriteAllText(PathOf("entries/secret"), secret);
+            File.WriteAllText(PathOf("entries/note"), "---\ntype: entry\non: [threads/a]\n---\nJUST A NOTE\n");
+            File.WriteAllText(PathOf("entries/lost"), "---\ntype: entry\non: [threads/gone]\nstate: canon\n---\nLost\n");
+            var today = $"entries/{DateTime.Now:yyyy-MM-dd}-new-idea";
+            File.WriteAllText(PathOf(today), "---\nbroken\n");
+
+            using var store = new CampaignStore(root);
+            var c = store.Load("c")!;
+            Assert.Equal(2, c.Errors.Count);
+            Assert.Contains(c.Errors, e => e.StartsWith("entries/lost.md") && e.Contains("threads/gone"));
+            var a = Assert.Single(c.Threads);
+            Assert.True(ThreadEditor.AddIdea(c, a, "New idea!", "gm"));
+            store.Save(c, a);
+
+            // Not even the spacing changes in a file whose entry didn't. The broken one is not replaced.
+            Assert.Equal(secret, File.ReadAllText(PathOf("entries/secret")));
+            Assert.Equal("---\nbroken\n", File.ReadAllText(PathOf(today)));
+            var made = store.Load("c")!.Entries.Single(e => e.Text == "New idea!");
+            Assert.Equal((today + "-2", FactState.Idea, "gm", "threads/a"), (made.Id, made.State, made.Source, made.On.Single()));
+
+            var known = a.Entries.Single(e => e.Id == "entries/secret");
+            Assert.Equal((FactState.Canon, "s1", "One.\n\n- Two"), (known.State, known.Session, known.Text));
+            Assert.Empty(known.KnownBy);
+            known.Review = true;
+            store.Save(c, a);
+            var saved = File.ReadAllText(PathOf("entries/secret"));
+            Assert.Contains("mood: grim   # mine\n", saved);
+            Assert.Contains("sessions/s1", saved);
+            Assert.EndsWith("---\nOne.\n\n- Two\n", saved);
+
+            // A note has no certainty, so no session step hears it.
+            c.Sessions.Add(new() { Id = "s1", Key = "sessions/s1" });
+            Assert.DoesNotContain("JUST A NOTE", Brief.Build(c, c.Sessions[0]));
+            Assert.True(File.Exists(Path.Combine(store.Backup(c), "entries", "secret.md")));
         }
         finally { Directory.Delete(root, true); }
     }

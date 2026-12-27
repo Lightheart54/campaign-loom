@@ -68,7 +68,7 @@ public static class Planner
         if (pieces.FirstOrDefault(p => p.Id == replaces && p.Decision == Decision.Pending) is { } old)
         {
             old.Text = text.Trim();
-            if (old.Fact is null) old.Thread = thread ?? old.Thread;
+            if (old.Entry is null) old.Thread = thread ?? old.Thread;
             return true;
         }
         var next = pieces.Select(p => int.TryParse(p.Id.TrimStart('p'), out var n) ? n : 0).DefaultIfEmpty().Max() + 1;
@@ -78,9 +78,9 @@ public static class Planner
 
     /// <summary>True once play has settled the piece. Planning can't change it after that.</summary>
     public static bool IsLocked(Campaign c, ConceptPiece p) =>
-        p.Fact is not null
+        p.Entry is not null
         && (FactOf(c, p)?.State == FactState.Canon
-            || c.Sessions.Any(s => s.Items.Any(i => i.Codified && i.Thread == p.Thread && i.Fact == p.Fact)));
+            || c.Sessions.Any(s => s.Items.Any(i => i.Codified && i.Thread == p.Thread && i.Entry == p.Entry)));
 
     /// <summary>What still stops the concept from being approved, or null when it is ready.</summary>
     public static string? Blocker(Session s)
@@ -100,7 +100,7 @@ public static class Planner
     public static CodifyResult Approve(Campaign c, Session s)
     {
         var touched = new HashSet<CampaignThread>();
-        var flagged = new List<Fact>();
+        var flagged = new List<Entry>();
         if (Blocker(s) is not null) return new(touched, 0, flagged);
 
         var applied = 0;
@@ -116,12 +116,11 @@ public static class Planner
             var fact = FactOf(c, piece);
             if (fact is null)
             {
-                fact = new Fact { Id = Codifier.NextId(thread), Source = piece.Source };
-                thread.Facts.Add(fact);
-                piece.Fact = fact.Id;
+                fact = Entry.New(c, thread, piece.Text, piece.Source, state);
+                piece.Entry = fact.Id;
             }
             else if (fact.State == state && fact.Text == piece.Text) continue;
-            else Codifier.Flag(c, thread, fact.Id, null, touched, flagged);
+            else Codifier.Flag(c, fact.Id, null, touched, flagged);
 
             (fact.Text, fact.State) = (piece.Text, state);
             touched.Add(thread);
@@ -134,6 +133,6 @@ public static class Planner
         return new(touched, applied, flagged.Distinct().ToList());
     }
 
-    private static Fact? FactOf(Campaign c, ConceptPiece p) =>
-        c.Threads.FirstOrDefault(t => t.Key == p.Thread)?.Facts.FirstOrDefault(f => f.Id == p.Fact);
+    private static Entry? FactOf(Campaign c, ConceptPiece p) =>
+        c.Threads.FirstOrDefault(t => t.Key == p.Thread)?.Entries.FirstOrDefault(f => f.Id == p.Entry);
 }

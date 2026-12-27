@@ -19,7 +19,7 @@
 <path d="M377 150V180" fill="none" stroke="#9fb0b0" stroke-width="1.8" marker-end="url(#ah)" marker-start="url(#ah)"/>
 <rect x="44" y="184" width="972" height="676" rx="14" fill="none" stroke="#334043"/>
 <text x="62.0" y="210" font-size="16" fill="#e3e9e8" font-weight="600" class="s">The app</text>
-<text x="134.0" y="210" font-size="13" fill="#9fb0b0">C# and Blazor</text>
+<text x="134.0" y="210" font-size="13" fill="#9fb0b0">C# and Blazor. Moving to .NET 10, MudBlazor and Aspire.</text>
 <text x="64.0" y="238" font-size="13" fill="#9fb0b0" font-weight="600">Screens</text>
 <text x="730.0" y="238" font-size="13" fill="#9fb0b0" font-weight="600">Chat with Claude</text>
 <rect x="64" y="250" width="198" height="78" rx="10" fill="#182022" stroke="#4dd5d5"/>
@@ -75,8 +75,8 @@
 <path d="M377 654V691" fill="none" stroke="#9fb0b0" stroke-width="1.8" marker-end="url(#ah)" marker-start="url(#ah)"/>
 <rect x="64" y="694" width="618" height="72" rx="10" fill="#182022" stroke="#4dd5d5"/>
 <text x="76.0" y="717" font-size="14.5" fill="#e3e9e8" font-weight="600">Campaign store</text>
-<text x="76.0" y="737" font-size="12.5" fill="#9fb0b0">Reads and writes your files, and notices when they change outside the app. Copies threads and sessions</text>
-<text x="76.0" y="754" font-size="12.5" fill="#9fb0b0">aside before big changes, such as a debrief.</text>
+<text x="76.0" y="737" font-size="12.5" fill="#9fb0b0">Reads and writes your files, and notices when they change outside the app. Copies them aside before big</text>
+<text x="76.0" y="754" font-size="12.5" fill="#9fb0b0">changes, such as a debrief.</text>
 <rect x="730" y="250" width="270" height="78" rx="10" fill="#182022" stroke="#4dd5d5"/>
 <text x="742.0" y="273" font-size="14.5" fill="#e3e9e8" font-weight="600">Chat panel</text>
 <text x="742.0" y="293" font-size="12.5" fill="#9fb0b0">One saved conversation for each planning</text>
@@ -116,7 +116,7 @@
 <path d="M373 768V894" fill="none" stroke="#9fb0b0" stroke-width="1.8" marker-end="url(#ah)" marker-start="url(#ah)"/>
 <rect x="44" y="898" width="1176" height="134" rx="14" fill="none" stroke="#334043"/>
 <text x="62.0" y="924" font-size="16" fill="#e3e9e8" font-weight="600" class="s">Campaign folder</text>
-<text x="198.0" y="924" font-size="13" fill="#9fb0b0">Markdown files with YAML at the top. Souls for Hire is the only one so far.</text>
+<text x="198.0" y="924" font-size="13" fill="#9fb0b0">Markdown files with YAML at the top. Souls for Hire and DC Souls each have one.</text>
 <rect x="64" y="940" width="170" height="76" rx="10" fill="#182022" stroke="#4dd5d5"/>
 <text x="76.0" y="963" font-size="14.5" fill="#e3e9e8" font-weight="600">threads/</text>
 <text x="76.0" y="983" font-size="12.5" fill="#9fb0b0">Stories, PCs and NPCs</text>
@@ -127,10 +127,10 @@
 <text x="420.0" y="963" font-size="14.5" fill="#e3e9e8" font-weight="600">.studio/</text>
 <text x="420.0" y="983" font-size="12.5" fill="#9fb0b0">Chats and backups, kept out</text>
 <text x="420.0" y="1000" font-size="12.5" fill="#9fb0b0">of Git</text>
-<rect x="600" y="940" width="190" height="76" rx="10" fill="#101516" stroke="#f0c078" stroke-dasharray="6 5"/>
-<text x="612.0" y="963" font-size="14.5" fill="#f0c078" font-weight="600">entries/</text>
-<text x="612.0" y="983" font-size="12.5" fill="#e3e9e8">One file per journal entry,</text>
-<text x="612.0" y="1000" font-size="12.5" fill="#e3e9e8">each with its own status</text>
+<rect x="600" y="940" width="190" height="76" rx="10" fill="#182022" stroke="#4dd5d5"/>
+<text x="612.0" y="963" font-size="14.5" fill="#e3e9e8" font-weight="600">entries/</text>
+<text x="612.0" y="983" font-size="12.5" fill="#9fb0b0">One file per fact. Journal</text>
+<text x="612.0" y="1000" font-size="12.5" fill="#9fb0b0">entries join them later</text>
 <rect x="802" y="940" width="206" height="76" rx="10" fill="#101516" stroke="#f0c078" stroke-dasharray="6 5"/>
 <text x="814.0" y="963" font-size="14.5" fill="#f0c078" font-weight="600">Resources</text>
 <text x="814.0" y="983" font-size="12.5" fill="#e3e9e8">Maps, handouts, stat blocks,</text>
@@ -138,20 +138,15 @@
 <rect x="1020" y="940" width="176" height="76" rx="10" fill="#101516" stroke="#f0c078" stroke-dasharray="6 5"/>
 <text x="1032.0" y="963" font-size="14.5" fill="#f0c078" font-weight="600">Table taste</text>
 <text x="1032.0" y="983" font-size="12.5" fill="#e3e9e8">What the group enjoys</text>
-<path d="M214 1034V1090" fill="none" stroke="#9fb0b0" stroke-width="1.8" marker-end="url(#ah)"/>
-<path d="M760 1034V1090" fill="none" stroke="#f0c078" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#ap)"/>
+<path d="M674 1034V1090" fill="none" stroke="#9fb0b0" stroke-width="1.8" marker-end="url(#ah)"/>
 <text x="64.0" y="1078" font-size="13" fill="#9fb0b0" font-weight="600">Git</text>
 <rect x="64" y="1094" width="300" height="92" rx="10" fill="#182022" stroke="#4dd5d5"/>
-<text x="76.0" y="1117" font-size="14.5" fill="#e3e9e8" font-weight="600">One private repo: gm-studio</text>
-<text x="76.0" y="1137" font-size="12.5" fill="#9fb0b0">The app and your campaign share it. Changes are</text>
-<text x="76.0" y="1154" font-size="12.5" fill="#9fb0b0">pushed by hand.</text>
-<rect x="392" y="1094" width="242" height="92" rx="10" fill="#101516" stroke="#f0c078" stroke-dasharray="6 5"/>
-<text x="404.0" y="1117" font-size="14.5" fill="#f0c078" font-weight="600">App repo</text>
-<text x="404.0" y="1137" font-size="12.5" fill="#e3e9e8">gm-studio, with the app only</text>
-<rect x="646" y="1094" width="310" height="92" rx="10" fill="#101516" stroke="#f0c078" stroke-dasharray="6 5"/>
-<text x="658.0" y="1117" font-size="14.5" fill="#f0c078" font-weight="600">One private repo per campaign</text>
-<text x="658.0" y="1137" font-size="12.5" fill="#e3e9e8">Souls for Hire, then DC Souls. Each keeps its own</text>
-<text x="658.0" y="1154" font-size="12.5" fill="#e3e9e8">history.</text>
+<text x="76.0" y="1117" font-size="14.5" fill="#e3e9e8" font-weight="600">App repo: gm-studio</text>
+<text x="76.0" y="1137" font-size="12.5" fill="#9fb0b0">The app only. Your old campaign files stay in its</text>
+<text x="76.0" y="1154" font-size="12.5" fill="#9fb0b0">history.</text>
+<rect x="392" y="1094" width="564" height="92" rx="10" fill="#182022" stroke="#4dd5d5"/>
+<text x="404.0" y="1117" font-size="14.5" fill="#e3e9e8" font-weight="600">One private repo per campaign</text>
+<text x="404.0" y="1137" font-size="12.5" fill="#9fb0b0">Souls for Hire and DC Souls, each with its own history. Changes are pushed by hand.</text>
 <rect x="968" y="1094" width="252" height="92" rx="10" fill="#101516" stroke="#f0c078" stroke-dasharray="6 5"/>
 <text x="980.0" y="1117" font-size="14.5" fill="#f0c078" font-weight="600">Snapshots</text>
 <text x="980.0" y="1137" font-size="12.5" fill="#e3e9e8">Suggested: after each debrief, and from a</text>
@@ -159,8 +154,8 @@
 <rect x="1280" y="1094" width="160" height="92" rx="10" fill="#182022" stroke="#4dd5d5"/>
 <text x="1292.0" y="1117" font-size="14.5" fill="#e3e9e8" font-weight="600">GitHub</text>
 <text x="1292.0" y="1137" font-size="12.5" fill="#9fb0b0">Private copies</text>
-<path d="M1222 1140H1276" fill="none" stroke="#f0c078" stroke-width="1.8" stroke-dasharray="6 5" marker-end="url(#ap)"/>
-<path d="M364 1172H378V1198H1360V1190" fill="none" stroke="#9fb0b0" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M674 1188V1198H1360V1190" fill="none" stroke="#9fb0b0" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M214 1188V1198H680" fill="none" stroke="#9fb0b0" stroke-width="1.8"/>
 <text x="24.0" y="1240" font-size="13.5" fill="#9fb0b0">Links and search work on the current branch but aren’t merged into main yet. The planned parts come from the design draft, and none of them has been started.</text>
-<text x="24.0" y="1264" font-size="13.5" fill="#9fb0b0">Moving from one shared repo to one per campaign is agreed. When snapshots are taken is still a suggestion.</text>
+<text x="24.0" y="1264" font-size="13.5" fill="#9fb0b0">When snapshots are taken is still a suggestion.</text>
 </svg>

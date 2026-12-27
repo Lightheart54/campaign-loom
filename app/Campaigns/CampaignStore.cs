@@ -8,7 +8,7 @@ namespace GmStudio.Campaigns;
 /// <summary>Reads and writes campaign folders: markdown files with YAML front matter.</summary>
 public sealed class CampaignStore : IDisposable
 {
-    // Unknown keys at the top of a file are kept as extra fields. Any deeper, such as inside a fact, they
+    // Unknown keys at the top of a file are kept as extra fields. Any deeper, such as inside a debrief item, they
     // are an error on purpose: ignoring them would delete them on the next save.
     private static readonly IDeserializer Reader = new DeserializerBuilder()
         .WithNamingConvention(UnderscoredNamingConvention.Instance).Build();
@@ -59,9 +59,9 @@ public sealed class CampaignStore : IDisposable
             Read<CampaignThread>(campaign, "threads", (t, key, body) =>
             {
                 if (!ThreadType.All.Contains(t.Type)) throw new InvalidDataException($"unknown thread type '{t.Type}'");
-                foreach (var f in t.Facts)
-                    if (!FactState.All.Contains(f.State))
-                        throw new InvalidDataException($"fact {f.Id} has unknown state '{f.State}'");
+                // Taking these for a field of the GM's own would hide canon.
+                if (t.Extra.Any(e => e.Name == "facts"))
+                    throw new InvalidDataException("its facts are in the old format, and need to be moved to entries/");
                 (t.Key, t.Body) = (key, body);
                 campaign.Threads.Add(t);
             });
@@ -79,21 +79,52 @@ public sealed class CampaignStore : IDisposable
                 (s.Key, s.Body) = (key, body);
                 campaign.Sessions.Add(s);
             });
+            Read<Entry>(campaign, "entries", (e, key, body) =>
+            {
+                if (e.Type != "entry") throw new InvalidDataException($"unknown entry type '{e.Type}'");
+                if (e.State is not null && !FactState.All.Contains(e.State)) throw new InvalidDataException($"unknown state '{e.State}'");
+                var home = campaign.Threads.FirstOrDefault(t => t.Key == e.On.FirstOrDefault())
+                    ?? throw new InvalidDataException($"its thread '{e.On.FirstOrDefault()}' wasn't found");
+                (e.Id, e.Text) = (key, body.Trim());
+                e.Saved = Contents(e);
+                home.Entries.Add(e);
+            });
             return campaign;
         }
     }
 
-    /// <summary>Saves everything except the notes, which are only written by <see cref="SaveNotes"/>.</summary>
+    /// <summary>
+    /// Saves a page, and the entries of a thread that have changed. The notes are left as they are in the
+    /// file, because only <see cref="SaveNotes"/> writes them.
+    /// </summary>
     public void Save(Campaign c, IPage page)
     {
         lock (gate)
         {
+            if (page is CampaignThread t) foreach (var e in t.Entries) SaveEntry(c, t, e);
             // The notes may have been saved since this page was loaded, so the file has the latest.
             var path = PathFor(c, page.Key);
             var body = File.Exists(path) ? Split(File.ReadAllText(path)).Body : page.Body;
-            Write(path, Writer.Serialize(page).Replace("\r\n", "\n") + string.Concat(page.Extra.Select(e => e.Raw)), body);
+            Write(path, FrontMatter(page) + $"---\n{body}");
         }
     }
+
+    private static void SaveEntry(Campaign c, CampaignThread home, Entry e)
+    {
+        if (e.On.Count == 0) e.On.Add(home.Key);
+        var contents = Contents(e);
+        if (contents == e.Saved) return;
+        var path = PathFor(c, e.Id);
+        if (e.Saved is null && File.Exists(path)) throw new IOException($"{e.Id}.md already exists, so it was left alone.");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        Write(path, contents);
+        e.Saved = contents;
+    }
+
+    private static string FrontMatter(ICampaignFile file) =>
+        "---\n" + Writer.Serialize(file).Replace("\r\n", "\n") + string.Concat(file.Extra.Select(e => e.Raw));
+
+    private static string Contents(Entry e) => $"{FrontMatter(e)}---\n{e.Text.Trim()}\n";
 
     /// <summary>
     /// Saves a page's notes and leaves the rest of its file as it is. If the notes in the file are not the
@@ -109,7 +140,7 @@ public sealed class CampaignStore : IDisposable
             if (body != text)
             {
                 if (body != basedOn) return body;
-                Write(path, yaml, text);
+                Write(path, $"---\n{yaml}---\n{text}");
             }
             page.Body = text;
             return null;
@@ -119,6 +150,7 @@ public sealed class CampaignStore : IDisposable
     /// <summary>True if a field with this name can be added without clashing with one the app uses.</summary>
     public static bool CanAddField(IPage page, string? name) =>
         !string.IsNullOrWhiteSpace(name)
+        && !name.Trim().Equals("facts", StringComparison.OrdinalIgnoreCase)
         && !Known(page.GetType()).Contains(name.Trim(), StringComparer.OrdinalIgnoreCase)
         && !page.Extra.Any(e => e.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase));
 
@@ -141,13 +173,13 @@ public sealed class CampaignStore : IDisposable
         }
     }
 
-    /// <summary>Copies threads and sessions aside so a codify or an approval can be undone by hand.</summary>
+    /// <summary>Copies threads, sessions and entries aside so a codify or an approval can be undone by hand.</summary>
     public string Backup(Campaign c)
     {
         lock (gate)
         {
             var target = Path.Combine(c.Folder, ".studio", "backups", DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
-            foreach (var kind in new[] { "threads", "sessions" })
+            foreach (var kind in new[] { "threads", "sessions", "entries" })
             {
                 var from = Path.Combine(c.Folder, kind);
                 if (!Directory.Exists(from)) continue;
@@ -204,7 +236,7 @@ public sealed class CampaignStore : IDisposable
         return stream.Documents.FirstOrDefault()?.RootNode as YamlMappingNode;
     }
 
-    private static void Read<T>(Campaign c, string kind, Action<T, string, string> add) where T : class, IPage, new()
+    private static void Read<T>(Campaign c, string kind, Action<T, string, string> add) where T : class, ICampaignFile, new()
     {
         var folder = Path.Combine(c.Folder, kind);
         if (!Directory.Exists(folder)) return;
@@ -217,7 +249,7 @@ public sealed class CampaignStore : IDisposable
                 (yaml, var extra) = TakeExtra(yaml, typeof(T));
                 var page = Reader.Deserialize<T>(yaml) ?? (extra.Count > 0 ? new T() : throw new InvalidDataException("empty front matter"));
                 page.Extra = extra;
-                if (string.IsNullOrWhiteSpace(page.Title)) page.Title = Path.GetFileNameWithoutExtension(file);
+                if (page is IPage p && string.IsNullOrWhiteSpace(p.Title)) p.Title = Path.GetFileNameWithoutExtension(file);
                 add(page, key, body);
             }
             catch (Exception e)
@@ -230,10 +262,10 @@ public sealed class CampaignStore : IDisposable
     private static string PathFor(Campaign c, string key) =>
         Path.Combine(c.Folder, key.Replace('/', Path.DirectorySeparatorChar) + ".md");
 
-    private static void Write(string path, string yaml, string body)
+    private static void Write(string path, string contents)
     {
         var temp = path + ".tmp";
-        File.WriteAllText(temp, $"---\n{yaml}---\n{body}", new UTF8Encoding(false));
+        File.WriteAllText(temp, contents, new UTF8Encoding(false));
         File.Move(temp, path, overwrite: true);
     }
 

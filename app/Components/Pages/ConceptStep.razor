@@ -52,14 +52,14 @@
                     else
                     {
                         <textarea rows="2" aria-label="Piece" value="@p.Text" @onchange="e => Reword(p, Text(e))"></textarea>
-                        <p class="quiet">@(p.Source == "claude" ? "Claude's idea." : "Your idea.") @(p.Fact is null ? "" : ThreadTitle(p.Thread))</p>
+                        <p class="quiet">@(p.Source == "claude" ? "Claude's idea." : "Your idea.") @(p.Entry is null ? "" : ThreadTitle(p.Thread))</p>
                         <div class="choices" role="group" aria-label="Decision">
                             @foreach (var (value, label) in Labels)
                             {
                                 <button aria-pressed="@(p.Decision == value ? "true" : "false")" @onclick="() => Decide(p, value)">@label</button>
                             }
                         </div>
-                        @if (p.Fact is null && p.Decision != Decision.Dropped)
+                        @if (p.Entry is null && p.Decision != Decision.Dropped)
                         {
                             <label class="field">Thread
                                 <select value="@(p.Thread ?? "")" @onchange="e => Edit(_ => p.Thread = Text(e))">

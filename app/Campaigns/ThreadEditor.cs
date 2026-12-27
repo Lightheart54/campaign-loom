@@ -20,22 +20,22 @@ public static class ThreadEditor
     }
 
     /// <summary>Adds an idea. False if the thread already says the same thing.</summary>
-    public static bool AddIdea(CampaignThread t, string? text, string source)
+    public static bool AddIdea(Campaign c, CampaignThread t, string? text, string source)
     {
         text = text?.Trim();
         if (string.IsNullOrEmpty(text)
-            || t.Facts.Any(f => f.State != FactState.Retired && f.Text.Equals(text, StringComparison.OrdinalIgnoreCase))) return false;
-        t.Facts.Add(new() { Id = Codifier.NextId(t), Text = text, Source = source });
+            || t.Entries.Any(f => f.State != FactState.Retired && f.Text.Equals(text, StringComparison.OrdinalIgnoreCase))) return false;
+        Entry.New(c, t, text, source, FactState.Idea);
         return true;
     }
 
     /// <summary>Only the debrief makes canon, and a replaced fact stays in the past.</summary>
-    public static bool CanSetState(CampaignThread t, Fact f, string state) =>
+    public static bool CanSetState(CampaignThread t, Entry f, string state) =>
         f.State != FactState.Canon && f.State != state
         && state is (FactState.Idea or FactState.Prepped or FactState.Retired)
-        && (f.State != FactState.Retired || !t.Facts.Any(o => o.Replaces == f.Id));
+        && (f.State != FactState.Retired || !t.Entries.Any(o => o.Replaces == f.Id));
 
-    public static ThreadChange SetState(Campaign c, CampaignThread t, Fact f, string state)
+    public static ThreadChange SetState(Campaign c, CampaignThread t, Entry f, string state)
     {
         if (!CanSetState(t, f, state)) return Nothing;
         var wasPrepped = f.State == FactState.Prepped;
@@ -45,7 +45,7 @@ public static class ThreadEditor
         return Changed(c, t, f, flag: wasPrepped);
     }
 
-    public static ThreadChange Reword(Campaign c, CampaignThread t, Fact f, string? text)
+    public static ThreadChange Reword(Campaign c, CampaignThread t, Entry f, string? text)
     {
         text = text?.Trim();
         if (string.IsNullOrEmpty(text) || text == f.Text || f.State is FactState.Canon or FactState.Retired) return Nothing;
@@ -82,14 +82,14 @@ public static class ThreadEditor
             .Any(n => Regex.IsMatch(text, $@"(?<!\w){Regex.Escape(n)}(?!\w)", RegexOptions.IgnoreCase));
 
     /// <summary>Keeps session plans in step with the GM's latest word, and flags what was built on the fact.</summary>
-    internal static ThreadChange Changed(Campaign c, CampaignThread t, Fact f, bool flag)
+    internal static ThreadChange Changed(Campaign c, CampaignThread t, Entry f, bool flag)
     {
         var threads = new HashSet<CampaignThread> { t };
-        if (flag) Codifier.Flag(c, t, f.Id, null, threads, []);
+        if (flag) Codifier.Flag(c, f.Id, null, threads, []);
 
         var sessions = new HashSet<Session>();
         foreach (var s in c.Sessions)
-        foreach (var piece in s.Concept?.Pieces.Where(p => p.Thread == t.Key && p.Fact == f.Id) ?? [])
+        foreach (var piece in s.Concept?.Pieces.Where(p => p.Thread == t.Key && p.Entry == f.Id) ?? [])
         {
             piece.Text = f.Text;
             piece.Decision = f.State switch
@@ -103,7 +103,7 @@ public static class ThreadEditor
         return new(threads, sessions);
     }
 
-    private static string FileName(string title)
+    internal static string FileName(string title)
     {
         var plain = new string(title.Normalize(NormalizationForm.FormD)
             .Where(ch => CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark).ToArray()).ToLowerInvariant();

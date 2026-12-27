@@ -79,7 +79,7 @@ public static class Brief
         // What happened to a player character is true whether or not their own thread is picked.
         Canon(b, c.Threads.Where(t => picked.Contains(t) || t is { Type: ThreadType.Pc, IsLive: true }));
         // The draft below has the GM's latest word on its own pieces, which may not be saved as facts yet.
-        Prepped(b, picked, (t, f) => !pieces.Any(p => p.Thread == t.Key && p.Fact == f.Id));
+        Prepped(b, picked, (t, f) => !pieces.Any(p => p.Thread == t.Key && p.Entry == f.Id));
 
         b.Append("\nCONCEPT DRAFT\n");
         if (session.Concept is { } draft)
@@ -105,7 +105,7 @@ public static class Brief
         if (linked.Count == 0) b.Append("- none\n");
         Undecided(b, c.Sessions.Where(s => s.Direction is not null).MaxBy(s => s.Number));
 
-        bool Relevant(CampaignThread t, Fact f) => t == thread || linked.Contains(t) || ThreadEditor.Mentions(thread, f.Text);
+        bool Relevant(CampaignThread t, Entry f) => t == thread || linked.Contains(t) || ThreadEditor.Mentions(thread, f.Text);
         Section(b, c.Threads, "CANON: happened in play. Treat as fact.", (t, f) => f.State == FactState.Canon && Relevant(t, f));
         Section(b, c.Threads, "PREPPED: the GM's current plan. Not established, may change.",
             (t, f) => f.State == FactState.Prepped && (t == thread || t.IsLive) && Relevant(t, f));
@@ -140,7 +140,7 @@ public static class Brief
     private static void Canon(StringBuilder b, IEnumerable<CampaignThread> threads) =>
         Section(b, threads, "CANON: happened in play. Treat as fact.", (_, f) => f.State == FactState.Canon);
 
-    private static void Prepped(StringBuilder b, IEnumerable<CampaignThread> threads, Func<CampaignThread, Fact, bool>? also = null) =>
+    private static void Prepped(StringBuilder b, IEnumerable<CampaignThread> threads, Func<CampaignThread, Entry, bool>? also = null) =>
         Section(b, threads, "PREPPED: the GM's current plan. Not established, may change.",
             (t, f) => f.State == FactState.Prepped && (also is null || also(t, f)));
 
@@ -171,12 +171,12 @@ public static class Brief
             if (lines.Count > 0) b.Append($"{name}: {string.Join("; ", lines)}\n");
     }
 
-    private static void Section(StringBuilder b, IEnumerable<CampaignThread> threads, string title, Func<CampaignThread, Fact, bool> include)
+    private static void Section(StringBuilder b, IEnumerable<CampaignThread> threads, string title, Func<CampaignThread, Entry, bool> include)
     {
         b.Append($"\n{title}\n");
         var any = false;
         foreach (var t in threads)
-        foreach (var f in t.Facts.Where(f => include(t, f)))
+        foreach (var f in t.Entries.Where(f => include(t, f)))
         {
             any = true;
             b.Append($"- {f.Text} ({t.Key}");

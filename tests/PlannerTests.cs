@@ -13,26 +13,26 @@ public class PlannerTests
         c.Threads.Add(new CampaignThread
         {
             Key = "threads/a", Title = "A", LastTouched = "s1",
-            Facts =
+            Entries =
             [
                 new() { Id = "f1", Text = "CANON A", State = FactState.Canon, Session = "s1" },
                 new() { Id = "f2", Text = "PREP A", State = FactState.Prepped },
-                new() { Id = "f3", Text = "IDEA A" },
+                new() { Id = "f3", Text = "IDEA A", State = FactState.Idea },
                 new() { Id = "f4", Text = "RETIRED A", State = FactState.Retired },
             ],
         });
         c.Threads.Add(new CampaignThread
         {
-            Key = "threads/b", Title = "B", Facts = [new() { Id = "f1", Text = "CANON B", State = FactState.Canon }],
+            Key = "threads/b", Title = "B", Entries = [new() { Id = "b1", Text = "CANON B", State = FactState.Canon }],
         });
         c.Threads.Add(new CampaignThread
         {
-            Key = "threads/z", Title = "Z", Status = "dropped", Facts = [new() { Id = "f1", Text = "PREP Z", State = FactState.Prepped }],
+            Key = "threads/z", Title = "Z", Status = "dropped", Entries = [new() { Id = "z1", Text = "PREP Z", State = FactState.Prepped }],
         });
         c.Sessions.Add(new Session
         {
             Id = "s1", Key = "sessions/s1", Step = "debrief", Direction = new() { Undecided = ["Is Petre safe?"] },
-            Items = [new() { Id = "i1", Text = "CANON A", Thread = "threads/a", Fact = "f1", Outcome = Outcome.Happened, Codified = true }],
+            Items = [new() { Id = "i1", Text = "CANON A", Thread = "threads/a", Entry = "f1", Outcome = Outcome.Happened, Codified = true }],
         });
         var s = Planner.Next(c)!;
         s.Direction!.Tone = "Tense";
@@ -51,8 +51,8 @@ public class PlannerTests
         return p;
     }
 
-    private static Fact? FactFor(Campaign c, ConceptPiece p) =>
-        c.Threads.First(t => t.Key == p.Thread).Facts.FirstOrDefault(f => f.Id == p.Fact);
+    private static Entry? FactFor(Campaign c, ConceptPiece p) =>
+        c.Threads.First(t => t.Key == p.Thread).Entries.FirstOrDefault(f => f.Id == p.Entry);
 
     [Fact]
     public void Next_session_waits_for_the_debrief_and_carries_open_questions()
@@ -153,13 +153,13 @@ public class PlannerTests
         var used = Piece(c, s, "USED", Decision.Accepted);
         var later = Piece(c, s, "LATER", Decision.Idea);
         var dropped = Piece(c, s, "DROPPED", Decision.Dropped);
-        var canon = c.Threads.Sum(t => t.Facts.Count(f => f.State == FactState.Canon));
+        var canon = c.Threads.Sum(t => t.Entries.Count(f => f.State == FactState.Canon));
 
         Assert.Equal(3, Planner.Approve(c, s).Applied);
         Assert.Equal((FactState.Prepped, "claude"), (FactFor(c, used)!.State, FactFor(c, used)!.Source));
         Assert.Equal(FactState.Idea, FactFor(c, later)!.State);
         Assert.Equal(FactState.Retired, FactFor(c, dropped)!.State);
-        Assert.Equal(canon, c.Threads.Sum(t => t.Facts.Count(f => f.State == FactState.Canon)));
+        Assert.Equal(canon, c.Threads.Sum(t => t.Entries.Count(f => f.State == FactState.Canon)));
         Assert.Equal("s1", c.Threads[0].LastTouched);
         Assert.DoesNotContain("party", FactFor(c, used)!.KnownBy);
 
@@ -179,7 +179,7 @@ public class PlannerTests
         Piece(c, s, "MAYBE", Decision.Pending);
         Assert.Equal(0, Planner.Approve(c, s).Applied);
         Assert.False(s.Concept!.Approved);
-        Assert.Equal(4, c.Threads[0].Facts.Count);
+        Assert.Equal(4, c.Threads[0].Entries.Count);
     }
 
     [Fact]
@@ -190,15 +190,15 @@ public class PlannerTests
         Piece(c, s, "SECOND", Decision.Accepted);
         Planner.Approve(c, s);
         Assert.Equal(0, Planner.Approve(c, s).Applied);
-        c.Threads[1].Facts.Add(new() { Id = "f9", Text = "Built on it", State = FactState.Prepped, DependsOn = [$"threads/a#{a.Fact}"] });
-        var count = c.Threads[0].Facts.Count;
+        c.Threads[1].Entries.Add(new() { Id = "f9", Text = "Built on it", State = FactState.Prepped, DependsOn = [a.Entry!] });
+        var count = c.Threads[0].Entries.Count;
 
         a.Decision = Decision.Dropped;
         // Not approved again yet, so the fact is still prepped, but Claude must already stop hearing it.
         Assert.DoesNotContain("FIRST", Brief.Concept(c, s));
         Assert.Single(Planner.Approve(c, s).Flagged);
         Assert.Equal(FactState.Retired, FactFor(c, a)!.State);
-        Assert.Equal(count, c.Threads[0].Facts.Count);
+        Assert.Equal(count, c.Threads[0].Entries.Count);
     }
 
     [Fact]
@@ -208,7 +208,7 @@ public class PlannerTests
         var a = Piece(c, s, "PLAYED", Decision.Accepted);
         Piece(c, s, "OTHER", Decision.Accepted);
         Planner.Approve(c, s);
-        s.Items.Add(new() { Id = "i1", Text = a.Text, Thread = a.Thread, Fact = a.Fact, Outcome = Outcome.Happened });
+        s.Items.Add(new() { Id = "i1", Text = a.Text, Thread = a.Thread, Entry = a.Entry, Outcome = Outcome.Happened });
         Codifier.Apply(c, s);
         a.Decision = Decision.Dropped;
         Assert.True(Planner.IsLocked(c, a));

@@ -44,7 +44,7 @@
         </label>
         @foreach (var (state, title, about) in Groups)
         {
-            var facts = thread.Facts.Where(f => f.State == state).ToList();
+            var facts = thread.Entries.Where(f => f.State == state).ToList();
             if (facts.Count == 0 && state != FactState.Idea) { continue; }
             <h2>@title</h2>
             <p class="quiet">@about</p>
@@ -124,7 +124,7 @@
 
     private static string? Text(ChangeEventArgs e) => e.Value?.ToString()?.Trim() is { Length: > 0 } t ? t : null;
 
-    private static string Source(Fact f)
+    private static string Source(Entry f)
     {
         var from = f.Source switch { "claude" => "Claude's idea.", "gm" => "Your idea.", "table" => "From your session notes.", "chat" => "From the chat.", _ => "" };
         if (f.State == FactState.Canon)
@@ -135,7 +135,7 @@
         return f.Shelved ? $"{from} On the shelf." : from;
     }
 
-    private IEnumerable<(string State, string Label)> Moves(Fact f) =>
+    private IEnumerable<(string State, string Label)> Moves(Entry f) =>
         new[]
         {
             (FactState.Prepped, "Make prepped"),
@@ -158,18 +158,18 @@
         Edit(t => t.Aliases = next);
     }
 
-    private void Apply(Fact f, Func<Fact, ThreadChange> change)
+    private void Apply(Entry f, Func<Entry, ThreadChange> change)
     {
         var result = change(f);
         foreach (var t in result.Threads) Store.Save(campaign!, t);
         foreach (var s in result.Sessions) Store.Save(campaign!, s);
     }
 
-    private void StillTrue(Fact f) => Edit(_ => f.Review = false);
+    private void StillTrue(Entry f) => Edit(_ => f.Review = false);
 
     private void AddOwn()
     {
-        if (ThreadEditor.AddIdea(thread!, newIdea, "gm")) Store.Save(campaign!, thread!);
+        if (ThreadEditor.AddIdea(campaign!, thread!, newIdea, "gm")) Store.Save(campaign!, thread!);
         newIdea = "";
     }
 
@@ -177,7 +177,7 @@
     {
         // Claude can only point at this thread or one it was told about.
         var target = ThreadEditor.Related(campaign!, thread!).FirstOrDefault(t => t.Key == p.Thread) ?? thread!;
-        if (ThreadEditor.AddIdea(target, p.Text, "claude")) Store.Save(campaign!, target);
+        if (ThreadEditor.AddIdea(campaign!, target, p.Text, "claude")) Store.Save(campaign!, target);
         StateHasChanged();
     }
 

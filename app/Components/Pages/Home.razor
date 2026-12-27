@@ -57,7 +57,7 @@
                         <h3><a href="@t.Url(campaign)">@t.Title</a></h3>
                         <p class="quiet">@t.Status, @(t.LastTouched is null ? "nothing confirmed in play yet" : $"last touched in {t.LastTouched}")</p>
                         <ul class="facts">
-                            @foreach (var f in t.Facts.Where(f => showRetired || f.State != FactState.Retired))
+                            @foreach (var f in t.Entries.Where(f => f.State is not null && (showRetired || f.State != FactState.Retired)))
                             {
                                 <li class="@f.State">
                                     <span class="tag @f.State">@f.State</span>
@@ -125,7 +125,7 @@
 
     private void Refresh() => _ = InvokeAsync(() => { OnParametersSet(); StateHasChanged(); });
 
-    private void StillTrue(CampaignThread t, Fact f)
+    private void StillTrue(CampaignThread t, Entry f)
     {
         f.Review = false;
         Store.Save(campaign!, t);
