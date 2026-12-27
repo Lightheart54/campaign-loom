@@ -17,10 +17,14 @@ public sealed class NewCampaigns(CampaignStore store, Sync sync, string library,
 {
     public const string ExampleName = "The Empty Ferry";
     private const string Unfinished = ".new-", Unwanted = ".deleted-";
+    private const string Closed = "Fractal Stories is about to start over. Try again in a moment.";
     private readonly object gate = new();
 
     /// <summary>False when the app runs on a throwaway copy, where a new campaign would be deleted with it.</summary>
     public bool Available => available;
+
+    /// <summary>Waits for a campaign that is being made, imported or deleted, and lets no other begin.</summary>
+    public void Close() { lock (gate) available = false; }
 
     /// <summary>The folder a campaign with this name gets.</summary>
     public static string FolderFor(string name) => ThreadEditor.FileName(name, "campaign");
@@ -37,6 +41,7 @@ public sealed class NewCampaigns(CampaignStore store, Sync sync, string library,
         name = Clean(name);
         lock (gate)
         {
+            if (!available) return new(null, Closed);
             if (Refuse(name) is { } refused) return new(null, refused);
             var slug = FolderFor(name);
             var stopped = Build(slug, c =>
@@ -73,6 +78,7 @@ public sealed class NewCampaigns(CampaignStore store, Sync sync, string library,
         if (!available) return new(null, "This is a throwaway copy, so an imported campaign would be lost.");
         lock (gate)
         {
+            if (!available) return new(null, Closed);
             if (Here().GetValueOrDefault(from.Repository) is { } there) return new(null, $"{there.Name} is already on this PC.");
             var folder = FolderFor(from.Repository.Split('/')[^1]);
             var slug = folder;
@@ -101,6 +107,7 @@ public sealed class NewCampaigns(CampaignStore store, Sync sync, string library,
         if (!available) return new("This is a throwaway copy. It is deleted when you stop the app.");
         lock (gate)
         {
+            if (!available) return new(Closed);
             var gone = Path.Combine(library, Unwanted + Guid.NewGuid().ToString("N"));
             try
             {

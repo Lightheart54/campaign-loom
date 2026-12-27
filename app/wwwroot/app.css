@@ -177,3 +177,4 @@ button.x:not(.mud-button-root) { flex: none; width: 24px; height: 24px; text-ali
   .table { height: 100dvh; } .table-main { display: block; overflow-y: auto; } .table-main > section { overflow: visible; padding: 14px; } .right { border-left: 0; border-top: 1px solid var(--line); } .table-bar { padding: 0 10px; gap: 8px; } .table-bar .switch > * { font-size: 12px !important; padding: 6px 7px !important; min-width: 0; } .table-tabs { padding: 0 14px; gap: 22px; } .table .bar .now { display: none; } .table .bar .switch { margin-left: auto; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+.place { margin-bottom: 20px; overflow-wrap: anywhere; } .path { overflow-wrap: anywhere; } .place p { margin: 0 0 10px; }

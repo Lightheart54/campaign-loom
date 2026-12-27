@@ -1,0 +1,58 @@
+@page "/folder"
+@inject Places Places
+@inject IHostApplicationLifetime Host
+@inject IJSRuntime Js
+
+@{ var refused = string.IsNullOrWhiteSpace(path) ? null : Places.Refuse(path); }
+<PageTitle>Where campaigns are kept</PageTitle>
+<main class="page plain">
+    <a href="/">← Campaigns</a>
+    <h1>Where campaigns are kept</h1>
+    @if (!Places.CanChange) { <p>This start was told to use @Places.Library, so it can't be changed here.</p> }
+    else if (moving) { <p role="status">@(bring ? "Copying your campaigns and checking every file. This can take a few minutes, so leave this page open." : "Changing the folder…") The first page opens when it's done.</p> }
+    else
+    {
+        <p>@(Places.Missing ? "The folder that isn't there" : "Now"): <strong class="path">@Places.Library</strong></p>
+        <TextBox Class="field" Label="New folder" Immediate="true" AutoFocus="true" @bind-Value="path" />
+        <p class="quiet">Paste the whole path. If the folder isn't there yet, it is made.</p>
+        @if (refused is not null) { <p class="warn" role="alert">@refused</p> }
+        else if (Places.Warn(path ?? "") is { } warning) { <p class="warn">@warning</p> }
+        @if (mine > 0) { <p>Moving copies each campaign with its history, chats and backups, checks every file, and only then uses the new folder. The old copies stay until you delete them. If anything goes wrong, nothing changes.</p> }
+        @if (theirs > 0 && refused is null) { <p>That folder already has @(theirs == 1 ? "1 campaign" : $"{theirs} campaigns"). They will be listed too.</p> }
+        <div class="choices">
+            @if (mine > 0)
+            {
+                <MainBtn Disabled="@(!Ready)" OnClick="() => Go(true)">Move my campaigns there</MainBtn>
+                @if (theirs > 0) { <Btn Disabled="@(!Ready)" OnClick="() => Go(false)">Use only what is there</Btn> }
+            }
+            else { <MainBtn Disabled="@(!Ready)" OnClick="() => Go(false)">Use this folder</MainBtn> }
+            <Btn Variant="Variant.Text" Href="/">Cancel</Btn>
+        </div>
+        <p class="quiet">The app starts over to do this. Wait for Claude first if it is answering in a chat, and save what you are writing in other tabs.</p>
+    }
+</main>
+
+@code {
+    private string? path;
+    private bool moving, bring;
+    private int mine;
+    private int theirs => string.IsNullOrWhiteSpace(path) || !Path.IsPathFullyQualified(Places.Clean(path)) ? 0 : Places.Campaigns(Places.Clean(path)).Count();
+    private bool Ready => !string.IsNullOrWhiteSpace(path) && Places.Refuse(path) is null;
+
+    protected override void OnInitialized()
+    {
+        mine = Places.Missing ? 0 : Places.Campaigns(Places.Library).Count();
+        if (Places.InApp || Places.Missing) path = Places.Usual;
+    }
+
+    private async Task Go(bool move)
+    {
+        if (moving || !Ready) return;
+        (moving, bring) = (true, move);
+        StateHasChanged();
+        // The page has to be waiting before the app goes away.
+        await Js.InvokeVoidAsync("studio.again", Places.Run);
+        Places.Next = new(path!, move);
+        Host.StopApplication();
+    }
+}

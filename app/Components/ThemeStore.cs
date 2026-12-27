@@ -3,14 +3,20 @@ using FractalStories.Campaigns;
 
 namespace FractalStories.Components;
 
-/// <summary>The GM's colors for the app. They are for every campaign on this PC, in theme.json beside the campaign folders.</summary>
+/// <summary>The GM's colors for the app. They are for every campaign on this PC, in theme.json with the app's own settings.</summary>
 public sealed class ThemeStore
 {
     private readonly string path;
 
-    public ThemeStore(string folder)
+    /// <summary>Old is where the colors were kept until December 2026. They are copied from there once.</summary>
+    public ThemeStore(string folder, string? old = null)
     {
         path = Path.Combine(Path.GetFullPath(folder), "theme.json");
+        try
+        {
+            if (old is not null && !File.Exists(path) && Path.Combine(old, "theme.json") is var before && File.Exists(before)) File.Copy(before, path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         try { if (File.Exists(path)) Current = new(JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(path))); }
         // The app is still usable in its usual colors, and the file is only replaced when the GM picks new ones.
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { }

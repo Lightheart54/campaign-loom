@@ -142,15 +142,15 @@
         if (named) chat.Title = ChatLog.ShortTitle(text);
         chat.Save(Campaign.Folder, Conversation);
         if (named) await OnNamed.InvokeAsync();
+        var before = chat.Messages.ToList();
         chat.Messages.Add(new("gm", text.Trim()));
         cancel = new();
 
         var brief = Thread is null ? Brief!() + Campaigns.Brief.Added(Campaign, chat.Picks) : Campaigns.Brief.Ideation(Campaign, Thread, chat.Picks);
-        var prompt = ClaudeCode.Prompt(brief, chat.LastBrief, text);
         var instructions = await File.ReadAllTextAsync(Path.Combine(Env.ContentRootPath, "Steps", Step + ".md"));
         try
         {
-            await foreach (var e in Claude.Send(prompt, instructions, Campaign.Folder, chat.SessionId, cancel.Token))
+            await foreach (var e in Claude.Send(text, brief, chat, before, instructions, Campaign.Folder, cancel.Token))
             {
                 // The GM may have left while this was on its way.
                 if (cancel.IsCancellationRequested) break;

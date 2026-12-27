@@ -2,13 +2,30 @@
 @inject CampaignStore Store
 @inject NewCampaigns New
 @inject GitHubAccount Account
+@inject Places Places
+@inject IHostApplicationLifetime Host
+@inject IJSRuntime Js
 @implements IDisposable
 
 @{ var campaigns = Store.List(); }
 <PageTitle>Fractal Stories</PageTitle>
 <main class="page">
     <h1>Campaigns</h1>
-    @if (campaigns.Count == 0) { <p>There are no campaigns on this PC yet. Make one, or try the example first.</p> }
+    @if (Places.Problem is not null) { <Problem>@Places.Problem</Problem> }
+    @if (Places.Done is not null) { <p class="place" role="status">@Places.Done</p> }
+    @if (Places.Missing)
+    {
+        <Problem>The folder with your campaigns isn't there: @Places.Library. If it is on another drive, connect that drive and try again.</Problem>
+        <div class="choices"><MainBtn OnClick="Again">Try again</MainBtn><Btn Href="/folder">Choose another folder</Btn></div>
+    }
+    else if (Places.InApp)
+    {
+        <MudPaper Elevation="0" Class="card place" role="region" aria-label="Move your campaigns">
+            <p>Your campaigns are still in the app's own folder, where an update could replace them.</p>
+            <div class="choices"><MainBtn Href="/folder">Move them</MainBtn></div>
+        </MudPaper>
+    }
+    @if (campaigns.Count == 0 && !Places.Missing) { <p>There are no campaigns on this PC yet. Make one, or try the example first.</p> }
     @foreach (var c in campaigns)
     {
         <div class="campaign-row" @key="c.Slug"><a class="campaign" href="@c.Url()"><strong>@c.Name</strong><span class="quiet">@(c.Threads.Count == 1 ? "1 page" : $"{c.Threads.Count} pages"), @(c.Sessions.Count == 1 ? "1 session" : $"{c.Sessions.Count} sessions")</span></a>
@@ -16,10 +33,30 @@
     }
     @if (New.Available) { <div class="choices"><MainBtn Href="/new">New campaign</MainBtn>@if (Account.Available) { <Btn Href="/import">Import from GitHub</Btn> }<Btn Href="/new?from=example">Try the example</Btn></div> }
     @if (New.Available) { <ConnectGitHub /> }
+    @if (Places.CanChange && !Places.Missing)
+    {
+        <p class="quiet">Campaigns are kept in @Places.Library. <button type="button" class="link" @onclick="Open">Open folder</button> · <a href="/folder">Change</a></p>
+        @if (unopened) { <p class="warn">The folder couldn't be opened from here.</p> }
+    }
     <a class="sync" href="/colors"><MudIcon Icon="@Icons.Material.Outlined.Palette" Size="Size.Small" />Colors</a>
 </main>
 
 @code {
+    private bool unopened;
+
+    private async Task Again()
+    {
+        await Js.InvokeVoidAsync("studio.again", Places.Run);
+        Places.Next = new(null, false);
+        Host.StopApplication();
+    }
+
+    private void Open()
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Places.Library) { UseShellExecute = true })?.Dispose(); }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException or PlatformNotSupportedException) { unopened = true; }
+    }
+
     protected override void OnInitialized() => Store.Changed += Refresh;
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
     public void Dispose() => Store.Changed -= Refresh;

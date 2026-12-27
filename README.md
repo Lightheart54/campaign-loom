@@ -88,7 +88,7 @@ You do this once on each PC. The app renews the sign-in by itself, and asks you 
 
 On the first page, choose **New campaign** and give it a name. Or choose **Try the example** for a copy of [*The Empty Ferry*](https://github.com/Lightheart54/fractal-stories-example), a small made-up campaign with two sessions played and a third ready to run. Its README lists what to look at. The copy is yours, so change anything you like.
 
-A new campaign is a folder in `library` on this PC. If GitHub is connected, leave **Keep a private copy on GitHub** ticked to put it there too.
+Campaigns are kept in a **Fractal Stories** folder in your Windows user folder. The first page shows where, and **Change** moves them to another folder. It copies and checks everything first, and leaves the old copies for you to delete. A new campaign is a folder in there. If GitHub is connected, leave **Keep a private copy on GitHub** ticked to put it there too.
 
 For a campaign that is only on this PC, open **On this PC** in the top bar and choose **Put this on GitHub**.
 
@@ -120,13 +120,13 @@ git clone https://github.com/Lightheart54/fractal-stories-example.git library/fr
 
 ## Add a campaign with Git
 
-You only need this for a campaign that you don't want to import with **Connect GitHub**. Clone its repository into `library`, in a folder of its own:
+You only need this for a campaign that you don't want to import with **Connect GitHub**. Clone its repository into your campaigns folder, in a folder of its own:
 
 ```powershell
-git clone https://github.com/YOUR-GITHUB-NAME/YOUR-CAMPAIGN.git library/YOUR-CAMPAIGN
+git clone https://github.com/YOUR-GITHUB-NAME/YOUR-CAMPAIGN.git "$HOME\Fractal Stories\YOUR-CAMPAIGN"
 ```
 
-The app's own repository ignores everything in `library`, so your campaigns never end up in it.
+The first page shows where your campaigns folder is, if you have changed it.
 
 A campaign you clone this way syncs with Git's own sign-in on this PC, not with **Connect GitHub**. Git for Windows asks you to sign in the first time.
 
@@ -191,7 +191,7 @@ Three of them use the example campaign, and are skipped when it isn't in `librar
 | GitHub didn't accept this PC's sign-in | This is a campaign you cloned yourself, which uses Git's own sign-in. Run `git push` in the campaign's folder once. |
 | Git asks who you are | Connect GitHub, or do step 2. |
 | The address is already in use | Fractal Stories is already running in another window. |
-| A campaign you added isn't in the list | Check that it is in `library`, with its `campaign.md` directly inside its own folder. |
+| A campaign you added isn't in the list | Check that it is in your campaigns folder, which the first page shows, with its `campaign.md` directly inside its own folder. |
 
 ## License
 
