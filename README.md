@@ -177,3 +177,7 @@ Three of them use the example campaign, and are skipped when it isn't in `librar
 | Git asks who you are | Do step 2. |
 | The address is already in use | GM Studio is already running in another window. |
 | The list of campaigns is empty | Check that the campaign is in `library`, with its `campaign.md` directly inside its own folder. |
+
+## License
+
+Copyright (C) 2026 Cullen Sarles. GM Studio is free software under the [GNU Affero General Public License, version 3](LICENSE). You can use, change and share it. If you share a changed version, or let others use one over a network, you have to offer them its source under the same license. It comes with no warranty. Your campaigns are yours, and the license doesn't cover them.
