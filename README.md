@@ -166,6 +166,18 @@ git pull
 winget upgrade -e --id Anthropic.ClaudeCode
 ```
 
+## Build the Windows installer
+
+This makes one file that installs Campaign Loom on a PC without .NET or Git. The chat still needs Claude Code.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer/build.ps1
+```
+
+The installer is `installer/output/CampaignLoom-win-x64-Setup.exe`. It isn't signed, so Windows warns about it: choose **More info**, then **Run anyway**. Raise `Version` in `app/CampaignLoom.csproj` for each release.
+
+An installed Campaign Loom uses the same campaigns folder, colors and GitHub sign-in as one you start with `dotnet run`. Only one of them runs at a time. To stop the installed one, choose **Quit Campaign Loom** on the first page.
+
 ## Run the tests
 
 ```powershell
@@ -189,7 +201,7 @@ Three of them use the example campaign, and are skipped when it isn't in `librar
 | Claude Code was not found | Do step 3. If `claude` works in PowerShell, restart the app from a new PowerShell window. |
 | The GitHub sign-in has ended | Choose **Connect GitHub** on the first page again. |
 | GitHub didn't accept this PC's sign-in | This is a campaign you cloned yourself, which uses Git's own sign-in. Run `git push` in the campaign's folder once. |
-| The address is already in use | Campaign Loom is already running in another window. |
+| The address is already in use | Campaign Loom is already running in another window, or from its icon. Open http://localhost:5210 to see it. |
 | A campaign you added isn't in the list | Check that it is in your campaigns folder, which the first page shows, with its `campaign.md` directly inside its own folder. |
 | It was saved by a newer version of Campaign Loom | Update the app on this PC. Until then the campaign can't be opened, so nothing in it is changed or lost. |
 

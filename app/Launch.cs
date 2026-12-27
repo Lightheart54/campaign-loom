@@ -1,0 +1,98 @@
+using System.Diagnostics;
+using System.Net.NetworkInformation;
+using System.Runtime.InteropServices;
+
+namespace CampaignLoom;
+
+/// <summary>
+/// Starting from an icon: only one copy runs, the browser opens by itself, and the GM can quit from the first page.
+/// None of it happens while developing, where the terminal does these things: see "Desktop" in appsettings.Development.json.
+/// </summary>
+public sealed partial class Launch(bool desktop)
+{
+    private const string Title = "Campaign Loom";
+    // Windows forgets the name when the program ends, however it ends. It is kept while the app starts over, such as during a move.
+    private static Mutex? only;
+    private volatile bool quitting;
+
+    /// <summary>True if the app was started from an icon, so there is no terminal to stop it in.</summary>
+    public bool Desktop => desktop;
+
+    /// <summary>False if there is already a copy at this address, which is shown instead, or if another program is in the way.</summary>
+    public static async Task<bool> First(string address, Action<string> open, Action<string> tell, TimeSpan patience)
+    {
+        var port = new Uri(address).Port;
+        var name = new Mutex(false, $"CampaignLoom-{port}", out var first);
+        if (first)
+        {
+            only = name;
+            // Asking a port where nothing listens takes Windows seconds, so look first.
+            if (!Taken(port)) return true;
+            if (await Answers(address)) open(address);
+            else tell($"Another program is using the address Campaign Loom needs, {address}. Close that program, or restart your PC, then try again.");
+            return false;
+        }
+        name.Dispose();
+        // The other copy may still be starting, or be moving the campaigns to another folder.
+        for (var wait = Stopwatch.StartNew(); wait.Elapsed < patience; await Task.Delay(300))
+            if (Taken(port) && await Answers(address))
+            {
+                open(address);
+                return false;
+            }
+        tell("Campaign Loom is already running, but it is busy and doesn't answer. Wait a moment, then try again.");
+        return false;
+    }
+
+    private static bool Taken(int port) => IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(l => l.Port == port);
+
+    /// <summary>Whether it is Campaign Loom that answers there. Its /run gives 32 letters and digits: see Places.Run.</summary>
+    private static async Task<bool> Answers(string address)
+    {
+        try
+        {
+            using var http = new HttpClient(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(5) };
+            return Guid.TryParseExact(await http.GetStringAsync(new Uri(new Uri(address), "/run")), "N", out _);
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or InvalidOperationException) { return false; }
+    }
+
+    public static void OpenBrowser(string address)
+    {
+        // A browser started from the app's folder would keep an update from replacing that folder.
+        try { Process.Start(new ProcessStartInfo(address) { UseShellExecute = true, WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) })?.Dispose(); }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException or PlatformNotSupportedException)
+        {
+            Tell($"Campaign Loom is running, but your browser couldn't be opened. Open it yourself and go to {address}.");
+        }
+    }
+
+    /// <summary>Says something when there is no page to say it on.</summary>
+    public static void Tell(string message)
+    {
+        const uint warning = 0x30, inFront = 0x10000;
+        if (OperatingSystem.IsWindows()) MessageBox(0, message, Title, warning | inFront);
+        else Console.Error.WriteLine(message);
+    }
+
+    [LibraryImport("user32.dll", EntryPoint = "MessageBoxW", StringMarshalling = StringMarshalling.Utf16)]
+    private static partial int MessageBox(nint owner, string text, string caption, uint type);
+
+    /// <summary>The GM chose to quit. The app stops once the browser has the page that says so.</summary>
+    public void Quit() => quitting = true;
+
+    public void Map(WebApplication app) => app.MapGet("/stopped", (HttpContext context, IHostApplicationLifetime host) =>
+    {
+        // Another website can send the browser here, but only the button makes it stop the app.
+        if (!quitting) return Results.Redirect("/");
+        context.Response.OnCompleted(() => { host.StopApplication(); return Task.CompletedTask; });
+        return Results.Content("""
+            <!DOCTYPE html>
+            <html lang="en">
+            <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Campaign Loom has stopped</title>
+            <style>body { margin: 15vh auto; max-width: 480px; padding: 0 20px; background: #101516; color: #e3e9e8; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; } h1 { font-size: 24px; }</style></head>
+            <body><h1>Campaign Loom has stopped</h1><p>You can close this tab. To start again, open Campaign Loom from its icon.</p></body>
+            </html>
+            """, "text/html");
+    });
+}

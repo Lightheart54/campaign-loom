@@ -207,6 +207,15 @@ public sealed class PageTests : IDisposable
         Assert.Contains("Use this folder", await Render(typeof(FolderPage), []));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_first_page_can_quit_the_app_only_when_no_terminal_can(bool desktop)
+    {
+        launch = new(desktop);
+        Assert.Equal(desktop, (await Render(typeof(Home), [])).Contains("Quit Campaign Loom"));
+    }
+
     private Places? places;
     private sealed class FakeLife : Microsoft.Extensions.Hosting.IHostApplicationLifetime
     {
@@ -216,6 +225,7 @@ public sealed class PageTests : IDisposable
         public void StopApplication() { }
     }
 
+    private Launch launch = new(false);
     private GitHubAccount account = Account(null);
     private static GitHubAccount Account(string? id) =>
         new(new HttpClient(), new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider(), id, Path.Combine(Path.GetTempPath(), $"gm-none-{Guid.NewGuid():N}"));
@@ -225,7 +235,7 @@ public sealed class PageTests : IDisposable
         var services = new ServiceCollection().AddLogging().AddMudServices()
             .AddSingleton(store).AddSingleton(new ThemeStore(root))
             .AddSingleton<IConfiguration>(new ConfigurationBuilder().Build())
-            .AddSingleton<ClaudeCode>().AddSingleton<Sync>().AddSingleton(places ?? Places.Fixed(root, root, root)).AddSingleton<Microsoft.Extensions.Hosting.IHostApplicationLifetime, FakeLife>().AddSingleton(account)
+            .AddSingleton<ClaudeCode>().AddSingleton<Sync>().AddSingleton(places ?? Places.Fixed(root, root, root)).AddSingleton<Microsoft.Extensions.Hosting.IHostApplicationLifetime, FakeLife>().AddSingleton(account).AddSingleton(launch)
             .AddSingleton(s => new NewCampaigns(store, s.GetRequiredService<Sync>(), root, "nowhere"))
             .AddSingleton<NavigationManager>(new FakeNavigation(url))
             .AddSupplyValueFromQueryProvider()

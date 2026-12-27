@@ -352,6 +352,29 @@ The code is `Campaigns/Places.cs` and `Campaigns/MoveLibrary.cs`.
 - The sign-in isn't copied, because it belongs to the GitHub App of the old name. The old files are removed once the GM has connected again.
 - Claude Code deletes its conversations after a while. A chat then goes on in a new one, which starts with the messages the app kept.
 
+## Installing and starting
+
+Asked for by the GM on 2026-12-27. A GM gets one file, `CampaignLoom-win-x64-Setup.exe`, and never needs a terminal, .NET or Git. The chat still needs Claude Code.
+
+- **Velopack makes the installer.** It installs for one Windows user without admin rights, and can later update the app from inside through GitHub releases, which isn't built.
+  `installer/build.ps1` builds it, and works on Windows, Linux and Mac. The version is in `app/CampaignLoom.csproj`. `dotnet-tools.json` has Velopack's own tool,
+  which has to be the same version as the package.
+- **The package name `CampaignLoom` and the channel `win-x64` can't change** once anyone has the app, because an installed copy finds its updates by them.
+- There is one installer, for Intel and AMD. Windows 11 on ARM runs it too, by translating it, so a GM doesn't have to know what their PC has. One made for ARM can be added
+  as a channel of its own.
+- The app goes in `%LocalAppData%\CampaignLoom`, with shortcuts on the desktop and in the Start menu. An update replaces that folder, and uninstalling removes it. The campaigns,
+  colors and sign-in are elsewhere and stay: see "Where things are kept".
+- The installer isn't signed yet, so Windows warns about it. `--signParams` after the build command signs it, once there is a certificate.
+
+Started from its icon, the app has no console window. The code is `app/Launch.cs`.
+
+- **It opens the browser by itself**, once it is ready.
+- **Closing the tab doesn't stop it.** The first page says so, and has **Quit Campaign Loom**. Quitting waits for Git to finish.
+- **A second start shows the copy that is running**, also one started from a terminal. It never starts a second one, even while the first is moving the campaigns
+  and doesn't answer.
+- If it can't start, or another program uses port 5210, a small window says so. It doesn't take another port, because the browser keeps unsaved notes by address.
+- `Desktop` in `app/appsettings.json` turns this on. `dotnet run` and Aspire use the development settings, where it is off and the terminal does these things.
+
 ## New campaigns
 
 Asked for by the GM on 2026-12-27. **New campaign** on the first page makes one, empty or as a copy of the example.
@@ -368,7 +391,7 @@ Asked for by the GM on 2026-12-27. **New campaign** on the first page makes one,
 
 Decided by the GM on 2026-12-27: the app brings its own Git, so a GM never has to install it.
 
-- `dotnet publish app -c Release -r win-x64 --self-contained` puts Git for Windows' minimal version in a `git` folder beside the app. It comes from the
+- The build for Windows, `dotnet publish app -c Release -r win-x64 --self-contained`, puts Git for Windows' minimal version in a `git` folder beside the app. It comes from the
   project's own package on NuGet, and its version is in `app/CampaignLoom.csproj`. Update it there when Git has a security fix. The credential manager is left out, which saves about 55 MB.
 - The PC's own Git comes first if it is version 2.31 or later, because campaigns that the GM cloned use the sign-in it keeps. An older one would ignore the app's sign-in.
 - Running from the source code, with `dotnet run`, uses the PC's Git.
