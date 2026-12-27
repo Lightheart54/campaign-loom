@@ -257,7 +257,7 @@ public sealed class GitHubAccountTests : IDisposable
             "user/installations/1/repositories?per_page=100&page=1" => (200, $$"""{"repositories":[{{many}}]}"""),
             "user/installations/1/repositories?per_page=100&page=2" => (200, $$"""{"repositories":[{{Listed("gm/winter-vale")}},{{Listed("gm/locked")}}]}"""),
             "user/installations/2/repositories?per_page=100&page=1" => (200, $$"""{"repositories":[{{Listed("friend/marsh")}}]}"""),
-            "repos/gm/winter-vale/contents/campaign.md" => (200, FileWith("# Winter Vale – été\n")),
+            "repos/gm/winter-vale/contents/campaign.md" => (200, FileWith("---\nformat: 1\n---\n# Winter Vale – été\n")),
             "repos/friend/marsh/contents/campaign.md" => (200, FileWith("No name here.\n")),
             "repos/gm/locked/contents/campaign.md" => (403, "{}"),
             _ => (404, "{}"),
@@ -298,6 +298,14 @@ public sealed class GitHubAccountTests : IDisposable
         Assert.Equal((null, 1), (sync.Run(copy).Problem, sync.Run(c).Received));
         Assert.True(sync.Last(copy) is { OnlyHere: false, UsesAccount: true, Waiting: 0 });
         Assert.True(sync.Weigh(copy).Safe);
+
+        // One that this app is too old for isn't brought in either.
+        var known = File.ReadAllText(Path.Combine(copy.Folder, "campaign.md"));
+        File.WriteAllText(Path.Combine(copy.Folder, "campaign.md"), $"---\nformat: {CampaignStore.Format + 1}\n---\n# Winter Vale\n");
+        Assert.Null(sync.Run(copy).Problem);
+        Assert.Contains("newer version", maker.Import(new("gm/newer", "Newer", online, "main")).Problem);
+        File.WriteAllText(Path.Combine(copy.Folder, "campaign.md"), known);
+        Assert.Null(sync.Run(copy).Problem);
 
         // A repository without a campaign leaves nothing behind, and neither does one that can't be reached.
         File.Delete(Path.Combine(copy.Folder, "campaign.md"));

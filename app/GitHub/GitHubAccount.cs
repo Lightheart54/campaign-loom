@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CampaignLoom.Campaigns;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace CampaignLoom.GitHub;
@@ -258,7 +259,7 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
         var title = "";
         // A folder with this name comes as a list.
         if (file is not JsonObject || (string?)file["type"] != "file") return (null, false);
-        try { title = Encoding.UTF8.GetString(Convert.FromBase64String((string?)file["content"] ?? "")).Split('\n').FirstOrDefault(l => l.StartsWith("# "))?[2..].Trim(); }
+        try { title = CampaignStore.Head(Encoding.UTF8.GetString(Convert.FromBase64String((string?)file["content"] ?? ""))).Name; }
         catch (FormatException) { }
         return (new(name, string.IsNullOrEmpty(title) ? name.Split('/')[^1] : title, (string)repository["clone_url"]!, (string)repository["default_branch"]!), false);
     }

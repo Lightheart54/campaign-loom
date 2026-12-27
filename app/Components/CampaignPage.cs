@@ -21,7 +21,17 @@ public abstract class CampaignPage : ComponentBase, IDisposable
     }
 
     protected override void OnParametersSet() => Reload();
-    protected virtual void Reload() => campaign = Store.Load(Slug);
+    protected virtual void Reload()
+    {
+        campaign = Store.Load(Slug);
+        if (campaign is not { IsNewer: true } || TakesNewer) return;
+        // The first page says why it can't be opened.
+        campaign = null;
+        Nav.NavigateTo("/", replace: true);
+    }
+
+    /// <summary>True for a page that also works for a campaign this app is too old to open.</summary>
+    protected virtual bool TakesNewer => false;
 
     private void Refresh() => _ = InvokeAsync(() => { Reload(); StateHasChanged(); });
 

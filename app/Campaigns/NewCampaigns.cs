@@ -52,11 +52,13 @@ public sealed class NewCampaigns(CampaignStore store, Sync sync, string library,
                     if (got.Code != 0) return $"The example couldn't be downloaded. {Sync.Reason(got)}";
                     // The copy is the GM's own, so it starts with a history of its own.
                     Remove(Path.Combine(c.Folder, ".git"));
+                    if (IsNewer(c)) return "The example is made for a newer version of Campaign Loom. Update Campaign Loom on this PC to use it.";
                 }
                 else
                 {
                     Write(c.Folder, ".gitignore", "# Chats and backups the app keeps on this PC\n.studio/\n*.md.tmp\n");
                     Write(c.Folder, ".gitattributes", "* text=auto eol=lf\n*.png binary\n");
+                    Write(c.Folder, "campaign.md", $"---\nformat: {CampaignStore.Format}\n---\n");
                 }
                 Rename(c.Folder, name);
                 var made = Sync.Git(c, "init", "--quiet", "-b", "main");
@@ -84,8 +86,8 @@ public sealed class NewCampaigns(CampaignStore store, Sync sync, string library,
             var slug = folder;
             for (var n = 2; Path.Exists(Path.Combine(library, slug)); n++) slug = $"{folder}-{n}";
             var problem = Build(slug, c => sync.Download(c, from.Url, from.Branch) is { } stopped ? stopped
-                : File.Exists(Path.Combine(c.Folder, "campaign.md")) ? null
-                : $"{from.Repository} has no campaign.md, so it isn't a campaign.");
+                : !File.Exists(Path.Combine(c.Folder, "campaign.md")) ? $"{from.Repository} has no campaign.md, so it isn't a campaign."
+                : IsNewer(c) ? $"{from.Name} wasn't imported. {CampaignStore.Newer}" : null);
             return problem is null ? new(slug, null) : new(null, problem);
         }
     }
@@ -148,6 +150,9 @@ public sealed class NewCampaigns(CampaignStore store, Sync sync, string library,
         return null;
     }
 
+    private static bool IsNewer(Campaign c) =>
+        Path.Combine(c.Folder, "campaign.md") is var file && File.Exists(file) && CampaignStore.Head(File.ReadAllText(file)).Format > CampaignStore.Format;
+
     private static string Clean(string name) => string.Join(' ', name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 
     /// <summary>Puts the name in campaign.md, and keeps whatever else is in it.</summary>
@@ -155,8 +160,10 @@ public sealed class NewCampaigns(CampaignStore store, Sync sync, string library,
     {
         var file = Path.Combine(folder, "campaign.md");
         var lines = File.Exists(file) ? File.ReadAllText(file).ReplaceLineEndings("\n").TrimEnd('\n').Split('\n').ToList() : [];
-        var title = lines.FindIndex(l => l.StartsWith("# "));
-        if (title >= 0) lines[title] = $"# {name}"; else lines.Insert(0, $"# {name}");
+        // The part between the --- lines isn't text, and a comment in it looks like a title.
+        var start = lines is ["---", ..] ? lines.IndexOf("---", 1) + 1 : 0;
+        var title = lines.FindIndex(start, l => l.StartsWith("# "));
+        if (title >= 0) lines[title] = $"# {name}"; else lines.Insert(start, $"# {name}");
         Write(folder, "campaign.md", string.Join('\n', lines) + "\n");
     }
 

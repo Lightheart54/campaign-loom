@@ -192,6 +192,7 @@ Three of them use the example campaign, and are skipped when it isn't in `librar
 | Git asks who you are | Connect GitHub, or do step 2. |
 | The address is already in use | Campaign Loom is already running in another window. |
 | A campaign you added isn't in the list | Check that it is in your campaigns folder, which the first page shows, with its `campaign.md` directly inside its own folder. |
+| It was saved by a newer version of Campaign Loom | Update the app on this PC. Until then the campaign can't be opened, so nothing in it is changed or lost. |
 
 ## License
 

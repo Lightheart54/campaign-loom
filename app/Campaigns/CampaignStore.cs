@@ -8,6 +8,15 @@ namespace CampaignLoom.Campaigns;
 /// <summary>Reads and writes campaign folders: markdown files with YAML front matter.</summary>
 public sealed class CampaignStore : IDisposable
 {
+    /// <summary>
+    /// The version of the file format this app reads and writes. A campaign says which one it has in campaign.md. Raise it only when an
+    /// older app would misread or damage the files, and bring older campaigns up to date in the same change: see "The format number" in DESIGN.md.
+    /// </summary>
+    public const int Format = 1;
+
+    /// <summary>What to tell the GM about a campaign that is in a format this app doesn't know.</summary>
+    public const string Newer = "It was saved by a newer version of Campaign Loom. Update Campaign Loom on this PC to open it.";
+
     // Unknown keys at the top of a file are kept as extra fields. Any deeper, such as inside a debrief item, they
     // are an error on purpose: ignoring them would delete them on the next save.
     private static readonly IDeserializer Reader = new DeserializerBuilder()
@@ -58,7 +67,11 @@ public sealed class CampaignStore : IDisposable
             if (folder is null) return null;
 
             slug = Path.GetFileName(folder);
-            var campaign = new Campaign { Slug = slug, Name = ReadName(folder) ?? slug, Folder = folder };
+            var (name, format, problem) = ReadHead(folder);
+            var campaign = new Campaign { Slug = slug, Name = name ?? slug, Folder = folder, Format = format };
+            // Reading only the parts it knows would show the GM a campaign with holes in it.
+            if (campaign.IsNewer) return campaign;
+            if (problem is not null) campaign.Errors.Add($"campaign.md: {problem}");
             Read<CampaignThread>(campaign, "threads", (t, key, body) =>
             {
                 if (!ThreadType.All.Contains(t.Type)) throw new InvalidDataException($"unknown thread type '{t.Type}'");
@@ -109,6 +122,7 @@ public sealed class CampaignStore : IDisposable
     {
         lock (gate)
         {
+            Check(c);
             foreach (var e in page.Entries) SaveEntry(c, page, e);
             // The notes may have been saved since this page was loaded, so the file has the latest.
             var path = PathFor(c, page.Key);
@@ -142,6 +156,7 @@ public sealed class CampaignStore : IDisposable
     {
         lock (gate)
         {
+            Check(c);
             text = text.Replace("\r\n", "\n");
             var path = PathFor(c, page.Key);
             var (yaml, body) = Split(File.ReadAllText(path));
@@ -173,6 +188,7 @@ public sealed class CampaignStore : IDisposable
     {
         lock (gate)
         {
+            Check(c);
             var path = PathFor(c, page.Key);
             if (File.Exists(path)) return false;
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -196,6 +212,7 @@ public sealed class CampaignStore : IDisposable
     {
         lock (gate)
         {
+            Check(c);
             if (c.Errors.Any(e => e.StartsWith("topics.md:"))) return false;
             var yaml = Writer.Serialize(new TopicsFile { Folders = c.Topics }).Replace("\r\n", "\n");
             Write(PathFor(c, "topics"), $"---\n{yaml}---\n");
@@ -317,12 +334,34 @@ public sealed class CampaignStore : IDisposable
         File.Move(temp, path, overwrite: true);
     }
 
-    private static string? ReadName(string folder)
+    /// <summary>Stops an old page from writing to a campaign that has changed to a newer format since it was opened.</summary>
+    private static void Check(Campaign c)
+    {
+        if (ReadHead(c.Folder).Format > Format) throw new IOException($"Nothing was saved in {c.Name}. {Newer}");
+    }
+
+    private static (string? Name, int Format, string? Problem) ReadHead(string folder)
     {
         var file = Path.Combine(folder, "campaign.md");
-        return File.Exists(file)
-            ? File.ReadLines(file).FirstOrDefault(l => l.StartsWith("# "))?[2..].Trim()
-            : null;
+        return File.Exists(file) ? Head(File.ReadAllText(file)) : (null, 1, null);
+    }
+
+    /// <summary>
+    /// The name and format in the text of a campaign.md. Without a number the format is 1, because campaigns had none at first.
+    /// </summary>
+    public static (string? Name, int Format, string? Problem) Head(string text)
+    {
+        var (body, format, problem) = (text, 1, (string?)null);
+        if (text.TrimStart('\uFEFF').StartsWith("---"))
+            try
+            {
+                (var yaml, body) = Split(text);
+                if (Parse(yaml)?.Children.FirstOrDefault(p => p.Key is YamlScalarNode { Value: "format" }).Value is { } value
+                    && !(int.TryParse((value as YamlScalarNode)?.Value, out format) && format > 0))
+                    (format, problem) = (1, "its format has to be a whole number, such as 1");
+            }
+            catch (Exception e) when (e is InvalidDataException or YamlDotNet.Core.YamlException) { problem = e.Message; }
+        return (body.Split('\n').FirstOrDefault(l => l.StartsWith("# "))?[2..].Trim(), format, problem);
     }
 
     public void Dispose() => watcher.Dispose();
