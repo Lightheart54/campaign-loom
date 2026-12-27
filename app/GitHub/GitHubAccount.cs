@@ -40,6 +40,9 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
     /// <summary>GitHub's private address for this account, so a snapshot doesn't show the GM's own.</summary>
     public string? Email => Current is { } s ? $"{s.Id}+{s.Login}@users.noreply.github.com" : null;
 
+    /// <summary>What GitHub calls the app in its address, so the GM can recognize it there.</summary>
+    public string? AppName => string.IsNullOrWhiteSpace(appName) ? null : appName;
+
     /// <summary>Where the GM chooses which repositories the app may use.</summary>
     public string InstallPage => string.IsNullOrWhiteSpace(appName) ? "https://github.com/settings/installations" : $"https://github.com/apps/{Uri.EscapeDataString(appName)}/installations/new";
 

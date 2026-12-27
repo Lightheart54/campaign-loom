@@ -76,7 +76,7 @@ A new campaign is a folder in `library`. It is saved on this PC, and on GitHub t
 
 ### Keep it on GitHub
 
-1. On the first page, choose **Connect GitHub**. The app shows a code. Enter it on the GitHub page it opens. Only enter a code that GM Studio is showing you right now.
+1. On the first page, choose **Connect GitHub**. The app shows a code. Enter it on the GitHub page it opens. GitHub calls the app [fractal-stories](https://github.com/apps/fractal-stories). Only enter a code that GM Studio is showing you right now.
 2. The first time, also choose which repositories GM Studio may use. It can always use the ones it makes, so you don't have to add any others.
 3. When you make a campaign, leave **Keep a private copy on GitHub** ticked. For a campaign that is only on this PC, open **On this PC** in the top bar and choose **Put this on GitHub**.
 
