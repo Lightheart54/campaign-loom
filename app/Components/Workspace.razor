@@ -9,7 +9,15 @@
         </main>
         @if (Side is not null) { <aside class="side" aria-label="Connected">@Side</aside> }
     </div>
-    @Chat
+    @if (Chat is not null)
+    {
+        @* Hiding is done by the browser (notes.js), so the chat stays as it is: a reply keeps coming, and a draft isn't lost. *@
+        <div class="chat-side">
+            <button type="button" class="hide-chat" title="Hide chat" aria-label="Hide chat" data-chat="hide"><MudIcon Icon="@Icons.Material.Filled.KeyboardDoubleArrowRight" Size="Size.Small" /></button>
+            @Chat
+            <button type="button" class="show-chat" title="Show chat" aria-label="Show chat" data-chat="show"><MudIcon Icon="@Icons.Material.Filled.KeyboardDoubleArrowLeft" Size="Size.Small" /><span>Chat</span></button>
+        </div>
+    }
 </div>
 
 @code {

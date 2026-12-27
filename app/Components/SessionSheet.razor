@@ -23,7 +23,7 @@
                 </MudPaper>
             }
             <div class="journal-title"><h2>Journal for this session</h2><span class="quiet">Claude doesn't see it here unless you add it to the chat</span></div>
-            <JournalPanel Campaign="Campaign" Page="Session" Open="@Entry" OnTalk="@(e => chats?.Start(e))" />
+            <JournalPanel Campaign="Campaign" Page="Session" Open="@Entry" OnTalk="@(e => chats?.Start(e) ?? Task.CompletedTask)" />
             <NotesEditor Campaign="Campaign" Page="Session" />
         </div>
     </Sheet>

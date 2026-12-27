@@ -13,7 +13,7 @@
             <h1><Named Page="thread" /></h1>
             <PageDetails Campaign="campaign" Page="thread" />
             <SummaryCard Campaign="campaign" Thread="thread" />
-            <JournalPanel Campaign="campaign" Page="thread" Open="@Entry" CanPromote="@(thread.Type != ThreadType.Taste)" OnTalk="@(e => chats?.Start(e))" />
+            <JournalPanel Campaign="campaign" Page="thread" Open="@Entry" CanPromote="@(thread.Type != ThreadType.Taste)" OnTalk="@(e => chats?.Start(e) ?? Task.CompletedTask)" />
             <NotesEditor Campaign="campaign" Page="thread" />
         </div>
     </Sheet>

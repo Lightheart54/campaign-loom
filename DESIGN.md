@@ -235,7 +235,8 @@ The mockups in `docs/mockups/` are the reference for both screens.
   plain signs (a name that comes up without a link, a shared session, a shared connection), and Claude can be asked for
   more, with reasons.
 - *Chat*, on the right. When the GM asks whether something fits, Claude answers with *fits*, *fits with an explanation* or
-  *breaks something*, and reasons.
+  *breaks something*, and reasons. The GM can hide it to a thin strip, asked for on 2026-12-27. It stays hidden on every page
+  in that browser until the GM shows it, or starts a chat from an entry. A reply that is on its way still arrives.
 
 Pictures can be pasted, dropped or drawn into an entry. They are saved in the campaign's `images/`. Claude is told that
 a picture is there, but doesn't see it. Generating pictures is not built.
