@@ -97,7 +97,7 @@ The first start takes a little longer. When it says `Now listening on`, open htt
 
 ### Sync
 
-The top bar shows whether there's anything to sync. Open it and choose **Sync**. That saves a snapshot, brings in what's new on GitHub and sends your changes to your fork. Chats stay on your PC.
+The top bar shows whether there's anything to sync. Open it to see what has changed. Choose a change to compare it with the version before, and undo it if you don't want it. Then choose **Sync**. That saves a snapshot, brings in what's new on GitHub and sends your changes to your fork. Chats stay on your PC.
 
 ### Try things without changing anything
 

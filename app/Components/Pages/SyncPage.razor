@@ -39,21 +39,34 @@
             }
             else
             {
-                <p>Syncing saves a snapshot of this campaign, brings in what's new on GitHub and sends what's new here. Chats stay on this PC.</p>
+                <p>Syncing saves a snapshot of this campaign, brings in what's new on GitHub and sends what's new here. Look through the changes below first, and undo any you don't want. Chats stay on this PC.</p>
                 <form class="compose" @onsubmit="() => Go(true)">
                     <TextBox Variant="Variant.Text" Underline="false" Immediate="true" Placeholder="Note for the snapshot (optional)" aria-label="Note for the snapshot" @bind-Value="note" />
                     <Btn Disabled="@(busy || state is not { Unsaved.Count: > 0 })" OnClick="() => Go(false)">Save snapshot</Btn>
                     <MainBtn ButtonType="ButtonType.Submit" Disabled="busy">@(busy ? "Syncing…" : "Sync")</MainBtn>
                 </form>
             }
-            @if (problem is not null) { <Problem>@problem</Problem> }
-            <p role="status">@notice</p>
+            @* Stays in sight, because an undo can be far down the page. *@
+            <div class="@(problem is null && notice is null ? null : "said")">
+                @if (problem is not null) { <Problem>@problem</Problem> }
+                <p role="status">@notice</p>
+            </div>
             @if (state is null) { <p class="quiet">Looking for changes…</p> }
             else if (state.Blocked is null && clashes.Count == 0)
             {
-                @Part("New on GitHub", state.Incoming)
-                @Part("Not saved yet", state.Unsaved)
-                @Part("In a snapshot, not on GitHub yet", state.Outgoing)
+                @Part("New on GitHub", "Syncing brings these in.", SyncPart.Incoming, state.Incoming)
+                @Part("Not saved yet", "Open one to see what changed, or to undo it.", SyncPart.Unsaved, state.Unsaved)
+                @Part("In a snapshot, not on GitHub yet", "Undoing one of these goes back to the version on GitHub. The undone version stays in the campaign's history.", SyncPart.Outgoing, state.Outgoing)
+                @if (Sync.Undone(campaign) is { Count: > 0 } undone)
+                {
+                    <MudPaper Elevation="0" Class="card changes">
+                        <h2>Undone</h2><p class="quiet">You can bring these back until GM Studio is restarted.</p>
+                        @foreach (var x in undone)
+                        {
+                            <div class="undone" @key="x"><span title="@x.Path">@x.Title</span><Btn Disabled="busy" aria-label="@($"Bring back {x.Title}")" OnClick="() => BringBack(x)">Bring back</Btn></div>
+                        }
+                    </MudPaper>
+                }
                 @if (state.Waiting + state.Incoming.Count == 0 && notice is null && problem is null) { <p class="quiet">Everything here is on GitHub.</p> }
             }
         </div>
@@ -69,14 +82,89 @@
 
     private SyncState? state => Sync.Last(campaign!);
 
-    private RenderFragment Part(string title, List<SyncChange> list) => @<text>@if (list.Count > 0)
+    /// <summary>What the GM has open, with what changed in it. Null while it is being looked up.</summary>
+    private readonly Dictionary<(SyncPart Part, string Path), SyncView?> open = [];
+    private readonly HashSet<SyncPart> whole = [];
+
+    private RenderFragment Part(string title, string hint, SyncPart part, List<SyncChange> list) => @<text>@if (list.Count > 0)
     {
-        <MudPaper Elevation="0" Class="card changes">
-            <h2>@title</h2>
-            @foreach (var x in list.Take(40)) { <div @key="x.Path"><span class="quiet">@x.Kind</span><span title="@x.Path">@x.Title</span></div> }
-            @if (list.Count > 40) { <p class="quiet">And @(list.Count - 40) more</p> }
+        <MudPaper Elevation="0" Class="card changes" role="region" aria-label="@title">
+            <h2>@title</h2><p class="quiet">@hint</p>
+            @foreach (var x in whole.Contains(part) ? list : list.Take(40))
+            {
+                var on = open.TryGetValue((part, x.Path), out var view);
+                <div class="change" @key="(part, x.Path)">
+                    <button type="button" class="change-head" aria-expanded="@(on ? "true" : "false")" title="@x.Path" @onclick="() => Toggle(part, x.Path)">
+                        <span class="quiet">@x.Kind</span><span>@x.Title</span>
+                        <MudIcon Icon="@(on ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Size="Size.Small" />
+                    </button>
+                    @if (on && view is null) { <p class="quiet">Looking…</p> }
+                    else if (on) { @Details(part, view!) }
+                </div>
+            }
+            @if (list.Count > 40 && !whole.Contains(part)) { <button type="button" class="link" @onclick="() => whole.Add(part)">Show @(list.Count - 40) more</button> }
         </MudPaper>
     }</text>;
+
+    private RenderFragment Details(SyncPart part, SyncView v) => @<div class="change-body">
+        <p class="quiet">@v.Path</p>
+        @if (!v.IsText)
+        {
+            @if (part != SyncPart.Incoming && v.Kind != "Removed" && v.Path.StartsWith("images/") && Images.Find(campaign!, v.Path[7..]) is not null)
+            {
+                <img src="@($"/image/{Uri.EscapeDataString(campaign!.Slug)}/{Uri.EscapeDataString(v.Path[7..])}")" alt="@v.Path" />
+            }
+            else { <p>This file can't be shown as text.</p> }
+        }
+        else if (Differences.Between(v.Before, v.After) is { Count: > 0 } lines)
+        {
+            <pre class="diff">@foreach (var l in lines)
+            {@if (l.Kind == DiffLine.Gap) {<span class="gap">@l.Skipped lines are the same</span>}
+            else {<span class="@l.Kind">@if (l.Kind == DiffLine.Removed) {<b title="Before">−</b>} else if (l.Kind == DiffLine.Added) {<b title="Now">+</b>}@foreach (var (text, changed) in l.Parts) {@if (changed) {<mark>@text</mark>} else {@text}}</span>}}</pre>
+        }
+        else { <p>@(v.Kind == "Changed" ? "Only spaces or line endings are different." : "The file is empty.")</p> }
+        @if (part != SyncPart.Incoming)
+        {
+            @if (v.UsedBy.Count > 0 && v.Fixed is null)
+            {
+                <p class="warn">Undoing this removes it, and @(v.UsedBy.Count == 1 ? "something else mentions" : $"{v.UsedBy.Count} others mention") it: @string.Join(", ", v.UsedBy.Take(4))@(v.UsedBy.Count > 4 ? "…" : "")</p>
+            }
+            @if (v.Fixed is not null) { <p class="quiet">@v.Fixed</p> }
+            else { <div class="choices"><Btn Disabled="busy" aria-label="@($"{UndoLabel(v)}: {v.Title}")" OnClick="() => Undo(part, v)">@UndoLabel(v)</Btn></div> }
+        }
+    </div>;
+
+    private static string UndoLabel(SyncView v) => v.Kind switch { "New" => "Undo and remove it", "Removed" => "Undo and put it back", _ => "Undo this change" };
+
+    private async Task Toggle(SyncPart part, string path)
+    {
+        if (campaign is not { } c || open.Remove((part, path))) return;
+        open[(part, path)] = null;
+        await Look(c, part, path);
+    }
+
+    private async Task Look(Campaign c, SyncPart part, string path)
+    {
+        var view = await Task.Run(() => Sync.View(c, part, path));
+        // The GM may have closed it in the meantime.
+        if (!open.ContainsKey((part, path))) return;
+        if (view is null) open.Remove((part, path)); else open[(part, path)] = view;
+    }
+
+    private Task Undo(SyncPart part, SyncView v) => Change(c => Sync.Undo(c, part, v.Path, v.Seen), $"Undone: {v.Title}");
+    private Task BringBack(SyncUndone x) => Change(c => Sync.BringBack(c, x), $"Brought back: {x.Title}");
+
+    private async Task Change(Func<Campaign, string?> work, string done)
+    {
+        if (busy || campaign is not { } c) return;
+        (busy, problem, notice) = (true, null, null);
+        try
+        {
+            problem = await Task.Run(() => work(c));
+            if (problem is null) notice = done;
+        }
+        finally { busy = false; }
+    }
 
     protected override void OnInitialized()
     {
@@ -84,7 +172,14 @@
         Sync.Changed += Show;
     }
 
-    private void Show() => _ = InvokeAsync(StateHasChanged);
+    private void Show() => _ = InvokeAsync(async () =>
+    {
+        StateHasChanged();
+        if (campaign is not { } c || open.Count == 0) return;
+        // Whatever is open has to show the files as they are now, because that is what an undo would change.
+        foreach (var (part, path) in open.Keys.ToList()) await Look(c, part, path);
+        StateHasChanged();
+    });
 
     public override void Dispose()
     {
@@ -134,17 +229,12 @@
     /// <summary>Both texts by line, with the lines that only one of them has marked.</summary>
     private static (List<(string, bool)> Mine, List<(string, bool)> Theirs) Lines(SyncClash x)
     {
-        var (a, b) = ((x.Mine ?? "").TrimEnd().Split('\n'), (x.Theirs ?? "").TrimEnd().Split('\n'));
-        var same = new int[a.Length + 1, b.Length + 1];
-        for (var i = a.Length - 1; i >= 0; i--)
-            for (var j = b.Length - 1; j >= 0; j--)
-                same[i, j] = a[i] == b[j] ? same[i + 1, j + 1] + 1 : Math.Max(same[i + 1, j], same[i, j + 1]);
+        var (a, b) = (Differences.Lines(x.Mine), Differences.Lines(x.Theirs));
         var (mine, theirs) = (new List<(string, bool)>(), new List<(string, bool)>());
-        for (int i = 0, j = 0; i < a.Length || j < b.Length;)
+        foreach (var (i, j) in Differences.Steps(a, b))
         {
-            if (i < a.Length && j < b.Length && a[i] == b[j]) { mine.Add((a[i++], false)); theirs.Add((b[j++], false)); }
-            else if (j >= b.Length || i < a.Length && same[i + 1, j] >= same[i, j + 1]) mine.Add((a[i++], true));
-            else theirs.Add((b[j++], true));
+            if (i >= 0) mine.Add((a[i], j < 0));
+            if (j >= 0) theirs.Add((b[j], i < 0));
         }
         return (mine, theirs);
     }

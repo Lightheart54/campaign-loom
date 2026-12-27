@@ -200,4 +200,160 @@ public sealed class SyncTests : IDisposable
         Write(Here, "threads/a.md", A + "x\n");
         Assert.Contains("outside the app", sync.Run(C).Problem);
     }
+
+    private string? Undo(SyncPart part, string path) => sync.Undo(C, part, path, sync.View(C, part, path)!.Seen);
+
+    [Fact]
+    public void A_change_that_is_not_saved_can_be_seen_undone_and_brought_back()
+    {
+        Write(Here, "threads/a.md", A.Replace("two", "2"));
+        Write(Here, "threads/b.md", "---\ntitle: B\n---\nkeep\n");
+        var v = sync.View(C, SyncPart.Unsaved, "threads/a.md")!;
+        Assert.Equal((A, A.Replace("two", "2"), "Changed", "A"), (v.Before!, v.After!, v.Kind, v.Title));
+        Assert.Null(Undo(SyncPart.Unsaved, "threads/a.md"));
+        Assert.Equal(A, Text(Here, "threads/a.md"));
+        Assert.Equal(["threads/b.md"], sync.Last(C)!.Unsaved.Select(x => x.Path));
+
+        var undone = Assert.Single(sync.Undone(C));
+        Assert.Null(sync.BringBack(C, undone));
+        Assert.Equal(A.Replace("two", "2"), Text(Here, "threads/a.md"));
+        Assert.Empty(sync.Undone(C));
+        Assert.NotNull(sync.BringBack(C, undone));
+    }
+
+    [Fact]
+    public void Undoing_a_new_file_removes_it_and_undoing_a_removal_puts_it_back()
+    {
+        Write(Here, "threads/new é.md", "---\ntitle: New one\n---\n");
+        File.Delete(Path.Combine(Here, "threads", "b.md"));
+        Assert.Null(Undo(SyncPart.Unsaved, "threads/new é.md"));
+        Assert.Null(Undo(SyncPart.Unsaved, "threads/b.md"));
+        Assert.False(File.Exists(Path.Combine(Here, "threads", "new é.md")));
+        Assert.Equal("---\ntitle: B\n---\n", Text(Here, "threads/b.md"));
+        Assert.Empty(sync.Last(C)!.Unsaved);
+
+        foreach (var x in sync.Undone(C).ToList()) Assert.Null(sync.BringBack(C, x));
+        Assert.Contains("New one", Text(Here, "threads/new é.md"));
+        Assert.False(File.Exists(Path.Combine(Here, "threads", "b.md")));
+    }
+
+    [Fact]
+    public void Undoing_a_saved_change_goes_back_to_github_and_leaves_other_changes_alone()
+    {
+        Write(Here, "threads/a.md", A.Replace("two", "2"));
+        Write(Here, "threads/c.md", "---\ntitle: C\n---\n");
+        Assert.Null(sync.Snapshot(C, null));
+        Write(Here, "threads/b.md", "---\ntitle: B\n---\nmore\n");
+        FromElsewhere(("threads/a.md", A.Replace("four", "4")));
+        sync.Look(C, true);
+
+        Assert.Null(Undo(SyncPart.Outgoing, "threads/a.md"));
+        Assert.Null(Undo(SyncPart.Outgoing, "threads/c.md"));
+        Assert.Equal(A, Text(Here, "threads/a.md"));
+        Assert.False(File.Exists(Path.Combine(Here, "threads", "c.md")));
+        Assert.Empty(sync.Last(C)!.Outgoing);
+        Assert.Equal(["threads/b.md"], sync.Last(C)!.Unsaved.Select(x => x.Path));
+        Assert.Contains("+2", Run(Here, "log", "-p"));
+
+        // The version on GitHub then comes in without a question.
+        Assert.Equal((null, 0), (sync.Run(C).Problem, sync.Run(C).Clashes.Count));
+        Assert.Equal(A.Replace("four", "4"), Text(Here, "threads/a.md"));
+    }
+
+    [Fact]
+    public void A_saved_change_waits_while_the_file_has_newer_ones()
+    {
+        Write(Here, "threads/a.md", A.Replace("two", "2"));
+        Assert.Null(sync.Snapshot(C, null));
+        Write(Here, "threads/a.md", A.Replace("two", "3"));
+        Assert.Contains("newer changes", Undo(SyncPart.Outgoing, "threads/a.md"));
+        Assert.Equal(A.Replace("two", "3"), Text(Here, "threads/a.md"));
+        Assert.Null(Undo(SyncPart.Unsaved, "threads/a.md"));
+        Assert.Equal(A.Replace("two", "2"), Text(Here, "threads/a.md"));
+        Assert.Null(Undo(SyncPart.Outgoing, "threads/a.md"));
+        Assert.Equal(A, Text(Here, "threads/a.md"));
+    }
+
+    [Fact]
+    public void Nothing_the_gm_has_not_seen_is_undone_or_replaced()
+    {
+        Write(Here, "threads/a.md", A.Replace("two", "2"));
+        var seen = sync.View(C, SyncPart.Unsaved, "threads/a.md")!.Seen;
+        Write(Here, "threads/a.md", A.Replace("two", "newer"));
+        Assert.Contains("has changed since", sync.Undo(C, SyncPart.Unsaved, "threads/a.md", seen));
+        Assert.Contains("newer", Text(Here, "threads/a.md"));
+
+        Assert.Null(Undo(SyncPart.Unsaved, "threads/a.md"));
+        Write(Here, "threads/a.md", A.Replace("two", "newest"));
+        Assert.Contains("left alone", sync.BringBack(C, sync.Undone(C)[0]));
+        Assert.Contains("newest", Text(Here, "threads/a.md"));
+        Assert.Contains("newer", File.ReadAllText(sync.Undone(C)[0].Kept!));
+    }
+
+    [Theory, InlineData(SyncPart.Unsaved), InlineData(SyncPart.Outgoing)]
+    public void A_page_that_entries_are_on_is_not_removed_from_under_them(SyncPart part)
+    {
+        Write(Here, "threads/c.md", "---\ntitle: C\n---\n");
+        Write(Here, "entries/e.md", "---\ntype: entry\non: [threads/c]\nstate: idea\n---\nAn idea\n");
+        Write(Here, "entries/f.md", "---\ntype: entry\non: [threads/a]\n---\nabout threads/c-other\n");
+        if (part == SyncPart.Outgoing) Assert.Null(sync.Snapshot(C, null));
+        var head = Run(Here, "rev-parse", "HEAD");
+
+        Assert.Equal(["An idea"], sync.View(C, part, "threads/c.md")!.UsedBy);
+        Assert.Contains("entries/e.md", Undo(part, "threads/c.md"));
+        Assert.True(File.Exists(Path.Combine(Here, "threads", "c.md")));
+        Assert.Empty(C.Errors);
+        Assert.Equal(head, Run(Here, "rev-parse", "HEAD"));
+        Assert.Equal(part == SyncPart.Outgoing ? 0 : 3, sync.Last(C)!.Unsaved.Count);
+        Assert.Empty(sync.Undone(C));
+
+        Assert.Null(Undo(part, "entries/e.md"));
+        Assert.Null(Undo(part, "threads/c.md"));
+    }
+
+    [Fact]
+    public void Only_files_that_are_listed_as_changed_can_be_looked_at()
+    {
+        Write(Here, ".studio/chats/x.json", "secret");
+        Write(root, "outside.md", "secret");
+        foreach (var path in new[] { ".studio/chats/x.json", "../../outside.md", ".git/config", "threads/a.md" })
+        {
+            Assert.Null(sync.View(C, SyncPart.Unsaved, path));
+            Assert.NotNull(sync.Undo(C, SyncPart.Unsaved, path, ":"));
+        }
+        Assert.True(File.Exists(Path.Combine(root, "outside.md")));
+    }
+
+    [Fact]
+    public void What_is_new_on_github_can_be_looked_at_but_not_undone()
+    {
+        FromElsewhere(("threads/a.md", A.Replace("four", "4")));
+        sync.Look(C, true);
+        var v = sync.View(C, SyncPart.Incoming, "threads/a.md")!;
+        Assert.Equal((A, A.Replace("four", "4")), (v.Before!, v.After!));
+        Assert.NotNull(sync.Undo(C, SyncPart.Incoming, v.Path, v.Seen));
+    }
+
+    [Fact]
+    public void A_picture_is_not_shown_as_text_and_can_be_undone()
+    {
+        Directory.CreateDirectory(Path.Combine(Here, "images"));
+        File.WriteAllBytes(Path.Combine(Here, "images", "x.png"), [0x89, 0x50, 0x4E, 0x47, 0, 1, 2]);
+        Assert.False(sync.View(C, SyncPart.Unsaved, "images/x.png")!.IsText);
+        Assert.Null(Undo(SyncPart.Unsaved, "images/x.png"));
+        Assert.Null(sync.BringBack(C, sync.Undone(C)[0]));
+        Assert.Equal(7, new FileInfo(Path.Combine(Here, "images", "x.png")).Length);
+    }
+
+    [Fact]
+    public void Line_endings_from_windows_are_no_change_and_survive_an_undo()
+    {
+        Run(Here, "config", "core.autocrlf", "true");
+        Write(Here, "threads/a.md", A.Replace("two", "2").Replace("\n", "\r\n"));
+        var v = sync.View(C, SyncPart.Unsaved, "threads/a.md")!;
+        Assert.Equal(["two", "2"], Differences.Between(v.Before, v.After).Where(l => l.Kind is DiffLine.Added or DiffLine.Removed).Select(l => l.Parts[0].Text));
+        Assert.Null(Undo(SyncPart.Unsaved, "threads/a.md"));
+        Assert.Empty(sync.Last(C)!.Unsaved);
+        Assert.Null(sync.BringBack(C, sync.Undone(C)[0]));
+    }
 }

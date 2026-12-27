@@ -14,6 +14,23 @@ public sealed record SyncChoice(string Use, string MineId, string TheirsId)
     public const string Mine = "mine", Theirs = "theirs", Combined = "combined";
 }
 
+/// <summary>Which list of changes a file is in.</summary>
+public enum SyncPart { Unsaved, Outgoing, Incoming }
+
+/// <summary>
+/// What changed in one file. A side is null if there is no file there, or it isn't text. Seen stands for the two versions shown.
+/// </summary>
+public sealed record SyncView(string Path, string Title, string Kind, string? Before, string? After, bool IsText, string Seen)
+{
+    /// <summary>Why this change can't be undone here.</summary>
+    public string? Fixed { get; init; }
+    /// <summary>Other files that point to this one, if undoing would remove it.</summary>
+    public List<string> UsedBy { get; init; } = [];
+}
+
+/// <summary>A change that was undone. Kept is where the undone version is, or null if the change had removed the file.</summary>
+public sealed record SyncUndone(string Path, string Title, string? Kept, string? Left);
+
 public sealed record SyncState
 {
     /// <summary>Why this campaign can't be saved or synced at all.</summary>
@@ -41,6 +58,7 @@ public sealed class Sync(CampaignStore store)
         public SyncState? State;
         public DateTime Checked;
         public int Asked;
+        public List<SyncUndone> Undone = [];
     }
 
     private sealed class GitException(string message) : Exception(message);
@@ -132,6 +150,194 @@ public sealed class Sync(CampaignStore store)
         Look(c, false);
         return result;
     }
+
+    /// <summary>What was undone since the app started, the latest first.</summary>
+    public IReadOnlyList<SyncUndone> Undone(Campaign c) => For(c).Undone;
+
+    /// <summary>What changed in one file. Null if it isn't in that list any more.</summary>
+    public SyncView? View(Campaign c, SyncPart part, string path)
+    {
+        lock (For(c).Gate)
+        {
+            try { return Compare(c, part, path)?.View; }
+            catch (GitException) { return null; }
+        }
+    }
+
+    /// <summary>
+    /// Puts one file back as it was before a change: as in the last snapshot, or as on GitHub if the change is in a snapshot already.
+    /// It only counts for the versions the GM was shown. The undone version is kept on this PC. Returns a problem, if there was one.
+    /// </summary>
+    public string? Undo(Campaign c, SyncPart part, string path, string seen)
+    {
+        string? problem;
+        var k = For(c);
+        lock (k.Gate)
+        {
+            try
+            {
+                Branch(c);
+                problem = store.Locked(() =>
+                {
+                    if (Compare(c, part, path) is not { } now) return "That change isn't there any more.";
+                    if (now.View.Seen != seen) return "This file has changed since you opened it, so nothing was undone. Look at it again first.";
+                    if (now.View.Fixed is { } no) return no;
+                    var file = Full(c, path);
+                    string? kept = null;
+                    if (File.Exists(file))
+                    {
+                        kept = System.IO.Path.Combine(c.Folder, ".studio", "backups", $"undone-{DateTime.Now:yyyyMMdd-HHmmss-fff}", path.Replace('/', System.IO.Path.DirectorySeparatorChar));
+                        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(kept)!);
+                        File.Copy(file, kept);
+                    }
+                    var stuck = Swap(c, path, () =>
+                    {
+                        if (now.Before is null) File.Delete(file);
+                        else Must(Git(c, "--literal-pathspecs", "restore", $"--source={now.From}", "--worktree", "--", path));
+                        // Only this file goes in the snapshot. Anything else that isn't saved stays that way.
+                        if (part == SyncPart.Outgoing) Must(Git(c, "--literal-pathspecs", "commit", "--quiet", "-m", $"Undo: {now.View.Title}", "--", path));
+                        else
+                        {
+                            // An earlier snapshot that failed can have left the file marked as ready to save.
+                            Git(c, "--literal-pathspecs", "reset", "--quiet", "--", path);
+                            // Git on Windows can restore it with other line endings, and lists it as changed until it reads the file again.
+                            if (now.Before is not null) Must(Git(c, "--literal-pathspecs", "add", "--", path));
+                        }
+                    });
+                    if (stuck is not null) return stuck;
+                    k.Undone = [new(path, now.View.Title, kept, Current(c, path)), .. k.Undone];
+                    return null;
+                });
+            }
+            catch (GitException e) { problem = e.Message; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"The file couldn't be changed. {e.Message}"; }
+        }
+        Look(c, false);
+        return problem;
+    }
+
+    /// <summary>Takes an undo back, unless the file has changed since. Returns a problem, if there was one.</summary>
+    public string? BringBack(Campaign c, SyncUndone undone)
+    {
+        string? problem;
+        var k = For(c);
+        lock (k.Gate)
+        {
+            try
+            {
+                Branch(c);
+                problem = store.Locked(() =>
+                {
+                    if (!k.Undone.Contains(undone)) return "That was brought back already.";
+                    if (Current(c, undone.Path) != undone.Left)
+                        return $"{undone.Title} has changed since, so it was left alone. {(undone.Kept is null ? "" : $"The version you undid is still at {undone.Kept}.")}".Trim();
+                    if (undone.Kept is not null && !File.Exists(undone.Kept)) return "The version you undid isn't on this PC any more.";
+                    var file = Full(c, undone.Path);
+                    var stuck = Swap(c, undone.Path, () =>
+                    {
+                        if (undone.Kept is null) { File.Delete(file); return; }
+                        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file)!);
+                        File.Copy(undone.Kept, file, true);
+                    });
+                    if (stuck is null) k.Undone = k.Undone.Where(u => u != undone).ToList();
+                    return stuck;
+                });
+            }
+            catch (GitException e) { problem = e.Message; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"The file couldn't be changed. {e.Message}"; }
+        }
+        Look(c, false);
+        return problem;
+    }
+
+    /// <summary>Changes one file, and puts it back if that fails or makes the app unable to read something it could read before.</summary>
+    private string? Swap(Campaign c, string path, Action change)
+    {
+        var file = Full(c, path);
+        var old = File.Exists(file) ? File.ReadAllBytes(file) : null;
+        void Restore()
+        {
+            if (old is null) { File.Delete(file); return; }
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file)!);
+            File.WriteAllBytes(file, old);
+        }
+        var errors = store.Load(c.Slug)?.Errors ?? [];
+        var head = Id(c, "HEAD");
+        try
+        {
+            change();
+            var broken = (store.Load(c.Slug)?.Errors ?? []).Except(errors).ToList();
+            if (broken.Count == 0) return null;
+            // The snapshot made a moment ago holds only this file, and was never sent.
+            if (head is not null && Id(c, "HEAD") != head)
+            {
+                Must(Git(c, "update-ref", "HEAD", head));
+                Git(c, "--literal-pathspecs", "reset", "--quiet", "--", path);
+            }
+            Restore();
+            return $"Nothing was changed, because something else needs this file: {string.Join("; ", broken.Take(3))}{(broken.Count > 3 ? $"; and {broken.Count - 3} more" : "")}. Undo that first.";
+        }
+        catch
+        {
+            Restore();
+            throw;
+        }
+    }
+
+    /// <summary>The two versions of a file that a list of changes is about. From is the snapshot that Before is in.</summary>
+    private (SyncView View, string? From, string? Before)? Compare(Campaign c, SyncPart part, string path)
+    {
+        var (head, up) = (Id(c, "HEAD"), Id(c, $"refs/remotes/origin/{Branch(c)}"));
+        var start = head is null || up is null ? null : Base(c, head, up);
+        // Only a file that Git lists as changed is ever read or written, whatever the page asks for.
+        var kind = part switch
+        {
+            SyncPart.Unsaved => Unsaved(c).FirstOrDefault(x => x.Path == path)?.Kind,
+            SyncPart.Outgoing => head is null ? null : Diff(c, start ?? Empty(c), head).FirstOrDefault(x => x.Path == path).Kind,
+            _ => up is null ? null : Diff(c, start ?? Empty(c), up).FirstOrDefault(x => x.Path == path).Kind,
+        };
+        if (kind is null) return null;
+
+        var from = part == SyncPart.Unsaved ? head : start;
+        var before = Blob(c, from, path);
+        var after = part switch { SyncPart.Unsaved => Current(c, path), SyncPart.Outgoing => Blob(c, head, path), _ => Blob(c, up, path) };
+        byte[]? Bytes(string? id) => id is null ? null : Read(c, $"- {id}");
+        var (b, a) = (Bytes(before), part == SyncPart.Unsaved ? after is null ? null : File.ReadAllBytes(Full(c, path)) : Bytes(after));
+        // Git looks for the same thing to tell text from anything else.
+        var text = !(b ?? []).Concat(a ?? []).Contains((byte)0);
+        string? Show(byte[]? bytes) => bytes is null || !text ? null : Encoding.UTF8.GetString(bytes);
+        return (new(path, Title(path, a ?? b), kind, Show(b), Show(a), text, $"{before}:{after}")
+        {
+            Fixed = part switch
+            {
+                SyncPart.Incoming => "This hasn't been brought in yet.",
+                SyncPart.Outgoing when start is null => "This campaign isn't on GitHub yet, so there is no earlier version to go back to.",
+                SyncPart.Outgoing when Current(c, path) != after => "This file has newer changes that aren't in a snapshot. Undo those first, or save a snapshot.",
+                _ => null,
+            },
+            UsedBy = part != SyncPart.Incoming && before is null ? Users(c, path) : [],
+        }, from, before);
+    }
+
+    /// <summary>The titles of files that name this one.</summary>
+    private static List<string> Users(Campaign c, string path)
+    {
+        var name = path.EndsWith(".md") ? path[..^3] : path;
+        var whole = new System.Text.RegularExpressions.Regex($@"(?<![\w/-]){System.Text.RegularExpressions.Regex.Escape(name)}(?![\w-])");
+        return new[] { "threads", "sessions", "entries" }.Select(f => System.IO.Path.Combine(c.Folder, f)).Where(Directory.Exists)
+            .SelectMany(f => Directory.GetFiles(f, "*.md")).Append(Full(c, "topics.md")).Where(File.Exists)
+            .Select(f => (Path: System.IO.Path.GetRelativePath(c.Folder, f).Replace('\\', '/'), Bytes: File.ReadAllBytes(f)))
+            .Where(f => f.Path != path && whole.IsMatch(Encoding.UTF8.GetString(f.Bytes)))
+            .Select(f => Title(f.Path, f.Bytes)).ToList();
+    }
+
+    private static string Full(Campaign c, string path) => System.IO.Path.Combine(c.Folder, path.Replace('/', System.IO.Path.DirectorySeparatorChar));
+
+    /// <summary>What Git would call the file as it is now. Null if there is none.</summary>
+    private static string? Current(Campaign c, string path) => File.Exists(Full(c, path)) ? Must(Git(c, "hash-object", "--", path)).Trim() : null;
+
+    private static string? Blob(Campaign c, string? commit, string path) =>
+        commit is not null && Git(c, "rev-parse", "--verify", "--quiet", $"{commit}:{path}") is { Code: 0 } r ? r.Text.Trim() : null;
 
     private SyncResult Exchange(Campaign c, string? note, IReadOnlyDictionary<string, SyncChoice> choices)
     {

@@ -289,6 +289,14 @@ Asked for by the GM on 2026-12-26. The top bar shows how many changes aren't on 
 - The merge is worked out beside the files, which change only once it is complete. If a file is edited meanwhile, Git
   refuses, and the sync starts over.
 - The app looks at GitHub when a campaign is opened, at most every ten minutes. It sends nothing unless the GM syncs.
+- **Looking at changes and undoing them** was asked for by the GM on 2026-12-27. Each file on the Sync page opens to show what changed, with the
+  words that differ marked. What's new on GitHub can be looked at too, but not undone.
+  - Undoing a change that isn't in a snapshot goes back to the last snapshot. Undoing one that is goes back to the version on GitHub, and
+    saves a snapshot of only that file. The history isn't rewritten, so the undone version is still in it, and the next sync sends that history.
+  - It works on whole files, and only counts for the versions that were shown. If the file has changed since, nothing is undone.
+  - The undone version is kept in `.studio/backups/`. The page can bring it back until the app is restarted, unless the file has changed since.
+  - Undoing a new file removes it. The page says what else mentions it. If that would leave another file unreadable, such as an entry
+    without its page, nothing is changed and the page says which file to undo first.
 - `.studio/` (chats and backups) is never saved, whatever the ignore list says. A campaign folder that isn't its own
   repository is refused, so a campaign can't end up in the app's repository.
 - It uses the PC's own Git and its saved GitHub sign-in. The app never asks for a password. The code is `Campaigns/Sync.cs`.
