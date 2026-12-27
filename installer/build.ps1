@@ -19,6 +19,11 @@ try {
     # Files of an earlier build would end up in the installer, and vpk refuses to make the same version twice.
     foreach ($old in $built, $output) { if (Test-Path $old) { Remove-Item $old -Recurse -Force } }
     Run dotnet publish $app -c Release -r win-x64 --self-contained -o $built
+    # Without this script every page is blank. .NET has left it out before, without a warning.
+    if (-not (Test-Path (Join-Path $built 'wwwroot/_framework/blazor.web.js'))) { throw 'blazor.web.js is missing from the build, so every page would be blank.' }
+    # In a Windows program, 2 means that it has no console window, and 3 that it has one.
+    $exe = [IO.File]::ReadAllBytes((Join-Path $built 'CampaignLoom.exe'))
+    if ([BitConverter]::ToUInt16($exe, [BitConverter]::ToInt32($exe, 0x3c) + 92) -ne 2) { throw 'CampaignLoom.exe would open a console window.' }
     Run dotnet tool restore
     # Elsewhere, vpk has to be told that this is for Windows.
     [string[]]$for = if ([Environment]::OSVersion.Platform -eq 'Win32NT') { @() } else { '[win]' }
