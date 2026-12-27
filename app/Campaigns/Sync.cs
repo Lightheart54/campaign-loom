@@ -388,6 +388,9 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
                 var start = Base(c, head, up) ?? throw new GitException("The copy on GitHub has a completely different history, so nothing was changed. This needs sorting out by hand.");
                 if (start != up)
                 {
+                    // Taking this in would leave the GM with a campaign that this app can't open.
+                    if (Git(c, "show", $"{up}:campaign.md") is { Code: 0 } told && CampaignStore.Head(told.Text).Format > CampaignStore.Format)
+                        return new("Saved on this PC, but not synced. The campaign on GitHub was saved by a newer version of Campaign Loom. Update Campaign Loom on this PC, then sync again.", []);
                     var arriving = Diff(c, start, up);
                     var target = up;
                     if (start != head)

@@ -172,6 +172,19 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public async Task A_campaign_from_a_newer_app_is_listed_but_cant_be_opened()
+    {
+        File.WriteAllText(Path.Combine(root, "my game", "campaign.md"), $"---\nformat: {CampaignStore.Format + 1}\n---\n# My game\n");
+        var html = await Render(typeof(Home), []);
+        Assert.Contains("My game", html);
+        Assert.Contains("Update Campaign Loom on this PC", html);
+        Assert.DoesNotContain("/c/my%20game\"", html);
+        // The browser is sent to the first page. The page itself is never drawn.
+        await Assert.ThrowsAnyAsync<Exception>(() => Render(typeof(SyncPage), new() { ["Slug"] = "my game" }));
+        Assert.Contains("Delete My game from this PC?", await Render(typeof(DeletePage), new() { ["Slug"] = "my game" }));
+    }
+
+    [Fact]
     public async Task The_first_page_says_where_campaigns_are_and_never_looks_empty_when_the_folder_is_gone()
     {
         var (app, settings, usual) = (Path.Combine(root, ".app"), Path.Combine(root, ".settings"), Path.Combine(root, ".usual"));

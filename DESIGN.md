@@ -119,6 +119,26 @@ Any thread can also have `aliases` and a `summary`. A player character has a `pl
 `role`. The summary is the GM's own description, passed to Claude as a description and not as canon.
 Links work both ways, whichever file holds them. Any thread can have a `color`, such as `'#62a8ff'`: see "Colors".
 
+### The format number
+
+`campaign.md` says which version of the file format the campaign has, so a later app can tell what it is opening:
+
+```markdown
+---
+format: 1
+---
+# Winter Vale
+```
+
+- New campaigns get the number. One without it is format 1, because there was no number at first. The app doesn't add it to campaigns
+  that are already there, so nothing in them changes.
+- The app has one number, `CampaignStore.Format`. Raise it only for a change that an older app would misread or damage. A new optional
+  field at the top of a file isn't one, because the app keeps fields it doesn't know. A new field deeper in a file is one, because an older app reports that
+  file as unreadable.
+- Whoever raises it also writes the step that brings older campaigns up to date: with a backup first, and one version at a time.
+- **An older app leaves a newer campaign alone.** The first page lists it and says to update the app. It can still be deleted from the PC. It isn't
+  imported, and a sync doesn't bring in a newer format from GitHub: the snapshot is saved on this PC, and the GM can go on working.
+
 ### What an entry can hold
 
 Asked for by the GM on 2026-12-27: an entry can be Markdown, HTML, plain text or a mix. That settles tables, items and stat

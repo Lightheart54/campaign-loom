@@ -39,7 +39,7 @@
             <p>@(copy.Chats switch { 0 => "Any backups the app made are", 1 => "Its chat and backups are", var n => $"Its {n} chats and its backups are" }) only on this PC, so they are deleted too. Nothing on GitHub changes.</p>
             @if (!copy.Safe)
             {
-                <div class="choices"><MainBtn Href="@Urls.SyncUrl(campaign)" Disabled="busy">@(copy.OnlyHere ? "Put it on GitHub first" : "Sync it first")</MainBtn><Btn Disabled="busy" OnClick="Check">Check again</Btn></div>
+                <div class="choices">@if (!campaign.IsNewer) { <MainBtn Href="@Urls.SyncUrl(campaign)" Disabled="busy">@(copy.OnlyHere ? "Put it on GitHub first" : "Sync it first")</MainBtn> }<Btn Disabled="busy" OnClick="Check">Check again</Btn></div>
                 <p>To delete it anyway, type its name: <strong>@campaign.Name</strong></p>
                 <TextBox Class="field" Label="Campaign name" Immediate="true" Disabled="busy" @bind-Value="typed" />
             }
@@ -53,6 +53,7 @@
 </main>
 
 @code {
+    protected override bool TakesNewer => true;
     private LocalCopy? copy;
     private string? typed, problem, left;
     private bool busy;

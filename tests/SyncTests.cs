@@ -77,6 +77,20 @@ public sealed class SyncTests : IDisposable
     private const string A = "---\ntitle: A\nstatus: open\nlast_touched: s1\n---\none\ntwo\nthree\nfour\n";
 
     [Fact]
+    public void A_newer_format_on_github_isnt_brought_in_and_nothing_here_is_lost()
+    {
+        FromElsewhere(("campaign.md", $"---\nformat: {CampaignStore.Format + 1}\n---\n# G\n"), ("threads/b.md", "---\ntitle: New B\n---\n"));
+        var before = Run(Here, "rev-parse", "origin/main");
+        Write(Here, "threads/a.md", "---\ntitle: Mine\n---\n");
+        Assert.Contains("newer version", sync.Run(C).Problem);
+        Assert.False(File.Exists(Path.Combine(Here, "campaign.md")));
+        Assert.Equal(["B", "Mine"], C.Threads.Select(t => t.Title).Order());
+        Assert.Empty(sync.Last(C)!.Unsaved);
+        Assert.NotEqual(before, Run(Here, "rev-parse", "HEAD"));
+        Assert.Equal(Run(Other, "rev-parse", "HEAD"), Run(Path.Combine(root, "remote.git"), "rev-parse", "main"));
+    }
+
+    [Fact]
     public void Changes_go_both_ways_and_chats_stay_here()
     {
         Write(Here, ".studio/chats/x.json", "secret");

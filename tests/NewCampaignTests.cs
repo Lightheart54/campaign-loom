@@ -55,6 +55,7 @@ public sealed class NewCampaignTests : IDisposable
         Assert.Equal(["the-grans-vale"], InLibrary());
         var c = Assert.Single(store.List());
         Assert.Equal("The Gran's Vale", c.Name);
+        Assert.Equal("---\nformat: 1\n---\n# The Gran's Vale\n", File.ReadAllText(Path.Combine(c.Folder, "campaign.md")));
         Assert.Empty(c.Errors);
         sync.Look(c, false);
         var state = sync.Last(c)!;
@@ -100,6 +101,20 @@ public sealed class NewCampaignTests : IDisposable
         Assert.NotNull(Maker().Refuse(name));
         Assert.Contains("already a folder", Maker().Create(name, false).Problem);
         Assert.Equal(["mine.txt"], Directory.GetFileSystemEntries(folder).Select(p => Path.GetFileName(p)));
+    }
+
+    [Fact]
+    public void A_copy_keeps_the_examples_format_and_one_that_is_too_new_isnt_made()
+    {
+        File.WriteAllText(Path.Combine(Example, "campaign.md"), "---\n# A comment\nformat: 1\n---\n# The Empty Ferry\n");
+        Run(Example, "-c", "user.name=E", "-c", "user.email=e@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qam", "Number");
+        Assert.Null(Maker().Create("Practice", true).Problem);
+        Assert.Equal("---\n# A comment\nformat: 1\n---\n# Practice\n", File.ReadAllText(Path.Combine(Library, "practice", "campaign.md")));
+
+        File.WriteAllText(Path.Combine(Example, "campaign.md"), $"---\nformat: {CampaignStore.Format + 1}\n---\n# The Empty Ferry\n");
+        Run(Example, "-c", "user.name=E", "-c", "user.email=e@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qam", "Newer");
+        Assert.Contains("newer version", Maker().Create("Another", true).Problem);
+        Assert.Equal(["practice"], InLibrary());
     }
 
     [Fact]
