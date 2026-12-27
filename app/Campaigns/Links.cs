@@ -166,17 +166,23 @@ public static partial class Links
             i.Url = $"/image/{Uri.EscapeDataString(c.Slug)}/{i.Url!["images/".Length..]}";
     }
 
-    /// <summary>Notes as a web page, with each link sent through <paramref name="url"/>.</summary>
-    public static string Html(Campaign c, string markdown, Func<string, IReadOnlyList<IPage>, string> url)
+    /// <summary>Notes as a web page, with each link sent through <paramref name="url"/>. A page with a color of its own gets it from <paramref name="style"/>.</summary>
+    public static string Html(Campaign c, string markdown, Func<string, IReadOnlyList<IPage>, string> url, Func<IPage, string?>? style = null)
     {
         var doc = Markdown.Parse(markdown, Pipeline);
         foreach (var l in doc.Descendants<WikiLink>().ToList())
         {
             var found = Resolve(c, l.Target);
-            (l.Url, l.Class) = (url(l.Target, found), Class(found));
+            Lead(l, found, url, style);
         }
         PlaceImages(c, doc);
         return doc.ToHtml(Pipeline);
+    }
+
+    private static void Lead(WikiLink l, IReadOnlyList<IPage> found, Func<string, IReadOnlyList<IPage>, string> url, Func<IPage, string?>? style)
+    {
+        (l.Url, l.Class) = (url(l.Target, found), Class(found));
+        if (found.Count == 1 && style?.Invoke(found[0]) is { } own) (l.Class, l.Style) = (l.Class + " tinted", own);
     }
 
     public static string Class(IReadOnlyList<IPage> found) => found.Count switch { 0 => "wiki missing", 1 => "wiki", _ => "wiki unclear" };
@@ -216,7 +222,7 @@ public static partial class Links
     private sealed class WikiLink : LeafInline
     {
         public string Target = "", Url = "", Class = "";
-        public string? Shown;
+        public string? Shown, Style;
         /// <summary>The page needs to know where in the file it is.</summary>
         public bool Placed;
     }
@@ -255,7 +261,9 @@ public static partial class Links
     {
         protected override void Write(HtmlRenderer html, WikiLink l)
         {
-            html.Write(l.Placed ? $"<a data-at=\"{l.Span.Start}\" data-len=\"{l.Span.Length}\" class=\"" : "<a class=\"").Write(l.Class).Write("\" href=\"").WriteEscapeUrl(l.Url).Write("\">");
+            html.Write(l.Placed ? $"<a data-at=\"{l.Span.Start}\" data-len=\"{l.Span.Length}\" class=\"" : "<a class=\"").Write(l.Class);
+            if (l.Style is not null) html.Write("\" style=\"").WriteEscape(l.Style);
+            html.Write("\" href=\"").WriteEscapeUrl(l.Url).Write("\">");
             html.WriteEscape(l.Shown ?? l.Target);
             html.Write("</a>");
         }

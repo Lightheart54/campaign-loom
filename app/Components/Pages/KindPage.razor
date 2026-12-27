@@ -19,8 +19,8 @@
             @if (problem is not null) { <p class="warn" role="alert">@problem</p> }
             @foreach (var t in campaign.Threads.Where(t => t.Type == Kind).OrderBy(t => t.Title))
             {
-                <MudPaper Elevation="0" Class="card entry" @key="t.Key">
-                    <div class="entry-head"><h3><a href="@t.Url(campaign)">@t.Title</a></h3></div>
+                <MudPaper Elevation="0" Class="@($"card entry {Tints.Class(t, "tinted-card")}")" Style="@Tints.Style(t)" @key="t.Key">
+                    <div class="entry-head"><h3><Named Page="t" Href="@t.Url(campaign)" /></h3></div>
                     <PageBody Campaign="campaign" Thread="t" Short="true" />
                 </MudPaper>
             }

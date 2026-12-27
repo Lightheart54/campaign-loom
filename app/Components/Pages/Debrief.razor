@@ -33,7 +33,7 @@
         }
         @foreach (var group in session.Items.GroupBy(i => i.Thread))
         {
-            <h2>@(ThreadTitle(group.Key) ?? "No thread yet")</h2>
+            <h2>@if (Thread(group.Key) is { } about) { <Named Page="about" /> } else { @("No thread yet") }</h2>
             @if (group.Any(i => i.Codified))
             {
                 <MudPaper Elevation="0" Class="card entry">

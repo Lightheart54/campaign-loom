@@ -1,6 +1,7 @@
 @inject CampaignStore Store
 @inject ClaudeCode Claude
 @inject IWebHostEnvironment Env
+@inject ThemeStore Tints
 @implements IDisposable
 @{
     var mentioned = Connections.Mentioned(Campaign, Page, DateTime.Now);
@@ -12,15 +13,15 @@
 <h3>Mentioned</h3>
 @foreach (var (pick, to) in used)
 {
-    <MudPaper Elevation="0" Class="conn" @key="pick">
-        <div class="conn-head"><a href="@to.Url(Campaign)">@to.Title</a>@ChatLink(to)</div>
+    <MudPaper Elevation="0" Class="@($"conn {Tints.Class(to, "tinted-card")}")" Style="@Tints.Style(to)" @key="pick">
+        <div class="conn-head"><Named Page="to" Href="@to.Url(Campaign)" />@ChatLink(to)</div>
         <p><span class="way">Picked</span> <span class="quiet">For this session</span></p>
     </MudPaper>
 }
 @foreach (var m in mentioned.Where(m => used.All(u => u.To!.Key != m.Page.Key)))
 {
-    <MudPaper Elevation="0" Class="conn" @key="m.Page.Key">
-        <div class="conn-head"><a href="@m.Page.Url(Campaign)">@m.Page.Title</a>@ChatLink(m.Page)</div>
+    <MudPaper Elevation="0" Class="@($"conn {Tints.Class(m.Page, "tinted-card")}")" Style="@Tints.Style(m.Page)" @key="m.Page.Key">
+        <div class="conn-head"><Named Page="m.Page" Href="@m.Page.Url(Campaign)" />@ChatLink(m.Page)</div>
         <p><span class="way">@(m.Out ? m.In ? "↔ Both ways" : "→ Linked from here" : m.In ? "← Links here" : "Linked by hand")</span> <span class="quiet">@(m.Out || m.In ? m.Why : "")</span>
             @if (m.ByHand && !m.Out && !m.In) { <button type="button" class="link" @onclick="() => Unlink((CampaignThread)m.Page)">Unlink</button> }</p>
     </MudPaper>
@@ -41,8 +42,8 @@
     var found = Connections.Recommended(Campaign, thread, Remembered.Reasons(Campaign, thread).Select(r => (r.Thread, r.Why)).ToList());
     @foreach (var r in found)
     {
-        <MudPaper Elevation="0" Class="conn" @key="r.Page.Key">
-            <div class="conn-head"><a href="@r.Page.Url(Campaign)">@r.Page.Title</a>@ChatLink(r.Page)</div>
+        <MudPaper Elevation="0" Class="@($"conn {Tints.Class(r.Page, "tinted-card")}")" Style="@Tints.Style(r.Page)" @key="r.Page.Key">
+            <div class="conn-head"><Named Page="r.Page" Href="@r.Page.Url(Campaign)" />@ChatLink(r.Page)</div>
             <p class="quiet">@r.Why</p>
             <button type="button" class="link" @onclick="() => Link(thread, r.Page)">Link</button>
         </MudPaper>
@@ -56,8 +57,8 @@ else if (Page is Session)
     var offered = picks.Where(p => p.Pick.State == PickState.Suggested).ToList();
     @foreach (var (pick, to) in offered)
     {
-        <MudPaper Elevation="0" Class="conn" @key="pick">
-            <div class="conn-head"><a href="@to.Url(Campaign)">@to.Title</a>@ChatLink(to)</div>
+        <MudPaper Elevation="0" Class="@($"conn {Tints.Class(to, "tinted-card")}")" Style="@Tints.Style(to)" @key="pick">
+            <div class="conn-head"><Named Page="to" Href="@to.Url(Campaign)" />@ChatLink(to)</div>
             <p class="quiet">@pick.Reason</p>
         </MudPaper>
     }

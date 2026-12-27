@@ -2,6 +2,7 @@
 @inject CampaignStore Store
 @inject NavigationManager Nav
 @inject IJSRuntime Js
+@inject ThemeStore Tints
 
 @if (!editing && string.IsNullOrWhiteSpace(Page.Body)) { return; }
 @* Notes from before the journal. They stay in the page's own file, and look like any other entry. *@
@@ -52,7 +53,7 @@ else { <div class="prose">@Html(Page.Body)</div> }
     private string DraftKey => $"{Campaign.Slug}/{Page.Key}";
 
     private MarkupString Html(string text) =>
-        new(Links.Html(Campaign, text, (target, found) => Urls.LinkUrl(Campaign, target, found, Page)));
+        new(Links.Html(Campaign, text, (target, found) => Urls.LinkUrl(Campaign, target, found, Page), Tints.Style));
 
     protected override void OnInitialized() => leaving = Nav.RegisterLocationChangingHandler(async _ => await Flush());
 
@@ -87,7 +88,7 @@ else { <div class="prose">@Html(Page.Body)</div> }
         if (Store.SaveNotes(Campaign, Page, "", Page.Body) is not null) status = "The notes just changed, so they were copied and not moved.";
     }
 
-    private object[] Names() => Links.Suggestions(Campaign, Page).Select(n => (object)new { name = n.Name, kind = n.Page.Kind(), link = n.Link }).ToArray();
+    private object[] Names() => Links.Suggestions(Campaign, Page).Select(n => (object)new { name = n.Name, kind = n.Page.Kind(), link = n.Link, style = Tints.Style(n.Page) }).ToArray();
 
     private void Edit() => (editing, opened, basis, status, theirs) = (true, false, Page.Body, "", null);
 

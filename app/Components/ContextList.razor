@@ -1,4 +1,5 @@
 @* What Claude can see in one chat. The same list is what Claude is told: see ChatContext. *@
+@inject ThemeStore Tints
 <section class="context" aria-label="What Claude can see">
     <button type="button" class="context-head" aria-expanded="@(open ? "true" : "false")" @onclick="() => open = !open">
         <strong>Claude can see</strong><span class="quiet">@Count</span><span class="quiet" aria-hidden="true">@(open ? "Hide" : "Show")</span>
@@ -13,10 +14,10 @@
                     @if (g.Pieces.Count > 1)
                     {
                         <button type="button" class="more" aria-expanded="@(expanded.Contains(g.Key) ? "true" : "false")" @onclick="() => Toggle(g.Key)">
-                            <PieceChip Label="@g.Label" /> <span>@g.Title</span> <span aria-hidden="true">@(expanded.Contains(g.Key) ? "▾" : "▸")</span>
+                            <PieceChip Label="@g.Label" /> <span class="@Tints.Class(g.About)" style="@Tints.Style(g.About)">@g.Title</span> <span aria-hidden="true">@(expanded.Contains(g.Key) ? "▾" : "▸")</span>
                         </button>
                     }
-                    else { <PieceChip Label="@g.Label" /> <span class="cut" title="@g.Title">@g.Title</span> }
+                    else { <PieceChip Label="@g.Label" /> <span class="@($"cut {Tints.Class(g.About)}")" style="@Tints.Style(g.About)" title="@g.Title">@g.Title</span> }
                     @if (!g.Pieces[0].Fixed)
                     {
                         <button type="button" class="x" disabled="@Busy" aria-label="@($"Take out {g.Title}")" @onclick="() => Remove(g.Pieces)">×</button>
@@ -26,7 +27,7 @@
                 {
                     @foreach (var p in g.Pieces)
                     {
-                        <li class="part" @key="p.Key"><span>@p.Text @if (p.Page != Thread && p.Entry is not null) { <span class="quiet">@p.Page?.Title</span> }</span>
+                        <li class="part" @key="p.Key"><span>@p.Text @if (p.Page != Thread && p.Entry is not null) { <span class="quiet">@if (p.Page is not null) { <Named Page="p.Page" /> }</span> }</span>
                             <button type="button" class="x" disabled="@Busy" aria-label="@($"Take out {p.Text}")" @onclick="() => Remove([p])">×</button></li>
                     }
                 }
@@ -43,7 +44,8 @@
             <ul class="options">
                 @foreach (var o in Options)
                 {
-                    <li @key="o.Key"><button type="button" disabled="@Busy" @onclick="() => Add(o.Key)"><PieceChip Label="@o.Label" /> <span>@o.Text</span> <span class="quiet">@o.From</span></button></li>
+                    <li @key="o.Key"><button type="button" disabled="@Busy" @onclick="() => Add(o.Key)"><PieceChip Label="@o.Label" /> @{ var about = o.Label == ChatContext.About; }
+                        <span class="@(about ? Tints.Class(o.Page) : null)" style="@(about ? Tints.Style(o.Page) : null)">@o.Text</span> <span class="quiet">@if (!about && o.Page is not null) { <Named Page="o.Page" /> } else { @o.From }</span></button></li>
                 }
                 @if (Options.Count == 0) { <li class="quiet">Nothing else matches.</li> }
             </ul>
@@ -62,7 +64,7 @@
     [Parameter] public bool Started { get; set; }
     [Parameter] public EventCallback OnChange { get; set; }
 
-    private record Group(string Key, string Label, string Title, IReadOnlyList<Piece> Pieces);
+    private record Group(string Key, string Label, string Title, IReadOnlyList<Piece> Pieces, IPage? About);
 
     private readonly HashSet<string> expanded = [];
     private bool open = true, adding, tookOut;
@@ -81,7 +83,9 @@
         var list = g.ToList();
         var pages = list.Select(p => p.Page).Distinct().ToList();
         var where = pages.Count > 1 ? $"{pages.Count} other pages" : pages[0] == Thread ? "this thread" : pages[0]?.Title;
-        return new Group(g.Key, list[0].Label, list.Count == 1 ? list[0].Text : $"{list.Count} {Noun(list[0].Label)} from {where}", list);
+        return new Group(g.Key, list[0].Label, list.Count == 1 ? list[0].Text : $"{list.Count} {Noun(list[0].Label)} from {where}", list,
+            // The page this is all from, if it is another one.
+            pages is [var only] && only != Thread ? only : null);
     });
 
     /// <summary>The surest things first. What is always there goes last.</summary>

@@ -68,9 +68,11 @@
             const li = document.createElement("li"), kind = document.createElement("span");
             li.id = `suggest-${i}`;
             li.setAttribute("role", "option");
-            li.textContent = n.name;
+            const name = document.createElement("b");
+            name.textContent = n.name;
+            if (n.style) { name.className = "tinted"; name.style.cssText = n.style; }
             kind.textContent = n.kind;
-            li.append(kind);
+            li.append(name, kind);
             li.onmousedown = e => { e.preventDefault(); pick(s, i); };
             return li;
         }));

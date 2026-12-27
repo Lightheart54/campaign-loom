@@ -36,7 +36,7 @@
                 {
                     <div @key="p">
                         <MudPaper Elevation="0" Class="suggested">
-                            <span class="quiet">Suggested idea@(Home(p) is { } home && home != Thread ? $" for {home.Title}" : "")</span>
+                            <span class="quiet">@(Home(p) == Thread ? "Suggested idea" : "Suggested idea for ")@if (Home(p) is { } home && home != Thread) { <Named Page="home" /> }</span>
                             <p>@p.Text</p>
                             <div class="choices">
                                 <MainBtn OnClick="() => Answer(p, true)">Keep as an idea</MainBtn>

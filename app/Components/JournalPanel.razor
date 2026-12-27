@@ -1,6 +1,7 @@
 @implements IAsyncDisposable
 @inject CampaignStore Store
 @inject IJSRuntime Js
+@inject ThemeStore Tints
 
 <section class="journal" aria-label="Journal" @ref="root">
     <form class="compose" @onsubmit="Add">
@@ -179,7 +180,7 @@
     }
 
     private MarkupString Html(Entry e) => new(Links.JournalHtml(Campaign, e.Text,
-        (target, found) => Urls.LinkUrl(Campaign, target, found, Page), o => Urls.EntryUrl(Campaign, o)));
+        (target, found) => Urls.LinkUrl(Campaign, target, found, Page), o => Urls.EntryUrl(Campaign, o), Tints.Style));
 
     protected override async Task OnAfterRenderAsync(bool first)
     {
@@ -209,7 +210,7 @@
         }
     }
 
-    private object[] Names() => Links.Suggestions(Campaign, Page).Select(n => (object)new { name = n.Name, kind = n.Page.Kind(), link = n.Link }).ToArray();
+    private object[] Names() => Links.Suggestions(Campaign, Page).Select(n => (object)new { name = n.Name, kind = n.Page.Kind(), link = n.Link, style = Tints.Style(n.Page) }).ToArray();
 
     private Entry? Find(string id) => Page.Entries.FirstOrDefault(e => e.Id == id);
 

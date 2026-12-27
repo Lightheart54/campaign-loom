@@ -9,6 +9,7 @@
     {
         <a class="campaign" href="@c.Url()" @key="c.Slug"><strong>@c.Name</strong><span class="quiet">@(c.Threads.Count == 1 ? "1 page" : $"{c.Threads.Count} pages"), @(c.Sessions.Count == 1 ? "1 session" : $"{c.Sessions.Count} sessions")</span></a>
     }
+    <a class="sync" href="/colors"><MudIcon Icon="@Icons.Material.Outlined.Palette" Size="Size.Small" />Colors</a>
 </main>
 
 @code {

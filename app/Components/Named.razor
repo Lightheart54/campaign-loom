@@ -1,0 +1,10 @@
+@inject ThemeStore Tints
+@* A page's name in its own color, wherever the app mentions it. *@
+@if (Href is null) { <span class="@Tints.Class(Page)" style="@Tints.Style(Page)">@(Text ?? Page.Title)</span> }
+else { <a class="@Tints.Class(Page)" style="@Tints.Style(Page)" href="@Href">@(Text ?? Page.Title)</a> }
+@code {
+    [Parameter, EditorRequired] public IPage Page { get; set; } = null!;
+    [Parameter] public string? Text { get; set; }
+    /// <summary>Where it leads. Without it the name isn't a link.</summary>
+    [Parameter] public string? Href { get; set; }
+}

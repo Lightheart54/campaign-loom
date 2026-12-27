@@ -10,8 +10,9 @@ builder.AddServiceDefaults();
 builder.WebHost.UseStaticWebAssets();
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddMudServices();
-builder.Services.AddSingleton(new CampaignStore(
-    Path.Combine(builder.Environment.ContentRootPath, builder.Configuration["CampaignsPath"]!)));
+var library = Path.Combine(builder.Environment.ContentRootPath, builder.Configuration["CampaignsPath"]!);
+builder.Services.AddSingleton(new CampaignStore(library));
+builder.Services.AddSingleton(new ThemeStore(library));
 builder.Services.AddSingleton<ClaudeCode>();
 builder.Services.AddSingleton<Sync>();
 

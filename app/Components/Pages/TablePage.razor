@@ -64,8 +64,8 @@
                 var pages = Table.Pages(campaign, session, Types);
                 @foreach (var t in pages)
                 {
-                    <MudPaper Elevation="0" Class="@($"card person {(shown == t.Key ? "on" : "")}")" id="@($"at-{t.Name}")" @key="t.Key">
-                        <div class="person-head"><h3>@t.Title</h3><span class="quiet">@t.Role</span><a href="@t.Url(campaign)">Full page</a><TalkButton Label="@($"Ask about {t.Title}")" OnClick="() => About(t.Title)" /></div>
+                    <MudPaper Elevation="0" Class="@($"card person {(shown == t.Key ? "on" : "")} {Tints.Class(t, "tinted-card")}")" Style="@Tints.Style(t)" id="@($"at-{t.Name}")" @key="t.Key">
+                        <div class="person-head"><h3><Named Page="t" /></h3><span class="quiet">@t.Role</span><a href="@t.Url(campaign)">Full page</a><TalkButton Label="@($"Ask about {t.Title}")" OnClick="() => About(t.Title)" /></div>
                         <PageBody Campaign="campaign" Thread="t" />
                     </MudPaper>
                 }
@@ -80,9 +80,9 @@
                 {
                     var block = Table.StatBlock(campaign, t!);
                     var open = t!.Key == (person ?? now.Cast[0].Thread);
-                    <MudPaper Elevation="0" Class="@($"card person {(open ? "on" : "")}")" @key="t.Key">
+                    <MudPaper Elevation="0" Class="@($"card person {(open ? "on" : "")} {Tints.Class(t, "tinted-card")}")" Style="@Tints.Style(t)" @key="t.Key">
                         <div class="person-head">
-                            <button type="button" class="who" aria-expanded="@(open ? "true" : "false")" @onclick="@(() => person = open ? "" : t.Key)">@t.Title</button><span class="quiet">@who.Note</span>
+                            <button type="button" class="who" aria-expanded="@(open ? "true" : "false")" @onclick="@(() => person = open ? "" : t.Key)"><Named Page="t" /></button><span class="quiet">@who.Note</span>
                             @if (block is not null) { <button type="button" class="link" @onclick="() => ShowBlock(block)">Stat block</button> }
                             <TalkButton Label="@($"Ask about {t.Title}")" OnClick="() => About(t.Title)" />
                         </div>

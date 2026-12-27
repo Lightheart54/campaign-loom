@@ -10,7 +10,7 @@
 <Workspace Campaign="campaign" Page="thread" @key="campaign.Slug">
     <Sheet>
         <div @key="thread.Key" class="stack">
-            <h1>@thread.Title</h1>
+            <h1><Named Page="thread" /></h1>
             <PageDetails Campaign="campaign" Page="thread" />
             <SummaryCard Campaign="campaign" Thread="thread" />
             <JournalPanel Campaign="campaign" Page="thread" Open="@Entry" CanPromote="@(thread.Type != ThreadType.Taste)" OnTalk="@(e => chats?.Start(e))" />

@@ -7,18 +7,29 @@ namespace GmStudio.Components;
 public abstract class CampaignPage : ComponentBase, IDisposable
 {
     [Inject] protected CampaignStore Store { get; set; } = null!;
+    [Inject] protected ThemeStore Tints { get; set; } = null!;
     [Inject] protected NavigationManager Nav { get; set; } = null!;
     [Parameter] public string Slug { get; set; } = "";
 
     protected Campaign? campaign;
 
-    protected override void OnInitialized() => Store.Changed += Refresh;
+    protected override void OnInitialized()
+    {
+        Store.Changed += Refresh;
+        // Names are drawn in colors that depend on the theme.
+        Tints.Changed += Refresh;
+    }
+
     protected override void OnParametersSet() => Reload();
     protected virtual void Reload() => campaign = Store.Load(Slug);
 
     private void Refresh() => _ = InvokeAsync(() => { Reload(); StateHasChanged(); });
 
-    public virtual void Dispose() => Store.Changed -= Refresh;
+    public virtual void Dispose()
+    {
+        Store.Changed -= Refresh;
+        Tints.Changed -= Refresh;
+    }
 }
 
 public static class Urls
