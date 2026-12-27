@@ -28,7 +28,7 @@
     @if (campaigns.Count == 0 && !Places.Missing) { <p>There are no campaigns on this PC yet. Make one, or try the example first.</p> }
     @foreach (var c in campaigns)
     {
-        <div class="campaign-row" @key="c.Slug">@if (c.IsNewer) { <MudPaper Elevation="0" Class="campaign"><strong>@c.Name</strong><span class="quiet">@CampaignStore.Newer</span></MudPaper> }
+        <div class="campaign-row" @key="c.Slug">@if (c.Closed is not null) { <MudPaper Elevation="0" Class="campaign"><strong>@c.Name</strong><span class="quiet">@c.Closed</span></MudPaper> }
             else {<a class="campaign" href="@c.Url()"><strong>@c.Name</strong><span class="quiet">@(c.Threads.Count == 1 ? "1 page" : $"{c.Threads.Count} pages"), @(c.Sessions.Count == 1 ? "1 session" : $"{c.Sessions.Count} sessions")</span></a>}
             @if (New.Available) { <MudIconButton Href="@Urls.DeleteUrl(c)" Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" title="Delete from this PC" aria-label="@($"Delete {c.Name} from this PC")" /> }</div>
     }

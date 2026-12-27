@@ -24,14 +24,14 @@ public abstract class CampaignPage : ComponentBase, IDisposable
     protected virtual void Reload()
     {
         campaign = Store.Load(Slug);
-        if (campaign is not { IsNewer: true } || TakesNewer) return;
+        if (campaign is not { Closed: not null } || TakesClosed) return;
         // The first page says why it can't be opened.
         campaign = null;
         Nav.NavigateTo("/", replace: true);
     }
 
-    /// <summary>True for a page that also works for a campaign this app is too old to open.</summary>
-    protected virtual bool TakesNewer => false;
+    /// <summary>True for a page that also works for a campaign that can't be opened.</summary>
+    protected virtual bool TakesClosed => false;
 
     private void Refresh() => _ = InvokeAsync(() => { Reload(); StateHasChanged(); });
 

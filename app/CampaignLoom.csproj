@@ -13,6 +13,24 @@
     <Content Update="Steps/*.md" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Steps/*.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- The Windows build brings its own Git, so a GM doesn't have to install it: see "Git" in DESIGN.md. This is Git for Windows' own package. -->
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-x64'">
+    <PackageReference Include="Git-Windows-Minimal" Version="2.56.1.2" ExcludeAssets="all" PrivateAssets="all" />
+  </ItemGroup>
+  <Target Name="IncludeGit" BeforeTargets="ComputeResolvedFilesToPublishList" Condition="'$(RuntimeIdentifier)' == 'win-x64'">
+    <PropertyGroup>
+      <GitPackage>$(NuGetPackageRoot)git-windows-minimal/2.56.1.2/</GitPackage>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(GitPackage)tools/cmd/git.exe')" Text="Git for Windows wasn't found in $(GitPackage), so the app would need Git installed." />
+    <ItemGroup>
+      <GitFile Include="$(GitPackage)tools/**" />
+      <!-- The credential manager and the libraries of its window. The app passes its own sign-in to Git. -->
+      <GitFile Remove="$(GitPackage)tools/**/git-credential-manager.exe;$(GitPackage)tools/ucrt64/bin/libSkiaSharp.dll;$(GitPackage)tools/ucrt64/bin/libHarfBuzzSharp.dll;$(GitPackage)tools/ucrt64/bin/av_libglesv2.dll;$(GitPackage)tools/ucrt64/bin/msalruntime.dll" />
+      <GitFile Remove="$(GitPackage)tools/Install.ps1;$(GitPackage)tools/post-install.bat;$(GitPackage)tools/ucrt64/bin/scalar.exe" />
+      <ResolvedFileToPublish Include="@(GitFile)" RelativePath="git/%(RecursiveDir)%(Filename)%(Extension)" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+      <ResolvedFileToPublish Include="$(GitPackage)LICENSE.txt" RelativePath="git/LICENSE.txt" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
   <ItemGroup>
     <InternalsVisibleTo Include="CampaignLoom.Tests" />
   </ItemGroup>

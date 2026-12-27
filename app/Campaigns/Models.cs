@@ -342,10 +342,8 @@ public class Campaign
     public string Slug { get; init; } = "";
     public string Name { get; init; } = "";
     public string Folder { get; init; } = "";
-    /// <summary>The version of the file format it was saved in.</summary>
-    public int Format { get; init; } = 1;
-    /// <summary>True if this app is too old for it. Then nothing but its name is read, and nothing is written to it.</summary>
-    public bool IsNewer => Format > CampaignStore.Format;
+    /// <summary>Why it can't be opened. Then nothing but its name was read, and nothing is written to it.</summary>
+    public string? Closed { get; init; }
     public List<Folder> Topics { get; set; } = [];
     public List<CampaignThread> Threads { get; } = [];
     public List<Session> Sessions { get; } = [];
