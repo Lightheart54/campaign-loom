@@ -61,7 +61,7 @@
                         }
                         @if (item.Outcome is Outcome.Happened or Outcome.Changed)
                         {
-                            <MudCheckBox T="bool" Dense="true" Color="Color.Primary" Label="The party doesn't know this" Value="@item.Secret" ValueChanged="@(v => { item.Secret = v; Save(); })" />
+                            <MudCheckBox T="bool" Dense="true" Color="Color.Primary" Label="@(Knows(item) is { } who ? $"Only {who} knew this, and the rest still don't" : "The party doesn't know this")" Value="@item.Secret" ValueChanged="@(v => { item.Secret = v; Save(); })" />
                         }
                         @if (ThreadTitle(item.Thread) is null)
                         {
@@ -98,6 +98,10 @@
     };
 
     private string newItem = "";
+
+    /// <summary>The chosen characters who know what an item is about. Null if it is nobody, or everybody.</summary>
+    private string? Knows(DebriefItem item) => campaign!.Entries.FirstOrDefault(e => e.Id == item.Entry) is { KnownBy.Count: > 0 } e && item.Outcome == Outcome.Happened && !Knowledge.IsPublic(e)
+        ? Knowledge.Label(campaign, e) : null;
 
     private static string Clock(TableNote n) => DateTime.TryParse(n.At, out var at) ? at.ToString("h:mm") : "";
 

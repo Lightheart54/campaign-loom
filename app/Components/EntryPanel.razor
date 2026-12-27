@@ -1,56 +1,87 @@
-@* One idea, prep or canon, seen from its own end: what it says, where it came from and what can be done with it. *@
-@inject CampaignStore Store
-<section class="own" aria-label="@Title">
-    <div class="own-head"><h2>@Title</h2><a href="@Page.Url(Campaign)" aria-label="Close">Close</a></div>
-    <MudPaper Elevation="0" Class="@($"own-card {Entry.State}")">
+@* One idea, prep or canon, opened where it stands in the journal: what it says, how settled it is, who knows it and where it came from. *@
+<section class="@($"own-card {Entry.State}")" aria-label="@FactState.Label(Entry.State)">
+    <div class="own-head">
         <StateChip State="@Entry.State" Solid="true" />
         @if (Entry.Early) { <span class="flag">Not in play yet</span> }
-        @if (editing)
-        {
-            <TextArea Lines="3" Immediate="true" aria-label="What it says" @bind-Value="text" />
-            <div class="choices"><MainBtn OnClick="Save" Disabled="@string.IsNullOrWhiteSpace(text)">Save</MainBtn><Btn OnClick="() => editing = false">Cancel</Btn></div>
-        }
-        else { <p class="own-text"><LinkedText Campaign="Campaign" Text="@Entry.Text" From="Page" /></p> }
-        <p class="quiet">@About</p>
+        <span class="quiet">@About</span>
+        <TalkButton Label="Talk about it" OnClick="() => OnTalk.InvokeAsync(Entry)" />
+        <a href="@Page.Url(Campaign)">Close</a>
+    </div>
+    @if (Editor is not null) { @Editor }
+    else
+    {
+        <p class="own-text"><LinkedText Campaign="Campaign" Text="@Entry.Text" From="Page" />
+            @if (!Entry.Settled && Entry.State != FactState.Retired) { <button type="button" class="link" @onclick="() => OnEdit.InvokeAsync(Entry)">Edit text</button> }</p>
         @if (Entry.Review) { <p class="warn">Something this was built on changed. <button type="button" class="link" @onclick="StillTrue">Still true</button></p> }
-        @if (From is { } from)
-        {
-            <div class="came-from">
-                <strong>← Came from @Day(from)</strong>
-                @if (Journal.OldWords(from, Entry) is { } old) { <p><del>@Links.Plain(old)</del></p> }
-                <a href="@Urls.EntryUrl(Campaign, from)">Go to the entry</a>
-            </div>
-        }
-        @if (!editing)
-        {
+        <div class="own-row" role="group" aria-label="Status">
+            <span class="quiet">Status</span>
+            @if (Entry.Settled) { <span class="quiet">Established in play, so only a debrief can change it.</span> }
+            else
+            {
+                <div class="choices">
+                    @foreach (var (state, label) in States)
+                    {
+                        @if (Entry.State == state || ThreadEditor.CanSetState(Page, Entry, state)) { <Choice @key="state" On="@(Entry.State == state)" OnClick="() => Move(state)">@label</Choice> }
+                    }
+                </div>
+            }
+        </div>
+        <div class="own-row" role="group" aria-label="Who knows it">
+            <span class="quiet">Known to</span>
             <div class="choices">
-                <Btn OnClick="() => OnTalk.InvokeAsync(Entry)">Talk about it</Btn>
-                @if (!Entry.Settled && Entry.State != FactState.Retired) { <Btn OnClick="() => (editing, text) = (true, Entry.Text)">Edit</Btn> }
-                @if (Moves.Count > 0)
-                {
-                    <MudMenu Label="@(Entry.State == FactState.Retired ? "Bring back" : "Change")" Dense="true" Size="Size.Small" Variant="Variant.Outlined" EndIcon="@Icons.Material.Filled.KeyboardArrowDown">
-                        @foreach (var (state, label) in Moves) { <MudMenuItem OnClick="() => Move(state)">@label</MudMenuItem> }
-                    </MudMenu>
-                }
+                <Choice On="@(!choosing && Entry.KnownBy.Count == 0)" OnClick="HideFromAll">GM only</Choice>
+                <Choice On="@(choosing || Chosen)" OnClick="Choose">Some characters</Choice>
+                <Choice On="@(!choosing && Knowledge.IsPublic(Entry))" OnClick="() => Know(Knowledge.TellEveryone)">All players</Choice>
+            </div>
+        </div>
+        @if (choosing || Chosen)
+        {
+            var characters = Knowledge.Choices(Campaign, Entry);
+            <div class="own-row who" role="group" aria-label="The characters who know it">
+                <span></span>
+                <div class="choices">
+                    @foreach (var t in characters)
+                    {
+                        <MudCheckBox T="bool" @key="t.Key" Dense="true" Size="Size.Small" Color="Color.Primary" Value="@(!Knowledge.IsPublic(Entry) && Knowledge.Knows(Entry, t))"
+                            ValueChanged="@(_ => Know(e => Knowledge.Toggle(e, t)))"><Named Page="t" /></MudCheckBox>
+                    }
+                    @foreach (var (name, _) in Knowledge.Characters(Campaign, Entry).Where(k => k.Page is null)) { <span class="quiet" title="The campaign has no page with this name">@name</span> }
+                    @if (characters.Count == 0) { <span class="quiet">This campaign has no player characters yet.</span> }
+                    else if (!Chosen) { <span class="quiet">Pick who knows. Nothing changes until you do.</span> }
+                </div>
             </div>
         }
-        @if (Entry.Settled) { <p class="quiet">Established in play, so only a debrief can change it.</p> }
-    </MudPaper>
+    }
+    @if (ShowFrom && From is { } from)
+    {
+        <div class="came-from">
+            <strong>← Came from @Day(from)</strong>
+            @if (Journal.OldWords(from, Entry) is { } old) { <p><del>@Links.Plain(old)</del></p> }
+            <a href="@Urls.EntryUrl(Campaign, from)">Go to the entry</a>
+        </div>
+    }
 </section>
 
 @code {
     [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
     [Parameter, EditorRequired] public CampaignThread Page { get; set; } = null!;
     [Parameter, EditorRequired] public Entry Entry { get; set; } = null!;
+    /// <summary>The box for its words, while the GM is changing them. The journal owns it.</summary>
+    [Parameter] public RenderFragment? Editor { get; set; }
+    /// <summary>False when it is already shown under the note it came from.</summary>
+    [Parameter] public bool ShowFrom { get; set; } = true;
     [Parameter] public EventCallback<Entry> OnTalk { get; set; }
+    [Parameter] public EventCallback<Entry> OnEdit { get; set; }
+    [Parameter, EditorRequired] public Action<IPage[]> OnSave { get; set; } = null!;
 
-    private bool editing;
-    private string text = "";
+    private static readonly (string State, string Label)[] States = [.. Journal.Targets.Select(t => t.State == FactState.Canon ? (t.State, "Canon before play") : t), (FactState.Retired, "Drop")];
 
-    private string Title => Entry.State switch
-    {
-        FactState.Prepped => "This prep", FactState.Idea => "This idea", FactState.Working => "This working canon", FactState.Canon => "This canon", _ => "Dropped",
-    };
+    /// <summary>The GM opened the list of characters, and hasn't picked anyone yet.</summary>
+    private bool choosing;
+    /// <summary>Who knew it before the GM chose "GM only", so that a wrong click can be taken back.</summary>
+    private List<string> before = [];
+
+    private bool Chosen => Entry.KnownBy.Count > 0 && !Knowledge.IsPublic(Entry);
 
     private Entry? From => Entry.From is null ? null : Campaign.Entries.FirstOrDefault(e => e.Id == Entry.From);
 
@@ -61,34 +92,40 @@
         get
         {
             var who = Entry.Source switch { "claude" => "Claude's idea.", "gm" => "Yours.", "table" => "From the table.", "chat" => "From the chat.", _ => "" };
-            var known = Entry.State is FactState.Canon or FactState.Working ? Entry.KnownBy.Contains("party") ? " The party knows." : " The party doesn't know." : "";
-            return $"{who}{(Entry.Session is { } s ? $" Established in {Connections.Session(Campaign, s)}." : "")}{known}{(Entry.Shelved ? " On the shelf: prepared but not used yet." : "")}".Trim();
+            return $"{who}{(Entry.Session is { } s ? $" Established in {Connections.Session(Campaign, s)}." : "")}{(Entry.Shelved ? " On the shelf: prepared but not used yet." : "")}".Trim();
         }
     }
 
-    private IReadOnlyList<(string State, string Label)> Moves => new[]
-        {
-            (FactState.Idea, Entry.State == FactState.Retired ? "As an idea" : "Make it an idea"), (FactState.Prepped, "Make it prep"), (FactState.Working, "Make it working canon"),
-            (FactState.Canon, "Make it canon before play"), (FactState.Retired, "Drop it"),
-        }.Where(m => ThreadEditor.CanSetState(Page, Entry, m.Item1) && (Entry.State != FactState.Retired || m.Item1 == FactState.Idea)).ToList();
-
-    private void Move(string state) => Apply(ThreadEditor.SetState(Campaign, Page, Entry, state));
-
-    private void Save()
+    private void Move(string state)
     {
-        Apply(ThreadEditor.Reword(Campaign, Page, Entry, text));
-        editing = false;
+        var change = ThreadEditor.SetState(Campaign, Page, Entry, state);
+        OnSave([.. change.Threads, .. change.Sessions]);
+    }
+
+    private void Know(Action<Entry> change)
+    {
+        choosing = false;
+        change(Entry);
+        OnSave([Page]);
+    }
+
+    private void HideFromAll()
+    {
+        if (Entry.KnownBy.Count > 0) before = [.. Entry.KnownBy];
+        Know(Knowledge.HideFromAll);
+    }
+
+    private void Choose()
+    {
+        if (Chosen) return;
+        var characters = (Entry.KnownBy.Count > 0 ? Entry.KnownBy : before).Where(k => k != Knowledge.Party).ToList();
+        if (characters.Count == 0) choosing = true;
+        else Know(e => e.KnownBy = characters);
     }
 
     private void StillTrue()
     {
         Entry.Review = false;
-        Store.Save(Campaign, Page);
-    }
-
-    private void Apply(ThreadChange change)
-    {
-        foreach (var t in change.Threads) Store.Save(Campaign, t);
-        foreach (var s in change.Sessions) Store.Save(Campaign, s);
+        OnSave([Page]);
     }
 }
