@@ -95,18 +95,18 @@ public class JournalTests
     [Fact]
     public void Something_close_is_shown_first_and_can_be_pointed_to_or_added_anyway()
     {
-        var (c, t, note) = Setup("The gnomes hold the old signet. More.");
-        ThreadEditor.AddIdea(c, t, "The gnomes hold his old signet", "gm");
+        var (c, t, note) = Setup("The clerks hold the old signet. More.");
+        ThreadEditor.AddIdea(c, t, "The clerks hold his old signet", "gm");
         var have = t.Entries.Single(e => e.State == FactState.Idea);
         var before = note.Text;
-        Assert.Same(have, Take(c, t, note, "The gnomes hold the old signet.").Existing);
+        Assert.Same(have, Take(c, t, note, "The clerks hold the old signet.").Existing);
         Assert.Equal((before, 2), (note.Text, t.Entries.Count));
 
-        Assert.Same(have, Take(c, t, note, "The gnomes hold the old signet.", use: have).Made);
+        Assert.Same(have, Take(c, t, note, "The clerks hold the old signet.", use: have).Made);
         Assert.Equal((2, note.Id), (t.Entries.Count, have.From));
 
         var second = Journal.Write(c, t, before)!;
-        Assert.NotSame(have, Take(c, t, second, "The gnomes hold the old signet.", anyway: true).Made);
+        Assert.NotSame(have, Take(c, t, second, "The clerks hold the old signet.", anyway: true).Made);
     }
 
     [Theory]

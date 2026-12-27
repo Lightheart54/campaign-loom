@@ -15,13 +15,13 @@ public class MentionTests
 
     private static readonly (string, string, string[])[] Usual =
     [
-        (ThreadType.Npc, "Cass Reed", ["the Heron"]), (ThreadType.Npc, "Elder Maren", []), (ThreadType.Npc, "Old Tom", []), (ThreadType.Pc, "Hope", []),
+        (ThreadType.Npc, "Cass Reed", ["the Heron"]), (ThreadType.Npc, "Elder Tovin", []), (ThreadType.Npc, "Old Tom", []), (ThreadType.Pc, "Hope", []),
         (ThreadType.Story, "The Ledger", []), (ThreadType.Story, "Missing ferry", []), (ThreadType.Npc, "Ana Voss", []), (ThreadType.Npc, "Ana Pike", []),
     ];
 
     [Theory]
     [InlineData("Then cass met Cass.", "Cass"), InlineData("CASS REED'S boat", "CASS REED"), InlineData("Cassandra and Tomas", "")]
-    [InlineData("Maren and Tom, not an elder or old", "Maren|Tom"), InlineData("I hope Hope comes", "Hope"), InlineData("Ask the Heron about the Ledger", "Heron|Ledger")]
+    [InlineData("Tovin and Tom, not an elder or old", "Tovin|Tom"), InlineData("I hope Hope comes", "Hope"), InlineData("Ask the Heron about the Ledger", "Heron|Ledger")]
     [InlineData("The Missing ferry; a missing ferry", "Missing ferry"), InlineData("Missing papers", ""), InlineData("Ana is here. Ana Voss isn't.", "Ana Voss"), InlineData("", "")]
     public void Titles_aliases_and_first_names_are_found_as_whole_words(string text, string expected) =>
         Assert.Equal(expected, string.Join("|", Mentions.In(Setup(Usual), text).Select(m => text.Substring(m.Start, m.Length))));

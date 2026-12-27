@@ -48,7 +48,7 @@ Follow the steps to sign in, then type `/exit`. Everything except the chat and C
 
 ### 4. Get GM Studio
 
-This repository is private, so your GitHub account needs access to it. Git opens a browser window to sign you in the first time. Run this in the folder where you want GM Studio to live:
+Run this in the folder where you want GM Studio to live:
 
 ```powershell
 git clone https://github.com/Lightheart54/gm-studio.git
@@ -161,6 +161,13 @@ dotnet test tests
 
 Three of them use the example campaign, and are skipped when it isn't in `library`.
 
+## Safety
+
+- The app has no sign-in. It answers only to this PC, so don't open its port to your network or the internet: a campaign holds GM secrets.
+- The chat runs the Claude Code on your PC with your own sign-in, and uses your own plan or API credit. It is given no tools, so it can't run commands or read and change files.
+- Only run a copy of this app from someone you trust. A changed copy can do anything your account on this PC can.
+- Found a security problem? Use **Security > Report a vulnerability** on GitHub instead of an issue, so it can be fixed before others see it.
+
 ## If something doesn't work
 
 | What you see | What to do |
@@ -170,3 +177,7 @@ Three of them use the example campaign, and are skipped when it isn't in `librar
 | Git asks who you are | Do step 2. |
 | The address is already in use | GM Studio is already running in another window. |
 | The list of campaigns is empty | Check that the campaign is in `library`, with its `campaign.md` directly inside its own folder. |
+
+## License
+
+Copyright (C) 2026 Cullen Sarles. GM Studio is free software under the [GNU Affero General Public License, version 3](LICENSE). You can use, change and share it. If you share a changed version, or let others use one over a network, you have to offer them its source under the same license. It comes with no warranty. Your campaigns are yours, and the license doesn't cover them.

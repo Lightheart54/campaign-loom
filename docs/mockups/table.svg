@@ -4,7 +4,7 @@
 <style>text{font-family:"Segoe UI",system-ui,sans-serif;white-space:pre}.s{font-family:"Palatino Linotype",Palatino,Georgia,serif}</style>
 <rect x="0" y="0" width="1180" height="1010" rx="0" fill="#101516"/>
 <text x="24.0" y="37" font-size="22" fill="#e3e9e8" font-weight="600" class="s">Session 16</text>
-<text x="136.0" y="37" font-size="14" fill="#9fb0b0">Souls for Hire</text>
+<text x="136.0" y="37" font-size="14" fill="#9fb0b0">Sample campaign</text>
 <rect x="904" y="16" width="252" height="32" rx="8" fill="#182022" stroke="#334043"/>
 <text x="929.6" y="37" font-size="13" fill="#e3e9e8">Workspace</text>
 <rect x="1040" y="18" width="114" height="28" rx="6" fill="#4dd5d5"/>
@@ -32,11 +32,11 @@
 <rect x="24" y="312" width="562" height="44" rx="8" fill="#182022"/>
 <rect x="36" y="325" width="18" height="18" rx="5" fill="#4dd5d5" stroke="#4dd5d5"/>
 <path d="M40 334l4 4 7-8" stroke="#062324" stroke-width="2" fill="none"/>
-<text x="66.0" y="339" font-size="14" fill="#e3e9e8">Cassia asks to leave now, before anything else.</text>
+<text x="66.0" y="339" font-size="14" fill="#e3e9e8">Mirena asks to leave now, before anything else.</text>
 <text x="512.3" y="339" font-size="13" fill="#9fb0b0">Happened</text>
 <rect x="24" y="364" width="562" height="44" rx="8" fill="#182022"/>
 <rect x="36" y="377" width="18" height="18" rx="5" fill="#101516" stroke="#9fb0b0"/>
-<text x="66.0" y="391" font-size="14" fill="#e3e9e8">The party hears the Soul Warden moving below.</text>
+<text x="66.0" y="391" font-size="14" fill="#e3e9e8">The party hears the Iron Keeper moving below.</text>
 <text x="542.7" y="391" font-size="13" fill="#4dd5d5">Mark</text>
 <rect x="24" y="416" width="562" height="44" rx="8" fill="#182022"/>
 <rect x="36" y="429" width="18" height="18" rx="5" fill="#101516" stroke="#9fb0b0"/>
@@ -48,7 +48,7 @@
 <rect x="38" y="524" width="41" height="20" rx="10" fill="#101516" stroke="#f0c078"/>
 <text x="46.0" y="538" font-size="12" fill="#f0c078" font-weight="600">Prep</text>
 <path d="M556 525h15v10h-8l-4 4v-4h-3z" fill="none" stroke="#4dd5d5" stroke-width="1.4" stroke-linejoin="round"/>
-<text x="38.0" y="564" font-size="14.5" fill="#e3e9e8">The gnomes hold the Lord’s signet, and he won’t leave without it.</text>
+<text x="38.0" y="564" font-size="14.5" fill="#e3e9e8">The clerks hold the Lord’s signet, and he won’t leave without it.</text>
 <text x="38.0" y="604" font-size="12.5" fill="#9fb0b0">If the party learns this, tap Revealed.</text>
 <text x="520.6" y="604" font-size="13" fill="#4dd5d5">Revealed</text>
 <text x="464.0" y="604" font-size="13" fill="#4dd5d5">Hinted</text>
@@ -56,13 +56,13 @@
 <rect x="38" y="644" width="98.9" height="20" rx="10" fill="#101516" stroke="#8fe0a8"/>
 <text x="46.0" y="658" font-size="12" fill="#8fe0a8" font-weight="600">Working canon</text>
 <path d="M556 645h15v10h-8l-4 4v-4h-3z" fill="none" stroke="#4dd5d5" stroke-width="1.4" stroke-linejoin="round"/>
-<text x="38.0" y="684" font-size="14.5" fill="#e3e9e8">The Lord knows who let the gnomes in.</text>
+<text x="38.0" y="684" font-size="14.5" fill="#e3e9e8">The Lord knows who let the clerks in.</text>
 <text x="38.0" y="724" font-size="12.5" fill="#9fb0b0">Explains why he won’t say how he was caught.</text>
 <text x="520.6" y="724" font-size="13" fill="#4dd5d5">Revealed</text>
 <text x="464.0" y="724" font-size="13" fill="#4dd5d5">Hinted</text>
 <text x="634.0" y="130" font-size="16" fill="#e3e9e8" font-weight="600" class="s">In this scene</text>
 <rect x="634" y="144" width="522" height="150" rx="10" fill="#182022" stroke="#4dd5d5"/>
-<text x="648.0" y="170" font-size="17" fill="#e3e9e8" font-weight="600" class="s">Cassia</text>
+<text x="648.0" y="170" font-size="17" fill="#e3e9e8" font-weight="600" class="s">Mirena</text>
 <path d="M1126 156h15v10h-8l-4 4v-4h-3z" fill="none" stroke="#4dd5d5" stroke-width="1.4" stroke-linejoin="round"/>
 <rect x="648" y="185" width="50.9" height="20" rx="10" fill="#101516" stroke="#4dd5d5"/>
 <text x="656.0" y="199" font-size="12" fill="#4dd5d5" font-weight="600">Canon</text>
@@ -72,7 +72,7 @@
 <text x="714.0" y="245" font-size="14" fill="#e3e9e8">Speaks quickly and keeps looking back down the passage.</text>
 <text x="648.0" y="280" font-size="13" fill="#4dd5d5">Full page</text>
 <rect x="634" y="304" width="522" height="46" rx="10" fill="#182022"/>
-<text x="648.0" y="333" font-size="15" fill="#e3e9e8" font-weight="600" class="s">The Soul Warden</text>
+<text x="648.0" y="333" font-size="15" fill="#e3e9e8" font-weight="600" class="s">The Iron Keeper</text>
 <text x="784.0" y="333" font-size="13" fill="#9fb0b0">Below, still alive</text>
 <text x="1055.7" y="333" font-size="13" fill="#4dd5d5">Stat block</text>
 <path d="M1126 320h15v10h-8l-4 4v-4h-3z" fill="none" stroke="#4dd5d5" stroke-width="1.4" stroke-linejoin="round"/>
@@ -80,12 +80,12 @@
 <text x="1020.2" y="384" font-size="12.5" fill="#9fb0b0">Sorted out in the debrief</text>
 <rect x="634" y="398" width="522" height="102" rx="10" fill="#182022"/>
 <text x="648.0" y="424" font-size="13" fill="#9fb0b0">8:14</text>
-<text x="692.0" y="424" font-size="14" fill="#e3e9e8">They want to bring Cassia along, not send her out</text>
+<text x="692.0" y="424" font-size="14" fill="#e3e9e8">They want to bring Mirena along, not send her out</text>
 <text x="648.0" y="453" font-size="13" fill="#9fb0b0">8:20</text>
-<text x="692.0" y="453" font-size="14" fill="#e3e9e8">Players guessed the gnomes had help</text>
+<text x="692.0" y="453" font-size="14" fill="#e3e9e8">Players guessed the clerks had help</text>
 <text x="648.0" y="482" font-size="13" fill="#9fb0b0">8:31</text>
 <text x="692.0" y="482" font-size="14" fill="#e3e9e8">Named the guard at the stairs: Orrin</text>
-<text x="634.0" y="534" font-size="16" fill="#e3e9e8" font-weight="600" class="s">Asking about Cassia</text>
+<text x="634.0" y="534" font-size="16" fill="#e3e9e8" font-weight="600" class="s">Asking about Mirena</text>
 <text x="1124.9" y="534" font-size="13" fill="#4dd5d5">Close</text>
 <rect x="634" y="548" width="522" height="274" rx="10" fill="#182022"/>
 <rect x="724" y="562" width="418" height="34" rx="8" fill="#202a2c"/>

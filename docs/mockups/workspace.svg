@@ -3,7 +3,7 @@
 <desc id="d">Topics on the left, a thread as a journal in the middle, connected threads beside it, and a chat with labeled context on the right.</desc>
 <style>text{font-family:"Segoe UI",system-ui,sans-serif;white-space:pre}.s{font-family:"Palatino Linotype",Palatino,Georgia,serif}</style>
 <rect x="0" y="0" width="1640" height="1130" rx="0" fill="#101516"/>
-<text x="24.0" y="37" font-size="22" fill="#e3e9e8" font-weight="600" class="s">Souls for Hire</text>
+<text x="24.0" y="37" font-size="22" fill="#e3e9e8" font-weight="600" class="s">Sample campaign</text>
 <rect x="196" y="16" width="252" height="32" rx="8" fill="#182022" stroke="#334043"/>
 <rect x="198" y="18" width="112" height="28" rx="6" fill="#4dd5d5"/>
 <text x="221.6" y="37" font-size="13" fill="#062324" font-weight="600">Workspace</text>
@@ -21,15 +21,15 @@
 <text x="36.0" y="126" font-size="14" fill="#e3e9e8" font-weight="600">Session 16</text>
 <text x="36.0" y="154" font-size="13.5" fill="#9fb0b0">Session prep as a whole</text>
 <path d="M20 182h9l-4.500 6z" fill="#9fb0b0"/>
-<text x="36.0" y="190" font-size="14" fill="#e3e9e8" font-weight="600">Autumn Dusk</text>
+<text x="36.0" y="190" font-size="14" fill="#e3e9e8" font-weight="600">Winter Vale</text>
 <rect x="12" y="199" width="208" height="28" rx="6" fill="#202a2c" stroke="#4dd5d5"/>
-<text x="36.0" y="218" font-size="13.5" fill="#e3e9e8" font-weight="600">Who really rules Autu…</text>
-<text x="36.0" y="246" font-size="13.5" fill="#9fb0b0">Envoy’s deal</text>
+<text x="36.0" y="218" font-size="13.5" fill="#e3e9e8" font-weight="600">Who really rules Wint…</text>
+<text x="36.0" y="246" font-size="13.5" fill="#9fb0b0">Heron’s deal</text>
 <path d="M20 274h9l-4.500 6z" fill="#9fb0b0"/>
-<text x="36.0" y="282" font-size="14" fill="#e3e9e8" font-weight="600">The Cinders</text>
-<text x="36.0" y="310" font-size="13.5" fill="#9fb0b0">The Soul Warden</text>
-<text x="36.0" y="338" font-size="13.5" fill="#9fb0b0">The Cinders’ prisoners</text>
-<text x="36.0" y="366" font-size="13.5" fill="#9fb0b0">Cassia’s way out</text>
+<text x="36.0" y="282" font-size="14" fill="#e3e9e8" font-weight="600">The Anvils</text>
+<text x="36.0" y="310" font-size="13.5" fill="#9fb0b0">The Iron Keeper</text>
+<text x="36.0" y="338" font-size="13.5" fill="#9fb0b0">The Anvils’ prisoners</text>
+<text x="36.0" y="366" font-size="13.5" fill="#9fb0b0">Mirena’s way out</text>
 <path d="M22 392v9l6-4.500z" fill="#9fb0b0"/>
 <text x="36.0" y="402" font-size="14" fill="#e3e9e8" font-weight="600">Characters</text>
 <path d="M20 430h9l-4.500 6z" fill="#9fb0b0"/>
@@ -42,7 +42,7 @@
 <text x="36.0" y="586" font-size="14" fill="#e3e9e8" font-weight="600">What the table enjoys</text>
 <text x="20.0" y="630" font-size="12" fill="#9fb0b0">Drag pages into any folder. The</text>
 <text x="20.0" y="648" font-size="12" fill="#9fb0b0">folders are yours to name.</text>
-<text x="256.0" y="102" font-size="25" fill="#e3e9e8" font-weight="600" class="s">Who really rules Autumn Dusk?</text>
+<text x="256.0" y="102" font-size="25" fill="#e3e9e8" font-weight="600" class="s">Who really rules Winter Vale?</text>
 <rect x="256" y="118" width="640" height="60" rx="8" fill="#182022"/>
 <text x="270.0" y="140" font-size="12" fill="#9fb0b0">Type</text>
 <text x="270.0" y="162" font-size="14" fill="#e3e9e8">Story thread</text>
@@ -51,12 +51,12 @@
 <text x="526.0" y="140" font-size="12" fill="#9fb0b0">Last touched</text>
 <text x="526.0" y="162" font-size="14" fill="#e3e9e8">Session 15</text>
 <text x="654.0" y="140" font-size="12" fill="#9fb0b0">Also called</text>
-<text x="654.0" y="162" font-size="14" fill="#e3e9e8">Autumndale</text>
+<text x="654.0" y="162" font-size="14" fill="#e3e9e8">Wintervale</text>
 <text x="860.2" y="162" font-size="13" fill="#4dd5d5">Edit</text>
 <rect x="256" y="192" width="640" height="122" rx="10" fill="none" stroke="#9fb0b0" stroke-dasharray="6 5"/>
 <text x="270.0" y="216" font-size="16" fill="#e3e9e8" font-weight="600" class="s">Summary</text>
 <text x="354.0" y="216" font-size="12.5" fill="#9fb0b0">Drafted from the entries, then edited by you</text>
-<text x="270.0" y="240" font-size="14" fill="#e3e9e8">The Lord of Autumn Dusk, Vaeltharion, is a prisoner in the Cinders stronghold. The gnomes</text>
+<text x="270.0" y="240" font-size="14" fill="#e3e9e8">The Lord of Winter Vale, Caldrithane, is a prisoner in the Anvils stronghold. The clerks</text>
 <text x="270.0" y="261" font-size="14" fill="#e3e9e8">usurped him and now run his court.</text>
 <text x="270.0" y="300" font-size="13" fill="#4dd5d5">Edit</text>
 <text x="312.0" y="300" font-size="13" fill="#4dd5d5">Suggest an update</text>
@@ -75,11 +75,11 @@
 <circle cx="873" cy="409" r="1.6" fill="#9fb0b0"/>
 <rect x="537.7" y="426.5" width="322" height="22" rx="2" fill="#1d5558"/>
 <text x="270.0" y="442" font-size="14.5" fill="#e3e9e8">Why did nobody at court raise the alarm? </text>
-<text x="538.7" y="442" font-size="14.5" fill="#e3e9e8">Maybe the gnomes copied his seal, so every order</text>
+<text x="538.7" y="442" font-size="14.5" fill="#e3e9e8">Maybe the clerks copied his seal, so every order</text>
 <rect x="269" y="449.5" width="240.2" height="22" rx="2" fill="#1d5558"/>
 <text x="270.0" y="465" font-size="14.5" fill="#e3e9e8">still looks like it comes from the Lord.</text>
 <text x="512.2" y="465" font-size="14.5" fill="#e3e9e8">That would also fit how calm </text>
-<text x="699.1" y="465" font-size="14.5" fill="#4dd5d5" text-decoration="underline">Envoy</text>
+<text x="699.1" y="465" font-size="14.5" fill="#4dd5d5" text-decoration="underline">Heron</text>
 <text x="741.1" y="465" font-size="14.5" fill="#e3e9e8">was about it.</text>
 <rect x="270" y="500" width="612" height="68" rx="10" fill="#202a2c" stroke="#4dd5d5"/>
 <text x="284.0" y="522" font-size="12.5" fill="#9fb0b0">Make the selected text</text>
@@ -102,7 +102,7 @@
 <circle cx="873" cy="619" r="1.6" fill="#9fb0b0"/>
 <rect x="493.9" y="636.5" width="352.1" height="22" rx="2" fill="#3b2f1b"/>
 <text x="270.0" y="652" font-size="14.5" fill="#e3e9e8">The old Lord can’t simply be freed. </text>
-<text x="494.9" y="652" font-size="14.5" fill="#d2bd95" text-decoration="line-through">The gnomes keep something of his that he won’t leave</text>
+<text x="494.9" y="652" font-size="14.5" fill="#d2bd95" text-decoration="line-through">The clerks keep something of his that he won’t leave</text>
 <rect x="269" y="659.5" width="53.9" height="22" rx="2" fill="#3b2f1b"/>
 <rect x="325.9" y="659.5" width="93.6" height="22" rx="7" fill="#f0c078"/>
 <text x="270.0" y="675" font-size="14.5" fill="#d2bd95" text-decoration="line-through">without.</text>
@@ -114,7 +114,7 @@
 <path d="M365.7 693h14l-7 9z" fill="#f0c078"/>
 <rect x="290" y="716" width="46" height="22" rx="11" fill="#f0c078"/>
 <text x="300.0" y="732" font-size="12.5" fill="#062324" font-weight="600">Prep</text>
-<text x="348.0" y="732" font-size="14.5" fill="#e3e9e8" font-weight="600">The gnomes hold the Lord’s signet, and he won’t leave without it.</text>
+<text x="348.0" y="732" font-size="14.5" fill="#e3e9e8" font-weight="600">The clerks hold the Lord’s signet, and he won’t leave without it.</text>
 <text x="290.0" y="772" font-size="13" fill="#e3e9e8">Replaces the crossed-out text. Claude uses this version only.</text>
 <rect x="774" y="754" width="94" height="28" rx="8" fill="#f0c078"/>
 <text x="789.5" y="773" font-size="13" fill="#062324" font-weight="600">Open prep</text>
@@ -126,25 +126,25 @@
 <circle cx="861" cy="841" r="1.6" fill="#9fb0b0"/>
 <circle cx="867" cy="841" r="1.6" fill="#9fb0b0"/>
 <circle cx="873" cy="841" r="1.6" fill="#9fb0b0"/>
-<text x="270.0" y="874" font-size="14.5" fill="#e3e9e8">The party found the Lord of Autumn Dusk in the Cinders stronghold and learned who took his</text>
+<text x="270.0" y="874" font-size="14.5" fill="#e3e9e8">The party found the Lord of Winter Vale in the Anvils stronghold and learned who took his</text>
 <text x="270.0" y="897" font-size="14.5" fill="#e3e9e8">place.</text>
 <rect x="270" y="916" width="50.9" height="20" rx="10" fill="#101516" stroke="#4dd5d5"/>
 <text x="278.0" y="930" font-size="12" fill="#4dd5d5" font-weight="600">Canon</text>
-<text x="330.9" y="930" font-size="14" fill="#e3e9e8">The Lord is imprisoned in the Cinders stronghold.</text>
+<text x="330.9" y="930" font-size="14" fill="#e3e9e8">The Lord is imprisoned in the Anvils stronghold.</text>
 <text x="816.1" y="930" font-size="12.5" fill="#9fb0b0">Party knows</text>
 <rect x="270" y="947" width="50.9" height="20" rx="10" fill="#101516" stroke="#4dd5d5"/>
 <text x="278.0" y="961" font-size="12" fill="#4dd5d5" font-weight="600">Canon</text>
-<text x="330.9" y="961" font-size="14" fill="#e3e9e8">The gnomes usurped the Lord and now run his court.</text>
+<text x="330.9" y="961" font-size="14" fill="#e3e9e8">The clerks usurped the Lord and now run his court.</text>
 <text x="816.1" y="961" font-size="12.5" fill="#9fb0b0">Party knows</text>
 <rect x="270" y="978" width="50.9" height="20" rx="10" fill="#101516" stroke="#4dd5d5"/>
 <text x="278.0" y="992" font-size="12" fill="#4dd5d5" font-weight="600">Canon</text>
-<text x="330.9" y="992" font-size="14" fill="#e3e9e8">The imprisoned Lord is Vaeltharion.</text>
+<text x="330.9" y="992" font-size="14" fill="#e3e9e8">The imprisoned Lord is Caldrithane.</text>
 <text x="816.1" y="992" font-size="12.5" fill="#9fb0b0">Party knows</text>
 <path d="M908 64L908 1046" stroke="#334043" fill="none"/>
 <text x="924.0" y="94" font-size="17" fill="#e3e9e8" font-weight="600" class="s">Connected threads</text>
 <text x="924.0" y="122" font-size="13" fill="#9fb0b0" font-weight="600">Mentioned</text>
 <rect x="920" y="134" width="262" height="68" rx="10" fill="#182022"/>
-<text x="932.0" y="158" font-size="14" fill="#e3e9e8" font-weight="600">Envoy’s deal</text>
+<text x="932.0" y="158" font-size="14" fill="#e3e9e8" font-weight="600">Heron’s deal</text>
 <rect x="932" y="168" width="129" height="23" rx="11" fill="#174448" stroke="#4dd5d5"/>
 <text x="941.0" y="184" font-size="12.5" fill="#4dd5d5" font-weight="600">→ Linked from here</text>
 <text x="1069.0" y="184" font-size="12.5" fill="#9fb0b0">In today’s entry</text>
@@ -158,12 +158,12 @@
 <path d="M920 298L1182 298" stroke="#334043" fill="none"/>
 <text x="924.0" y="320" font-size="13" fill="#9fb0b0" font-weight="600">Recommended</text>
 <rect x="920" y="332" width="262" height="76" rx="10" fill="#182022"/>
-<text x="932.0" y="356" font-size="14" fill="#e3e9e8" font-weight="600">Cassia’s way out</text>
+<text x="932.0" y="356" font-size="14" fill="#e3e9e8" font-weight="600">Mirena’s way out</text>
 <text x="932.0" y="377" font-size="12.5" fill="#9fb0b0">She is still inside the stronghold where the</text>
 <text x="932.0" y="395" font-size="12.5" fill="#9fb0b0">Lord is held.</text>
 <text x="1132.6" y="356" font-size="12.5" fill="#4dd5d5">+ Chat</text>
 <rect x="920" y="418" width="262" height="58" rx="10" fill="#182022"/>
-<text x="932.0" y="442" font-size="14" fill="#e3e9e8" font-weight="600">The Soul Warden</text>
+<text x="932.0" y="442" font-size="14" fill="#e3e9e8" font-weight="600">The Iron Keeper</text>
 <text x="932.0" y="463" font-size="12.5" fill="#9fb0b0">It is still alive and in the same place.</text>
 <text x="1132.6" y="442" font-size="12.5" fill="#4dd5d5">+ Chat</text>
 <text x="924.0" y="500" font-size="12.5" fill="#9fb0b0">Link one to move it up to Mentioned</text>
@@ -173,12 +173,12 @@
 <rect x="920" y="636" width="262" height="212" rx="10" fill="#182022" stroke="#f0c078"/>
 <rect x="934" y="650" width="46" height="22" rx="11" fill="#f0c078"/>
 <text x="944.0" y="666" font-size="12.5" fill="#062324" font-weight="600">Prep</text>
-<text x="934.0" y="694" font-size="14" fill="#e3e9e8" font-weight="600">The gnomes hold the Lord’s signet,</text>
+<text x="934.0" y="694" font-size="14" fill="#e3e9e8" font-weight="600">The clerks hold the Lord’s signet,</text>
 <text x="934.0" y="714" font-size="14" fill="#e3e9e8" font-weight="600">and he won’t leave without it.</text>
 <rect x="932" y="728" width="238" height="108" rx="8" fill="#3b2f1b"/>
 <rect x="932" y="728" width="6" height="108" rx="3" fill="#f0c078"/>
 <text x="948.0" y="749" font-size="13" fill="#f0c078" font-weight="600">← Came from December 25</text>
-<text x="948.0" y="771" font-size="13" fill="#d2bd95" text-decoration="line-through">The gnomes keep something of his</text>
+<text x="948.0" y="771" font-size="13" fill="#d2bd95" text-decoration="line-through">The clerks keep something of his</text>
 <text x="948.0" y="790" font-size="13" fill="#d2bd95" text-decoration="line-through">that he won’t leave without.</text>
 <text x="948.0" y="825" font-size="13" fill="#4dd5d5" text-decoration="underline">Go to the entry</text>
 <rect x="1194" y="65" width="446" height="981" rx="0" fill="#182022"/>
@@ -202,7 +202,7 @@
 <rect x="1206" y="228" width="414" height="30" rx="8" fill="#202a2c"/>
 <rect x="1214" y="234" width="39.4" height="20" rx="10" fill="#101516" stroke="#c3b1f0"/>
 <text x="1222.0" y="248" font-size="12" fill="#c3b1f0" font-weight="600">Idea</text>
-<text x="1262.4" y="248" font-size="13" fill="#e3e9e8">The gnomes answer to someone</text>
+<text x="1262.4" y="248" font-size="13" fill="#e3e9e8">The clerks answer to someone</text>
 <text x="1595.1" y="248" font-size="16" fill="#9fb0b0">×</text>
 <text x="1206.0" y="280" font-size="13" fill="#4dd5d5">+ Add anything</text>
 <text x="1506.5" y="280" font-size="12.5" fill="#9fb0b0">1 retired fact left out</text>
@@ -213,13 +213,13 @@
 <rect x="1206" y="380" width="162.06103515625" height="26" rx="13" fill="#101516" stroke="#f0c078"/>
 <text x="1217.0" y="398" font-size="13" fill="#f0c078" font-weight="600">Fits with an explanation</text>
 <text x="1206.0" y="432" font-size="14" fill="#e3e9e8">Nothing at the table contradicts it. The party already knows the</text>
-<text x="1206.0" y="453" font-size="14" fill="#e3e9e8">gnomes run the court.</text>
+<text x="1206.0" y="453" font-size="14" fill="#e3e9e8">clerks run the court.</text>
 <text x="1206.0" y="480" font-size="14" fill="#e3e9e8">It clashes with your prep: if they already hold his real signet, they</text>
 <text x="1206.0" y="501" font-size="14" fill="#e3e9e8">don’t need a forged one. They could be using the real one</text>
 <text x="1206.0" y="522" font-size="14" fill="#e3e9e8">instead.</text>
 <rect x="1206" y="543" width="414" height="112" rx="10" fill="#202a2c"/>
 <text x="1220.0" y="567" font-size="12.5" fill="#9fb0b0">Suggested idea</text>
-<text x="1220.0" y="589" font-size="14" fill="#e3e9e8">The gnomes seal the court’s orders with his real signet.</text>
+<text x="1220.0" y="589" font-size="14" fill="#e3e9e8">The clerks seal the court’s orders with his real signet.</text>
 <rect x="1220" y="613" width="114" height="28" rx="8" fill="#4dd5d5" stroke="#4dd5d5"/>
 <text x="1231.0" y="632" font-size="13" fill="#062324" font-weight="600">Keep as an idea</text>
 <rect x="1341" y="613" width="66" height="28" rx="8" fill="#202a2c" stroke="#334043"/>
@@ -255,5 +255,5 @@
 <text x="1616.4" y="680" font-size="13" fill="#101516" font-weight="600">3</text>
 <circle cx="222" cy="117" r="11" fill="#e3e9e8"/>
 <text x="218.3" y="122" font-size="13" fill="#101516" font-weight="600">4</text>
-<text x="24.0" y="1112" font-size="13" fill="#9fb0b0">Mockup only. The canon facts are from your campaign files. Entries, links, ideas, prep and chat are sample text and haven’t been added to the campaign.</text>
+<text x="24.0" y="1112" font-size="13" fill="#9fb0b0">Mockup only. Everything in it is sample text.</text>
 </svg>
