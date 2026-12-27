@@ -24,7 +24,7 @@
             {
                 <MudPaper Elevation="0" role="region" Class="card draft" aria-label="Claude's draft">
                     <h2>@(s.Title ?? "Claude's new summary")</h2>
-                    <p>@s.Summary</p>
+                    <p><Mentioned Campaign="campaign" Text="@s.Summary" /></p>
                     <div class="choices">
                         <MainBtn OnClick="UseDraft">Use this wording</MainBtn>
                         <Btn OnClick="() => { C.Suggested = null; Save(); }">Dismiss</Btn>

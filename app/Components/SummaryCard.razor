@@ -15,7 +15,7 @@
         @if (draft is not null)
         {
             <div class="drafted">
-                <strong>Claude's version</strong><p>@draft</p>
+                <strong>Claude's version</strong><p><Mentioned Campaign="Campaign" Text="@draft" From="Thread" /></p>
                 <div class="choices"><MainBtn OnClick="() => Use(draft)">Use this</MainBtn><Btn OnClick="() => (editing, text, draft) = (true, draft, null)">Edit it first</Btn><Btn OnClick="() => draft = null">Dismiss</Btn></div>
             </div>
         }

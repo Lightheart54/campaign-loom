@@ -1,0 +1,24 @@
+@inject ThemeStore Tints
+@* Plain text, with the names of existing pages pointed out. Nothing in the text changes. *@
+@* One block, because a line break between parts would show up as a space inside a word. *@
+@{
+    var (text, at) = (Text ?? "", 0);
+    foreach (var m in Mentions.In(Campaign, text, From))
+    {
+        var page = m.Pages.Count == 1 ? m.Pages[0] : null;
+        var words = text.Substring(m.Start, m.Length);
+        @(text[at..m.Start])
+        if (Link) { <a class="@($"mention {Tints.Class(page)}".TrimEnd())" style="@Tints.Style(page)" title="@Links.About(m.Pages)" draggable="false" href="@Urls.LinkUrl(Campaign, words, m.Pages, From)">@words</a> }
+        else { <span class="@($"mention {Tints.Class(page)}".TrimEnd())" style="@Tints.Style(page)" title="@Links.About(m.Pages)">@words</span> }
+        at = m.Start + m.Length;
+    }
+    @(text[at..])
+}
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter] public string? Text { get; set; }
+    /// <summary>The page the text is on. Its own names aren't pointed out.</summary>
+    [Parameter] public IPage? From { get; set; }
+    /// <summary>False where leaving by accident would be a nuisance, or inside a button.</summary>
+    [Parameter] public bool Link { get; set; } = true;
+}

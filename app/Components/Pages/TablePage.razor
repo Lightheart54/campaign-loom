@@ -30,14 +30,14 @@
                         <Btn Disabled="@(At == 0)" OnClick="() => Go(-1)">Previous</Btn>
                         <MainBtn Disabled="@(At >= session.Scenes.Count - 1)" OnClick="() => Go(1)">Next</MainBtn>
                     </div>
-                    @if (!string.IsNullOrWhiteSpace(scene.ReadAloud)) { <blockquote class="aloud">@scene.ReadAloud</blockquote> }
+                    @if (!string.IsNullOrWhiteSpace(scene.ReadAloud)) { <blockquote class="aloud"><Mentioned Campaign="campaign" Text="@scene.ReadAloud" Link="false" /></blockquote> }
                     @if (scene.Beats.Count > 0)
                     {
                         <h2>What might happen</h2>
                         @foreach (var b in scene.Beats)
                         {
                             <button type="button" class="beat" role="checkbox" aria-checked="@(b.Happened ? "true" : "false")" @key="b" @onclick="() => Change(() => Table.Mark(session, b))">
-                                <span class="box" aria-hidden="true">@if (b.Happened) { <svg viewBox="0 0 18 18"><path d="M4 9l4 4 7-8" /></svg> }</span><span>@b.Text</span><span class="mark">@(b.Happened ? "Happened" : "Mark")</span>
+                                <span class="box" aria-hidden="true">@if (b.Happened) { <svg viewBox="0 0 18 18"><path d="M4 9l4 4 7-8" /></svg> }</span><span><Mentioned Campaign="campaign" Text="@b.Text" Link="false" /></span><span class="mark">@(b.Happened ? "Happened" : "Mark")</span>
                             </button>
                         }
                     }
@@ -90,9 +90,9 @@
                         {
                             @foreach (var e in t.Entries.Where(e => e.State is FactState.Canon or FactState.Working or FactState.Prepped).OrderBy(e => Array.IndexOf(Order, e.State)).ThenByDescending(e => e.Written).Take(6))
                             {
-                                <div class="fact" @key="e.Id"><StateChip State="@e.State" /><p>@Links.Plain(e.Text)</p></div>
+                                <div class="fact" @key="e.Id"><StateChip State="@e.State" /><p><Mentioned Campaign="campaign" Text="@Links.Plain(e.Text)" Link="false" /></p></div>
                             }
-                            @if (!string.IsNullOrWhiteSpace(t.Summary)) { <p>@Links.Plain(t.Summary)</p> }
+                            @if (!string.IsNullOrWhiteSpace(t.Summary)) { <p><Mentioned Campaign="campaign" Text="@Links.Plain(t.Summary)" Link="false" /></p> }
                             <a href="@t.Url(campaign)">Full page</a>
                         }
                     </MudPaper>
@@ -102,7 +102,7 @@
             <MudPaper Elevation="0" Class="card notes">
                 @foreach (var n in session.Log.TakeLast(allNotes ? 1000 : 8))
                 {
-                    <div class="note" @key="n"><time>@Clock(n)</time><span>@(n.Kind == NoteKind.Note ? "" : $"{char.ToUpper(n.Kind[0])}{n.Kind[1..]}: ")@n.Text</span>
+                    <div class="note" @key="n"><time>@Clock(n)</time><span>@(n.Kind == NoteKind.Note ? "" : $"{char.ToUpper(n.Kind[0])}{n.Kind[1..]}: ")<Mentioned Campaign="campaign" Text="@n.Text" Link="false" /></span>
                         <button type="button" class="x" aria-label="@($"Remove the note {n.Text}")" @onclick="() => Remove(n)">×</button></div>
                 }
                 @if (session.Log.Count == 0) { <p class="quiet">Nothing yet. What you save below lands here.</p> }
@@ -112,9 +112,9 @@
             {
                 <div class="title-row"><h2>@(about is null ? "Asking Claude" : $"Asking about {about}")</h2><button type="button" class="link" @onclick="CloseChat">Close</button></div>
                 <MudPaper Elevation="0" Class="card answer" id="answer" aria-live="polite">
-                    @if (question is not null) { <p class="mine">@question</p> }
+                    @if (question is not null) { <p class="mine"><Mentioned Campaign="campaign" Text="@question" Link="false" /></p> }
                     @if (busy && partial.Length == 0) { <p class="quiet">Thinking…</p> }
-                    else if (Answer.Length > 0) { <div class="prose">@(new MarkupString(Markdig.Markdown.ToHtml(Answer, Markdown)))</div> }
+                    else if (Answer.Length > 0) { <div class="prose">@(new MarkupString(Links.Html(campaign, Answer, (_, _) => "", Tints.Style)))</div> }
                     else if (question is null) { <p class="quiet">Ask below. Claude sees this scene, the threads it uses and tonight's notes.</p> }
                     @if (error is not null) { <Problem>@error</Problem> }
                     @if (!busy && Answer.Length > 0)
@@ -140,7 +140,6 @@
 @code {
     private static readonly string[] Tabs = ["Scene", "NPCs", "Secrets", "Locations", "Creatures", "Loot"];
     private static readonly string[] Order = [FactState.Canon, FactState.Working, FactState.Prepped];
-    private static readonly Markdig.MarkdownPipeline Markdown = Markdig.MarkdownExtensions.DisableHtml(new Markdig.MarkdownPipelineBuilder()).Build();
 
     private string tab = "Scene", text = "", partial = "", answer = "";
     private string? person, shown, about, question, error, scrollTo;
@@ -165,7 +164,7 @@
 
     private RenderFragment Secret(Entry e) => @<MudPaper Elevation="0" Class="card secret" @key="e.Id">
         <div class="person-head"><StateChip State="@e.State" /><TalkButton Label="Ask about this secret" OnClick="@(() => About(Chat_(e)))" /></div>
-        <p>@Links.Plain(e.Text)</p>
+        <p><Mentioned Campaign="campaign" Text="@Links.Plain(e.Text)" Link="false" /></p>
         <div class="secret-foot"><span class="quiet">@(e.KnownBy.Contains("party") ? "The party knows." : Table.Logged(session!, e, NoteKind.Revealed) ? "Revealed tonight. The debrief makes it official." : Table.Logged(session!, e, NoteKind.Hinted) ? "Hinted tonight." : e.State == FactState.Working ? "True even if it never comes up." : "If the party learns this, tap Revealed.")</span>
             <button type="button" class="link" aria-pressed="@(Table.Logged(session!, e, NoteKind.Hinted) ? "true" : "false")" @onclick="() => Change(() => Table.Tap(campaign!, session!, e, NoteKind.Hinted))">Hinted</button>
             <button type="button" class="link" aria-pressed="@(Table.Logged(session!, e, NoteKind.Revealed) ? "true" : "false")" @onclick="() => Change(() => Table.Tap(campaign!, session!, e, NoteKind.Revealed))">Revealed</button></div>

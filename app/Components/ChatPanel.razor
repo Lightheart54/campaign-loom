@@ -2,6 +2,7 @@
 @inject ClaudeCode Claude
 @inject IWebHostEnvironment Env
 @inject IJSRuntime Js
+@inject ThemeStore Tints
 
 <aside class="chat" aria-label="Chat with Claude">
     @Top
@@ -15,7 +16,7 @@
         @foreach (var m in chat.Messages)
         {
             <div class="msg @m.Role">
-                @if (m.Role == "gm") { @m.Text }
+                @if (m.Role == "gm") { <Mentioned Campaign="Campaign" Text="@m.Text" /> }
                 else
                 {
                     var (fit, text) = Proposals.Fit(m.Text);
@@ -37,7 +38,7 @@
                     <div @key="p">
                         <MudPaper Elevation="0" Class="suggested">
                             <span class="quiet">@(Home(p) == Thread ? "Suggested idea" : "Suggested idea for ")@if (Home(p) is { } home && home != Thread) { <Named Page="home" /> }</span>
-                            <p>@p.Text</p>
+                            <p><Mentioned Campaign="Campaign" Text="@p.Text" /></p>
                             <div class="choices">
                                 <MainBtn OnClick="() => Answer(p, true)">Keep as an idea</MainBtn>
                                 <Btn OnClick="() => Answer(p, false)">Dismiss</Btn>
@@ -57,6 +58,10 @@
         }
         @if (error is not null) { <Problem>@error</Problem> }
     </div>
+    @if (Used.Count > 0)
+    {
+        <p class="mentions" role="status">Names you're using: @foreach (var t in Used) { <Named @key="t.Key" Page="t" /> @(" ") }</p>
+    }
     <form class="ask" @onsubmit="() => Send(draft)" onkeydown="studio.enterSends(event)">
         <TextArea Variant="Variant.Text" Underline="false" Lines="1" MaxLines="10" Immediate="true" @bind-Value="draft" OnKeyDown="Key"
             Placeholder="@Placeholder" aria-label="Message Claude" />
@@ -90,8 +95,8 @@
     /// <summary>If set, ideas wait here in the chat, and this saves the ones the GM keeps.</summary>
     [Parameter] public Action<Proposal>? OnKeep { get; set; }
 
-    private static readonly Markdig.MarkdownPipeline Markdown =
-        Markdig.MarkdownExtensions.DisableHtml(new Markdig.MarkdownPipelineBuilder()).Build();
+    /// <summary>The pages named in what the GM is writing, so one isn't used by accident.</summary>
+    private List<CampaignThread> Used => Mentions.In(Campaign, draft).SelectMany(m => m.Pages).Distinct().ToList();
 
     private ChatLog chat = new();
     private ElementReference log;
@@ -106,7 +111,7 @@
         draft = chat.Draft ?? "";
     }
 
-    private static MarkupString Html(string text) => new(Markdig.Markdown.ToHtml(text, Markdown));
+    private MarkupString Html(string text) => new(Links.Html(Campaign, text, (target, found) => Urls.LinkUrl(Campaign, target, found, Thread), Tints.Style));
     private static string Visible(string text)
     {
         // The verdict line gets a label of its own once the reply is complete.

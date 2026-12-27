@@ -44,7 +44,7 @@ public static partial class Links
     }
 
     /// <summary>A journal entry as a web page. Each piece of text carries its place in the file, for <see cref="Journal.Promote"/>.</summary>
-    public static string JournalHtml(Campaign c, string markdown, Func<string, IReadOnlyList<IPage>, string> url, Func<Entry, string> entryUrl, Func<IPage, string?>? style = null)
+    public static string JournalHtml(Campaign c, string markdown, Func<string, IReadOnlyList<IPage>, string> url, Func<Entry, string> entryUrl, Func<IPage, string?>? style = null, IPage? from = null)
     {
         var doc = Markdown.Parse(markdown, JournalPipeline);
         foreach (var l in doc.Descendants<WikiLink>().ToList())
@@ -61,6 +61,7 @@ public static partial class Links
         }
         PlaceImages(c, doc);
         foreach (var (passage, _) in Crossed(doc)) passage.GetAttributes().AddClass("taken");
+        PointOut(c, doc, url, style, from);
         return doc.ToHtml(JournalPipeline);
     }
 

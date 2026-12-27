@@ -209,7 +209,13 @@ Asked for by the GM on 2026-12-27: control over the app's colors, and a color fo
   touched. Characters, threads and resources can have one. Sessions can't. A value that isn't a color is kept but not used. Claude isn't told.
 - It shows wherever the app names the page: links in text, cards, the left column, search, the `[[` list, the chat's
   list, scenes, the debrief and At the table. New screens use `Named.razor` for a name, or `ThemeStore.Style` for a card.
-  The words in Claude's replies and in plain drop-down lists aren't colored.
+  Plain drop-down lists aren't colored.
+- **Names nobody linked** are pointed out too, asked for by the GM the same day, so an existing character isn't used by
+  accident. This covers chat, entries, notes, facts, summaries, scenes and At the table. They have a dotted line, in the page's
+  color if it has one, and links have a solid line. Clicking one opens the page, except at the table. It counts titles, aliases, and a character's first name
+  if no other character has it. A name with a capital only counts when it is written with one, so "hope" isn't Hope. Nothing is written to the file, and it isn't
+  a link: backlinks and Connected threads don't change. While the GM types an entry, notes or a chat message, the names used are listed by the
+  box. The code is `Campaigns/Mentions.cs`, and new screens use `Mentioned.razor` for plain text.
 - It never looks like a certainty label. Those are always a pill with a word in it. A page's color is a dot, its name, or
   the top edge of its card.
 - **Text stays readable.** A text color, or a page's color, that would be too close to its background is shown lighter or darker,

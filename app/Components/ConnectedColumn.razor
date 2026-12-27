@@ -59,7 +59,7 @@ else if (Page is Session)
     {
         <MudPaper Elevation="0" Class="@($"conn {Tints.Class(to, "tinted-card")}")" Style="@Tints.Style(to)" @key="pick">
             <div class="conn-head"><Named Page="to" Href="@to.Url(Campaign)" />@ChatLink(to)</div>
-            <p class="quiet">@pick.Reason</p>
+            <p class="quiet"><Mentioned Campaign="Campaign" Text="@pick.Reason" /></p>
         </MudPaper>
     }
     @if (offered.Count == 0) { <p class="quiet">Ask Claude for suggestions in the Threads step.</p> }

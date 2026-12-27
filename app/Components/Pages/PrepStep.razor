@@ -16,10 +16,10 @@
         <MudPaper Elevation="0" Class="card draft" role="region" aria-label="Claude's scene" @key="s">
             <span class="quiet">Claude's draft</span>
             <h3>@s.Title</h3>
-            @if (!string.IsNullOrWhiteSpace(s.ReadAloud)) { <blockquote class="aloud">@s.ReadAloud</blockquote> }
-            <ul>@foreach (var b in s.Beats) { <li>@b.Text</li> }</ul>
+            @if (!string.IsNullOrWhiteSpace(s.ReadAloud)) { <blockquote class="aloud"><Mentioned Campaign="campaign" Text="@s.ReadAloud" /></blockquote> }
+            <ul>@foreach (var b in s.Beats) { <li><Mentioned Campaign="campaign" Text="@b.Text" /></li> }</ul>
             @if (s.Cast.Count > 0) { <p class="quiet">In it: @foreach (var (c, at) in s.Cast.Select((c, at) => (c, at))) { @(at > 0 ? "; " : "") @if (Thread(c.Thread) is { } t) { <Named Page="t" /> } @(string.IsNullOrWhiteSpace(c.Note) ? "" : $" ({c.Note})") }</p> }
-            @foreach (var e in SecretsOf(s)) { <div class="fact" @key="e.Id"><StateChip State="@e.State" /><p>@Links.Plain(e.Text)</p></div> }
+            @foreach (var e in SecretsOf(s)) { <div class="fact" @key="e.Id"><StateChip State="@e.State" /><p><Mentioned Campaign="campaign" Text="@Links.Plain(e.Text)" /></p></div> }
             <div class="choices"><MainBtn OnClick="() => Use(s)">Use this scene</MainBtn><Btn OnClick="() => { session.SuggestedScenes.Remove(s); Save(); }">Dismiss</Btn></div>
         </MudPaper>
     }
@@ -48,7 +48,7 @@
             <h4>Secrets in play</h4>
             @foreach (var e in SecretsOf(scene))
             {
-                <div class="fact" @key="e.Id"><StateChip State="@e.State" /><p>@Links.Plain(e.Text)</p><button type="button" class="link" @onclick="() => Edit(() => scene.Secrets.Remove(e.Id))">Remove</button></div>
+                <div class="fact" @key="e.Id"><StateChip State="@e.State" /><p><Mentioned Campaign="campaign" Text="@Links.Plain(e.Text)" /></p><button type="button" class="link" @onclick="() => Edit(() => scene.Secrets.Remove(e.Id))">Remove</button></div>
             }
             @{ var more = Table.Secrets(campaign, session).Where(e => !scene.Secrets.Contains(e.Id)).ToList(); }
             @if (more.Count > 0)

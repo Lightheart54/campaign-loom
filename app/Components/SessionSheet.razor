@@ -18,7 +18,7 @@
                     <div class="entry-head"><h3>Needs a second look</h3><span class="quiet">Something these were built on changed</span></div>
                     @foreach (var e in Campaign.Entries.Where(e => e.Review && e.State != FactState.Retired))
                     {
-                        <div class="fact" @key="e.Id"><StateChip State="@e.State" /><p>@Links.Plain(e.Text)</p><a class="quiet" href="@Urls.EntryUrl(Campaign, e)">Open</a></div>
+                        <div class="fact" @key="e.Id"><StateChip State="@e.State" /><p><Mentioned Campaign="Campaign" Text="@Links.Plain(e.Text)" /></p><a class="quiet" href="@Urls.EntryUrl(Campaign, e)">Open</a></div>
                     }
                 </MudPaper>
             }

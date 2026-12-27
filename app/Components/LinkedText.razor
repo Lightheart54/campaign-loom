@@ -1,7 +1,7 @@
 @inject ThemeStore Tints
 @foreach (var (text, target) in Links.Parts(Text))
 {
-    if (target is null) { @text }
+    if (target is null) { <Mentioned Campaign="Campaign" Text="@text" From="From" /> }
     else
     {
         var found = Links.Resolve(Campaign, target);

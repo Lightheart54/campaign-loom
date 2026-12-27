@@ -53,7 +53,7 @@ else { <div class="prose">@Html(Page.Body)</div> }
     private string DraftKey => $"{Campaign.Slug}/{Page.Key}";
 
     private MarkupString Html(string text) =>
-        new(Links.Html(Campaign, text, (target, found) => Urls.LinkUrl(Campaign, target, found, Page), Tints.Style));
+        new(Links.Html(Campaign, text, (target, found) => Urls.LinkUrl(Campaign, target, found, Page), Tints.Style, Page));
 
     protected override void OnInitialized() => leaving = Nav.RegisterLocationChangingHandler(async _ => await Flush());
 
@@ -70,11 +70,11 @@ else { <div class="prose">@Html(Page.Body)</div> }
         if (!opened)
         {
             opened = true;
-            var draft = await Js.InvokeAsync<Draft?>("notes.open", box, self, DraftKey, basis, Names());
+            var draft = await Js.InvokeAsync<Draft?>("notes.open", box, self, DraftKey, basis, Writing.Names(Campaign, Page, Tints));
             if (draft is not null) { basis = draft.Basis; await Js.InvokeVoidAsync("notes.flush", box); }
             return;
         }
-        await Js.InvokeVoidAsync("notes.names", box, Names());
+        await Js.InvokeVoidAsync("notes.names", box, Writing.Names(Campaign, Page, Tints));
         // Someone else changed the file. Follow it, unless the GM has written something since.
         if (Page.Body != basis && theirs is null && await Js.InvokeAsync<bool>("notes.follow", box, Page.Body)) basis = Page.Body;
     }
@@ -87,8 +87,6 @@ else { <div class="prose">@Html(Page.Body)</div> }
         Store.Save(Campaign, Page);
         if (Store.SaveNotes(Campaign, Page, "", Page.Body) is not null) status = "The notes just changed, so they were copied and not moved.";
     }
-
-    private object[] Names() => Links.Suggestions(Campaign, Page).Select(n => (object)new { name = n.Name, kind = n.Page.Kind(), link = n.Link, style = Tints.Style(n.Page) }).ToArray();
 
     private void Edit() => (editing, opened, basis, status, theirs) = (true, false, Page.Body, "", null);
 

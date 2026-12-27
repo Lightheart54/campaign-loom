@@ -128,6 +128,21 @@ public sealed class PageTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task Names_in_plain_text_are_pointed_out_without_changing_it()
+    {
+        File.WriteAllText(Path.Combine(root, "my game", "threads", "cass.md"), "---\ntype: npc\ntitle: Cass Reed\ncolor: '#ff7fae'\n---\n");
+        var c = store.Load("my game")!;
+        string Shown(string html) => System.Text.RegularExpressions.Regex.Replace(html, "<[^>]+>", "");
+
+        var html = await Render(typeof(Mentioned), new() { ["Campaign"] = c, ["Text"] = "Ask Cass's brother,\n(Cass Reed) left." });
+        Assert.Equal("Ask Cass's brother,\n(Cass Reed) left.", System.Net.WebUtility.HtmlDecode(Shown(html)));
+        Assert.Equal(2, html.Split("class=\"mention tinted\"").Length - 1);
+        Assert.Contains("href=\"/t/my%20game/cass\"", html);
+        Assert.DoesNotContain("<a", await Render(typeof(Mentioned), new() { ["Campaign"] = c, ["Text"] = "Cass left.", ["Link"] = false }));
+        Assert.DoesNotContain("mention", await Render(typeof(Mentioned), new() { ["Campaign"] = c, ["Text"] = "Cass left.", ["From"] = c.Threads.Single(t => t.Name == "cass") }));
+    }
+
     [Theory, InlineData("/t/x/y", "/t/x/y"), InlineData("//evil.example", "/"), InlineData("https://evil.example", "/"), InlineData(null, "/")]
     public async Task The_colors_page_leads_back_only_into_the_app(string? back, string expected)
     {

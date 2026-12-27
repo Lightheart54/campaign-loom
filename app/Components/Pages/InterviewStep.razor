@@ -20,7 +20,7 @@
                     @foreach (var (name, lines) in Lists(s).Where(l => l.Lines.Count > 0))
                     {
                         <dt>@name</dt>
-                        @foreach (var line in lines) { <dd>@line</dd> }
+                        @foreach (var line in lines) { <dd><Mentioned Campaign="campaign" Text="@line" /></dd> }
                     }
                 </dl>
                 <div class="choices">

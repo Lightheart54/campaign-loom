@@ -19,5 +19,5 @@
 
     private static readonly string[] Order = [FactState.Canon, FactState.Working, FactState.Prepped, FactState.Idea];
     private bool Empty => string.IsNullOrWhiteSpace(Thread.Summary) && string.IsNullOrWhiteSpace(Thread.Body) && Thread.Entries.All(e => e.State == FactState.Retired);
-    private MarkupString Html(string text) => new(Links.Html(Campaign, text, (target, found) => Urls.LinkUrl(Campaign, target, found, Thread), Tints.Style));
+    private MarkupString Html(string text) => new(Links.Html(Campaign, text, (target, found) => Urls.LinkUrl(Campaign, target, found, Thread), Tints.Style, Thread));
 }
