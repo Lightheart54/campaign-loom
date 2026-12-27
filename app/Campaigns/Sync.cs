@@ -76,7 +76,7 @@ public sealed record SyncResult(string? Problem, List<SyncClash> Clashes, int Se
 /// Saves a campaign's folder as snapshots in its own Git repository, and syncs them with its remote.
 /// It never forces a push. The merge is worked out beside the files, so they only change once it is complete.
 /// </summary>
-public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
+public sealed partial class Sync(CampaignStore store, GitHubAccount? account = null)
 {
     private static readonly TimeSpan CheckEvery = TimeSpan.FromMinutes(10);
     /// <summary>How long Git may take, unless a lot has to come in.</summary>
@@ -335,10 +335,7 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
         var after = part switch { SyncPart.Unsaved => Current(c, path), SyncPart.Outgoing => Blob(c, head, path), _ => Blob(c, up, path) };
         byte[]? Bytes(string? id) => id is null ? null : Read(c, $"- {id}");
         var (b, a) = (Bytes(before), part == SyncPart.Unsaved ? after is null ? null : File.ReadAllBytes(Full(c, path)) : Bytes(after));
-        // Git looks for the same thing to tell text from anything else.
-        var text = !(b ?? []).Concat(a ?? []).Contains((byte)0);
-        string? Show(byte[]? bytes) => bytes is null || !text ? null : Encoding.UTF8.GetString(bytes);
-        return (new(path, Title(path, a ?? b), kind, Show(b), Show(a), text, $"{before}:{after}")
+        return (Compared(path, kind, b, a, $"{before}:{after}") with
         {
             Fixed = part switch
             {
@@ -349,6 +346,14 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
             },
             UsedBy = part != SyncPart.Incoming && before is null ? Users(c, path) : [],
         }, from, before);
+    }
+
+    private static SyncView Compared(string path, string kind, byte[]? before, byte[]? after, string seen)
+    {
+        // Git looks for the same thing to tell text from anything else.
+        var text = !(before ?? []).Concat(after ?? []).Contains((byte)0);
+        string? Show(byte[]? bytes) => bytes is null || !text ? null : Encoding.UTF8.GetString(bytes);
+        return new(path, Title(path, after ?? before), kind, Show(before), Show(after), text, seen);
     }
 
     /// <summary>The titles of files that name this one.</summary>
@@ -636,7 +641,7 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
             Must(Git(c, "rm", "-r", "--cached", "--quiet", "--ignore-unmatch", "--", ".studio", ":(glob)**/*.tmp"));
             if (Git(c, "diff", "--cached", "--quiet").Code == 0) return 0;
             Identify(c);
-            Must(Git(c, "commit", "--quiet", "-m", string.IsNullOrWhiteSpace(note) ? "Snapshot" : note.Trim()));
+            Must(Git(c, "commit", "--quiet", "-m", string.IsNullOrWhiteSpace(note) ? NoNote : note.Trim()));
             return 0;
         });
     }
@@ -652,6 +657,12 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
     }
 
     private volatile bool closed;
+
+    /// <summary>Runs something while no snapshot or sync is busy in the campaign's folder.</summary>
+    internal T Held<T>(Campaign c, Func<T> work)
+    {
+        lock (For(c).Gate) return closed ? throw new GitException("Campaign Loom is about to start over. Try again in a moment.") : work();
+    }
 
     private string Branch(Campaign c)
     {
@@ -683,7 +694,7 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
         return e.Trim().Length > 0 ? $"Git said: {e.Trim()}" : "Git stopped without saying why.";
     }
 
-    private static string? Id(Campaign c, string name)
+    internal static string? Id(Campaign c, string name)
     {
         var r = Git(c, "rev-parse", "--verify", "--quiet", $"{name}^{{commit}}");
         return r.Code == 0 ? r.Text.Trim() : null;
@@ -700,8 +711,10 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
     private static List<(string Path, string Kind)> Diff(Campaign c, string from, string to)
     {
         var parts = Must(Git(c, "diff-tree", "-r", "-z", "--no-renames", "--name-status", from, to)).Split('\0', StringSplitOptions.RemoveEmptyEntries);
-        return parts.Chunk(2).Where(p => p.Length == 2).Select(p => (p[1], p[0] switch { "A" => "New", "D" => "Removed", _ => "Changed" })).ToList();
+        return parts.Chunk(2).Where(p => p.Length == 2).Select(p => (p[1], Kind(p[0]))).ToList();
     }
+
+    private static string Kind(string letter) => letter switch { "A" => "New", "D" => "Removed", _ => "Changed" };
 
     /// <summary>Every file in a snapshot, with its mode and id.</summary>
     private static Dictionary<string, string> Files(Campaign c, string commit) =>
@@ -752,7 +765,7 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
         return path;
     }
 
-    private static string Must(Reply r) => r.Code == 0 ? r.Text : throw new GitException(Reason(r));
+    internal static string Must(Reply r) => r.Code == 0 ? r.Text : throw new GitException(Reason(r));
 
     private static readonly Lazy<string> Program = new(() => Choose(Path.Combine(AppContext.BaseDirectory, "git", "cmd", "git.exe"), "git"));
 
@@ -775,6 +788,7 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
     }
 
     internal static Reply Git(Campaign c, params string[] args) => Feed(c, null, null, args);
+    internal static Reply Git(Campaign c, TimeSpan wait, params string[] args) => Feed(c, null, null, args, null, wait);
 
     private static Reply Feed(Campaign c, byte[]? input, string? index, params string[] args) => Feed(c, input, index, args, null, Patience);
 

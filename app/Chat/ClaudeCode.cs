@@ -25,12 +25,14 @@ public class ClaudeCode(IConfiguration config)
     public async IAsyncEnumerable<ChatEvent> Send(string text, string brief, ChatLog chat, IReadOnlyList<ChatMessage> before, string instructions,
         string folder, [EnumeratorCancellation] CancellationToken cancel)
     {
-        var lost = false;
-        await foreach (var e in Send(Prompt(brief, chat.LastBrief, text), instructions, folder, chat.SessionId, cancel))
-        {
-            if (lost = e is ChatLost) break;
-            yield return e;
-        }
+        // A campaign that was opened from a copy has the messages, but no conversation of its own yet.
+        var lost = chat.SessionId is null && before.Count > 0;
+        if (!lost)
+            await foreach (var e in Send(Prompt(brief, chat.LastBrief, text), instructions, folder, chat.SessionId, cancel))
+            {
+                if (lost = e is ChatLost) break;
+                yield return e;
+            }
         if (!lost) yield break;
         await foreach (var e in Send(Again(brief, before, text), instructions, folder, null, cancel)) yield return e;
     }

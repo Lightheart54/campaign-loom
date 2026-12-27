@@ -68,6 +68,7 @@ async Task<NextFolder?> Start(NextFolder? change)
         // Where the sign-in was while the app was called Fractal Stories, and GM Studio before that.
         old: copy is null ? [Path.Combine(data, "FractalStories", "github-sign-in"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GmStudio", "github-sign-in")] : null));
     builder.Services.AddSingleton<Sync>();
+    builder.Services.AddSingleton<Copies>();
     builder.Services.AddSingleton(s => new NewCampaigns(s.GetRequiredService<CampaignStore>(), s.GetRequiredService<Sync>(), library,
         builder.Configuration["ExampleCampaign"]!, available: copy is null && !places.Missing));
 
@@ -84,6 +85,7 @@ async Task<NextFolder?> Start(NextFolder? change)
     app.UseAntiforgery();
     app.MapDefaultEndpoints();
     app.MapImages();
+    app.MapCopies();
     app.MapGet("/run", () => places.Run);
     launch.Map(app);
     // When the app starts over, the page that asked for it is still open.

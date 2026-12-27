@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text;
 using CampaignLoom.GitHub;
 
@@ -82,13 +83,48 @@ public sealed class NewCampaigns(CampaignStore store, Sync sync, string library,
         {
             if (!available) return new(null, Closed);
             if (Here().GetValueOrDefault(from.Repository) is { } there) return new(null, $"{there.Name} is already on this PC.");
-            var folder = FolderFor(from.Repository.Split('/')[^1]);
-            var slug = folder;
-            for (var n = 2; Path.Exists(Path.Combine(library, slug)); n++) slug = $"{folder}-{n}";
+            var slug = Free(FolderFor(from.Repository.Split('/')[^1]));
             var problem = Build(slug, c => sync.Download(c, from.Url, from.Branch) is { } stopped ? stopped
                 : !File.Exists(Path.Combine(c.Folder, "campaign.md")) ? $"{from.Repository} has no campaign.md, so it isn't a campaign."
                 : IsNewer(c) ? $"{from.Name} wasn't imported. {CampaignStore.Newer}" : null);
             return problem is null ? new(slug, null) : new(null, problem);
+        }
+    }
+
+    /// <summary>
+    /// Puts a copy that the GM saved back in the library, as a campaign of its own. It never replaces the one it was made from, and isn't
+    /// tied to its repository on GitHub. Two with the same name would be hard to tell apart, so the copy gets another.
+    /// </summary>
+    public NewCampaign Open(string file, string fileName)
+    {
+        if (!available) return new(null, "This is a throwaway copy, so a campaign opened here would be lost.");
+        lock (gate)
+        {
+            if (!available) return new(null, Closed);
+            try
+            {
+                using var zip = ZipFile.OpenRead(file);
+                var about = Copies.About(zip);
+                if (about is not null && CampaignStore.Head(about).Format > CampaignStore.Format) return new(null, $"The copy wasn't opened. {CampaignStore.Newer}");
+                var own = about is null ? null : CampaignStore.Head(about).Name;
+                var first = Clean(own ?? Path.GetFileNameWithoutExtension(fileName));
+                var taken = store.List().Select(c => c.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var name = first;
+                for (var n = 1; taken.Contains(name); n++) name = n == 1 ? $"{first} (copy)" : $"{first} (copy {n})";
+                var (slug, whole) = (Free(FolderFor(name)), false);
+                var stopped = Build(slug, c =>
+                {
+                    whole = Copies.Unpack(zip, c);
+                    if (name != own) Rename(c.Folder, name);
+                    return null;
+                });
+                if (stopped is not null) return new(null, stopped);
+                var problem = whole ? null : sync.Snapshot(store.Load(slug)!, "Open a copy");
+                return new(slug, null, problem is null ? null : $"The campaign is ready, but its first snapshot wasn't saved. {problem}");
+            }
+            catch (Sync.GitException e) { return new(null, e.Message); }
+            catch (InvalidDataException) { return new(null, "This file can't be read. It may be damaged, or not a copy of a campaign."); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return new(null, $"The file couldn't be opened. {e.Message}"); }
         }
     }
 
@@ -125,6 +161,14 @@ public sealed class NewCampaigns(CampaignStore store, Sync sync, string library,
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return new(null, gone); }
             return new(null);
         }
+    }
+
+    /// <summary>The folder's name, with a number if there is one already.</summary>
+    private string Free(string folder)
+    {
+        var slug = folder;
+        for (var n = 2; Path.Exists(Path.Combine(library, slug)); n++) slug = $"{folder}-{n}";
+        return slug;
     }
 
     /// <summary>Puts a campaign together out of sight, and moves it into place once it is complete. Returns a problem, if there was one.</summary>

@@ -1,0 +1,159 @@
+@page "/c/{Slug}/history"
+@inherits CampaignPage
+@inject Sync Sync
+
+@if (campaign is null) { <main class="page"><p>That campaign wasn't found. <a href="/">Go to your campaigns</a></p></main> return; }
+<PageTitle>Save history of @campaign.Name</PageTitle>
+<Workspace Campaign="campaign">
+    <Sheet>
+        <div class="stack">
+            <h1>Save history</h1>
+            <p><a href="@Urls.SyncUrl(campaign)">← Sync</a></p>
+            <p>The campaign as it was each time you saved a snapshot, synced or finished a debrief. Open a save to see what was new in it, or to go back to an earlier version of one page or entry.</p>
+            @* Stays in sight, because the button can be far down the page. *@
+            <div class="@(problem is null && notice is null ? null : "said")">
+                @if (problem is not null) { <Problem>@problem</Problem> }
+                <p role="status">@notice</p>
+            </div>
+            @if (Sync.Last(campaign) is { Unsaved.Count: > 0 and var unsaved }) { <p class="quiet">@(unsaved == 1 ? "1 change isn't" : $"{unsaved} changes aren't") in a save yet. <a href="@Urls.SyncUrl(campaign)">Look at @(unsaved == 1 ? "it" : "them")</a></p> }
+            @if (saves is null) { <p class="quiet" role="status">Looking…</p> }
+            else if (saves.Count == 0 && problem is null) { <p>Nothing has been saved yet.</p> }
+            else
+            {
+                @foreach (var day in saves.Take(most).GroupBy(s => s.When.LocalDateTime.Date))
+                {
+                    <MudPaper Elevation="0" Class="card changes" role="region" aria-label="@Day(day.Key)" @key="day.Key">
+                        <h2>@Day(day.Key)</h2>
+                        @foreach (var s in day)
+                        {
+                            var on = open.TryGetValue(s.Id, out var files);
+                            <div class="change" @key="s.Id">
+                                <button type="button" class="change-head" aria-expanded="@(on ? "true" : "false")" @onclick="() => Toggle(s)">
+                                    <span class="quiet">@s.When.LocalDateTime.ToString("t")</span>
+                                    <span>@(s.Note == Sync.NoNote ? $"Changes to {Sync.Summary(s.Files)}" : s.Note)@if (s.Note != Sync.NoNote) { <span class="quiet about">@Sync.Summary(s.Files)</span> }@if (s.Waiting) { <span class="quiet about">Not on GitHub yet</span> }</span>
+                                    <MudIcon Icon="@(on ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Size="Size.Small" />
+                                </button>
+                                @if (on && files is null) { <p class="quiet">Looking…</p> }
+                                else if (on)
+                                {
+                                    <div class="saved">
+                                        @foreach (var x in whole.Contains(s.Id) ? files! : files!.Take(40))
+                                        {
+                                            var seen = views.TryGetValue((s.Id, x.Path), out var view);
+                                            <div class="change" @key="x.Path">
+                                                <button type="button" class="change-head" aria-expanded="@(seen ? "true" : "false")" title="@x.Path" @onclick="() => Look(s, x.Path)">
+                                                    <span class="quiet">@x.Kind</span><span>@x.Title</span>
+                                                    <MudIcon Icon="@(seen ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Size="Size.Small" />
+                                                </button>
+                                                @if (seen && view is null) { <p class="quiet">Looking…</p> }
+                                                else if (seen) { <div class="change-body"><ChangeView Campaign="campaign" View="view!.Value.View" Pictures="true" />@Back(s, view.Value.View, view.Value.Way)</div> }
+                                            </div>
+                                        }
+                                        @if (files!.Count > 40 && !whole.Contains(s.Id)) { <button type="button" class="link" @onclick="() => whole.Add(s.Id)">Show @(files.Count - 40) more</button> }
+                                        @if (files.Count == 0) { <p class="quiet">Nothing in the campaign was different.</p> }
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </MudPaper>
+                }
+                @if (saves.Count > most) { <div class="choices"><Btn OnClick="More">Show earlier saves</Btn></div> }
+            }
+        </div>
+    </Sheet>
+</Workspace>
+
+@code {
+    private int most = 50;
+    private string? problem, notice;
+    private bool busy;
+    private List<PastSave>? saves;
+    /// <summary>What the GM has open. Null while it is being looked up.</summary>
+    private readonly Dictionary<string, List<SyncChange>?> open = [];
+    private readonly Dictionary<(string Save, string Path), (SyncView View, WayBack? Way)?> views = [];
+    private readonly HashSet<string> whole = [];
+
+    private static string Day(DateTime day) => day == DateTime.Today ? "Today" : day == DateTime.Today.AddDays(-1) ? "Yesterday" : day.ToString("D");
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Sync.Changed += Show;
+    }
+
+    protected override Task OnAfterRenderAsync(bool first) => first ? Load() : Task.CompletedTask;
+
+    /// <summary>A sync or a snapshot in another tab adds to the history.</summary>
+    private void Show() => _ = InvokeAsync(Load);
+
+    private async Task Load()
+    {
+        if (campaign is not { } c) return;
+        // One more than is shown tells whether there are earlier ones.
+        var (list, wrong) = await Task.Run(() => Sync.History(c, most + 1));
+        saves = list;
+        problem = wrong ?? problem;
+        StateHasChanged();
+        // What there is to go back to depends on the files as they are now.
+        foreach (var key in views.Keys.ToList()) await Look(c, key.Save, key.Path);
+        StateHasChanged();
+    }
+
+    private Task More()
+    {
+        most += 50;
+        return Load();
+    }
+
+    private async Task Toggle(PastSave s)
+    {
+        if (campaign is not { } c || open.Remove(s.Id)) return;
+        open[s.Id] = null;
+        var files = await Task.Run(() => Sync.Changes(c, s));
+        if (open.ContainsKey(s.Id)) open[s.Id] = files;
+    }
+
+    private async Task Look(PastSave s, string path)
+    {
+        if (campaign is not { } c || views.Remove((s.Id, path))) return;
+        views[(s.Id, path)] = null;
+        await Look(c, s.Id, path);
+    }
+
+    private async Task Look(Campaign c, string save, string path)
+    {
+        var (view, way) = await Task.Run(() => (Sync.Past(c, save, path), Sync.Ways(c, save, path)));
+        // The GM may have closed it in the meantime.
+        if (!views.ContainsKey((save, path))) return;
+        if (view is null) views.Remove((save, path)); else views[(save, path)] = (view, way);
+    }
+
+    private RenderFragment Back(PastSave s, SyncView v, WayBack? way) => @<text>@if (way is not null)
+    {
+        <div class="choices">
+            @if (way.Before) { <Btn Disabled="busy" aria-label="@($"Go back to before this save: {v.Title}")" OnClick="() => GoBack(s, v, way, true)">Go back to before this save</Btn> }
+            @if (way.After) { <Btn Disabled="busy" aria-label="@($"Go back to this version: {v.Title}")" OnClick="() => GoBack(s, v, way, false)">Go back to this version</Btn> }
+        </div>
+        @if (way.StateBefore is { } b) { <p class="warn">This is @way.State now. Before this save it was @b, and going back to that changes it.</p> }
+        @if (way.StateAfter is { } a) { <p class="warn">This is @way.State now. In this version it is @a, and going back to it changes that.</p> }
+        <p class="quiet">Only this one changes. It becomes a new save, so you can go forward again.</p>
+    }</text>;
+
+    private async Task GoBack(PastSave s, SyncView v, WayBack way, bool before)
+    {
+        if (busy || campaign is not { } c) return;
+        (busy, problem, notice) = (true, null, null);
+        try
+        {
+            problem = await Task.Run(() => Sync.GoBack(c, s.Id, v.Path, before, way.Now));
+            if (problem is null) notice = $"Went back: {v.Title}";
+        }
+        finally { busy = false; }
+    }
+
+    public override void Dispose()
+    {
+        Sync.Changed -= Show;
+        base.Dispose();
+    }
+}

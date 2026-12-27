@@ -27,6 +27,31 @@
                 }
                 location.replace("/");
             },
+            // Saves a copy of a campaign where the GM chooses. A browser that can't ask puts it with its downloads.
+            async saveCopy(url, name) {
+                let file = null;
+                if (window.showSaveFilePicker)
+                    try { file = await showSaveFilePicker({ suggestedName: name, types: [{ description: "Copy of a campaign", accept: { "application/zip": [".zip"] } }] }); }
+                    catch (e) { if (e.name === "AbortError") return { state: "cancelled" }; }
+                try {
+                    const r = await fetch(url, { cache: "no-store", headers: { "X-Gm-Studio": "1" } });
+                    if (!r.ok) throw new Error(await r.text() || "Campaign Loom couldn't make the copy.");
+                    if (file) {
+                        // The browser puts the file in place only once all of it is there, so an older copy with this name is safe until then.
+                        await r.body.pipeTo(await file.createWritable());
+                        if ((await file.getFile()).size !== Number(r.headers.get("Content-Length"))) throw new Error("The file isn't complete. Try again.");
+                        return { state: "saved", text: file.name };
+                    }
+                    const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(await r.blob()), download: name });
+                    link.click();
+                    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+                    return { state: "downloaded", text: name };
+                } catch (e) {
+                    // The browser made an empty file when the GM chose the place.
+                    try { if (file && (await file.getFile()).size === 0) await file.remove(); } catch { }
+                    return { state: "failed", text: e.message };
+                }
+            },
             // Stopped here because the server answers too late: the new line would arrive after the send.
             enterSends: e => { if (e.key === "Enter" && !e.shiftKey && e.target.tagName === "TEXTAREA") e.preventDefault(); },
         };

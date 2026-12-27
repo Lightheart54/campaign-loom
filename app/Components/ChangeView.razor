@@ -1,0 +1,24 @@
+@* What changed in one file, for the GM to read. *@
+<p class="quiet">@View.Path</p>
+@if (!View.IsText)
+{
+    @if (Pictures && View.Kind != "Removed" && View.Path.StartsWith("images/") && Images.Find(Campaign, View.Path[7..]) is not null)
+    {
+        <img src="@($"/image/{Uri.EscapeDataString(Campaign.Slug)}/{Uri.EscapeDataString(View.Path[7..])}")" alt="@View.Path" />
+    }
+    else { <p>This file can't be shown as text.</p> }
+}
+else if (Differences.Between(View.Before, View.After) is { Count: > 0 } lines)
+{
+    <pre class="diff">@foreach (var l in lines)
+    {@if (l.Kind == DiffLine.Gap) {<span class="gap">@l.Skipped lines are the same</span>}
+    else {<span class="@l.Kind">@if (l.Kind == DiffLine.Removed) {<b title="Before">−</b>} else if (l.Kind == DiffLine.Added) {<b title="Now">+</b>}@foreach (var (text, changed) in l.Parts) {@if (changed) {<mark>@text</mark>} else {@text}}</span>}}</pre>
+}
+else { <p>@(View.Kind == "Changed" ? "Only spaces or line endings are different." : "The file is empty.")</p> }
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter, EditorRequired] public SyncView View { get; set; } = null!;
+    /// <summary>True if a picture may be shown. Only the ones in the campaign's folder now can be.</summary>
+    [Parameter] public bool Pictures { get; set; }
+}
