@@ -13,7 +13,7 @@ using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 using TextTable = Markdig.Extensions.Tables.Table;
 
-namespace FractalStories.Campaigns;
+namespace CampaignLoom.Campaigns;
 
 /// <summary>
 /// An entry can be Markdown, HTML, plain text or a mix. Everything is read as Markdown, which lets HTML through. The words

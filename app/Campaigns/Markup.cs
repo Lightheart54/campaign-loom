@@ -2,9 +2,9 @@ using System.Drawing;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
-using FractalStories.Components;
+using CampaignLoom.Components;
 
-namespace FractalStories.Campaigns;
+namespace CampaignLoom.Campaigns;
 
 /// <summary>
 /// Decides what HTML in an entry may do. A campaign can come from someone else, so nothing the entry says is copied to the

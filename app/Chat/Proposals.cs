@@ -1,7 +1,7 @@
 using System.Text.Json;
-using FractalStories.Campaigns;
+using CampaignLoom.Campaigns;
 
-namespace FractalStories.Chat;
+namespace CampaignLoom.Chat;
 
 public record Proposal(string Text, string? Thread);
 public record DirectionProposal(string? Tone, List<string>? Goals, List<string>? MustHaves, List<string>? Spotlight, List<string>? Undecided);

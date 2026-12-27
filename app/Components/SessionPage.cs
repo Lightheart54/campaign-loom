@@ -1,7 +1,7 @@
-using FractalStories.Campaigns;
+using CampaignLoom.Campaigns;
 using Microsoft.AspNetCore.Components;
 
-namespace FractalStories.Components;
+namespace CampaignLoom.Components;
 
 /// <summary>A page for one step of one session.</summary>
 public abstract class SessionPage : CampaignPage

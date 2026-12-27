@@ -1,7 +1,7 @@
 using System.Text;
-using FractalStories.GitHub;
+using CampaignLoom.GitHub;
 
-namespace FractalStories.Campaigns;
+namespace CampaignLoom.Campaigns;
 
 /// <summary>What came of making a campaign. A note is something the GM should know although the campaign was made.</summary>
 public sealed record NewCampaign(string? Slug, string? Problem, string? Note = null);
@@ -17,7 +17,7 @@ public sealed class NewCampaigns(CampaignStore store, Sync sync, string library,
 {
     public const string ExampleName = "The Empty Ferry";
     private const string Unfinished = ".new-", Unwanted = ".deleted-";
-    private const string Closed = "Fractal Stories is about to start over. Try again in a moment.";
+    private const string Closed = "Campaign Loom is about to start over. Try again in a moment.";
     private readonly object gate = new();
 
     /// <summary>False when the app runs on a throwaway copy, where a new campaign would be deleted with it.</summary>

@@ -1,18 +1,18 @@
 using System.Diagnostics;
-using FractalStories.Campaigns;
-using FractalStories.Chat;
-using FractalStories.Components;
+using CampaignLoom.Campaigns;
+using CampaignLoom.Chat;
+using CampaignLoom.Components;
 using Microsoft.Extensions.Configuration;
 using Xunit;
 
-namespace FractalStories.Tests;
+namespace CampaignLoom.Tests;
 
 public sealed class PlacesTests : IDisposable
 {
-    private readonly string root = Directory.CreateTempSubdirectory("fsplaces").FullName;
+    private readonly string root = Directory.CreateTempSubdirectory("clplaces").FullName;
     private string App => Path.Combine(root, "program", "app");
     private string Old => Path.Combine(root, "program", "library");
-    private string Usual => Path.Combine(root, "gm", "Fractal Stories");
+    private string Usual => Path.Combine(root, "gm", "Campaign Loom");
     private string Settings => Path.Combine(root, "settings");
     private Places Find(string? to = null, bool bring = true) => Places.Find(Settings, Usual, App, Old, to is null ? null : new(to, bring));
 
@@ -67,6 +67,39 @@ public sealed class PlacesTests : IDisposable
         // Campaigns that turn up in the app's folder later are for whoever works on the app.
         Campaign("one");
         Assert.Equal((Usual, false), (Find().Library, Find().InApp));
+    }
+
+    [Fact]
+    public void Settings_from_the_apps_old_name_keep_the_campaigns_where_they_are()
+    {
+        var before = Path.Combine(root, "before");
+        var mine = Path.Combine(root, "gm", "Fractal Stories");
+        Campaign("one", mine);
+        Directory.CreateDirectory(before);
+        File.WriteAllText(Path.Combine(before, "settings.json"), System.Text.Json.JsonSerializer.Serialize(new { Campaigns = mine }));
+        File.WriteAllText(Path.Combine(before, "theme.json"), "{}");
+
+        Assert.Equal(Settings, Places.BringSettings(before, Settings));
+        Assert.Equal((mine, false, false), (Find().Library, Find().InApp, Find().Missing));
+        Assert.False(Directory.Exists(Usual));
+        Assert.Equal(["settings.json", "theme.json"], In(Settings));
+
+        // Later choices aren't overwritten.
+        var other = Path.Combine(root, "gm", "Other");
+        Assert.Equal(other, Find(other, bring: false).Library);
+        Places.BringSettings(before, Settings);
+        Assert.Equal(other, Find().Library);
+    }
+
+    [Fact]
+    public void Old_settings_that_cant_be_copied_are_used_where_they_are()
+    {
+        var before = Path.Combine(root, "before");
+        Directory.CreateDirectory(before);
+        File.WriteAllText(Path.Combine(before, "settings.json"), "{}");
+        // A file is in the way of the new folder.
+        File.WriteAllText(Settings, "");
+        Assert.Equal(before, Places.BringSettings(before, Settings));
     }
 
     [Fact]

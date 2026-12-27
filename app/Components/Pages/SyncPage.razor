@@ -70,7 +70,7 @@
                 @if (Sync.Undone(campaign) is { Count: > 0 } undone)
                 {
                     <MudPaper Elevation="0" Class="card changes">
-                        <h2>Undone</h2><p class="quiet">You can bring these back until Fractal Stories is restarted.</p>
+                        <h2>Undone</h2><p class="quiet">You can bring these back until Campaign Loom is restarted.</p>
                         @foreach (var x in undone)
                         {
                             <div class="undone" @key="x"><span title="@x.Path">@x.Title</span><Btn Disabled="busy" aria-label="@($"Bring back {x.Title}")" OnClick="() => BringBack(x)">Bring back</Btn></div>

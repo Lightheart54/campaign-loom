@@ -1,8 +1,8 @@
-using FractalStories.Campaigns;
-using FractalStories.Chat;
+using CampaignLoom.Campaigns;
+using CampaignLoom.Chat;
 using Xunit;
 
-namespace FractalStories.Tests;
+namespace CampaignLoom.Tests;
 
 public class CampaignTests
 {
@@ -112,7 +112,7 @@ public class CampaignTests
     [Fact]
     public void Files_round_trip_and_facts_in_the_old_format_are_reported_not_hidden()
     {
-        var root = Directory.CreateTempSubdirectory("fractal-stories").FullName;
+        var root = Directory.CreateTempSubdirectory("campaign-loom").FullName;
         try
         {
             var threads = Directory.CreateDirectory(Path.Combine(root, "c", "threads")).FullName;
@@ -135,7 +135,7 @@ public class CampaignTests
     [Fact]
     public void Entries_have_their_own_files_and_only_changed_ones_are_written()
     {
-        var root = Directory.CreateTempSubdirectory("fractal-stories").FullName;
+        var root = Directory.CreateTempSubdirectory("campaign-loom").FullName;
         try
         {
             string PathOf(string key) => Path.Combine(root, "c", key + ".md");

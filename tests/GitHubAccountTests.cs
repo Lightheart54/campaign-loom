@@ -1,12 +1,12 @@
 using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
-using FractalStories.Campaigns;
-using FractalStories.GitHub;
+using CampaignLoom.Campaigns;
+using CampaignLoom.GitHub;
 using Microsoft.AspNetCore.DataProtection;
 using Xunit;
 
-namespace FractalStories.Tests;
+namespace CampaignLoom.Tests;
 
 /// <summary>A stand-in answers for GitHub, so nothing here is sent anywhere.</summary>
 public sealed class GitHubAccountTests : IDisposable
@@ -60,6 +60,12 @@ public sealed class GitHubAccountTests : IDisposable
     private async Task<GitHubAccount> SignedIn()
     {
         var account = Account();
+        await SignIn(account);
+        return account;
+    }
+
+    private async Task SignIn(GitHubAccount account)
+    {
         Reply("""{"device_code":"device","user_code":"ABCD-1234","verification_uri":"https://github.com/login/device","expires_in":900,"interval":5}""");
         var (code, problem) = await account.Begin();
         Assert.Null(problem);
@@ -69,7 +75,6 @@ public sealed class GitHubAccountTests : IDisposable
         ReplyTokens(1);
         Reply("""{"login":"gm","id":42}""");
         Assert.Null(await account.Finish(code));
-        return account;
     }
 
     [Fact]
@@ -94,27 +99,17 @@ public sealed class GitHubAccountTests : IDisposable
     }
 
     [Fact]
-    public async Task A_sign_in_saved_under_the_apps_old_name_moves_to_the_new_place()
+    public async Task Sign_ins_of_an_earlier_github_app_are_removed_once_the_gm_connects_again()
     {
-        var before = new OldSignIn(Path.Combine(root, "GmStudio", "github-sign-in"), keys.CreateProtector("GmStudio.GitHub.SignIn"));
-        GitHubAccount Updated() => new(new HttpClient(github), keys, "public-id", Place, clock, old: before);
-        Directory.CreateDirectory(Path.GetDirectoryName(before.File)!);
-        File.WriteAllText(before.File, "not a sign-in");
-        Assert.Null(Updated().Login);
-        Assert.True(File.Exists(before.File));
-
-        File.WriteAllText(before.File, keys.CreateProtector("GmStudio.GitHub.SignIn").Protect(
-            $$"""{"Token":"token-1","Expires":"{{clock.Time.AddHours(8):O}}","Refresh":"refresh-1","RefreshExpires":"{{clock.Time.AddDays(180):O}}","Login":"gm","Id":42}"""));
-        Assert.Equal("gm", Updated().Login);
-        Assert.False(Directory.Exists(Path.GetDirectoryName(before.File)));
-        Assert.DoesNotContain("token-1", File.ReadAllText(Place));
-        Assert.Equal(("token-1", null), await Account().Token());
-
-        // One that couldn't be removed must not come back after the GM disconnects.
-        Directory.CreateDirectory(Path.GetDirectoryName(before.File)!);
-        File.WriteAllText(before.File, "left behind");
-        await Updated().Disconnect();
-        Assert.False(File.Exists(before.File));
+        var before = Path.Combine(root, "FractalStories", "github-sign-in");
+        Directory.CreateDirectory(Path.GetDirectoryName(before)!);
+        File.WriteAllText(before, "of another app");
+        var account = new GitHubAccount(new HttpClient(github), keys, "public-id", Place, clock, old: [before, Path.Combine(root, "never", "there")]);
+        Assert.Null(account.Login);
+        Assert.True(File.Exists(before));
+        await SignIn(account);
+        Assert.Equal("gm", account.Login);
+        Assert.False(File.Exists(before));
     }
 
     [Fact]

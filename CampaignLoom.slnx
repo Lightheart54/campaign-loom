@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/app/">
+    <Project Path="app/CampaignLoom.csproj" />
+  </Folder>
+  <Folder Name="/apphost/">
+    <Project Path="apphost/CampaignLoom.AppHost.csproj" />
+  </Folder>
+  <Folder Name="/defaults/">
+    <Project Path="defaults/CampaignLoom.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CampaignLoom.Tests.csproj" />
+  </Folder>
+</Solution>

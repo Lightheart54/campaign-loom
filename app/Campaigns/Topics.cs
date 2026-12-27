@@ -1,4 +1,4 @@
-namespace FractalStories.Campaigns;
+namespace CampaignLoom.Campaigns;
 
 /// <summary>One group in the left column. Only the GM's own folders can be renamed or removed.</summary>
 public record TopicGroup(string Name, IReadOnlyList<IPage> Pages, bool Own = false);

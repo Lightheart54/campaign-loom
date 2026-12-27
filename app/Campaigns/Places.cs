@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace FractalStories.Campaigns;
+namespace CampaignLoom.Campaigns;
 
 /// <summary>What to do when the app starts over: use another folder for the campaigns, or only look again if Path is null. Bring moves the campaigns there.</summary>
 public sealed record NextFolder(string? Path, bool Bring);
@@ -46,6 +46,27 @@ public sealed class Places
 
     private Places(string settings, string usual, string app) => (Settings, Usual, this.app) = (settings, Path.GetFullPath(usual), Path.GetFullPath(app));
 
+    /// <summary>
+    /// Copies the colors and the choice of campaigns folder from where they were under the app's old name, and returns the folder to
+    /// use. If they can't be copied, that is the old one: starting without them would look as if every campaign were lost.
+    /// </summary>
+    public static string BringSettings(string old, string now)
+    {
+        try
+        {
+            foreach (var name in new[] { "theme.json", "settings.json" })
+            {
+                var (from, to) = (Path.Combine(old, name), Path.Combine(now, name));
+                if (!System.IO.File.Exists(from) || System.IO.File.Exists(to)) continue;
+                Directory.CreateDirectory(now);
+                System.IO.File.Copy(from, to + ".tmp", overwrite: true);
+                System.IO.File.Move(to + ".tmp", to);
+            }
+            return now;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return old; }
+    }
+
     /// <summary>A folder this start was told to use, such as a throwaway copy.</summary>
     public static Places Fixed(string library, string settings, string app) => new(settings, library, app) { Library = Path.GetFullPath(library), CanChange = false };
 
@@ -82,7 +103,7 @@ public sealed class Places
     {
         var path = Clean(typed);
         if (path.Length == 0) return "Give the folder's whole path.";
-        if (!Path.IsPathFullyQualified(path)) return OperatingSystem.IsWindows() ? @"Give the whole path, such as C:\Games\Fractal Stories." : "Give the whole path, from the first slash.";
+        if (!Path.IsPathFullyQualified(path)) return OperatingSystem.IsWindows() ? @"Give the whole path, such as C:\Games\Campaign Loom." : "Give the whole path, from the first slash.";
         try { path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)); }
         catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException) { return "That isn't a path Windows can use."; }
         if (Path.GetPathRoot(path) is { } root && Same(Path.TrimEndingDirectorySeparator(root), path)) return "Choose a folder on that drive, not the whole drive.";
@@ -104,7 +125,7 @@ public sealed class Places
         if (!Path.IsPathFullyQualified(path)) return null;
         var synced = new[] { "OneDrive", "OneDriveConsumer", "OneDriveCommercial" }.Select(Environment.GetEnvironmentVariable).Any(o => !string.IsNullOrEmpty(o) && Inside(path, o))
             || path.Split('/', '\\').Any(part => new[] { "OneDrive", "Dropbox", "Google Drive", "My Drive", "iCloudDrive" }.Any(s => part.Equals(s, StringComparison.OrdinalIgnoreCase) || part.StartsWith(s + " ", StringComparison.OrdinalIgnoreCase)));
-        if (synced) return "That folder is synced by another program, such as OneDrive. That can damage a campaign's history. Fractal Stories can keep a copy on GitHub instead.";
+        if (synced) return "That folder is synced by another program, such as OneDrive. That can damage a campaign's history. Campaign Loom can keep a copy on GitHub instead.";
         try { if (path.StartsWith(@"\\") || new DriveInfo(path).DriveType == DriveType.Network) return "That is a network folder. The app may be slow there, and your campaigns are gone whenever the network is."; }
         catch (Exception e) when (e is ArgumentException or IOException or UnauthorizedAccessException) { }
         return null;
@@ -140,7 +161,7 @@ public sealed class Places
         if (moved == 0) { Done = $"Your campaigns are now kept in {to}."; return; }
         Done = $"{(moved == 1 ? "Your campaign was" : $"Your {moved} campaigns were")} copied to {to} and checked. The old copies are still in {from}. Delete them once you're sure that everything is here.";
         // Only a help for whoever finds the old folder later.
-        try { System.IO.File.WriteAllText(Path.Combine(from, "MOVED.txt"), $"Fractal Stories now keeps these campaigns in:\r\n{to}\r\n\r\nThe folders here are the old copies. Changes to them aren't used.\r\n"); }
+        try { System.IO.File.WriteAllText(Path.Combine(from, "MOVED.txt"), $"Campaign Loom now keeps these campaigns in:\r\n{to}\r\n\r\nThe folders here are the old copies. Changes to them aren't used.\r\n"); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 

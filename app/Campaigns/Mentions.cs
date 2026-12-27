@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 
-namespace FractalStories.Campaigns;
+namespace CampaignLoom.Campaigns;
 
 /// <summary>A name found in plain text. Pages is longer than one if several have that name.</summary>
 public record Mention(int Start, int Length, IReadOnlyList<CampaignThread> Pages);

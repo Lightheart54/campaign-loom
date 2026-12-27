@@ -1,4 +1,4 @@
-namespace FractalStories.Campaigns;
+namespace CampaignLoom.Campaigns;
 
 /// <summary>What the GM changed about what one chat can see.</summary>
 public class ChatPicks

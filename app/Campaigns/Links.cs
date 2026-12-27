@@ -8,7 +8,7 @@ using Markdig.Renderers.Html;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 
-namespace FractalStories.Campaigns;
+namespace CampaignLoom.Campaigns;
 
 /// <summary>A [[link]] found in a page. Targets is empty if nothing has that name, and longer than one if several do.</summary>
 public record LinkRef(IPage From, string Target, string Line, string Where, IReadOnlyList<IPage> Targets, Entry? Entry = null);

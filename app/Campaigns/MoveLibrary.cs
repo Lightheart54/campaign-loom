@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace FractalStories.Campaigns;
+namespace CampaignLoom.Campaigns;
 
 /// <summary>
 /// Copies every campaign to another folder, with its history, chats and backups, and checks each file. The originals are only

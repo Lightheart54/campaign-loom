@@ -1,4 +1,4 @@
-namespace FractalStories.Campaigns;
+namespace CampaignLoom.Campaigns;
 
 /// <summary>Pictures in entries. They are kept in the campaign's images/ folder, so they travel with it.</summary>
 public static class Images

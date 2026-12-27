@@ -8,7 +8,7 @@
     "example": {
       "commandName": "Project",
       "applicationUrl": "http://localhost:5211",
-      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development", "TryCopyOf": "../library/fractal-stories-example" }
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development", "TryCopyOf": "../library/campaign-loom-example" }
     }
   }
 }

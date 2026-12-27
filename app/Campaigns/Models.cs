@@ -1,6 +1,6 @@
 using YamlDotNet.Serialization;
 
-namespace FractalStories.Campaigns;
+namespace CampaignLoom.Campaigns;
 
 public static class FactState
 {

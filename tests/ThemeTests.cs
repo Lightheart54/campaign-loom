@@ -1,12 +1,12 @@
-using FractalStories.Campaigns;
-using FractalStories.Components;
+using CampaignLoom.Campaigns;
+using CampaignLoom.Components;
 using Xunit;
 
-namespace FractalStories.Tests;
+namespace CampaignLoom.Tests;
 
 public sealed class ThemeTests : IDisposable
 {
-    private readonly string root = Directory.CreateTempSubdirectory("fractal-stories").FullName;
+    private readonly string root = Directory.CreateTempSubdirectory("campaign-loom").FullName;
     public void Dispose() => Directory.Delete(root, true);
 
     private static readonly string[] Words = [Theme.Text, Theme.Quiet, Theme.Accent, Theme.Warning, Theme.Problem, .. FactState.All];

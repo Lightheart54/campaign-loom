@@ -1,8 +1,8 @@
-using FractalStories.Campaigns;
-using FractalStories.Chat;
+using CampaignLoom.Campaigns;
+using CampaignLoom.Chat;
 using Xunit;
 
-namespace FractalStories.Tests;
+namespace CampaignLoom.Tests;
 
 public class PlannerTests
 {
@@ -233,7 +233,7 @@ public class PlannerTests
     [Fact]
     public void A_planned_session_survives_a_reload_and_is_never_created_over_a_file()
     {
-        var root = Directory.CreateTempSubdirectory("fractal-stories").FullName;
+        var root = Directory.CreateTempSubdirectory("campaign-loom").FullName;
         try
         {
             var folder = Directory.CreateDirectory(Path.Combine(root, "c")).FullName;

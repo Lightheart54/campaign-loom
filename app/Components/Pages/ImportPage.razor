@@ -9,7 +9,7 @@
     <a href="/">← Campaigns</a>
     <h1>Import from GitHub</h1>
     @if (!Campaigns.Available) { <p>This is a throwaway copy of a campaign, so an imported one would be lost. Start the app as usual to import one.</p> }
-    else if (!Account.Available) { <p>This copy of Fractal Stories isn't set up to connect to GitHub.</p> }
+    else if (!Account.Available) { <p>This copy of Campaign Loom isn't set up to connect to GitHub.</p> }
     else if (Account.Login is null)
     {
         <p>Connect GitHub to see the campaigns you have there.</p>
@@ -29,11 +29,11 @@
                     else { <Btn Disabled="@(busy is not null)" aria-label="@($"Import {x.Name}")" OnClick="() => Import(x)">@(busy == x.Repository ? "Importing…" : "Import")</Btn> }
                 </div>
             }
-            @if (list.Problem is null && list.Found.Count == 0) { <p>No campaigns were found in the repositories that Fractal Stories may use.</p> }
+            @if (list.Problem is null && list.Found.Count == 0) { <p>No campaigns were found in the repositories that Campaign Loom may use.</p> }
             @if ((problem ?? list.Problem) is { } wrong) { <Problem>@wrong</Problem> }
             @if (list.Others > 0) { <p class="quiet">@(list.Others == 1 ? "1 other repository has" : $"{list.Others} other repositories have") no campaign.md, so @(list.Others == 1 ? "it isn't" : "they aren't") listed.</p> }
             @if (list.Unread > 0) { <p class="warn">GitHub didn't open @(list.Unread == 1 ? "1 repository" : $"{list.Unread} repositories"), so a campaign may be missing here. Look again in a moment.</p> }
-            <p class="quiet">Is one missing? <a href="@Account.InstallPage" target="_blank" rel="noopener">Let Fractal Stories use its repository</a>, then <button type="button" class="link" disabled="@(busy is not null)" @onclick="Look">look again</button>.</p>
+            <p class="quiet">Is one missing? <a href="@Account.InstallPage" target="_blank" rel="noopener">Let Campaign Loom use its repository</a>, then <button type="button" class="link" disabled="@(busy is not null)" @onclick="Look">look again</button>.</p>
         }
     }
 </main>

@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace FractalStories.Components;
+namespace CampaignLoom.Components;
 
 /// <summary>Works with colors written as "#4dd5d5".</summary>
 public static class Shade
