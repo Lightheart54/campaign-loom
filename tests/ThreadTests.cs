@@ -1,8 +1,8 @@
-using GmStudio.Campaigns;
-using GmStudio.Chat;
+using FractalStories.Campaigns;
+using FractalStories.Chat;
 using Xunit;
 
-namespace GmStudio.Tests;
+namespace FractalStories.Tests;
 
 public class ThreadTests
 {
@@ -199,7 +199,7 @@ public class ThreadTests
     [Fact]
     public void Old_files_stay_story_threads_and_new_fields_survive_a_reload()
     {
-        var root = Directory.CreateTempSubdirectory("gmstudio").FullName;
+        var root = Directory.CreateTempSubdirectory("fractal-stories").FullName;
         try
         {
             var folder = Directory.CreateDirectory(Path.Combine(root, "c", "threads")).FullName;
@@ -228,7 +228,7 @@ public class ThreadTests
     [Fact]
     public void Unanswered_suggestions_are_kept_with_the_chat_not_the_campaign()
     {
-        var root = Directory.CreateTempSubdirectory("gmstudio").FullName;
+        var root = Directory.CreateTempSubdirectory("fractal-stories").FullName;
         try
         {
             new ChatLog { Draft = "half a thought", Suggestions = [new("Maybe", null)] }.Save(root, "thread-tovin");

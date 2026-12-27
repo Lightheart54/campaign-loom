@@ -1,8 +1,8 @@
-using GmStudio.Campaigns;
-using GmStudio.Chat;
-using GmStudio.Components;
-using GmStudio.Components.Pages;
-using GmStudio.GitHub;
+using FractalStories.Campaigns;
+using FractalStories.Chat;
+using FractalStories.Components;
+using FractalStories.Components.Pages;
+using FractalStories.GitHub;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Hosting;
@@ -13,7 +13,7 @@ using Microsoft.JSInterop;
 using MudBlazor.Services;
 using Xunit;
 
-namespace GmStudio.Tests;
+namespace FractalStories.Tests;
 
 /// <summary>
 /// Renders each page of a session in every planning state. A page that fails to render takes the
@@ -21,7 +21,7 @@ namespace GmStudio.Tests;
 /// </summary>
 public sealed class PageTests : IDisposable
 {
-    private readonly string root = Directory.CreateTempSubdirectory("gmstudio").FullName;
+    private readonly string root = Directory.CreateTempSubdirectory("fractal-stories").FullName;
     private readonly CampaignStore store;
 
     public PageTests()

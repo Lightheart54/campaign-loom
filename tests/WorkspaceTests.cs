@@ -1,12 +1,12 @@
-using GmStudio.Campaigns;
-using GmStudio.Chat;
+using FractalStories.Campaigns;
+using FractalStories.Chat;
 using Xunit;
 
-namespace GmStudio.Tests;
+namespace FractalStories.Tests;
 
 public sealed class WorkspaceTests : IDisposable
 {
-    private readonly string root = Directory.CreateTempSubdirectory("gmstudio").FullName;
+    private readonly string root = Directory.CreateTempSubdirectory("fractal-stories").FullName;
     private readonly CampaignStore store;
 
     public WorkspaceTests()

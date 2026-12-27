@@ -1,11 +1,11 @@
-using GmStudio.Campaigns;
+using FractalStories.Campaigns;
 using Xunit;
 
-namespace GmStudio.Tests;
+namespace FractalStories.Tests;
 
 public sealed class LinkTests : IDisposable
 {
-    private readonly string root = Directory.CreateTempSubdirectory("gmstudio").FullName;
+    private readonly string root = Directory.CreateTempSubdirectory("fractal-stories").FullName;
     private readonly CampaignStore store;
 
     public LinkTests()

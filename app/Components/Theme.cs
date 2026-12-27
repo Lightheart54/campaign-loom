@@ -1,7 +1,7 @@
-using GmStudio.Campaigns;
+using FractalStories.Campaigns;
 using MudBlazor;
 
-namespace GmStudio.Components;
+namespace FractalStories.Components;
 
 /// <summary>One color the GM can change.</summary>
 public record ThemePart(string Key, string Label, string About, string Usual);

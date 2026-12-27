@@ -1,4 +1,4 @@
-namespace GmStudio.Campaigns;
+namespace FractalStories.Campaigns;
 
 /// <summary>
 /// A copy of one campaign in a temporary library of its own, for tests and for trying things out. The original is only
@@ -7,7 +7,7 @@ namespace GmStudio.Campaigns;
 public sealed class Throwaway : IDisposable
 {
     /// <summary>The temporary library, with the copy as its only campaign.</summary>
-    public string Library { get; } = Directory.CreateTempSubdirectory("gmstudio-copy-").FullName;
+    public string Library { get; } = Directory.CreateTempSubdirectory("fractal-stories-copy-").FullName;
     public string Slug { get; }
 
     public Throwaway(string campaign)

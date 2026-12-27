@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Text;
-using GmStudio.GitHub;
+using FractalStories.GitHub;
 
-namespace GmStudio.Campaigns;
+namespace FractalStories.Campaigns;
 
 public sealed record SyncChange(string Path, string Kind, string Title);
 
@@ -409,10 +409,11 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
         return Run(c).Problem;
     }
 
+    // The setting has the app's old name, because campaigns already on GitHub have it.
     private static bool UsesAccount(Campaign c) => Git(c, "config", "--local", "gmstudio.signin").Text.Trim() == "github";
 
     /// <summary>Marks an error that is already in words for the GM.</summary>
-    private const string Said = "gmstudio: ";
+    private const string Said = "fractal-stories: ";
 
     /// <summary>Runs something that talks to GitHub, with the app's own sign-in if this campaign uses it.</summary>
     internal Reply Online(Campaign c, params string[] args)
@@ -423,7 +424,7 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
         if (token is null) return new(-1, [], Said + problem);
         var r = Feed(c, null, null, ["-c", "credential.helper=", .. args], token);
         if (r.Code != 0 && new[] { "not found", "403", "401", "Authentication failed", "could not read Username", "terminal prompts disabled" }.Any(r.Error.Contains))
-            return r with { Error = Said + "GitHub didn't let GM Studio into this campaign's repository. Check on GitHub that the repository still exists and that GM Studio may use it, or disconnect GitHub on the first page and connect it again." };
+            return r with { Error = Said + "GitHub didn't let Fractal Stories into this campaign's repository. Check on GitHub that the repository still exists and that Fractal Stories may use it, or disconnect GitHub on the first page and connect it again." };
         return r;
     }
 
@@ -462,7 +463,7 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
         }
         if (clashes.Count > 0) return (null, clashes);
 
-        var index = Path.Combine(Path.GetTempPath(), $"gmstudio-{Guid.NewGuid():N}");
+        var index = Path.Combine(Path.GetTempPath(), $"fractal-stories-{Guid.NewGuid():N}");
         try
         {
             Must(Feed(c, null, index, "read-tree", head));
@@ -486,7 +487,7 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
     /// <summary>Both sets of changes in one text. Null if they touch the same lines, or the result can't be read.</summary>
     private static string? Combine(Campaign c, byte[] mine, byte[] old, byte[] theirs)
     {
-        var folder = Directory.CreateTempSubdirectory("gmstudio-merge").FullName;
+        var folder = Directory.CreateTempSubdirectory("fractal-stories-merge").FullName;
         try
         {
             string Put(string name, byte[] bytes) { var p = Path.Combine(folder, name); File.WriteAllBytes(p, bytes); return p; }

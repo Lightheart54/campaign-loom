@@ -3,17 +3,17 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>GmStudio</RootNamespace>
+    <RootNamespace>FractalStories</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="MudBlazor" Version="9.17.0" />
-    <ProjectReference Include="../defaults/GmStudio.ServiceDefaults.csproj" />
+    <ProjectReference Include="../defaults/FractalStories.ServiceDefaults.csproj" />
     <PackageReference Include="YamlDotNet" Version="18.1.2" />
     <PackageReference Include="Markdig" Version="0.41.3" />
     <Content Update="Steps/*.md" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Steps/*.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
-    <InternalsVisibleTo Include="GmStudio.Tests" />
+    <InternalsVisibleTo Include="FractalStories.Tests" />
   </ItemGroup>
 </Project>

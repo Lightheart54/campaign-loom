@@ -1,7 +1,7 @@
 using System.Text.Json;
-using GmStudio.Campaigns;
+using FractalStories.Campaigns;
 
-namespace GmStudio.Chat;
+namespace FractalStories.Chat;
 
 public record Proposal(string Text, string? Thread);
 public record DirectionProposal(string? Tone, List<string>? Goals, List<string>? MustHaves, List<string>? Spotlight, List<string>? Undecided);

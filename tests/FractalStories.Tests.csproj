@@ -10,6 +10,6 @@
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <ProjectReference Include="../app/GmStudio.csproj" />
+    <ProjectReference Include="../app/FractalStories.csproj" />
   </ItemGroup>
 </Project>

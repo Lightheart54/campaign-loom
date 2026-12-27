@@ -4,7 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 
-namespace GmStudio.Chat;
+namespace FractalStories.Chat;
 
 public abstract record ChatEvent;
 public record ChatText(string Text) : ChatEvent;

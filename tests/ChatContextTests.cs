@@ -1,8 +1,8 @@
-using GmStudio.Campaigns;
-using GmStudio.Chat;
+using FractalStories.Campaigns;
+using FractalStories.Chat;
 using Xunit;
 
-namespace GmStudio.Tests;
+namespace FractalStories.Tests;
 
 public class ChatContextTests
 {
@@ -141,7 +141,7 @@ public class ChatContextTests
     [Fact]
     public void A_thread_can_have_several_chats_that_remember_their_picks()
     {
-        var root = Directory.CreateTempSubdirectory("gmstudio").FullName;
+        var root = Directory.CreateTempSubdirectory("fractal-stories").FullName;
         try
         {
             Assert.Empty(ChatLog.Extra(root, "thread-a"));

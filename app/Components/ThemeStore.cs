@@ -1,7 +1,7 @@
 using System.Text.Json;
-using GmStudio.Campaigns;
+using FractalStories.Campaigns;
 
-namespace GmStudio.Components;
+namespace FractalStories.Components;
 
 /// <summary>The GM's colors for the app. They are for every campaign on this PC, in theme.json beside the campaign folders.</summary>
 public sealed class ThemeStore

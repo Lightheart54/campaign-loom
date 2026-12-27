@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace GmStudio.Campaigns;
+namespace FractalStories.Campaigns;
 
 /// <summary>What came of making a campaign. A note is something the GM should know although the campaign was made.</summary>
 public sealed record NewCampaign(string? Slug, string? Problem, string? Note = null);

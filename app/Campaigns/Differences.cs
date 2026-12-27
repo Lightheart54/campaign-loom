@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace GmStudio.Campaigns;
+namespace FractalStories.Campaigns;
 
 /// <summary>One line of a comparison. Parts are its text, with the words that changed marked. A Skipped line stands for that many unchanged ones.</summary>
 public sealed record DiffLine(string Kind, List<(string Text, bool Changed)> Parts, int Skipped = 0)

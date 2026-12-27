@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/app/">
+    <Project Path="app/FractalStories.csproj" />
+  </Folder>
+  <Folder Name="/apphost/">
+    <Project Path="apphost/FractalStories.AppHost.csproj" />
+  </Folder>
+  <Folder Name="/defaults/">
+    <Project Path="defaults/FractalStories.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FractalStories.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,8 +1,8 @@
-using GmStudio.Campaigns;
-using GmStudio.Chat;
-using GmStudio.Components;
-using GmStudio.GitHub;
-using GmStudio.ServiceDefaults;
+using FractalStories.Campaigns;
+using FractalStories.Chat;
+using FractalStories.Components;
+using FractalStories.GitHub;
+using FractalStories.ServiceDefaults;
 using Microsoft.AspNetCore.DataProtection;
 using MudBlazor.Services;
 
@@ -19,6 +19,7 @@ builder.Services.AddSingleton(new CampaignStore(library));
 builder.Services.AddSingleton(new ThemeStore(library));
 builder.Services.AddSingleton<ClaudeCode>();
 // Kept outside the library and this folder, so it can't end up in a repository. On Windows only this account can decrypt it.
+// "GmStudio" is the app's old name. It stays here, because a sign-in that is already saved can't be found or read without it.
 builder.Services.AddDataProtection().SetApplicationName("GmStudio");
 builder.Services.AddSingleton(s => new GitHubAccount(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, s.GetRequiredService<IDataProtectionProvider>(),
     copy is null ? builder.Configuration["GitHub:ClientId"] : null,

@@ -1,12 +1,12 @@
-using GmStudio.Campaigns;
-using GmStudio.Components;
+using FractalStories.Campaigns;
+using FractalStories.Components;
 using Xunit;
 
-namespace GmStudio.Tests;
+namespace FractalStories.Tests;
 
 public sealed class ThemeTests : IDisposable
 {
-    private readonly string root = Directory.CreateTempSubdirectory("gmstudio").FullName;
+    private readonly string root = Directory.CreateTempSubdirectory("fractal-stories").FullName;
     public void Dispose() => Directory.Delete(root, true);
 
     private static readonly string[] Words = [Theme.Text, Theme.Quiet, Theme.Accent, Theme.Warning, Theme.Problem, .. FactState.All];

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace GmStudio.Campaigns;
+namespace FractalStories.Campaigns;
 
 /// <summary>What came of promoting text. Existing is set when the campaign already says nearly the same thing.</summary>
 public record PromoteResult(Entry? Made = null, string? Problem = null, Entry? Existing = null);

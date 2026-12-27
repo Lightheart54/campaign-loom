@@ -6,7 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.DataProtection;
 
-namespace GmStudio.GitHub;
+namespace FractalStories.GitHub;
 
 /// <summary>What the GM has to do on GitHub to sign in: open the page and enter the code.</summary>
 public sealed record SignInCode(string Code, string Page, DateTime Expires, string Device, int Wait);
@@ -15,7 +15,7 @@ public sealed record SignInCode(string Code, string Page, DateTime Expires, stri
 public sealed record MadeRepository(string? Url, string? Problem, bool ByHand = false);
 
 /// <summary>
-/// The GM's GitHub sign-in, through GM Studio's GitHub App. The GM enters a code on GitHub, which needs no secret in this
+/// The GM's GitHub sign-in, through Fractal Stories's GitHub App. The GM enters a code on GitHub, which needs no secret in this
 /// app. The sign-in is kept encrypted in one file outside the library. It is sent to GitHub and nowhere else, and is never
 /// logged or put in an error.
 /// </summary>
@@ -24,6 +24,7 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
     private sealed record Saved(string Token, DateTimeOffset Expires, string Refresh, DateTimeOffset RefreshExpires, string Login, long Id);
     private sealed class SignInException(string message) : Exception(message);
 
+    // The app's old name. Changing it would make every saved sign-in unreadable.
     private readonly IDataProtector protector = protection.CreateProtector("GmStudio.GitHub.SignIn");
     private readonly TimeProvider clock = time ?? TimeProvider.System;
     private readonly SemaphoreSlim gate = new(1, 1);
@@ -52,7 +53,7 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
     /// <summary>Asks GitHub for a code. The problem is null if there is one.</summary>
     public async Task<(SignInCode? Code, string? Problem)> Begin(CancellationToken cancel = default)
     {
-        if (!Available) return (null, "This copy of GM Studio isn't set up to connect to GitHub.");
+        if (!Available) return (null, "This copy of Fractal Stories isn't set up to connect to GitHub.");
         try
         {
             var r = await Ask("https://github.com/login/device/code", new() { ["client_id"] = clientId! }, cancel);
@@ -183,7 +184,7 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
             using var reply = await Call(HttpMethod.Post, "user/repos", token, new JsonObject { ["name"] = name, ["private"] = true, ["auto_init"] = false }, cancel);
             if (reply.StatusCode is HttpStatusCode.UnprocessableEntity or HttpStatusCode.Forbidden or HttpStatusCode.NotFound && await Find(name, token, cancel) is { } there) return new(there, null);
             if (reply.StatusCode == HttpStatusCode.UnprocessableEntity) return new(null, $"GitHub didn't accept the name {name}. You may already have a repository with that name.");
-            if (reply.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound) return new(null, "GM Studio isn't allowed to make a repository in your account.", true);
+            if (reply.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound) return new(null, "Fractal Stories isn't allowed to make a repository in your account.", true);
             if (reply.StatusCode == HttpStatusCode.Unauthorized)
             {
                 // Taken back on GitHub, so it is no use here either.
@@ -218,7 +219,7 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
     {
         using var ask = new HttpRequestMessage(HttpMethod.Post, url) { Content = new FormUrlEncodedContent(fields) };
         ask.Headers.Accept.Add(new("application/json"));
-        ask.Headers.UserAgent.Add(new ProductInfoHeaderValue("GM-Studio", null));
+        ask.Headers.UserAgent.Add(new ProductInfoHeaderValue("Fractal-Stories", null));
         using var reply = await http.SendAsync(ask, cancel);
         // Some refusals come with an error status, and say why in the same way.
         if ((int)reply.StatusCode >= 500) throw new HttpRequestException("unavailable");
@@ -229,7 +230,7 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
     {
         using var ask = new HttpRequestMessage(method, $"https://api.github.com/{path}") { Content = body is null ? null : JsonContent.Create(body) };
         ask.Headers.Accept.Add(new("application/vnd.github+json"));
-        ask.Headers.UserAgent.Add(new ProductInfoHeaderValue("GM-Studio", null));
+        ask.Headers.UserAgent.Add(new ProductInfoHeaderValue("Fractal-Stories", null));
         ask.Headers.Authorization = new("Bearer", token);
         return await http.SendAsync(ask, cancel);
     }

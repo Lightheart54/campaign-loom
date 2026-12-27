@@ -1,8 +1,8 @@
 using System.Diagnostics;
-using GmStudio.Campaigns;
+using FractalStories.Campaigns;
 using Xunit;
 
-namespace GmStudio.Tests;
+namespace FractalStories.Tests;
 
 /// <summary>A repository on disk stands in for the example on GitHub, so nothing here needs the internet.</summary>
 public sealed class NewCampaignTests : IDisposable

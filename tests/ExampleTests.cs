@@ -1,10 +1,10 @@
-using GmStudio.Campaigns;
+using FractalStories.Campaigns;
 using Xunit;
 
-namespace GmStudio.Tests;
+namespace FractalStories.Tests;
 
 /// <summary>
-/// A test that uses the example campaign, from library/gm-studio-example or the folder named in GMSTUDIO_EXAMPLE. Without
+/// A test that uses the example campaign, from library/fractal-stories-example or the folder named in FRACTAL_STORIES_EXAMPLE. Without
 /// it the test is skipped, and says so.
 /// </summary>
 public sealed class ExampleFactAttribute : FactAttribute
@@ -13,14 +13,14 @@ public sealed class ExampleFactAttribute : FactAttribute
 
     public ExampleFactAttribute()
     {
-        if (Folder is null) Skip = "The example campaign isn't here. Clone Lightheart54/gm-studio-example into library/gm-studio-example.";
+        if (Folder is null) Skip = "The example campaign isn't here. Clone Lightheart54/fractal-stories-example into library/fractal-stories-example.";
     }
 
     private static string? Find()
     {
-        if (Environment.GetEnvironmentVariable("GMSTUDIO_EXAMPLE") is { Length: > 0 } set) return set;
+        if (Environment.GetEnvironmentVariable("FRACTAL_STORIES_EXAMPLE") is { Length: > 0 } set) return set;
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d is not null; d = d.Parent)
-            if (Path.Combine(d.FullName, "library", "gm-studio-example") is var here && File.Exists(Path.Combine(here, "campaign.md"))) return here;
+            if (Path.Combine(d.FullName, "library", "fractal-stories-example") is var here && File.Exists(Path.Combine(here, "campaign.md"))) return here;
         return null;
     }
 }
@@ -97,7 +97,7 @@ public sealed class ThrowawayTests
     [Fact]
     public void A_copy_leaves_out_history_and_chats_and_is_gone_afterwards()
     {
-        var root = Directory.CreateTempSubdirectory("gmstudio").FullName;
+        var root = Directory.CreateTempSubdirectory("fractal-stories").FullName;
         try
         {
             foreach (var file in new[] { "campaign.md", "threads/a.md", ".git/HEAD", ".studio/chats/a.json" })
