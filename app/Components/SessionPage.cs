@@ -27,5 +27,6 @@ public abstract class SessionPage : CampaignPage
     }
 
     protected void GoTo(string step) => Nav.NavigateTo(session!.StepUrl(campaign!, step));
-    protected string? ThreadTitle(string? key) => campaign!.Threads.FirstOrDefault(t => t.Key == key)?.Title;
+    protected CampaignThread? Thread(string? key) => campaign!.Threads.FirstOrDefault(t => t.Key == key);
+    protected string? ThreadTitle(string? key) => Thread(key)?.Title;
 }

@@ -2,6 +2,7 @@
 @inject CampaignStore Store
 @inject NavigationManager Nav
 @inject IJSRuntime Js
+@inject ThemeStore Tints
 
 <MudDialog @bind-Visible="open" Options="Look" aria-label="Search">
     <DialogContent>
@@ -13,7 +14,7 @@
             @for (var n = 0; n < results.Count; n++)
             {
                 var r = results[n];
-                <a class="@(n == active ? "active" : "")" href="@r.Url" @onclick="Close"><strong>@r.Name</strong><span>@r.About</span></a>
+                <a class="@(n == active ? "active" : "")" href="@r.Url" @onclick="Close"><strong class="@(r.Entry ? null : Tints.Class(r.Page))" style="@Tints.Style(r.Page)">@r.Name</strong><span>@r.About@if (r.Entry) { <Named Page="r.Page!" /> }</span></a>
             }
             @if (results.Count == 0) { <p class="quiet">Nothing matches.</p> }
         </div>
@@ -21,7 +22,7 @@
 </MudDialog>
 
 @code {
-    private record Result(string Name, string About, string Url);
+    private record Result(string Name, string About, string Url, IPage? Page = null, bool Entry = false);
 
     private List<Campaign> campaigns = [];
     private List<Result> results = [];
@@ -81,11 +82,11 @@
             .OrderBy(r => Rank(r.Match!, q)).ThenBy(r => r.Page.Title).Take(20)
             .Select(r => new Result(r.Page.Title,
                 (r.Match == r.Page.Title ? "" : $"{r.Match}, ") + r.Page.Kind() + (campaigns.Count > 1 ? $", {r.Campaign.Name}" : ""),
-                r.Page.Url(r.Campaign)))
+                r.Page.Url(r.Campaign), r.Page))
             .ToList();
         if (q.Length > 1)
             results.AddRange(campaigns.SelectMany(c => c.Pages.SelectMany(p => p.Entries.Where(e => e.State != FactState.Retired && Links.Plain(e.Text).Contains(q, StringComparison.OrdinalIgnoreCase))
-                .Select(e => new Result(ChatLog.ShortTitle(Links.Plain(e.State is null ? Links.Remaining(e.Text) : e.Text), 60), $"{FactState.Label(e.State)}, {p.Title}", Urls.EntryUrl(c, e))))).Take(12));
+                .Select(e => new Result(ChatLog.ShortTitle(Links.Plain(e.State is null ? Links.Remaining(e.Text) : e.Text), 60), $"{FactState.Label(e.State)}, ", Urls.EntryUrl(c, e), p, true)))).Take(12));
         if (q.Length > 0 && campaigns is [var only] && Links.Resolve(only, q).Count == 0)
             results.Add(new($"Create \"{q}\"", "New page", Urls.LinkUrl(only, q, [], null)));
     }

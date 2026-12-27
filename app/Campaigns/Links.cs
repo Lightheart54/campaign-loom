@@ -166,17 +166,66 @@ public static partial class Links
             i.Url = $"/image/{Uri.EscapeDataString(c.Slug)}/{i.Url!["images/".Length..]}";
     }
 
-    /// <summary>Notes as a web page, with each link sent through <paramref name="url"/>.</summary>
-    public static string Html(Campaign c, string markdown, Func<string, IReadOnlyList<IPage>, string> url)
+    /// <summary>Notes as a web page, with each link sent through <paramref name="url"/>. A page with a color of its own gets it from <paramref name="style"/>.</summary>
+    public static string Html(Campaign c, string markdown, Func<string, IReadOnlyList<IPage>, string> url, Func<IPage, string?>? style = null, IPage? from = null)
     {
         var doc = Markdown.Parse(markdown, Pipeline);
         foreach (var l in doc.Descendants<WikiLink>().ToList())
         {
             var found = Resolve(c, l.Target);
-            (l.Url, l.Class) = (url(l.Target, found), Class(found));
+            Lead(l, found, url, style);
         }
         PlaceImages(c, doc);
+        PointOut(c, doc, url, style, from);
         return doc.ToHtml(Pipeline);
+    }
+
+    /// <summary>Marks the names of existing pages that aren't linked. An empty address leaves them as plain text with a mark.</summary>
+    private static void PointOut(Campaign c, MarkdownDocument doc, Func<string, IReadOnlyList<IPage>, string> url, Func<IPage, string?>? style, IPage? from)
+    {
+        foreach (var l in doc.Descendants<LiteralInline>().ToList())
+        {
+            if (InLink(l)) continue;
+            var text = l.Content.ToString();
+            var found = Mentions.In(c, text, from);
+            if (found.Count == 0) continue;
+            // Only text that reads the same in the file has an exact place there. See PlaceRenderer.
+            var exact = l.Span.Length == l.Content.Length;
+            var at = 0;
+            foreach (var m in found)
+            {
+                Put(at, m.Start);
+                l.InsertBefore(new MentionInline
+                {
+                    Text = text.Substring(m.Start, m.Length), Url = url(text.Substring(m.Start, m.Length), m.Pages), About = About(m.Pages),
+                    Style = m.Pages.Count == 1 ? style?.Invoke(m.Pages[0]) : null, At = exact ? l.Span.Start + m.Start : null,
+                });
+                at = m.Start + m.Length;
+            }
+            Put(at, text.Length);
+            l.Remove();
+
+            void Put(int start, int end)
+            {
+                if (end > start) l.InsertBefore(new LiteralInline(text[start..end]) { Span = exact ? new(l.Span.Start + start, l.Span.Start + end - 1) : SourceSpan.Empty });
+            }
+        }
+
+        static bool InLink(Inline i)
+        {
+            for (var p = i.Parent; p is not null; p = p.Parent) if (p is LinkInline) return true;
+            return false;
+        }
+    }
+
+    /// <summary>What a mark on a name says: the page it is, or that it could be several.</summary>
+    public static string About(IReadOnlyList<CampaignThread> pages) =>
+        pages is [var only] ? $"{only.Title}, {ThreadType.Label(only.Type)}" : $"Could be {pages.Count} pages: {string.Join(", ", pages.Select(p => p.Title))}";
+
+    private static void Lead(WikiLink l, IReadOnlyList<IPage> found, Func<string, IReadOnlyList<IPage>, string> url, Func<IPage, string?>? style)
+    {
+        (l.Url, l.Class) = (url(l.Target, found), Class(found));
+        if (found.Count == 1 && style?.Invoke(found[0]) is { } own) (l.Class, l.Style) = (l.Class + " tinted", own);
     }
 
     public static string Class(IReadOnlyList<IPage> found) => found.Count switch { 0 => "wiki missing", 1 => "wiki", _ => "wiki unclear" };
@@ -216,9 +265,17 @@ public static partial class Links
     private sealed class WikiLink : LeafInline
     {
         public string Target = "", Url = "", Class = "";
-        public string? Shown;
+        public string? Shown, Style;
         /// <summary>The page needs to know where in the file it is.</summary>
         public bool Placed;
+    }
+
+    private sealed class MentionInline : LeafInline
+    {
+        public string Text = "", Url = "", About = "";
+        public string? Style;
+        /// <summary>Where it is in the file, if that is known.</summary>
+        public int? At;
     }
 
     private sealed class LinkExtension : IMarkdownExtension
@@ -227,7 +284,7 @@ public static partial class Links
 
         public void Setup(MarkdownPipeline pipeline, IMarkdownRenderer renderer)
         {
-            if (renderer is HtmlRenderer html) html.ObjectRenderers.Insert(0, new Renderer());
+            if (renderer is HtmlRenderer html) html.ObjectRenderers.InsertRange(0, [new Renderer(), new MentionRenderer()]);
         }
     }
 
@@ -255,9 +312,25 @@ public static partial class Links
     {
         protected override void Write(HtmlRenderer html, WikiLink l)
         {
-            html.Write(l.Placed ? $"<a data-at=\"{l.Span.Start}\" data-len=\"{l.Span.Length}\" class=\"" : "<a class=\"").Write(l.Class).Write("\" href=\"").WriteEscapeUrl(l.Url).Write("\">");
+            html.Write(l.Placed ? $"<a data-at=\"{l.Span.Start}\" data-len=\"{l.Span.Length}\" class=\"" : "<a class=\"").Write(l.Class);
+            if (l.Style is not null) html.Write("\" style=\"").WriteEscape(l.Style);
+            html.Write("\" href=\"").WriteEscapeUrl(l.Url).Write("\">");
             html.WriteEscape(l.Shown ?? l.Target);
             html.Write("</a>");
+        }
+    }
+
+    private sealed class MentionRenderer : HtmlObjectRenderer<MentionInline>
+    {
+        protected override void Write(HtmlRenderer html, MentionInline m)
+        {
+            var tag = m.Url.Length > 0 ? "a" : "span";
+            // Not draggable, so text can still be selected starting from a name.
+            html.Write($"<{tag} class=\"mention{(m.Style is null ? "" : " tinted")}\" draggable=\"false\" title=\"").WriteEscape(m.About).Write("\"");
+            if (m.Style is not null) html.Write(" style=\"").WriteEscape(m.Style).Write("\"");
+            if (m.At is { } at) html.Write($" data-at=\"{at}\"");
+            if (m.Url.Length > 0) html.Write(" href=\"").WriteEscapeUrl(m.Url).Write("\"");
+            html.Write(">").WriteEscape(m.Text).Write($"</{tag}>");
         }
     }
 }

@@ -21,9 +21,9 @@
             @foreach (var t in campaign.Threads.Where(t => t.IsLive).OrderBy(t => PickOf(t) is null))
             {
                 var pick = PickOf(t);
-                <MudPaper Elevation="0" role="article" Class="@("card item " + (pick?.State == PickState.Passed ? "codified" : ""))" @key="t.Key">
-                    <h3><a href="@t.Url(campaign)">@t.Title</a></h3>
-                    @if (pick?.Reason is not null) { <p>@pick.Reason</p> }
+                <MudPaper Elevation="0" role="article" Class="@("card item " + (pick?.State == PickState.Passed ? "codified " : "") + Tints.Class(t, "tinted-card"))" Style="@Tints.Style(t)" @key="t.Key">
+                    <h3><Named Page="t" Href="@t.Url(campaign)" /></h3>
+                    @if (pick?.Reason is not null) { <p><Mentioned Campaign="campaign" Text="@pick.Reason" From="t" /></p> }
                     <p class="quiet">@ThreadType.Label(t.Type). @(pick?.Reason is null ? "" : "Suggested by Claude. ")@(t.LastTouched is null ? "Nothing confirmed in play yet." : $"Last touched in {Connections.Session(campaign, t.LastTouched)}.")</p>
                     <div class="choices" role="group" aria-label="@t.Title">
                         <Choice On="@Pressed(pick, PickState.Picked)" OnClick="() => Choose(t, PickState.Picked)">Pick</Choice>

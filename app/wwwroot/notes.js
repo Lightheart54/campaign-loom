@@ -38,6 +38,39 @@
         return spot;
     }
 
+    // The names of existing pages in what is being written. Links are left out, because the GM meant those.
+    function point(s) {
+        const text = s.box.value.replace(/\[\[[^\]\n]*(\]\]|$)/gm, " "), found = new Map();
+        if (s.find) for (const [hit] of text.matchAll(s.find)) {
+            const n = s.known.get(hit.toLowerCase());
+            if (n && (hit[0] !== hit[0].toLowerCase() || n.word[0] === n.word[0].toLowerCase())) found.set(n.page, n);
+        }
+        if (!found.size) { s.line?.remove(); s.line = null; return; }
+        if (!s.line) {
+            s.line = document.createElement("p");
+            s.line.className = "mentions";
+            s.line.setAttribute("role", "status");
+            s.box.after(s.line);
+        }
+        const now = JSON.stringify([...found.values()]);
+        if (s.line.dataset.now === now) return;
+        s.line.dataset.now = now;
+        s.line.replaceChildren("Names you're using: ", ...[...found.values()].flatMap(n => {
+            const name = document.createElement("span");
+            name.textContent = n.page;
+            if (n.style) { name.className = "tinted"; name.style.cssText = n.style; }
+            return [name, " "];
+        }));
+    }
+
+    function learn(s, names) {
+        s.names = names.links;
+        s.known = new Map(names.words.map(n => [n.word.toLowerCase(), n]));
+        const words = names.words.map(n => n.word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).sort((a, b) => b.length - a.length);
+        s.find = words.length ? new RegExp(`(?<![\\p{L}\\p{N}_])(?:${words.join("|")})(?![\\p{L}\\p{N}_])`, "giu") : null;
+        point(s);
+    }
+
     function hide(s) {
         s.list?.remove();
         s.list = null;
@@ -68,9 +101,11 @@
             const li = document.createElement("li"), kind = document.createElement("span");
             li.id = `suggest-${i}`;
             li.setAttribute("role", "option");
-            li.textContent = n.name;
+            const name = document.createElement("b");
+            name.textContent = n.name;
+            if (n.style) { name.className = "tinted"; name.style.cssText = n.style; }
             kind.textContent = n.kind;
-            li.append(kind);
+            li.append(name, kind);
             li.onmousedown = e => { e.preventDefault(); pick(s, i); };
             return li;
         }));
@@ -103,13 +138,15 @@
         hasDraft: key => !!read(key),
         open(box, net, key, text, names, quiet) {
             const draft = read(key);
-            const s = { box, net, key, names, saved: draft?.basis ?? text };
+            const s = { box, net, key, saved: draft?.basis ?? text };
             open.set(box, s);
             box.value = draft?.text ?? text;
+            learn(s, names);
             box.setAttribute("aria-autocomplete", "list");
             box.addEventListener("input", () => {
                 keep(s);
                 suggest(s);
+                point(s);
                 clearTimeout(s.timer);
                 s.timer = setTimeout(() => save(s), 600);
             });
@@ -136,13 +173,14 @@
             if (always) s.saved = null;
             return save(s);
         },
-        names: (box, names) => { if (open.has(box)) open.get(box).names = names; },
+        names: (box, names) => { if (open.has(box)) learn(open.get(box), names); },
         follow(box, text) {
             const s = open.get(box);
             if (!s || box.value !== s.saved) return false;
             const at = box.selectionStart;
             box.value = s.saved = text;
             box.setSelectionRange(at, at);
+            point(s);
             return true;
         },
         replace(box, text) {
@@ -151,6 +189,7 @@
             clearTimeout(s.timer);
             box.value = s.saved = text;
             forget(s.key);
+            point(s);
         },
         text: box => box.value,
     };

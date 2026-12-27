@@ -1,6 +1,14 @@
 @inherits LayoutComponentBase
-<MudThemeProvider Theme="Theme.Studio" IsDarkMode="true" />
+@implements IDisposable
+@inject ThemeStore Tints
+<MudThemeProvider Theme="Tints.Current.Mud" IsDarkMode="true" />
+<style>@((MarkupString)Tints.Current.Css)</style>
 <MudPopoverProvider />
 <MudDialogProvider />
 @Body
 <QuickOpen />
+@code {
+    protected override void OnInitialized() => Tints.Changed += Refresh;
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() => Tints.Changed -= Refresh;
+}

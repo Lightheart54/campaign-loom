@@ -156,6 +156,8 @@ public class CampaignThread : IPage
     public string Status { get; set; } = "open";
     public string? LastTouched { get; set; }
     public List<string> Links { get; set; } = [];
+    /// <summary>The GM's color for it, such as "#62a8ff". It is only for telling pages apart, and Claude isn't told.</summary>
+    public string? Color { get; set; }
 
     /// <summary>The file name, which is also its address in the app.</summary>
     [YamlIgnore] public string Name => Key[(Key.IndexOf('/') + 1)..];

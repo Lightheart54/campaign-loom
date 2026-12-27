@@ -1,5 +1,6 @@
 @inject CampaignStore Store
 @inject NavigationManager Nav
+@inject ThemeStore Tints
 
 <nav class="topics" aria-label="Topics">
     <div class="topics-head">
@@ -116,7 +117,7 @@
         @<div class="group"><div class="group-head">@Toggle(group, usual)</div>@if (IsOpen(group, usual)) { @inside }</div>;
 
     private RenderFragment Leaf(IPage p, string text, string? inFolder = null) =>
-        @<a class="leaf" @key="p.Key" href="@p.Url(Campaign)" title="@text" aria-current="@(p.Key == Page?.Key ? "page" : null)" draggable="@(p is CampaignThread ? "true" : "false")"
+        @<a class="@($"leaf {Tints.Class(p)}")" style="@Tints.Style(p)" @key="p.Key" href="@p.Url(Campaign)" title="@text" aria-current="@(p.Key == Page?.Key ? "page" : null)" draggable="@(p is CampaignThread ? "true" : "false")"
             @ondragstart="() => (dragged, folder) = (p.Key, null)" @ondragend="Done" @ondrop="() => Drop(inFolder, p.Key)" @ondrop:stopPropagation="true" @ondragover:preventDefault="true">@text</a>;
 
     private RenderFragment Plan() => @<text>

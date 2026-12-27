@@ -1,10 +1,12 @@
+@inject ThemeStore Tints
 @foreach (var (text, target) in Links.Parts(Text))
 {
-    if (target is null) { @text }
+    if (target is null) { <Mentioned Campaign="Campaign" Text="@text" From="From" /> }
     else
     {
         var found = Links.Resolve(Campaign, target);
-        <a class="@Links.Class(found)" href="@Urls.LinkUrl(Campaign, target, found, From)">@text</a>
+        var page = found.Count == 1 ? found[0] : null;
+        <a class="@($"{Links.Class(found)} {Tints.Class(page)}".TrimEnd())" style="@Tints.Style(page)" href="@Urls.LinkUrl(Campaign, target, found, From)">@text</a>
     }
 }
 @code {

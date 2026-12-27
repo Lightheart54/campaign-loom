@@ -101,7 +101,7 @@ thread is missing is reported too.
 
 Any thread can also have `aliases` and a `summary`. A player character has a `player`, and an NPC has a
 `role`. The summary is the GM's own description, passed to Claude as a description and not as canon.
-Links work both ways, whichever file holds them.
+Links work both ways, whichever file holds them. Any thread can have a `color`, such as `'#62a8ff'`: see "Colors".
 
 ### Links and notes
 
@@ -194,6 +194,33 @@ Scenes come from the Scenes step (step 4). The GM writes them, or uses Claude's 
 pages and secrets that exist.
 
 Notes from before the journal stay in the file. The page shows them as "Earlier notes" until the GM moves or clears them.
+
+## Colors
+
+Asked for by the GM on 2026-12-27: control over the app's colors, and a color for each character or thread.
+
+- **The theme** is for the whole app, not one campaign. The palette button in the top bar opens it. It is saved in
+  `library/theme.json`, beside the campaigns and in none of them, so it stays on this PC. Only colors that differ from the
+  usual ones are in it.
+- `Components/Theme.cs` holds the usual colors, which are the mockups', and three ready-made themes: Studio (the usual one),
+  Ember and Parchment (light). The GM changes 14 colors, and the softer tints are worked out from them. `app.css` and
+  MudBlazor both get their colors from there, so new styles use its variables and never a fixed color.
+- **A page's color** is in its own file, so it is synced with the campaign. It is optional, and a file without one isn't
+  touched. Characters, threads and resources can have one. Sessions can't. A value that isn't a color is kept but not used. Claude isn't told.
+- It shows wherever the app names the page: links in text, cards, the left column, search, the `[[` list, the chat's
+  list, scenes, the debrief and At the table. New screens use `Named.razor` for a name, or `ThemeStore.Style` for a card.
+  Plain drop-down lists aren't colored.
+- **Names nobody linked** are pointed out too, asked for by the GM the same day, so an existing character isn't used by
+  accident. This covers chat, entries, notes, facts, summaries, scenes and At the table. They have a dotted line, in the page's
+  color if it has one, and links have a solid line. Clicking one opens the page, except at the table. It counts titles, aliases, and a character's first name
+  if no other character has it. A name with a capital only counts when it is written with one, so "hope" isn't Hope. Nothing is written to the file, and it isn't
+  a link: backlinks and Connected threads don't change. While the GM types an entry, notes or a chat message, the names used are listed by the
+  box. The code is `Campaigns/Mentions.cs`, and new screens use `Mentioned.razor` for plain text.
+- It never looks like a certainty label. Those are always a pill with a word in it. A page's color is a dot, its name, or
+  the top edge of its card.
+- **Text stays readable.** A text color, or a page's color, that would be too close to its background is shown lighter or darker,
+  to at least 4.5 to 1. The color the GM picked is what is saved. If the backgrounds are so far apart that nothing can
+  be read on all of them, the Colors page says so.
 
 ## Saving and syncing
 
@@ -472,7 +499,7 @@ Proposed by Claude:
 Decided by the GM on 2026-12-26: .NET 10, MudBlazor for the screens, and Aspire, so that putting the app online
 later is easier. The app was converted the same day.
 
-- **MudBlazor** 9.17 draws the controls. `Components/Theme.cs` holds the colors and `Components/Controls.cs` the shared
+- **MudBlazor** 9.17 draws the controls. `Components/Theme.cs` holds the colors (see "Colors") and `Components/Controls.cs` the shared
   settings for buttons and boxes. New screens use these. The notes box stays a plain text box, because the browser
   owns the text while the GM types, so typing never waits for the app.
 - **Aspire** 17.0 adds two small projects. `apphost/` describes what runs, and `defaults/` has the shared settings for

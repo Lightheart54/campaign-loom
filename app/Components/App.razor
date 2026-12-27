@@ -1,3 +1,4 @@
+@inject ThemeStore Tints
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,6 +7,8 @@
     <base href="/" />
     <link rel="stylesheet" href="_content/MudBlazor/MudBlazor.min.css" />
     <link rel="stylesheet" href="app.css" />
+    @* For the first moment, before the page is connected. After that Shell.razor keeps it current. *@
+    <style>@((MarkupString)Tints.Current.Css)</style>
     <link rel="icon" href="data:," />
     <HeadOutlet @rendermode="new InteractiveServerRenderMode(prerender: false)" />
 </head>

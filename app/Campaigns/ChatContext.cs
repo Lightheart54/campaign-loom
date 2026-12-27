@@ -15,7 +15,7 @@ public class ChatPicks
 public record Piece(string Key, string Label, string Text, IPage? Page, Entry? Entry = null, bool Fixed = false);
 
 /// <summary>Something the GM could add to a chat.</summary>
-public record PieceOption(string Key, string Label, string Text, string From);
+public record PieceOption(string Key, string Label, string Text, string From, IPage? Page = null);
 
 /// <summary>
 /// Works out what a chat can see. The list on the page and what Claude is told both come from here, so they can't
@@ -72,9 +72,9 @@ public static class ChatContext
     /// <summary>What the GM could add: everything that isn't already there.</summary>
     public static IEnumerable<PieceOption> Options(Campaign c, IReadOnlyCollection<Piece> shown, string search)
     {
-        var all = c.Threads.Select(t => new PieceOption(t.Key, About, $"Everything on {t.Title}", ThreadType.Label(t.Type)))
+        var all = c.Threads.Select(t => new PieceOption(t.Key, About, $"Everything on {t.Title}", ThreadType.Label(t.Type), t))
             .Concat(c.Sessions.Select(s => new PieceOption(s.Key, Plan, s.Title, s.Id)))
-            .Concat(c.Pages.SelectMany(t => t.Entries.SelectMany(e => Of(e, t)).Select(p => new PieceOption(p.Key, p.Label, p.Text, t.Title))));
+            .Concat(c.Pages.SelectMany(t => t.Entries.SelectMany(e => Of(e, t)).Select(p => new PieceOption(p.Key, p.Label, p.Text, t.Title, t))));
         var have = shown.Where(p => p.Label != About || p.Fixed).Select(p => p.Key).ToHashSet();
         var words = search.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         return all.Where(o => !have.Contains(o.Key) && words.All(w => $"{o.Label} {o.Text} {o.From}".Contains(w, StringComparison.OrdinalIgnoreCase)));

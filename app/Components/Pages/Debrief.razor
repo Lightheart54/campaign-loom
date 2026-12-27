@@ -24,7 +24,7 @@
             <MudPaper Elevation="0" Class="card entry">
                 @foreach (var n in session.Log.Where(n => !n.Sorted))
                 {
-                    <div class="fact" @key="n"><span class="quiet">@Clock(n)</span><p>@(n.Kind == NoteKind.Note ? "" : $"{Kinds[n.Kind]}: ")@n.Text</p>
+                    <div class="fact" @key="n"><span class="quiet">@Clock(n)</span><p>@(n.Kind == NoteKind.Note ? "" : $"{Kinds[n.Kind]}: ")<Mentioned Campaign="campaign" Text="@n.Text" /></p>
                         <button type="button" class="link" @onclick="() => { Table.Expect(session, n); Save(); }">Add to the list</button>
                         <button type="button" class="link" @onclick="() => ToJournal(n)">Keep as a note</button>
                         <button type="button" class="link" @onclick="() => { n.Sorted = true; Save(); }">Skip</button></div>
@@ -33,7 +33,7 @@
         }
         @foreach (var group in session.Items.GroupBy(i => i.Thread))
         {
-            <h2>@(ThreadTitle(group.Key) ?? "No thread yet")</h2>
+            <h2>@if (Thread(group.Key) is { } about) { <Named Page="about" /> } else { @("No thread yet") }</h2>
             @if (group.Any(i => i.Codified))
             {
                 <MudPaper Elevation="0" Class="card entry">

@@ -99,10 +99,62 @@ public sealed class PageTests : IDisposable
         Assert.Contains("href=\"/", html);
     }
 
+    [Fact]
+    public async Task A_characters_color_is_used_wherever_it_is_named()
+    {
+        File.WriteAllText(Path.Combine(root, "my game", "threads", "cass.md"), "---\ntype: npc\ntitle: Cass\ncolor: '#ff7fae'\n---\n");
+        File.WriteAllText(Path.Combine(root, "my game", "threads", "b.md"), "---\ntitle: B\nsummary: About [[Cass]].\n---\n[[Cass]] again.\n");
+        var c = store.Load("my game")!;
+        var s = Planner.Next(c)!;
+        s.Direction!.Confirmed = true;
+        s.Scenes.Add(new() { Title = "One", Cast = [new() { Thread = "threads/cass" }] });
+        store.Create(c, s);
+
+        const string color = "--who:#ff7fae";
+        var thread = await Render(typeof(ThreadPage), new() { ["Slug"] = "my game", ["Name"] = "b" });
+        // The summary, the notes, the connected card, the name on it and what Claude can see. The usual page has no color of its own.
+        Assert.Equal(5, thread.Split(color).Length - 1);
+        Assert.Contains("wiki tinted", thread);
+        Assert.Contains("conn tinted-card", thread);
+        Assert.Contains("<h1><span>B</span></h1>", thread);
+        foreach (var (page, args) in new (Type, Dictionary<string, object?>)[]
+        {
+            (typeof(ThreadPage), new() { ["Name"] = "cass" }), (typeof(KindPage), new() { ["Kind"] = "npc" }),
+            (typeof(ThreadsStep), new() { ["SessionId"] = "s1" }), (typeof(PrepStep), new() { ["SessionId"] = "s1" }), (typeof(TablePage), new() { ["SessionId"] = "s1" }),
+        })
+        {
+            args["Slug"] = "my game";
+            Assert.Contains(color, await Render(page, args));
+        }
+    }
+
+    [Fact]
+    public async Task Names_in_plain_text_are_pointed_out_without_changing_it()
+    {
+        File.WriteAllText(Path.Combine(root, "my game", "threads", "cass.md"), "---\ntype: npc\ntitle: Cass Reed\ncolor: '#ff7fae'\n---\n");
+        var c = store.Load("my game")!;
+        string Shown(string html) => System.Text.RegularExpressions.Regex.Replace(html, "<[^>]+>", "");
+
+        var html = await Render(typeof(Mentioned), new() { ["Campaign"] = c, ["Text"] = "Ask Cass's brother,\n(Cass Reed) left." });
+        Assert.Equal("Ask Cass's brother,\n(Cass Reed) left.", System.Net.WebUtility.HtmlDecode(Shown(html)));
+        Assert.Equal(2, html.Split("class=\"mention tinted\"").Length - 1);
+        Assert.Contains("href=\"/t/my%20game/cass\"", html);
+        Assert.DoesNotContain("<a", await Render(typeof(Mentioned), new() { ["Campaign"] = c, ["Text"] = "Cass left.", ["Link"] = false }));
+        Assert.DoesNotContain("mention", await Render(typeof(Mentioned), new() { ["Campaign"] = c, ["Text"] = "Cass left.", ["From"] = c.Threads.Single(t => t.Name == "cass") }));
+    }
+
+    [Theory, InlineData("/t/x/y", "/t/x/y"), InlineData("//evil.example", "/"), InlineData("https://evil.example", "/"), InlineData(null, "/")]
+    public async Task The_colors_page_leads_back_only_into_the_app(string? back, string expected)
+    {
+        var html = await Render(typeof(ColorsPage), [], back is null ? "colors" : $"colors?back={Uri.EscapeDataString(back)}");
+        Assert.Contains($"<a href=\"{expected}\">← Back", html.Replace("&#x2190;", "←"));
+        Assert.Contains("color-prepped", html);
+    }
+
     private async Task<string> Render(Type page, Dictionary<string, object?> parameters, string url = "")
     {
         var services = new ServiceCollection().AddLogging().AddMudServices()
-            .AddSingleton(store)
+            .AddSingleton(store).AddSingleton(new ThemeStore(root))
             .AddSingleton<IConfiguration>(new ConfigurationBuilder().Build())
             .AddSingleton<ClaudeCode>().AddSingleton<Sync>()
             .AddSingleton<NavigationManager>(new FakeNavigation(url))

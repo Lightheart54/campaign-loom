@@ -1,6 +1,7 @@
 @implements IAsyncDisposable
 @inject CampaignStore Store
 @inject IJSRuntime Js
+@inject ThemeStore Tints
 
 <section class="journal" aria-label="Journal" @ref="root">
     <form class="compose" @onsubmit="Add">
@@ -75,7 +76,7 @@
                 @foreach (var e in Journal.Became(Campaign, note))
                 {
                     <div class="@($"became-card {e.State}")" id="@(e.State is null ? null : e.Name)" @key="e.Id">
-                        <div><StateChip State="@e.State" Solid="true" /><strong>@Links.Plain(e.Text)</strong></div>
+                        <div><StateChip State="@e.State" Solid="true" /><strong><Mentioned Campaign="Campaign" Text="@Links.Plain(e.Text)" From="Page" /></strong></div>
                         <div><span>@(e.State == FactState.Retired ? "Dropped since. Claude sees neither version." : e.Early ? "Replaces the crossed-out text. It hasn't come up in play yet." : "Replaces the crossed-out text. Claude uses this version only.")</span>
                             <MudButton Href="@Urls.EntryUrl(Campaign, e)" Variant="Variant.Filled" DropShadow="false" Class="open">Open @Short(e.State)</MudButton></div>
                     </div>
@@ -179,7 +180,7 @@
     }
 
     private MarkupString Html(Entry e) => new(Links.JournalHtml(Campaign, e.Text,
-        (target, found) => Urls.LinkUrl(Campaign, target, found, Page), o => Urls.EntryUrl(Campaign, o)));
+        (target, found) => Urls.LinkUrl(Campaign, target, found, Page), o => Urls.EntryUrl(Campaign, o), Tints.Style, Page));
 
     protected override async Task OnAfterRenderAsync(bool first)
     {
@@ -187,9 +188,9 @@
         {
             self = DotNetObjectReference.Create(this);
             await Js.InvokeVoidAsync("journal.watch", root, self);
-            await Js.InvokeAsync<Draft?>("notes.open", box, null, Key($"{Page.Key}/new-entry"), "", Names(), true);
+            await Js.InvokeAsync<Draft?>("notes.open", box, null, Key($"{Page.Key}/new-entry"), "", Writing.Names(Campaign, Page, Tints), true);
         }
-        else await Js.InvokeVoidAsync("notes.names", box, Names());
+        else await Js.InvokeVoidAsync("notes.names", box, Writing.Names(Campaign, Page, Tints));
 
         await Js.InvokeVoidAsync("journal.arrows", root);
         if (Open != shown)
@@ -204,12 +205,10 @@
         if (editing is not null && opened != editing)
         {
             opened = editing;
-            var draft = await Js.InvokeAsync<Draft?>("notes.open", editBox, null, Key(editing), basis, Names());
+            var draft = await Js.InvokeAsync<Draft?>("notes.open", editBox, null, Key(editing), basis, Writing.Names(Campaign, Page, Tints));
             if (draft is not null) basis = draft.Basis;
         }
     }
-
-    private object[] Names() => Links.Suggestions(Campaign, Page).Select(n => (object)new { name = n.Name, kind = n.Page.Kind(), link = n.Link }).ToArray();
 
     private Entry? Find(string id) => Page.Entries.FirstOrDefault(e => e.Id == id);
 

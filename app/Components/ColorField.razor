@@ -1,0 +1,26 @@
+@inject ThemeStore Tints
+@* A character's or thread's own color. These stand apart from the labels for ideas, prep and canon, which are always words in a pill. *@
+<div class="color-field" role="group" aria-label="Color">
+    <span class="quiet">Color</span>
+    @foreach (var (name, color) in Suggested)
+    {
+        <button type="button" class="swatch" style="background:@color" title="@name" aria-label="@name" aria-pressed="@(Clean == color ? "true" : "false")" @onclick="() => OnPick.InvokeAsync(color)"></button>
+    }
+    <label class="own-color">Your own <input type="color" value="@(Clean ?? "#808080")" @onchange="@(e => OnPick.InvokeAsync(Shade.Clean(e.Value?.ToString())))" /></label>
+    @if (Page.Color is not null) { <button type="button" class="link" @onclick="() => OnPick.InvokeAsync(null)">No color</button> }
+</div>
+<p class="quiet">@(Clean is not null && Tints.Current.Name(Clean) is var shown && shown != Clean
+    ? $"Names use a {(Shade.Contrast(shown!, "#000000") > Shade.Contrast(Clean, "#000000") ? "lighter" : "darker")} shade of this, so they can be read." : "Used wherever this page is named.")</p>
+
+@code {
+    [Parameter, EditorRequired] public CampaignThread Page { get; set; } = null!;
+    [Parameter] public EventCallback<string?> OnPick { get; set; }
+
+    private string? Clean => Shade.Clean(Page.Color);
+
+    public static readonly (string Name, string Color)[] Suggested =
+    [
+        ("Red", "#f2645a"), ("Orange", "#ff8f4d"), ("Yellow", "#e6d34a"), ("Lime", "#a9d13f"), ("Blue", "#62a8ff"),
+        ("Indigo", "#8c8cff"), ("Magenta", "#e07be0"), ("Pink", "#ff7fae"), ("Brown", "#c99a6b"), ("Steel", "#9db4d0"),
+    ];
+}

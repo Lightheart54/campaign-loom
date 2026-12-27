@@ -1,6 +1,6 @@
 <Picker Class="field" Label="@Label" Value="@(Value ?? "")" ValueChanged="Picked" ToStringFunc="Name">
     <MudSelectItem T="string" Value="@("")">@None</MudSelectItem>
-    @foreach (var t in Threads) { <MudSelectItem T="string" @key="t.Key" Value="@t.Key">@t.Title</MudSelectItem> }
+    @foreach (var t in Threads) { <MudSelectItem T="string" @key="t.Key" Value="@t.Key"><Named Page="t" /></MudSelectItem> }
 </Picker>
 @code {
     private const string None = "Choose a thread";

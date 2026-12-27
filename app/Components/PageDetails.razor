@@ -31,6 +31,7 @@
                 @* A new box each time, so it goes back to empty after a thread is linked. *@
                 <ThreadPicker @key="Unlinked.Count()" Label="Link another page" Threads="Unlinked" ValueChanged="LinkTo" />
             </div>
+            <ColorField Page="t" OnPick="@(v => Edit(x => x.Color = v))" />
         }
         <ExtraFields Campaign="Campaign" Page="Page" />
     </MudPaper>

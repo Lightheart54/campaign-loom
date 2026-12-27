@@ -24,7 +24,7 @@
             {
                 <MudPaper Elevation="0" role="region" Class="card draft" aria-label="Claude's draft">
                     <h2>@(s.Title ?? "Claude's new summary")</h2>
-                    <p>@s.Summary</p>
+                    <p><Mentioned Campaign="campaign" Text="@s.Summary" /></p>
                     <div class="choices">
                         <MainBtn OnClick="UseDraft">Use this wording</MainBtn>
                         <Btn OnClick="() => { C.Suggested = null; Save(); }">Dismiss</Btn>
@@ -44,7 +44,7 @@
                     else
                     {
                         <TextArea Lines="2" aria-label="Piece" Value="@p.Text" ValueChanged="@(e => Reword(p, Text(e)))" />
-                        <p class="quiet">@(p.Source == "claude" ? "Claude's idea." : "Your idea.") @(p.Entry is null ? "" : ThreadTitle(p.Thread))</p>
+                        <p class="quiet">@(p.Source == "claude" ? "Claude's idea." : "Your idea.") @if (p.Entry is not null && Thread(p.Thread) is { } home) { <Named Page="home" /> }</p>
                         <div class="choices" role="group" aria-label="Decision">
                             @foreach (var (value, label) in Labels)
                             {

@@ -1,0 +1,80 @@
+@page "/colors"
+@implements IDisposable
+@inject ThemeStore Tints
+
+<PageTitle>Colors</PageTitle>
+<main class="page colors">
+    <a href="@Home">← Back</a>
+    <h1>Colors</h1>
+    <p class="quiet">These are for the whole app, in every campaign on this PC. To give a character or thread its own color, open its page and choose Edit.</p>
+    <div class="choices" role="group" aria-label="Ready-made themes">
+        @foreach (var (name, colors) in Theme.Presets) { <Choice On="@Same(colors)" OnClick="() => Use(colors)">@name</Choice> }
+        @if (before is { } old) { <Btn Variant="Variant.Text" OnClick="() => { Use(old); before = null; }">Undo</Btn> }
+    </div>
+    @if (problem is not null) { <Problem>@problem</Problem> }
+    @if (Tints.Current.Clashes) { <p class="warn" role="status">The background, panels and boxes are too different for any text to be read on all of them. Bring them closer together.</p> }
+
+    <MudPaper Elevation="0" Class="card sample" role="region" aria-label="Preview">
+        <h2>Preview</h2>
+        <p>Main text, <span class="quiet">quiet text</span>, <a href="/colors">a link</a>, <span class="warn">a warning</span> and <span class="wiki missing">a link that leads nowhere</span>.</p>
+        <p>@foreach (var s in FactState.All) { <StateChip State="@s" /> @(" ") }</p>
+        <p>@foreach (var s in FactState.All) { <StateChip State="@s" Solid="true" /> @(" ") }</p>
+        <p>@foreach (var t in Cast) { <Named Page="t" /> @("\u2003") }</p>
+        <div class="choices"><MainBtn>Main button</MainBtn><Btn>Button</Btn></div>
+    </MudPaper>
+
+    @foreach (var (group, parts) in Theme.Groups)
+    {
+        <h2>@group</h2>
+        @foreach (var p in parts)
+        {
+            var (chosen, shown) = (Tints.Current.Chosen(p.Key), Tints.Current[p.Key]);
+            <div class="part-color" @key="p.Key">
+                <input type="color" id="@($"color-{p.Key}")" value="@chosen" @onchange="@(e => Set(p.Key, Shade.Clean(e.Value?.ToString())))" />
+                <label for="@($"color-{p.Key}")">@p.Label @if (p.About.Length > 0) { <span class="quiet">@p.About</span> }</label>
+                @if (shown != chosen) { <span class="quiet">Adjusted so it can be read</span> }
+                @if (chosen != p.Usual) { <button type="button" class="link" aria-label="@($"Reset {p.Label}")" @onclick="() => Set(p.Key, null)">Reset</button> }
+            </div>
+        }
+    }
+</main>
+
+@code {
+    /// <summary>The page the GM came from.</summary>
+    [SupplyParameterFromQuery(Name = "back")] public string? Back { get; set; }
+
+    private static readonly CampaignThread[] Cast =
+        [new() { Title = "A character", Color = "#ff7fae" }, new() { Title = "A thread", Color = "#62a8ff" }, new() { Title = "No color" }];
+
+    private IReadOnlyDictionary<string, string>? before;
+    private string? problem;
+
+    // Only a place in this app.
+    private string Home => Back is { Length: > 1 } b && b[0] == '/' && b[1] is not ('/' or '\\') ? b : "/";
+
+    protected override void OnInitialized() => Tints.Changed += Refresh;
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() => Tints.Changed -= Refresh;
+
+    private bool Same(IReadOnlyDictionary<string, string> colors) =>
+        Tints.Current.Changed is var now && now.Count == colors.Count && now.All(c => colors.GetValueOrDefault(c.Key) == c.Value);
+
+    private void Use(IReadOnlyDictionary<string, string> colors)
+    {
+        var now = Tints.Current.Changed;
+        if (Same(colors)) return;
+        if (Save(() => Tints.Use(colors))) before = now;
+    }
+
+    private void Set(string key, string? color)
+    {
+        if (Save(() => Tints.Set(key, color))) before = null;
+    }
+
+    private bool Save(Action change)
+    {
+        try { change(); problem = null; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"Not saved: {e.Message}"; }
+        return problem is null;
+    }
+}
