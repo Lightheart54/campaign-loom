@@ -20,16 +20,34 @@ public static class Outcome
     public static readonly string[] All = [Pending, Happened, Changed, NotYet, Dropped];
 }
 
-/// <summary>Player characters, NPCs and resources are threads too. A file without a type is a story thread.</summary>
+/// <summary>What an entry is, if it is something to have at hand. Without a kind it is only words.</summary>
+public static class EntryKind
+{
+    public const string StatBlock = "stat-block", Table = "table", Map = "map", Handout = "handout", Rules = "rules";
+    public static readonly string[] All = [StatBlock, Table, Map, Handout, Rules];
+
+    public static string Label(string? kind) => kind switch
+    {
+        StatBlock => "Stat block", Table => "Table", Map => "Map", Handout => "Handout", Rules => "Rules", _ => "Entry",
+    };
+
+    public static string Plural(string kind) => kind switch { StatBlock => "Stat blocks", Table => "Tables", Map => "Maps", Handout => "Handouts", _ => Label(kind) };
+}
+
+/// <summary>Player characters, NPCs, places and items are threads too. A file without a type is a story thread.</summary>
 public static class ThreadType
 {
     public const string Story = "thread", Pc = "pc", Npc = "npc",
         Map = "map", Handout = "handout", StatBlock = "stat-block", Rules = "rules", Location = "location", Loot = "loot", Taste = "taste";
     /// <summary>What a session can be about.</summary>
     public static readonly string[] Living = [Story, Pc, Npc];
-    /// <summary>Things to have at hand. No session is planned around them.</summary>
-    public static readonly string[] Resources = [Map, Handout, StatBlock, Rules, Location, Loot];
-    public static readonly string[] All = [.. Living, .. Resources, Taste];
+    /// <summary>Places and items have a history of their own. No session is planned around them.</summary>
+    public static readonly string[] Things = [Location, Loot];
+    /// <summary>What a new page can be.</summary>
+    public static readonly string[] Offered = [.. Living, .. Things, Taste];
+    /// <summary>These are kinds of entry since format 2. A page of this type still works, until the GM makes it an entry.</summary>
+    public static readonly string[] Former = [Map, Handout, StatBlock, Rules];
+    public static readonly string[] All = [.. Offered, .. Former];
 
     public static string Label(string type) => type switch
     {
@@ -39,7 +57,7 @@ public static class ThreadType
 
     public static string Plural(string type) => type switch
     {
-        Map => "Maps", Handout => "Handouts", StatBlock => "Stat blocks", Rules => "Rules references", Location => "Locations", _ => Label(type),
+        Location => "Locations", _ => Former.Contains(type) ? EntryKind.Plural(type) : Label(type),
     };
 }
 
@@ -63,12 +81,21 @@ public interface ICampaignFile
     List<ExtraField> Extra { get; set; }
 }
 
-/// <summary>One thing written about the campaign, in a file of its own under entries/.</summary>
-public class Entry : ICampaignFile
+/// <summary>One thing written about the campaign, in a file of its own under entries/. One with a name can be linked to, like a page.</summary>
+public class Entry : IPage
 {
     public string Type { get; set; } = "entry";
     /// <summary>The pages that show it. The first is its home, which it is saved with. See <see cref="EntryPages"/>.</summary>
     public List<string> On { get; set; } = [];
+    /// <summary>One of <see cref="EntryKind"/>, for something to have at hand. Only such an entry can be without a page.</summary>
+    public string? Kind { get; set; }
+    /// <summary>What it is called, so it can be linked to and put in a scene. Only for an entry with a kind.</summary>
+    public string? Title { get; set; }
+    public List<string> Aliases { get; set; } = [];
+    /// <summary>The GM's own color for its name.</summary>
+    public string? Color { get; set; }
+    /// <summary>The page it was before, such as "threads/reedback". Whatever still points there finds this entry.</summary>
+    public string? Was { get; set; }
     /// <summary>When it was written, such as "2026-12-25T18:40:05", or only the date.</summary>
     public string? Written { get; set; }
     /// <summary>One of <see cref="FactState"/>. Without one it is only a note.</summary>
@@ -99,23 +126,27 @@ public class Entry : ICampaignFile
     [YamlIgnore] public string Text { get; set; } = "";
     [YamlIgnore] public List<ExtraField> Extra { get; set; } = [];
     [YamlIgnore] public string Key => Id;
+    [YamlIgnore] public IEnumerable<string> Names => Title is null ? [] : Aliases.Prepend(Title);
+    string IPage.Title { get => Title ?? ""; set => Title = value; }
+    string IPage.Body { get => Text; set => Text = value; }
+    List<Entry> IPage.Entries => [];
     /// <summary>The file name, which is also its place on the page.</summary>
     [YamlIgnore] public string Name => Id[(Id.IndexOf('/') + 1)..];
     /// <summary>What its file said when it was read or saved. Null if it has no file yet.</summary>
     [YamlIgnore] public string? Saved { get; set; }
 
     /// <summary>Adds an entry to a page, under a file name nothing else in the campaign has.</summary>
-    public static Entry New(Campaign c, IPage home, string text, string? source, string? state)
+    public static Entry New(Campaign c, IPage home, string text, string? source, string? state, string? title = null)
     {
         var now = DateTime.Now;
-        var name = ThreadEditor.FileName(Links.Said(text));
+        var name = ThreadEditor.FileName(title ?? Links.Said(text), "entry");
         if (name.Length > 40) name = name[..40][..Math.Max(name[..40].LastIndexOf('-'), 1)];
         var id = $"entries/{now:yyyy-MM-dd}-{name}";
         bool Taken(string key) => c.Entries.Any(e => e.Id.Equals(key, StringComparison.OrdinalIgnoreCase))
             || c.Errors.Any(e => e.StartsWith(key + ".md:", StringComparison.OrdinalIgnoreCase));
         var free = id;
         for (var n = 2; Taken(free); n++) free = $"{id}-{n}";
-        var entry = new Entry { Id = free, On = [home.Key], Written = $"{now:yyyy-MM-ddTHH:mm:ss}", Text = text.Trim(), Source = source, State = state };
+        var entry = new Entry { Id = free, On = home is Unplaced ? [] : [home.Key], Title = title?.Trim(), Written = $"{now:yyyy-MM-ddTHH:mm:ss}", Text = text.Trim(), Source = source, State = state };
         home.Entries.Add(entry);
         return entry;
     }
@@ -141,6 +172,17 @@ public interface IPage : ICampaignFile
     List<Entry> Entries { get; }
     /// <summary>What a link can call it.</summary>
     IEnumerable<string> Names { get; }
+}
+
+/// <summary>Holds the entries that aren't on a page yet. It has no file and no address of its own.</summary>
+public sealed class Unplaced : IPage
+{
+    public string Key => "";
+    public string Title { get => "Not on a page yet"; set { } }
+    public string Body { get => ""; set { } }
+    public List<Entry> Entries { get; } = [];
+    public IEnumerable<string> Names => [];
+    public List<ExtraField> Extra { get => []; set { } }
 }
 
 public class CampaignThread : IPage
@@ -347,8 +389,14 @@ public class Campaign
     public List<Folder> Topics { get; set; } = [];
     public List<CampaignThread> Threads { get; } = [];
     public List<Session> Sessions { get; } = [];
-    public IEnumerable<Entry> Entries => Pages.SelectMany(p => p.Entries);
+    /// <summary>Where stat blocks and such are until the GM puts them on a page.</summary>
+    public Unplaced Unplaced { get; } = new();
+    public IEnumerable<Entry> Entries => Pages.Append(Unplaced).SelectMany(p => p.Entries);
+    /// <summary>The entries with a name of their own that are still in use.</summary>
+    public IEnumerable<Entry> Named => Entries.Where(e => e.Title is not null && e.State != FactState.Retired);
     public IEnumerable<IPage> Pages => Threads.Concat<IPage>(Sessions);
+    /// <summary>The page or entry with this key, also when it was a page before and is an entry now.</summary>
+    public IPage? Find(string? key) => key is null ? null : Pages.FirstOrDefault(p => p.Key == key) ?? Entries.FirstOrDefault(e => e.Id == key) ?? Entries.FirstOrDefault(e => e.Was == key);
     /// <summary>Files that could not be read. They are never written to.</summary>
     public List<string> Errors { get; } = [];
 }

@@ -16,6 +16,8 @@ public static class Updates
     [
         // Format 1 only added the number itself.
         _ => { },
+        // Format 2 made stat blocks, maps, handouts and rules kinds of entry.
+        f => { KindsOfEntry.FreeNames(f); KindsOfEntry.Convert(f); },
     ];
 
     /// <summary>

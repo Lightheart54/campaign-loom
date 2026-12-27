@@ -6,14 +6,14 @@ namespace CampaignLoom.Campaigns;
 /// </summary>
 public static class EntryPages
 {
-    /// <summary>The page the entry is saved with. Null once the entry is no longer in the campaign.</summary>
-    public static IPage? Home(Campaign c, Entry e) => c.Pages.FirstOrDefault(p => p.Entries.Contains(e));
+    /// <summary>The page the entry is saved with, or <see cref="Unplaced"/>. Null once the entry is no longer in the campaign.</summary>
+    public static IPage? Home(Campaign c, Entry e) => c.Pages.Append(c.Unplaced).FirstOrDefault(p => p.Entries.Contains(e));
 
     /// <summary>Its home first, then the other threads that show it. A page that the campaign doesn't have is left out.</summary>
     public static IReadOnlyList<IPage> Of(Campaign c, Entry e)
     {
         var home = Home(c, e);
-        return (home is null ? [] : new[] { home }).Concat(e.On.Select(k => c.Threads.FirstOrDefault(t => t.Key == k)).OfType<IPage>()).Distinct().ToList();
+        return (home is null or Unplaced ? [] : new[] { home }).Concat(e.On.Select(k => c.Threads.FirstOrDefault(t => t.Key == k)).OfType<IPage>()).Distinct().ToList();
     }
 
     /// <summary>True if the page shows the entry. A session shows only what was written there.</summary>
@@ -47,19 +47,35 @@ public static class EntryPages
     {
         if (Shows(t, e) || t.Type == ThreadType.Taste || !CanMove(c, e)) return null;
         var home = Home(c, e)!;
+        if (home is Unplaced)
+        {
+            e.On = [t.Key];
+            home.Entries.Remove(e);
+            t.Entries.Add(e);
+            return t;
+        }
         if (e.On.Count == 0) e.On.Add(home.Key);
         e.On.Add(t.Key);
         return home;
     }
 
+    public static bool CanTakeOff(Campaign c, Entry e) => Of(c, e).Count is var n && (n > 1 || n == 1 && e.Kind is not null);
+
     /// <summary>
     /// Takes the entry off a page. If that was its home, the next thread becomes its home. Returns the page to save, or null if nothing
-    /// changed, because an entry can't be left without a page.
+    /// changed, because only an entry with a kind can be left without a page.
     /// </summary>
     public static IPage? TakeOff(Campaign c, Entry e, IPage page)
     {
         var pages = Of(c, e);
-        if (pages.Count < 2 || !pages.Contains(page)) return null;
+        if (!CanTakeOff(c, e) || !pages.Contains(page)) return null;
+        if (pages.Count == 1)
+        {
+            e.On.Clear();
+            page.Entries.Remove(e);
+            c.Unplaced.Entries.Add(e);
+            return c.Unplaced;
+        }
         e.On.RemoveAll(k => k == page.Key);
         if (page != pages[0]) return pages[0];
         var next = pages[1];

@@ -44,7 +44,7 @@ public static class Proposals
         {
             Title = p.Title!.Trim(), ReadAloud = p.ReadAloud?.Trim(),
             Beats = Lines(p.Beats).Select(b => new SceneBeat { Text = b }).ToList(),
-            Cast = (p.Cast ?? []).Where(x => x is not null && c.Threads.Any(t => t.Key == x.Thread)).DistinctBy(x => x.Thread)
+            Cast = (p.Cast ?? []).Where(x => x is not null && c.Find(x.Thread) is CampaignThread or Entry { Title: not null }).DistinctBy(x => x.Thread)
                 .Select(x => new SceneCast { Thread = x.Thread!, Note = x.Note?.Trim() }).ToList(),
             Secrets = (p.Secrets ?? []).Where(id => c.Entries.Any(e => e.Id == id && Table.IsSecret(e))).Distinct().ToList(),
         }).ToList();

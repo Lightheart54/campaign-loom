@@ -48,10 +48,10 @@ public sealed class FormatTests : IDisposable
     }
 
     [Theory]
-    [InlineData("# G\n\nWords.\n", "---\nformat: 1\n---\n# G\n\nWords.\n")]
-    [InlineData("# G\r\nWords.", "---\r\nformat: 1\r\n---\r\n# G\r\nWords.")]
-    [InlineData("---\nmine: x\n---\n# G\n", "---\nformat: 1\nmine: x\n---\n# G\n")]
-    [InlineData("", "---\nformat: 1\n---\n")]
+    [InlineData("# G\n\nWords.\n", "---\nformat: 2\n---\n# G\n\nWords.\n")]
+    [InlineData("# G\r\nWords.", "---\r\nformat: 2\r\n---\r\n# G\r\nWords.")]
+    [InlineData("---\nmine: x\n---\n# G\n", "---\nformat: 2\nmine: x\n---\n# G\n")]
+    [InlineData("", "---\nformat: 2\n---\n")]
     public void An_older_campaign_is_updated_when_it_is_opened_and_only_once(string before, string after)
     {
         File.WriteAllText(Head, before);

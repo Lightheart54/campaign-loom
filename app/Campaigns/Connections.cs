@@ -17,7 +17,7 @@ public static class Connections
             var from = refs.FirstOrDefault(r => r.IsOn(p) && r.Targets[0] == page);
             var hand = byHand.Contains(p);
             // An entry on both pages says why they belong together, which a link doesn't.
-            var why = both is not null ? $"“{Short(both)}”" : to is not null ? Where(to, false, now) : from is not null ? Where(from, true, now) : "Linked by you";
+            var why = both is not null ? both.Title ?? $"“{Short(both)}”" : to is not null ? Where(to, false, now) : from is not null ? Where(from, true, now) : "Linked by you";
             return new Connection(p, why, to is not null, from is not null, hand, both is not null);
         }).Where(x => x.Out || x.In || x.ByHand || x.Shared).ToList();
     }

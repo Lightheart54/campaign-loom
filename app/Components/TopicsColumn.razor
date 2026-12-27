@@ -69,11 +69,10 @@
         </div>
     }
 
-    @Group("Resources", true, @<text>
-        @foreach (var t in ThreadType.Resources)
+    @Group("Everything of one kind", true, @<text>
+        @foreach (var k in EntryKind.All)
         {
-            // Every kind can be opened, so the first page of a kind has somewhere to be made.
-            <a class="leaf" href="@Urls.KindUrl(Campaign, t)" aria-current="@(Kind == t || Page is CampaignThread now && now.Type == t && Topics.FolderOf(Campaign, now) is null ? "page" : null)">@ThreadType.Plural(t)</a>
+            <a class="leaf" href="@Urls.KindUrl(Campaign, k)" aria-current="@(Kind == k || Page is CampaignThread now && now.Type == k && Topics.FolderOf(Campaign, now) is null ? "page" : null)">@EntryKind.Plural(k)</a>
         }
     </text>)
 
@@ -97,7 +96,7 @@
     [Parameter] public string? Kind { get; set; }
 
     private static readonly (string Name, string[] Types, bool Open)[] Kinds =
-        [(Topics.Threads, [ThreadType.Story], true), (Topics.Characters, [ThreadType.Pc, ThreadType.Npc], false)];
+        [(Topics.Threads, [ThreadType.Story], true), (Topics.Characters, [ThreadType.Pc, ThreadType.Npc], false), ("Places", [ThreadType.Location], false), ("Items", [ThreadType.Loot], false)];
 
     private HashSet<string> flipped = [];
     private bool? adding;
@@ -117,7 +116,7 @@
         @<div class="group"><div class="group-head">@Toggle(group, usual)</div>@if (IsOpen(group, usual)) { @inside }</div>;
 
     private RenderFragment Leaf(IPage p, string text, string? inFolder = null) =>
-        @<a class="@($"leaf {Tints.Class(p)}")" style="@Tints.Style(p)" @key="p.Key" href="@p.Url(Campaign)" title="@text" aria-current="@(p.Key == Page?.Key ? "page" : null)" draggable="@(p is CampaignThread ? "true" : "false")"
+        @<a class="@($"leaf {Tints.Class(p)}")" style="@Tints.Style(p)" @key="p.Key" href="@p.Url(Campaign)" title="@text" aria-current="@(p.Key == Page?.Key ? "page" : null)" draggable="@(p is CampaignThread or Entry ? "true" : "false")"
             @ondragstart="() => (dragged, folder) = (p.Key, null)" @ondragend="Done" @ondrop="() => Drop(inFolder, p.Key)" @ondrop:stopPropagation="true" @ondragover:preventDefault="true">@text</a>;
 
     private RenderFragment Plan() => @<text>

@@ -12,6 +12,10 @@
         <div @key="thread.Key" class="stack">
             <h1><Named Page="thread" /></h1>
             <PageDetails Campaign="campaign" Page="thread" />
+            @if (AtHand.Count > 0)
+            {
+                <p class="at-hand"><span class="quiet">At hand</span> @foreach (var e in AtHand) { <span class="on-page" @key="e.Id"><Named Page="e" Href="@Urls.EntryUrl(campaign, e, thread)" /> <span class="quiet">@EntryKind.Label(e.Kind)</span></span> }</p>
+            }
             <SummaryCard Campaign="campaign" Thread="thread" />
             <JournalPanel Campaign="campaign" Page="thread" Open="@Entry" CanPromote="@(thread.Type != ThreadType.Taste)" OnTalk="@(e => chats?.Start(e) ?? Task.CompletedTask)" />
             <NotesEditor Campaign="campaign" Page="thread" />
@@ -34,6 +38,7 @@
     [SupplyParameterFromQuery(Name = "entry")] public string? Entry { get; set; }
 
     private CampaignThread? thread;
+    private List<Entry> AtHand => EntryPages.On(campaign!, thread!).Where(e => e.Kind is not null && e.State != FactState.Retired).OrderBy(e => e.Title).ToList();
     private Chats? chats;
 
     protected override void Reload()

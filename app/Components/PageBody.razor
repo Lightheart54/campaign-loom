@@ -2,11 +2,11 @@
 @if (!string.IsNullOrWhiteSpace(Thread.Summary)) { <Rich Small="true" Campaign="Campaign" Text="@Thread.Summary" From="Thread" /> }
 @foreach (var e in Shown.Where(e => e.State is not null and not FactState.Retired).OrderBy(e => Array.IndexOf(Order, e.State)).Take(Short ? 3 : 100))
 {
-    <div class="fact" @key="e.Id"><StateChip State="@e.State" /><Rich Small="true" Campaign="Campaign" Text="@e.Text" From="Thread" /></div>
+    <div class="fact" @key="e.Id"><StateChip State="@e.State" />@if (e.Title is not null) { <strong><Named Page="e" /></strong> }<Rich Small="true" Campaign="Campaign" Text="@e.Text" From="@(e.Title is null ? Thread : e)" /></div>
 }
 @if (!Short || string.IsNullOrWhiteSpace(Thread.Summary))
 {
-    @foreach (var note in Journal.Notes(Campaign, Thread).Take(Short ? 1 : 100)) { <Rich @key="note.Id" Campaign="Campaign" Text="@Links.Remaining(note.Text)" From="Thread" /> }
+    @foreach (var note in Journal.Notes(Campaign, Thread).Take(Short ? 1 : 100)) { @if (note.Title is not null) { <h4><Named Page="note" /></h4> } <Rich @key="note.Id" Campaign="Campaign" Text="@Links.Remaining(note.Text)" From="Thread" /> }
     @if (!string.IsNullOrWhiteSpace(Thread.Body)) { <Rich Campaign="Campaign" Text="@Thread.Body" From="Thread" /> }
 }
 @if (Empty) { <p class="quiet">Nothing written here yet.</p> }

@@ -48,10 +48,10 @@ public sealed class ExampleTests : IDisposable
         Assert.Empty(c.Errors);
         Assert.Equal(["The Heron Inn"], Links.All(c).Where(l => l.Targets.Count != 1).Select(l => l.Target));
 
-        var (pages, entries) = (c.Pages.Select(p => p.Key).ToHashSet(), c.Entries.Select(e => e.Id).ToHashSet());
+        var entries = c.Entries.Select(e => e.Id).ToHashSet();
         var scenes = c.Sessions.SelectMany(s => s.Scenes.Concat(s.SuggestedScenes)).ToList();
         Assert.All(c.Threads.SelectMany(t => t.Links).Concat(c.Topics.SelectMany(f => f.Pages)).Concat(c.Sessions.SelectMany(s => s.Picks).Select(p => p.Thread))
-            .Concat(scenes.SelectMany(x => x.Cast).Select(x => x.Thread)), k => Assert.Contains(k, pages));
+            .Concat(scenes.SelectMany(x => x.Cast).Select(x => x.Thread)), k => Assert.NotNull(c.Find(k)));
         Assert.All(c.Entries.SelectMany(e => e.DependsOn.Append(e.From).Append(e.Replaces)).OfType<string>().Concat(scenes.SelectMany(x => x.Secrets))
             .Concat(c.Sessions.SelectMany(s => s.Items).Select(i => i.Entry).OfType<string>()), id => Assert.Contains(id, entries));
     }
@@ -61,7 +61,9 @@ public sealed class ExampleTests : IDisposable
     {
         var c = Load();
         Assert.All(FactState.All, state => Assert.Contains(c.Entries, e => e.State == state));
-        Assert.All(ThreadType.All, type => Assert.Contains(c.Threads, t => t.Type == type));
+        Assert.All(ThreadType.Offered, type => Assert.Contains(c.Threads, t => t.Type == type));
+        Assert.All(EntryKind.All, kind => Assert.Contains(c.Entries, e => e.Kind == kind));
+        Assert.DoesNotContain(c.Threads, t => ThreadType.Former.Contains(t.Type));
         Assert.All(new[] { Outcome.Happened, Outcome.Changed, Outcome.NotYet, Outcome.Dropped }, o => Assert.Contains(c.Sessions.SelectMany(s => s.Items), i => i.Outcome == o));
         Assert.Contains(c.Entries, e => EntryPages.Of(c, e).Count > 1);
         Assert.Contains(c.Entries, e => e.Early);

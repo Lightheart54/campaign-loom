@@ -39,9 +39,11 @@ public static partial class Links
     private static List<IPage> Match(Campaign c, string target)
     {
         bool Same(string a) => a.Trim().Equals(target, StringComparison.OrdinalIgnoreCase);
-        var found = c.Pages.Where(p => Same(p.Key)).ToList();
-        if (found.Count == 0) found = c.Pages.Where(p => p.Names.Any(Same)).ToList();
-        if (found.Count == 0) found = c.Pages.Where(p => Same(p.Key[(p.Key.IndexOf('/') + 1)..])).ToList();
+        var all = c.Pages.Concat(c.Named).ToList();
+        var found = all.Where(p => Same(p.Key)).ToList();
+        if (found.Count == 0) found = all.Where(p => p is Entry { Was: { } was } && Same(was)).ToList();
+        if (found.Count == 0) found = all.Where(p => p.Names.Any(Same)).ToList();
+        if (found.Count == 0) found = all.Where(p => Same(p.Key[(p.Key.IndexOf('/') + 1)..])).ToList();
         return found;
     }
 
@@ -52,21 +54,21 @@ public static partial class Links
     public static string Write(string target, string shown) => target == shown ? $"[[{target}]]" : $"[[{target}|{shown}]]";
 
     /// <summary>Every name the GM could link to from a page, with the link to write for it.</summary>
-    public static IEnumerable<(IPage Page, string Name, string Link)> Suggestions(Campaign c, IPage from) => c.Pages
+    public static IEnumerable<(IPage Page, string Name, string Link)> Suggestions(Campaign c, IPage from) => c.Pages.Concat(c.Named)
         .Where(p => p != from).SelectMany(p => p.Names.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => (p, n, Write(TargetFor(c, p, n), n))));
 
     /// <summary>All links in the campaign's notes, summaries and facts. Retired facts are in the past, so theirs don't count.</summary>
     public static IReadOnlyList<LinkRef> All(Campaign c)
     {
         var refs = new List<LinkRef>();
-        foreach (var page in c.Pages)
+        foreach (var page in c.Pages.Append(c.Unplaced))
         {
             Add(page, InNotes, page.Body, Find(page.Body));
             if (page is CampaignThread t) Add(t, InSummary, t.Summary ?? "", FindPlain(t.Summary));
             foreach (var f in page.Entries.Where(f => f.State is not null and not FactState.Retired)) Add(page, f.State!, f.Text, FindPlain(f.Text), f);
             // What was crossed out lives on in the entry it became, so its links are counted there.
             foreach (var (note, text) in page.Entries.Where(e => e.State is null).Select(e => (e, Remaining(e.Text))))
-                Add(page, InJournal, text, Find(text).Where(l => !c.Entries.Any(e => e.Id.Equals(l.Target, StringComparison.OrdinalIgnoreCase))), note);
+                Add(page, InJournal, text, Find(text).Where(l => !c.Entries.Any(e => e.Title is null && e.Id.Equals(l.Target, StringComparison.OrdinalIgnoreCase))), note);
         }
         return refs;
 
@@ -216,8 +218,14 @@ public static partial class Links
     }
 
     /// <summary>What a mark on a name says: the page it is, or that it could be several.</summary>
-    public static string About(IReadOnlyList<CampaignThread> pages) =>
-        pages is [var only] ? $"{only.Title}, {ThreadType.Label(only.Type)}" : $"Could be {pages.Count} pages: {string.Join(", ", pages.Select(p => p.Title))}";
+    public static string About(IReadOnlyList<IPage> pages) =>
+        pages is [var only] ? $"{only.Title}, {Label(only)}" : $"Could be {pages.Count} pages: {string.Join(", ", pages.Select(p => p.Title))}";
+
+    /// <summary>What a page is, such as "NPC" or "Stat block".</summary>
+    public static string Label(IPage page) => page switch { CampaignThread t => ThreadType.Label(t.Type), Entry e => EntryKind.Label(e.Kind), _ => "Session" };
+
+    /// <summary>What the links in some text point at.</summary>
+    internal static IEnumerable<string> Targets(string text) => FindPlain(text).Select(l => l.Target);
 
     private static void Lead(WikiLink l, IReadOnlyList<IPage> found, Func<string, IReadOnlyList<IPage>, string> url, Func<IPage, string?>? style)
     {

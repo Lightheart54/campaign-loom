@@ -12,7 +12,7 @@ public sealed class CampaignStore : IDisposable
     /// The version of the file format this app reads and writes. A campaign says which one it has in campaign.md. Raise it only when an
     /// older app would misread or damage the files, and add the step that updates older campaigns to <see cref="Updates"/>: see "The format number" in DESIGN.md.
     /// </summary>
-    public const int Format = 1;
+    public const int Format = 2;
 
     /// <summary>What to tell the GM about a campaign that is in a format this app doesn't know.</summary>
     public const string Newer = "It was saved by a newer version of Campaign Loom. Update Campaign Loom on this PC to open it.";
@@ -99,20 +99,40 @@ public sealed class CampaignStore : IDisposable
                 campaign.Sessions.Add(s);
             });
             ReadTopics(campaign);
+            var entries = new List<Entry>();
             Read<Entry>(campaign, "entries", (e, key, body) =>
             {
                 if (e.Type != "entry") throw new InvalidDataException($"unknown entry type '{e.Type}'");
                 if (e.State is not null && !FactState.All.Contains(e.State)) throw new InvalidDataException($"unknown state '{e.State}'");
-                var home = campaign.Pages.FirstOrDefault(p => p.Key == e.On.FirstOrDefault())
-                    ?? throw new InvalidDataException($"its page '{e.On.FirstOrDefault()}' wasn't found");
-                if (home is Campaigns.Session && e.State is not null and not FactState.Retired)
-                    throw new InvalidDataException("an idea, prep or canon has to be on a thread, not on a session");
+                if (e.Kind is not null && !EntryKind.All.Contains(e.Kind)) throw new InvalidDataException($"unknown kind '{e.Kind}'");
                 (e.Id, e.Text) = (key, body.Trim());
                 e.Saved = Contents(e);
-                home.Entries.Add(e);
+                entries.Add(e);
             });
+            foreach (var e in entries)
+            {
+                if (Place(campaign, e, entries) is { } wrong) campaign.Errors.Add($"{e.Id}.md: {wrong}");
+            }
             return campaign;
         }
+    }
+
+    /// <summary>Puts an entry on its home. Returns what stops that, or null.</summary>
+    private static string? Place(Campaign c, Entry e, List<Entry> all)
+    {
+        var first = e.On.FirstOrDefault();
+        if (first is null && e.Kind is not null) { c.Unplaced.Entries.Add(e); return null; }
+        var home = c.Pages.FirstOrDefault(p => p.Key == first);
+        // A PC with an older version can still send an entry for a page that has become an entry here. It goes where that one is.
+        if (home is null && first is not null && all.FirstOrDefault(x => x.Was == first && x != e) is { } moved && c.Threads.FirstOrDefault(t => t.Key == moved.On.FirstOrDefault()) is { } now)
+        {
+            e.On = [.. e.On.Skip(1).Prepend(now.Key).Distinct()];
+            home = now;
+        }
+        if (home is null) return $"its page '{first}' wasn't found";
+        if (home is Campaigns.Session && e.State is not null and not FactState.Retired) return "an idea, prep or canon has to be on a thread, not on a session";
+        home.Entries.Add(e);
+        return null;
     }
 
     /// <summary>
@@ -124,7 +144,10 @@ public sealed class CampaignStore : IDisposable
         lock (gate)
         {
             Check(c);
+            // An entry with a name can be linked to and renamed like a page, but it is saved with the page it is on.
+            if (page is Entry entry) page = EntryPages.Home(c, entry) ?? throw new IOException($"{entry.Id} isn't in this campaign anymore.");
             foreach (var e in page.Entries) SaveEntry(c, page, e);
+            if (page is Unplaced) return;
             // The notes may have been saved since this page was loaded, so the file has the latest.
             var path = PathFor(c, page.Key);
             var body = File.Exists(path) ? Split(File.ReadAllText(path)).Body : page.Body;
@@ -134,7 +157,7 @@ public sealed class CampaignStore : IDisposable
 
     private static void SaveEntry(Campaign c, IPage home, Entry e)
     {
-        if (e.On.Count == 0) e.On.Add(home.Key);
+        if (e.On.Count == 0 && home is not Unplaced) e.On.Add(home.Key);
         var contents = Contents(e);
         if (contents == e.Saved) return;
         var path = PathFor(c, e.Id);
@@ -267,7 +290,27 @@ public sealed class CampaignStore : IDisposable
         return (text[4..Math.Max(4, end + 1)], end + 5 <= text.Length ? text[(end + 5)..] : "");
     }
 
-    private static HashSet<string> Known(Type type) =>
+    /// <summary>Every field in some front matter, each with its own lines.</summary>
+    internal static List<ExtraField> Fields(string yaml) => TakeExtra(yaml, typeof(object)).Extra;
+
+    /// <summary>The words in a field: one, or a list of them.</summary>
+    internal static List<string> Values(ExtraField field) => Parse(field.Raw)?.Children.Select(p => p.Value).FirstOrDefault() switch
+    {
+        YamlSequenceNode list => list.Children.OfType<YamlScalarNode>().Select(n => n.Value?.Trim() ?? "").Where(v => v.Length > 0).ToList(),
+        YamlScalarNode { Value.Length: > 0 } one => [one.Value.Trim()],
+        _ => [],
+    };
+
+    /// <summary>Every "thread" in some YAML, however deep.</summary>
+    internal static List<string> Threads(string yaml)
+    {
+        var stream = new YamlStream();
+        stream.Load(new StringReader(yaml));
+        return stream.Documents.SelectMany(d => d.AllNodes).OfType<YamlMappingNode>()
+            .SelectMany(m => m.Children).Where(p => p.Key is YamlScalarNode { Value: "thread" }).Select(p => (p.Value as YamlScalarNode)?.Value).OfType<string>().Distinct().ToList();
+    }
+
+    internal static HashSet<string> Known(Type type) =>
         type.GetProperties().Where(p => p.CanWrite && !p.IsDefined(typeof(YamlIgnoreAttribute), true))
             .Select(p => UnderscoredNamingConvention.Instance.Apply(p.Name)).ToHashSet();
 
@@ -315,7 +358,7 @@ public sealed class CampaignStore : IDisposable
                 (yaml, var extra) = TakeExtra(yaml, typeof(T));
                 var page = Reader.Deserialize<T>(yaml) ?? (extra.Count > 0 ? new T() : throw new InvalidDataException("empty front matter"));
                 page.Extra = extra;
-                if (page is IPage p && string.IsNullOrWhiteSpace(p.Title)) p.Title = Path.GetFileNameWithoutExtension(file);
+                if (page is IPage p and not Entry { Kind: null } && string.IsNullOrWhiteSpace(p.Title)) p.Title = Path.GetFileNameWithoutExtension(file);
                 add(page, key, body);
             }
             catch (Exception e)
@@ -328,7 +371,7 @@ public sealed class CampaignStore : IDisposable
     private static string PathFor(Campaign c, string key) =>
         Path.Combine(c.Folder, key.Replace('/', Path.DirectorySeparatorChar) + ".md");
 
-    private static void Write(string path, string contents)
+    internal static void Write(string path, string contents)
     {
         var temp = path + ".tmp";
         File.WriteAllText(temp, contents, new UTF8Encoding(false));

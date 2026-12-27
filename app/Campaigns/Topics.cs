@@ -11,7 +11,7 @@ public static class Topics
     public const string Threads = "Threads", Characters = "Characters", Taste = "What the table enjoys";
 
     public static IReadOnlyList<TopicGroup> Own(Campaign c) =>
-        c.Topics.Select(f => new TopicGroup(f.Name, f.Pages.Select(k => c.Pages.FirstOrDefault(p => p.Key == k)).OfType<IPage>().ToList(), true)).ToList();
+        c.Topics.Select(f => new TopicGroup(f.Name, f.Pages.Select(k => c.Find(k)).OfType<IPage>().Where(p => p is not Entry { State: FactState.Retired }).ToList(), true)).ToList();
 
     /// <summary>Pages of these kinds that the GM hasn't put in a folder.</summary>
     public static IReadOnlyList<CampaignThread> Loose(Campaign c, params string[] types)
@@ -20,17 +20,20 @@ public static class Topics
         return c.Threads.Where(t => types.Contains(t.Type) && !placed.Contains(t.Key)).OrderBy(t => t.Title).ToList();
     }
 
-    public static Folder? FolderOf(Campaign c, IPage p) => c.Topics.FirstOrDefault(f => f.Pages.Contains(p.Key));
+    public static Folder? FolderOf(Campaign c, IPage p) => c.Topics.FirstOrDefault(f => f.Pages.Any(k => k == p.Key || p is Entry e && k == e.Was));
 
     /// <summary>Moves a page into a folder, before another page or at the end. Without a folder it goes back to the group for its kind.</summary>
     public static bool Move(Campaign c, string page, string? folder, string? before = null)
     {
-        if (page == before || c.Threads.All(t => t.Key != page)) return false;
+        var it = c.Find(page);
+        if (page == before || it is not (CampaignThread or Entry { Title: not null })) return false;
         var to = folder is null ? null : c.Topics.FirstOrDefault(f => f.Name == folder);
         if (folder is not null && to is null) return false;
-        foreach (var f in c.Topics) f.Pages.Remove(page);
+        // The folder may still have it by the page it was before.
+        var was = (it as Entry)?.Was;
+        foreach (var f in c.Topics) f.Pages.RemoveAll(k => k == page || k == was);
         if (to is null) return true;
-        var at = before is null ? -1 : to.Pages.IndexOf(before);
+        var at = before is null ? -1 : to.Pages.FindIndex(k => k == before || c.Find(before) is Entry { Was: { } old } && k == old);
         to.Pages.Insert(at < 0 ? to.Pages.Count : at, page);
         return true;
     }

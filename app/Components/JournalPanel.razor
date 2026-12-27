@@ -16,15 +16,19 @@
     @foreach (var item in Timeline())
     {
         <MudPaper Elevation="0" role="article" Class="card entry" id="@(item.Note?.Name)" @key="item.Key">
+            @if (item.Note is null || item.Note != Opened)
+            {
             <div class="entry-head">
-                <h3>@item.Title</h3><span class="quiet">@item.By</span>
-                @if (item.Note is { } n && editing != n.Id)
+                <h3>@if (item.Note is { Title: not null } named) { <Named Page="named" /> } else { @item.Title }</h3><span class="quiet">@item.By</span>
+                @if (item.Note is { } n && editing != n.Id && n != Opened)
                 {
                     <TalkButton Label="@($"Talk about the entry from {item.Title}")" OnClick="() => OnTalk.InvokeAsync(n)" />
                     <MudMenu Icon="@Icons.Material.Filled.MoreHoriz" Dense="true" Size="Size.Small" Class="dots" AriaLabel="@($"Options for the entry from {item.Title}")">
                         <MudMenuItem OnClick="() => Edit(n)">Edit</MudMenuItem>
+                        @if (n.Kind is not null) { <MudMenuItem Href="@Urls.EntryUrl(Campaign, n, Page)">Open, to change its name, status or pages</MudMenuItem> }
+                        else if (CanPromote) { <MudMenuItem OnClick="@(() => sorting = sorting == n.Id ? null : n.Id)">Make it a stat block, table, map…</MudMenuItem> }
                         @if (CanPromote) { <MudMenuItem OnClick="@(() => placing = placing == n.Id ? null : n.Id)">@(placing == n.Id ? "Hide the pages it shows on" : "Choose the pages it shows on")</MudMenuItem> }
-                        @if (Journal.CanPromoteAll(n))
+                        @if (Journal.CanPromoteAll(n) && n.Kind is null)
                         {
                             @if (CanPromote && HomeOf(n) is CampaignThread)
                             {
@@ -35,8 +39,12 @@
                     </MudMenu>
                 }
             </div>
-            @if (item.Note is { } note)
+            }
+            @if (item.Note is { } note && note == Opened) { <div id="@note.Name" class="opened" @key="@($"open {note.Id}")">@Panel(note, true)</div> }
+            else if (item.Note is not null)
             {
+                note = item.Note;
+                @if (sorting == note.Id && note.Kind is null) { <KindRow Campaign="Campaign" Entry="note" OnDone="@(() => sorting = null)" /> }
                 @if (editing == note.Id)
                 {
                     @EditBox(true)
@@ -100,7 +108,8 @@
                 }
                 <div class="@($"fact {f.State}")" id="@f.Name" @key="f.Id">
                     <StateChip State="@f.State" />
-                    <Rich Small="true" Campaign="Campaign" Text="@f.Text" From="Page" />
+                    @if (f.Title is not null) { <div class="titled"><h4><Named Page="f" /> <span class="quiet">@EntryKind.Label(f.Kind)</span></h4><Rich Small="true" Campaign="Campaign" Text="@f.Text" From="f" /></div> }
+                    else { <Rich Small="true" Campaign="Campaign" Text="@f.Text" From="Page" /> }
                     @if (f.Review) { <span class="warn">Check this</span> }
                     <span class="quiet" title="@($"Known to: {Knowledge.Label(Campaign, f)}")">@(f.Early ? "Not in play yet · " : f.Shelved ? "On the shelf · " : "")@Who(f)</span>
                     @if (Elsewhere(f) is { Count: > 0 } others) { <span class="quiet also">@Also(others)</span> }
@@ -147,7 +156,7 @@
     private DotNetObjectReference<JournalPanel>? self;
     private Picked? picked;
     private Near? close;
-    private string? editing, opened, problem, shown, placing;
+    private string? editing, opened, problem, shown, placing, sorting;
     private string basis = "";
     private string target = "";
     private bool showDropped;
@@ -157,7 +166,7 @@
     /// <summary>All that this page shows, also what has its home on another one.</summary>
     private IReadOnlyList<Entry> Shown => EntryPages.On(Campaign, Page);
     private IPage HomeOf(Entry e) => EntryPages.Home(Campaign, e) ?? Page;
-    private Entry? Opened => Page is CampaignThread ? Shown.FirstOrDefault(e => e.Name == Open && e.State is not null) : null;
+    private Entry? Opened => Shown.FirstOrDefault(e => e.Name == Open && (Page is CampaignThread && e.State is not null || e.Kind is not null));
     private List<Entry> Dropped => Shown.Where(e => e.State == FactState.Retired && e != Opened).OrderByDescending(e => e.Written, StringComparer.Ordinal).ToList();
 
     private List<IPage> Elsewhere(Entry e) => EntryPages.Of(Campaign, e).Where(p => p != Page).ToList();
@@ -165,7 +174,7 @@
 
     private string Who(Entry e) => Knowledge.IsPublic(e) || e.KnownBy.Count < 3 ? Knowledge.Label(Campaign, e) : $"{e.KnownBy.Count} characters";
 
-    private RenderFragment Panel(Entry e, bool from) => @<EntryPanel Campaign="Campaign" Page="(CampaignThread)Page" Entry="e" ShowFrom="from" OnTalk="OnTalk" OnEdit="Edit"
+    private RenderFragment Panel(Entry e, bool from) => @<EntryPanel Campaign="Campaign" Page="Page" Entry="e" ShowFrom="from" OnTalk="OnTalk" OnEdit="Edit"
         Editor="@(editing == e.Id ? EditBox(false) : null)" OnSave="@(pages => Save(pages))" OnGone="@(to => Nav.NavigateTo(Urls.EntryUrl(Campaign, e, to)))" />;
 
     private RenderFragment EditBox(bool draw) => @<text>
@@ -190,10 +199,10 @@
         var recaps = Shown.Where(e => e is { State: null, Session: not null }).GroupBy(e => e.Session).ToDictionary(g => g.Key!, g => g.OrderBy(e => e.Written).First());
         var notes = Journal.Notes(Campaign, Page).Where(e => !recaps.ContainsValue(e)).ToList();
         var here = notes.Concat(recaps.Values).SelectMany(n => Journal.Became(Campaign, n)).ToHashSet();
-        var items = notes.Select(e => new Item(e.Id, Journal.Day(e.Written, DateTime.Now), By(e), e.Written ?? "", e, [])).ToList();
+        var items = notes.Select(e => new Item(e.Id, Journal.Day(e.Written, DateTime.Now), e.Kind is null ? By(e) : EntryKind.Label(e.Kind), e.Written ?? "", e, [])).ToList();
 
         // Something dropped stays in its place while it is open, so that can be taken back.
-        var facts = Shown.Where(e => e.State is not null and not FactState.Retired || e == Opened).ToList();
+        var facts = Shown.Where(e => e.State is not null and not FactState.Retired || e == Opened && e.State is not null).ToList();
         items.AddRange(facts.Where(e => e.Settled).Select(e => e.Session).Concat(recaps.Keys).Distinct().Select(id =>
         {
             var made = facts.Where(e => e.Settled && e.Session == id).OrderBy(e => Campaign.Sessions.FirstOrDefault(s => s.Id == id)?.Items.FindIndex(i => i.Entry == e.Id) ?? 0).ToList();
@@ -214,7 +223,7 @@
     }
 
     private MarkupString Html(Entry e) => new(Links.JournalHtml(Campaign, e.Text,
-        (target, found) => Urls.LinkUrl(Campaign, target, found, Page), o => Urls.EntryUrl(Campaign, o, Page), Tints.Style, Page, Tints.Current.Behind));
+        (target, found) => Urls.LinkUrl(Campaign, target, found, Page), o => Urls.EntryUrl(Campaign, o, Page), Tints.Style, e.Title is null ? Page : e, Tints.Current.Behind));
 
     protected override void OnParametersSet()
     {
@@ -278,7 +287,7 @@
         }
         text = text.ReplaceLineEndings("\n");
         if (HomeOf(note) is Session s) { if (ThreadEditor.ChangeNote(s, note, text) && Save(s)) await CancelEdit(); return; }
-        var change = ThreadEditor.Reword(Campaign, (CampaignThread)HomeOf(note), note, text);
+        var change = ThreadEditor.Reword(Campaign, HomeOf(note), note, text);
         if (Save([.. change.Threads, .. change.Sessions])) await CancelEdit();
     }
 
@@ -332,7 +341,7 @@
     private void SetState(Entry e, string state)
     {
         if (HomeOf(e) is Session s) { if (ThreadEditor.ChangeNote(s, e, e.Text, state == FactState.Retired)) Save(s); return; }
-        var change = ThreadEditor.SetState(Campaign, (CampaignThread)HomeOf(e), e, state);
+        var change = ThreadEditor.SetState(Campaign, HomeOf(e), e, state);
         Save([.. change.Threads, .. change.Sessions]);
     }
 

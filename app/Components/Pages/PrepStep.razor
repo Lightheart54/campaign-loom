@@ -43,7 +43,7 @@
                 <div class="@($"pair {Tints.Class(Thread(who.Thread), "tinted-field")}")" style="@Tints.Style(Thread(who.Thread))" @key="who.Thread"><TextBox Label="@(ThreadTitle(who.Thread) ?? who.Thread)" Placeholder="Where they are, or what they're doing" Value="@who.Note" ValueChanged="@(v => Edit(() => who.Note = v?.Trim()))" />
                     <button type="button" class="link" @onclick="() => Edit(() => scene.Cast.Remove(who))">Remove</button></div>
             }
-            <ThreadPicker @key="@($"cast {scene.Cast.Count}")" Label="Add someone or something" Threads="campaign.Threads.Where(t => t.Type is not (ThreadType.Taste or ThreadType.Pc) && scene.Cast.All(c => c.Thread != t.Key)).OrderBy(t => t.Title)"
+            <ThreadPicker @key="@($"cast {scene.Cast.Count}")" Label="Add someone or something" Threads="campaign.Threads.Where(t => t.Type is not (ThreadType.Taste or ThreadType.Pc)).Concat<IPage>(campaign.Named).Where(p => scene.Cast.All(c => campaign.Find(c.Thread) != p)).OrderBy(p => p.Title)"
                 ValueChanged="@(v => { if (v is not null) Edit(() => scene.Cast.Add(new() { Thread = v })); })" />
             <h4>Secrets in play</h4>
             @foreach (var e in SecretsOf(scene))

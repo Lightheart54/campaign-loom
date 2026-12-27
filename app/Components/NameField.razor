@@ -10,7 +10,7 @@
         </ul>
         <div class="choices">
             <MainBtn OnClick="UpdateLinks">Rename and update links</MainBtn>
-            @if (Page is CampaignThread) { <Btn OnClick="KeepOld">Rename and keep the old name as an alias</Btn> }
+            @if (Page is CampaignThread or Entry) { <Btn OnClick="KeepOld">Rename and keep the old name as an alias</Btn> }
             <Btn OnClick="() => wanted = null">Cancel</Btn>
         </div>
         <p class="quiet">Canon keeps its wording either way. Only where its links lead changes.</p>
@@ -44,20 +44,19 @@
 
     private void KeepOld()
     {
-        var thread = (CampaignThread)Page;
-        thread.Aliases.Add(thread.Title);
-        thread.Title = wanted!;
+        ((Page as CampaignThread)?.Aliases ?? ((Entry)Page).Aliases).Add(Page.Title);
+        Page.Title = wanted!;
         wanted = null;
-        Store.Save(Campaign, thread);
+        Store.Save(Campaign, Page);
     }
 
     private void UpdateLinks()
     {
         // Start from the files, so notes saved a moment ago are included.
         var c = Store.Load(Campaign.Slug)!;
-        if (c.Pages.FirstOrDefault(p => p.Key == Page.Key) is not { } page) return;
+        if (c.Find(Page.Key) is not { } page) return;
         Store.Backup(c);
-        var before = c.Pages.ToDictionary(p => p, p => p.Body);
+        var before = c.Pages.Append(c.Unplaced).ToDictionary(p => p, p => p.Body);
         var (notes, pages) = Links.Rename(c, page, wanted!);
         Page.Title = page.Title;
         wanted = null;

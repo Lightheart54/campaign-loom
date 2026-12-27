@@ -1,0 +1,62 @@
+@inject CampaignStore Store
+@* What an entry is: only words, or a stat block and such with a name of its own. None of this uses Claude. *@
+<div class="own-row kind" role="group" aria-label="What it is">
+    <span class="quiet">What it is</span>
+    <div class="choices">
+        <select aria-label="Kind" value="@Kind" @onchange="Pick">
+            @if (Entry.Kind is null) { <option value="">Only words</option> }
+            @foreach (var k in EntryKind.All) { <option value="@k">@EntryKind.Label(k)</option> }
+        </select>
+        @if (Entry.Kind is not null) { <NameField Campaign="Campaign" Page="Entry" /> }
+        else if (kind is not null)
+        {
+            <form class="add" @onsubmit="Save">
+                <TextBox Label="Name" Immediate="true" AutoFocus="true" @bind-Value="name" />
+                <Btn ButtonType="ButtonType.Submit" Disabled="@string.IsNullOrWhiteSpace(name)">Save</Btn>
+            </form>
+        }
+    </div>
+</div>
+@if (problem is not null) { <p class="warn" role="alert">@problem</p> }
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter, EditorRequired] public Entry Entry { get; set; } = null!;
+    [Parameter] public EventCallback OnDone { get; set; }
+
+    /// <summary>Picked, but it has no name yet.</summary>
+    private string? kind, problem;
+    private string name = "";
+
+    private string Kind => Entry.Kind ?? kind ?? "";
+
+    private async Task Pick(ChangeEventArgs e)
+    {
+        kind = e.Value?.ToString() is { Length: > 0 } k ? k : null;
+        if (Entry.Kind is null) { name = Entry.Title ?? Heading; return; }
+        if (kind is null) return;
+        Entry.Kind = kind;
+        await Write();
+    }
+
+    /// <summary>A stat block often starts with its name.</summary>
+    private string Heading => Entry.Text.Split('\n').FirstOrDefault(l => l.StartsWith('#')) is { } l ? Links.Said(l).Trim() : "";
+
+    private async Task Save()
+    {
+        if (string.IsNullOrWhiteSpace(name) || kind is null) return;
+        (Entry.Kind, Entry.Title) = (kind, name.Trim());
+        await Write();
+    }
+
+    private async Task Write()
+    {
+        try
+        {
+            Store.Save(Campaign, Entry);
+            problem = null;
+            await OnDone.InvokeAsync();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"Not saved: {e.Message}"; }
+    }
+}

@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 namespace CampaignLoom.Campaigns;
 
-public record ThreadChange(IReadOnlyCollection<CampaignThread> Threads, IReadOnlyCollection<Session> Sessions);
+public record ThreadChange(IReadOnlyCollection<IPage> Threads, IReadOnlyCollection<Session> Sessions);
 
 /// <summary>What the GM can do to a thread at any time, outside a session. What play established is out of reach here: only a debrief changes that.</summary>
 public static class ThreadEditor
@@ -31,11 +31,11 @@ public static class ThreadEditor
 
     /// <summary>Canon marked here is early: it hasn't come up in play. What play established and what was replaced can't be changed.</summary>
     public static bool CanSetState(Campaign c, Entry f, string state) =>
-        !f.Settled && f.State != state && (f.State is not null || Journal.CanPromoteAll(f))
+        !f.Settled && f.State != state && EntryPages.Home(c, f) is not Session && (f.State is not null || Journal.CanPromoteAll(f))
         && state is (FactState.Idea or FactState.Prepped or FactState.Working or FactState.Canon or FactState.Retired)
         && (f.State != FactState.Retired || !c.Entries.Any(o => o.Replaces == f.Id));
 
-    public static ThreadChange SetState(Campaign c, CampaignThread t, Entry f, string state)
+    public static ThreadChange SetState(Campaign c, IPage t, Entry f, string state)
     {
         if (!CanSetState(c, f, state)) return Nothing;
         var reliedOn = f.State is FactState.Prepped or FactState.Working or FactState.Canon;
@@ -46,7 +46,7 @@ public static class ThreadEditor
         return Changed(c, t, f, flag: reliedOn && !firmer);
     }
 
-    public static ThreadChange Reword(Campaign c, CampaignThread t, Entry f, string? text)
+    public static ThreadChange Reword(Campaign c, IPage t, Entry f, string? text)
     {
         text = text?.Trim();
         if (string.IsNullOrEmpty(text) || text == f.Text || f.Settled || f.State == FactState.Retired) return Nothing;
@@ -92,11 +92,12 @@ public static class ThreadEditor
             .Any(n => Regex.IsMatch(text, $@"(?<!\w){Regex.Escape(n)}(?!\w)", RegexOptions.IgnoreCase));
 
     /// <summary>Keeps session plans in step with the GM's latest word, and flags what was built on the fact.</summary>
-    internal static ThreadChange Changed(Campaign c, CampaignThread t, Entry f, bool flag)
+    internal static ThreadChange Changed(Campaign c, IPage t, Entry f, bool flag)
     {
         // It is saved with its home, whichever page the GM changed it on.
-        var threads = new HashSet<CampaignThread> { EntryPages.Home(c, f) as CampaignThread ?? t };
-        if (flag) Codifier.Flag(c, f.Id, null, threads, []);
+        var flagged = new HashSet<CampaignThread>();
+        if (flag) Codifier.Flag(c, f.Id, null, flagged, []);
+        var threads = new HashSet<IPage>(flagged) { EntryPages.Home(c, f) ?? t };
 
         var sessions = new HashSet<Session>();
         foreach (var s in c.Sessions)

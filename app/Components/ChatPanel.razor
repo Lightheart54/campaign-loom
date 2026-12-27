@@ -95,7 +95,7 @@
     [Parameter] public Action<Proposal>? OnKeep { get; set; }
 
     /// <summary>The pages named in what the GM is writing, so one isn't used by accident.</summary>
-    private List<CampaignThread> Used => Mentions.In(Campaign, draft).SelectMany(m => m.Pages).Distinct().ToList();
+    private List<IPage> Used => Mentions.In(Campaign, draft).SelectMany(m => m.Pages).Distinct().ToList();
 
     private ChatLog chat = new();
     private ElementReference log;

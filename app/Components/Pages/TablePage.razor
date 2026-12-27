@@ -69,30 +69,39 @@
                         <PageBody Campaign="campaign" Thread="t" />
                     </MudPaper>
                 }
-                @if (pages.Count == 0) { <p class="quiet">None yet. <a href="@Urls.KindUrl(campaign, Types[0])">Add one in the workspace</a></p> }
+                var entries = Table.AtHand(campaign, session, Kinds);
+                @foreach (var e in entries)
+                {
+                    <MudPaper Elevation="0" Class="@($"card person {(shown == e.Id ? "on" : "")} {Tints.Class(e, "tinted-card")}")" Style="@Tints.Style(e)" id="@($"at-{e.Name}")" @key="e.Id">
+                        <div class="person-head"><h3><Named Page="e" /></h3><span class="quiet">@EntryKind.Label(e.Kind)@string.Concat(EntryPages.Of(campaign, e).Select(p => $" · {p.Title}"))</span><a href="@e.Url(campaign)">Open</a><TalkButton Label="@($"Ask about {e.Title}")" OnClick="() => About(e.Title!)" /></div>
+                        <Rich Campaign="campaign" Text="@(e.State is null ? Links.Remaining(e.Text) : e.Text)" From="e" />
+                    </MudPaper>
+                }
+                @if (pages.Count + entries.Count == 0) { <p class="quiet">None yet. <a href="@Urls.KindUrl(campaign, Types.Concat(Kinds).First())">Add one in the workspace</a></p> }
             }
         </section>
         <section class="right">
             @if (Scene is { Cast.Count: > 0 } now)
             {
                 <h2>In this scene</h2>
-                @foreach (var (who, t) in now.Cast.Select(x => (x, campaign.Threads.FirstOrDefault(t => t.Key == x.Thread))).Where(x => x.Item2 is not null))
+                @foreach (var (who, t) in now.Cast.Select(x => (x, campaign.Find(x.Thread))).Where(x => x.Item2 is not null))
                 {
-                    var block = Table.StatBlock(campaign, t!);
-                    var open = t!.Key == (person ?? now.Cast[0].Thread);
-                    <MudPaper Elevation="0" Class="@($"card person {(open ? "on" : "")} {Tints.Class(t, "tinted-card")}")" Style="@Tints.Style(t)" @key="t.Key">
+                    var block = t is CampaignThread p ? Table.StatBlock(campaign, p) : null;
+                    var open = who.Thread == (person ?? now.Cast[0].Thread);
+                    <MudPaper Elevation="0" Class="@($"card person {(open ? "on" : "")} {Tints.Class(t, "tinted-card")}")" Style="@Tints.Style(t)" @key="t!.Key">
                         <div class="person-head">
-                            <button type="button" class="who" aria-expanded="@(open ? "true" : "false")" @onclick="@(() => person = open ? "" : t.Key)"><Named Page="t" /></button><span class="quiet">@who.Note</span>
+                            <button type="button" class="who" aria-expanded="@(open ? "true" : "false")" @onclick="@(() => person = open ? "" : who.Thread)"><Named Page="t!" /></button><span class="quiet">@who.Note</span>
                             @if (block is not null) { <button type="button" class="link" @onclick="() => ShowBlock(block)">Stat block</button> }
-                            <TalkButton Label="@($"Ask about {t.Title}")" OnClick="() => About(t.Title)" />
+                            <TalkButton Label="@($"Ask about {t!.Title}")" OnClick="() => About(t!.Title)" />
                         </div>
-                        @if (open)
+                        @if (open && t is Entry it) { <Rich Small="true" Campaign="campaign" Text="@it.Text" Link="false" /> <a href="@it.Url(campaign)">Open</a> }
+                        else if (open && t is CampaignThread)
                         {
-                            @foreach (var e in EntryPages.On(campaign, t).Where(e => e.State is FactState.Canon or FactState.Working or FactState.Prepped).OrderBy(e => Array.IndexOf(Order, e.State)).ThenByDescending(e => e.Written).Take(6))
+                            @foreach (var e in EntryPages.On(campaign, t).Where(e => e.Kind is null && e.State is FactState.Canon or FactState.Working or FactState.Prepped).OrderBy(e => Array.IndexOf(Order, e.State)).ThenByDescending(e => e.Written).Take(6))
                             {
                                 <div class="fact" @key="e.Id"><StateChip State="@e.State" /><Rich Small="true" Campaign="campaign" Text="@e.Text" Link="false" /></div>
                             }
-                            @if (!string.IsNullOrWhiteSpace(t.Summary)) { <Rich Small="true" Campaign="campaign" Text="@t.Summary" Link="false" /> }
+                            @if (t is CampaignThread { Summary: { Length: > 0 } summary }) { <Rich Small="true" Campaign="campaign" Text="@summary" Link="false" /> }
                             <a href="@t.Url(campaign)">Full page</a>
                         }
                     </MudPaper>
@@ -138,7 +147,7 @@
 </div>
 
 @code {
-    private static readonly string[] Tabs = ["Scene", "NPCs", "Secrets", "Locations", "Creatures", "Loot"];
+    private static readonly string[] Tabs = ["Scene", "NPCs", "Secrets", "Locations", "Creatures", "Loot", "Rules"];
     private static readonly string[] Order = [FactState.Canon, FactState.Working, FactState.Prepped];
 
     private string tab = "Scene", text = "", partial = "", answer = "";
@@ -153,7 +162,8 @@
         base.Dispose();
     }
 
-    private string[] Types => tab switch { "NPCs" => [ThreadType.Npc], "Locations" => [ThreadType.Location, ThreadType.Map], "Creatures" => [ThreadType.StatBlock], _ => [ThreadType.Loot, ThreadType.Handout] };
+    private string[] Types => tab switch { "NPCs" => [ThreadType.Npc], "Locations" => [ThreadType.Location, ThreadType.Map], "Creatures" => [ThreadType.StatBlock], "Rules" => [ThreadType.Rules], _ => [ThreadType.Loot, ThreadType.Handout] };
+    private string[] Kinds => tab switch { "NPCs" => [], "Locations" => [EntryKind.Map], "Creatures" => [EntryKind.StatBlock], "Rules" => [EntryKind.Rules, EntryKind.Table], _ => [EntryKind.Handout] };
     private Scene? Scene => Table.Current(session!);
     private int At => Math.Clamp(session!.SceneAt, 0, Math.Max(0, session.Scenes.Count - 1));
     private string Answer => busy ? partial : answer;
@@ -205,7 +215,7 @@
         (asking, ask, about, question, answer, error) = (false, false, null, null, "", null);
     }
 
-    private void ShowBlock(CampaignThread block) => (tab, shown, scrollTo) = ("Creatures", block.Key, $"at-{block.Name}");
+    private void ShowBlock(IPage block) => (tab, shown, scrollTo) = ("Creatures", block.Key, $"at-{block.Key[(block.Key.IndexOf('/') + 1)..]}");
 
     protected override async Task OnAfterRenderAsync(bool first)
     {

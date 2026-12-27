@@ -23,7 +23,7 @@ public record PieceOption(string Key, string Label, string Text, string From, IP
 /// </summary>
 public static class ChatContext
 {
-    public const string About = "thread", Note = "journal", Notes = "notes", Plan = "plan", Open = "open";
+    public const string About = "thread", Note = "journal", Notes = "notes", Plan = "plan", Open = "open", AtHand = "at hand";
 
     /// <summary>A thread's own chat: that thread, what it is linked to, and what is said about it elsewhere.</summary>
     public static IReadOnlyList<Piece> For(Campaign c, CampaignThread thread, ChatPicks? picks = null)
@@ -46,6 +46,9 @@ public static class ChatContext
             }).SelectMany(e => Of(e, Here(e) ? thread : t)));
         // Written during a session, and shown here too.
         found.AddRange(c.Sessions.SelectMany(s => s.Entries).Where(e => e.State is null && Here(e)).SelectMany(e => Of(e, thread)));
+        // A stat block and such that this thread links to is part of what the GM is thinking about.
+        found.AddRange(Links.All(c).Where(r => r.IsOn(thread) && r.Targets.Count == 1).Select(r => r.Targets[0]).OfType<Entry>().Distinct()
+            .Where(e => e.State is null && !Here(e)).SelectMany(e => Of(e, EntryPages.Home(c, e)!)));
         found.AddRange(NotesOn(thread));
 
         var hidden = picks?.Hidden ?? [];
@@ -63,7 +66,7 @@ public static class ChatContext
             {
                 if (t.Key == key) found.AddRange([Description(t), .. EntryPages.On(c, t).Where(e => e.State != FactState.Retired).SelectMany(e => Of(e, t)).Where(Kept), .. NotesOn(t).Where(Kept)]);
             }
-            foreach (var p in c.Pages) found.AddRange(p.Entries.Where(e => e.Id == key).SelectMany(e => Of(e, p)));
+            foreach (var p in c.Pages.Append(c.Unplaced)) found.AddRange(p.Entries.Where(e => e.Id == key).SelectMany(e => Of(e, p)));
             if (c.Sessions.FirstOrDefault(s => s.Key == key) is { } session)
                 found.AddRange([new(session.Key, Plan, $"The plan for {session.Title}", session), .. session.Entries.Where(e => e.State != FactState.Retired).SelectMany(e => Of(e, session)).Where(Kept), .. NotesOn(session).Where(Kept)]);
         }
@@ -80,7 +83,7 @@ public static class ChatContext
     {
         var all = c.Threads.Select(t => new PieceOption(t.Key, About, $"Everything on {t.Title}", ThreadType.Label(t.Type), t))
             .Concat(c.Sessions.Select(s => new PieceOption(s.Key, Plan, s.Title, s.Id)))
-            .Concat(c.Pages.SelectMany(t => t.Entries.SelectMany(e => Of(e, t)).Select(p => new PieceOption(p.Key, p.Label, p.Text, t.Title, t))));
+            .Concat(c.Pages.Append(c.Unplaced).SelectMany(t => t.Entries.SelectMany(e => Of(e, t)).Select(p => new PieceOption(p.Key, p.Label, p.Text, t.Title, t))));
         var have = shown.Where(p => p.Label != About || p.Fixed).Select(p => p.Key).ToHashSet();
         var words = search.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         return all.Where(o => !have.Contains(o.Key) && words.All(w => $"{o.Label} {o.Text} {o.From}".Contains(w, StringComparison.OrdinalIgnoreCase)));
@@ -113,7 +116,7 @@ public static class ChatContext
     {
         // Words that became something else are left out, so a note that was used up has nothing to show.
         var text = e.State is null ? Links.Remaining(e.Text) : e.Text;
-        if (text.Length > 0) yield return new(e.Id, e.State ?? Note, Links.Plain(text), t, e);
+        if (text.Length > 0) yield return new(e.Id, e.State ?? (e.Kind is null ? Note : AtHand), (e.Title is null ? "" : $"{e.Title}: ") + Links.Plain(text), t, e);
     }
 
     private static IEnumerable<Piece> NotesOn(IPage page)
