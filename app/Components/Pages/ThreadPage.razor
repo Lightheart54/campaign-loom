@@ -18,30 +18,18 @@
         <Problems Campaign="campaign" />
         <NameField Campaign="campaign" Page="thread" />
         <NotesEditor Campaign="campaign" Page="thread" Hint="Never treated as fact. Claude sees them only in this page's chat, marked as unconfirmed." />
-        <label class="field">Type
-            <select value="@thread.Type" @onchange="e => Edit(t => t.Type = Text(e) ?? t.Type)">
-                @foreach (var type in ThreadType.All) { <option value="@type">@ThreadType.Label(type)</option> }
-            </select>
-        </label>
+        <TypePicker Value="@thread.Type" ValueChanged="@(v => Edit(t => t.Type = v))" />
         @if (thread.Type == ThreadType.Pc)
         {
-            <label class="field">Player
-                <input value="@thread.Player" @onchange="e => Edit(t => t.Player = Text(e))" />
-            </label>
+            <TextBox Class="field" Label="Player" Value="@thread.Player" ValueChanged="@(e => Edit(t => t.Player = Text(e)))" />
         }
         @if (thread.Type == ThreadType.Npc)
         {
-            <label class="field">Role
-                <input value="@thread.Role" placeholder="Such as: elder of the village" @onchange="e => Edit(t => t.Role = Text(e))" />
-            </label>
+            <TextBox Class="field" Label="Role" Value="@thread.Role" Placeholder="Such as: elder of the village" ValueChanged="@(e => Edit(t => t.Role = Text(e)))" />
         }
-        <label class="field">Also called <span class="quiet">Separate names with commas</span>
-            <input value="@string.Join(", ", thread.Aliases)" @onchange="SetAliases" />
-        </label>
+        <TextBox Class="field" Label="Also called" HelperText="Separate names with commas" Value="@(string.Join(", ", thread.Aliases))" ValueChanged="SetAliases" />
         @if (lost is not null) { <p class="warn" role="status">@lost</p> }
-        <label class="field">Summary
-            <textarea rows="4" value="@thread.Summary" @onchange="e => Edit(t => t.Summary = Text(e))"></textarea>
-        </label>
+        <TextArea Class="field" Label="Summary" Lines="4" Value="@thread.Summary" ValueChanged="@(e => Edit(t => t.Summary = Text(e)))" />
         @foreach (var (state, title, about) in Groups)
         {
             var facts = thread.Entries.Where(f => f.State == state).ToList();
@@ -50,38 +38,34 @@
             <p class="quiet">@about</p>
             @foreach (var f in facts)
             {
-                <article class="card item @(state == FactState.Retired ? "codified" : "")" @key="f.Id">
+                <MudPaper Elevation="0" role="article" Class="@("card item " + (state == FactState.Retired ? "codified" : ""))" @key="f.Id">
                     @if (state is FactState.Idea or FactState.Prepped)
                     {
-                        <textarea rows="2" aria-label="@state" value="@f.Text" @onchange="e => Apply(f, x => ThreadEditor.Reword(campaign, thread, x, Text(e)))"></textarea>
+                        <TextArea Lines="2" aria-label="@state" Value="@f.Text" ValueChanged="@(e => Apply(f, x => ThreadEditor.Reword(campaign, thread, x, Text(e))))" />
                     }
                     else { <p><LinkedText Campaign="campaign" Text="@f.Text" From="thread" /></p> }
                     <p class="quiet">@Source(f)</p>
-                    @if (f.Review) { <p class="warn">Something this was built on changed. <button class="link" @onclick="() => StillTrue(f)">Still true</button></p> }
+                    @if (f.Review) { <p class="warn">Something this was built on changed. <Btn Variant="Variant.Text" Size="Size.Small" OnClick="() => StillTrue(f)">Still true</Btn></p> }
                     <div class="choices">
                         @foreach (var (to, label) in Moves(f))
                         {
-                            <button @onclick="() => Apply(f, x => ThreadEditor.SetState(campaign, thread, x, to))">@label</button>
+                            <Btn Size="Size.Small" OnClick="() => Apply(f, x => ThreadEditor.SetState(campaign, thread, x, to))">@label</Btn>
                         }
                     </div>
-                </article>
+                </MudPaper>
             }
             @if (state == FactState.Idea)
             {
                 <form class="add" @onsubmit="AddOwn">
-                    <input @bind="newIdea" @bind:event="oninput" placeholder="An idea of your own" aria-label="An idea of your own" />
-                    <button disabled="@string.IsNullOrWhiteSpace(newIdea)">Add</button>
+                    <TextBox Label="An idea of your own" Immediate="true" @bind-Value="newIdea" />
+                    <Btn ButtonType="ButtonType.Submit" Disabled="@string.IsNullOrWhiteSpace(newIdea)">Add</Btn>
                 </form>
             }
         }
 
         <PageLinks Campaign="campaign" Page="thread" OnUnlink="Unlink" />
-        <label class="field">Link another thread
-            <select value="" @onchange="LinkTo">
-                <option value="">Choose a thread</option>
-                @foreach (var t in Unlinked) { <option value="@t.Key">@t.Title</option> }
-            </select>
-        </label>
+        @* A new box each time, so it goes back to empty after a thread is linked. *@
+        <ThreadPicker @key="Unlinked.Count()" Label="Link another thread" Threads="Unlinked" ValueChanged="LinkTo" />
         <ExtraFields Campaign="campaign" Page="thread" />
     </main>
 
@@ -122,7 +106,7 @@
         thread = campaign?.Threads.FirstOrDefault(t => t.Name.Equals(Name, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static string? Text(ChangeEventArgs e) => e.Value?.ToString()?.Trim() is { Length: > 0 } t ? t : null;
+    private static string? Text(string? e) => e?.Trim() is { Length: > 0 } t ? t : null;
 
     private static string Source(Entry f)
     {
@@ -149,7 +133,7 @@
         Store.Save(campaign!, thread!);
     }
 
-    private void SetAliases(ChangeEventArgs e)
+    private void SetAliases(string? e)
     {
         var next = Proposals.Lines(Text(e)?.Split(','));
         var gone = thread!.Aliases.Where(a => a != thread.Title && !next.Contains(a, StringComparer.OrdinalIgnoreCase)
@@ -181,7 +165,7 @@
         StateHasChanged();
     }
 
-    private void LinkTo(ChangeEventArgs e) => Edit(t => ThreadEditor.Link(t, Text(e)));
+    private void LinkTo(string? e) => Edit(t => ThreadEditor.Link(t, Text(e)));
 
     private void Unlink(CampaignThread other)
     {

@@ -5,16 +5,15 @@
 @foreach (var f in Page.Extra)
 {
     <div class="pair" @key="f.Name">
-        <span>@f.Name</span>
-        @if (f.Value is not null) { <input value="@f.Value" aria-label="@f.Name" @onchange="e => Set(f, e.Value?.ToString())" /> }
-        else { <pre title="Change this one in the file">@f.Raw.Trim()</pre> }
-        <button class="link" aria-label="Remove @f.Name" @onclick="() => Remove(f)">Remove</button>
+        @if (f.Value is not null) { <TextBox Label="@f.Name" Value="@f.Value" ValueChanged="@(v => Set(f, v))" /> }
+        else { <div><span class="quiet">@f.Name</span><pre title="Change this one in the file">@f.Raw.Trim()</pre></div> }
+        <Btn Variant="Variant.Text" Size="Size.Small" aria-label="@($"Remove {f.Name}")" OnClick="() => Remove(f)">Remove</Btn>
     </div>
 }
 <form class="new" @onsubmit="Add">
-    <input @bind="name" @bind:event="oninput" placeholder="Field" aria-label="Field name" />
-    <input @bind="value" @bind:event="oninput" placeholder="Value" aria-label="Field value" />
-    <button disabled="@(!CampaignStore.CanAddField(Page, name))">Add field</button>
+    <TextBox Label="Field" Immediate="true" @bind-Value="name" />
+    <TextBox Label="Value" Immediate="true" @bind-Value="value" />
+    <Btn ButtonType="ButtonType.Submit" Disabled="@(!CampaignStore.CanAddField(Page, name))">Add field</Btn>
 </form>
 @if (name.Trim().Length > 0 && !CampaignStore.CanAddField(Page, name)) { <p class="warn">That name is already in use.</p> }
 

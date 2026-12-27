@@ -1,0 +1,3 @@
+<MudChip T="string" Size="Size.Small" Variant="Variant.Text" Ripple="false" Class="state" Color="@(State switch
+    { FactState.Canon => Color.Primary, FactState.Prepped => Color.Warning, _ => Color.Default })">@State</MudChip>
+@code { [Parameter, EditorRequired] public string State { get; set; } = ""; }

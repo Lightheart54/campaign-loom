@@ -3,30 +3,55 @@
 @inject NavigationManager Nav
 @inject IJSRuntime Js
 
-<dialog id="find" onkeydown="studio.keepCaret(event)" aria-label="Search">
-    <input value="@text" @oninput="Type" @onfocus="Load" @onkeydown="Key"
-        placeholder="Find a thread, character or session" aria-label="Find a thread, character or session" autocomplete="off" />
-    <div class="results">
-        @for (var n = 0; n < results.Count; n++)
-        {
-            var r = results[n];
-            <a class="@(n == active ? "active" : "")" href="@r.Url" @onclick="Close"><strong>@r.Name</strong><span>@r.About</span></a>
-        }
-        @if (results.Count == 0) { <p class="quiet">Nothing has that name.</p> }
-    </div>
-</dialog>
+<MudDialog @bind-Visible="open" Options="Look" aria-label="Search">
+    <DialogContent>
+        <div onkeydown="studio.keepCaret(event)">
+            <TextBox AutoFocus="true" Immediate="true" Value="@text" ValueChanged="Type" OnKeyDown="Key"
+                Label="Find a thread, character or session" autocomplete="off" />
+        </div>
+        <div class="results">
+            @for (var n = 0; n < results.Count; n++)
+            {
+                var r = results[n];
+                <a class="@(n == active ? "active" : "")" href="@r.Url" @onclick="Close"><strong>@r.Name</strong><span>@r.About</span></a>
+            }
+            @if (results.Count == 0) { <p class="quiet">Nothing has that name.</p> }
+        </div>
+    </DialogContent>
+</MudDialog>
 
 @code {
     private record Result(string Name, string About, string Url);
 
     private List<Campaign> campaigns = [];
     private List<Result> results = [];
+    private static readonly DialogOptions Look = new() { NoHeader = true, FullWidth = true, MaxWidth = MaxWidth.Small, Position = DialogPosition.TopCenter, CloseOnEscapeKey = true, BackdropClick = true };
+
+    private DotNetObjectReference<QuickOpen>? self;
+    private bool open;
     private string text = "";
     private int active;
 
     protected override void OnInitialized() => Nav.LocationChanged += Moved;
 
-    private void Moved(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(Close);
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (!first) return;
+        self = DotNetObjectReference.Create(this);
+        await Js.InvokeVoidAsync("studio.finder", self);
+    }
+
+    private void Moved(object? sender, LocationChangedEventArgs e) => _ = InvokeAsync(() => { Close(); StateHasChanged(); });
+
+    /// <summary>Called from the browser by the Search button and Ctrl+K.</summary>
+    [JSInvokable]
+    public void Open()
+    {
+        if (open) return;
+        (open, text) = (true, "");
+        Load();
+        StateHasChanged();
+    }
 
     private void Load()
     {
@@ -37,9 +62,9 @@
         Search();
     }
 
-    private void Type(ChangeEventArgs e)
+    private void Type(string? value)
     {
-        text = e.Value?.ToString() ?? "";
+        text = value ?? "";
         Search();
     }
 
@@ -73,13 +98,11 @@
         if (e.Key == "Enter") Nav.NavigateTo(results[active].Url);
     }
 
-    private async Task Close()
-    {
-        (text, results) = ("", []);
-        StateHasChanged();
-        try { await Js.InvokeVoidAsync("studio.closeFind"); }
-        catch (Exception e) when (e is JSDisconnectedException or TaskCanceledException) { }
-    }
+    private void Close() => (open, text, results) = (false, "", []);
 
-    public void Dispose() => Nav.LocationChanged -= Moved;
+    public void Dispose()
+    {
+        Nav.LocationChanged -= Moved;
+        self?.Dispose();
+    }
 }

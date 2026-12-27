@@ -25,19 +25,19 @@
             @foreach (var t in campaign.Threads.Where(t => t.IsLive).OrderBy(t => PickOf(t) is null))
             {
                 var pick = PickOf(t);
-                <article class="card item @(pick?.State == PickState.Passed ? "codified" : "")" @key="t.Key">
+                <MudPaper Elevation="0" role="article" Class="@("card item " + (pick?.State == PickState.Passed ? "codified" : ""))" @key="t.Key">
                     <h3><a href="@t.Url(campaign)">@t.Title</a></h3>
                     @if (pick?.Reason is not null) { <p>@pick.Reason</p> }
                     <p class="quiet">@ThreadType.Label(t.Type). @(pick?.Reason is null ? "" : "Suggested by Claude. ")@(t.LastTouched is null ? "Nothing confirmed in play yet." : $"Last touched in {t.LastTouched}.")</p>
                     <div class="choices" role="group" aria-label="@t.Title">
-                        <button aria-pressed="@Pressed(pick, PickState.Picked)" @onclick="() => Choose(t, PickState.Picked)">Pick</button>
-                        <button aria-pressed="@Pressed(pick, PickState.Passed)" @onclick="() => Choose(t, PickState.Passed)">Not this time</button>
+                        <Choice On="@Pressed(pick, PickState.Picked)" OnClick="() => Choose(t, PickState.Picked)">Pick</Choice>
+                        <Choice On="@Pressed(pick, PickState.Passed)" OnClick="() => Choose(t, PickState.Passed)">Not this time</Choice>
                     </div>
-                </article>
+                </MudPaper>
             }
             <footer>
                 <span role="status">@Picked picked</span>
-                <button class="primary" disabled="@(Picked == 0)" @onclick="Continue">Go to concept</button>
+                <MainBtn Disabled="@(Picked == 0)" OnClick="Continue">Go to concept</MainBtn>
             </footer>
         </main>
 
@@ -51,7 +51,7 @@
 @code {
     private int Picked => Planner.PickedThreads(campaign!, session!).Count();
     private ThreadPick? PickOf(CampaignThread t) => session!.Picks.FirstOrDefault(p => p.Thread == t.Key);
-    private static string Pressed(ThreadPick? pick, string state) => pick?.State == state ? "true" : "false";
+    private static bool Pressed(ThreadPick? pick, string state) => pick?.State == state;
 
     private void Choose(CampaignThread t, string state)
     {

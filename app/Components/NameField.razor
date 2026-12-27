@@ -1,24 +1,22 @@
 @inject CampaignStore Store
 
-<label class="field">Name
-    <input value="@(wanted ?? Page.Title)" @onchange="Change" />
-</label>
+<TextBox Class="field" Label="Name" Value="@(wanted ?? Page.Title)" ValueChanged="Change" />
 @if (wanted is not null)
 {
-    <section class="card draft" aria-label="Rename">
+    <MudPaper Elevation="0" Class="card draft" role="region" aria-label="Rename">
         <p>@(broken.Count == 1 ? "1 link uses" : $"{broken.Count} links use") the name "@Page.Title":</p>
         <ul class="links">
             @foreach (var r in broken) { <li><strong>@r.From.Title</strong><p>@r.Line</p></li> }
         </ul>
         <div class="choices">
-            <button class="primary" @onclick="UpdateLinks">Rename and update links</button>
-            @if (Page is CampaignThread) { <button @onclick="KeepOld">Rename and keep the old name as an alias</button> }
-            <button @onclick="() => wanted = null">Cancel</button>
+            <MainBtn OnClick="UpdateLinks">Rename and update links</MainBtn>
+            @if (Page is CampaignThread) { <Btn OnClick="KeepOld">Rename and keep the old name as an alias</Btn> }
+            <Btn OnClick="() => wanted = null">Cancel</Btn>
         </div>
         <p class="quiet">Canon keeps its wording either way. Only where its links lead changes.</p>
-    </section>
+    </MudPaper>
 }
-@if (problem is not null) { <p class="problem" role="alert">@problem</p> }
+@if (problem is not null) { <Problem>@problem</Problem> }
 
 @code {
     [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
@@ -33,10 +31,10 @@
         if (wanted is not null) broken = Links.BrokenByRename(Campaign, Page, wanted);
     }
 
-    private void Change(ChangeEventArgs e)
+    private void Change(string? text)
     {
         (wanted, problem) = (null, null);
-        var name = e.Value?.ToString()?.Trim();
+        var name = text?.Trim();
         if (string.IsNullOrEmpty(name) || name == Page.Title) return;
         broken = Links.BrokenByRename(Campaign, Page, name);
         if (broken.Count > 0) { wanted = name; return; }

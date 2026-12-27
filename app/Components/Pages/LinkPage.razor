@@ -16,9 +16,9 @@
         <h1>@Target</h1>
         <p>Nothing has this name yet. What should it be?</p>
         <div class="choices">
-            @foreach (var type in ThreadType.All) { <button @onclick="() => Create(type)">@ThreadType.Label(type)</button> }
+            @foreach (var type in ThreadType.All) { <Btn Size="Size.Small" OnClick="() => Create(type)">@ThreadType.Label(type)</Btn> }
         </div>
-        @if (problem is not null) { <p class="problem" role="alert">@problem</p> }
+        @if (problem is not null) { <Problem>@problem</Problem> }
     }
     else
     {
@@ -28,10 +28,10 @@
             @foreach (var p in found)
             {
                 <li><a href="@p.Url(campaign)">@p.Title</a> <span class="quiet">@p.Kind()@(p is CampaignThread { Summary: { Length: > 0 } s } ? $". {Links.Plain(s)}" : "")</span>
-                    @if (from is not null && found.Count > 1) { <button class="link" @onclick="() => Settle(p)">Always use this one in @from.Title</button> }</li>
+                    @if (from is not null && found.Count > 1) { <Btn Variant="Variant.Text" Size="Size.Small" OnClick="() => Settle(p)">Always use this one in @from.Title</Btn> }</li>
             }
         </ul>
-        @if (problem is not null) { <p class="problem" role="alert">@problem</p> }
+        @if (problem is not null) { <Problem>@problem</Problem> }
     }
 </main>
 

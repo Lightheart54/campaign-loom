@@ -1,0 +1,15 @@
+<Picker Class="field" Label="@Label" Value="@(Value ?? "")" ValueChanged="Picked" ToStringFunc="Name">
+    <MudSelectItem T="string" Value="@("")">@None</MudSelectItem>
+    @foreach (var t in Threads) { <MudSelectItem T="string" @key="t.Key" Value="@t.Key">@t.Title</MudSelectItem> }
+</Picker>
+@code {
+    private const string None = "Choose a thread";
+    [Parameter] public string Label { get; set; } = "Thread";
+    [Parameter] public string? Value { get; set; }
+    /// <summary>Null when the GM goes back to no thread.</summary>
+    [Parameter] public EventCallback<string?> ValueChanged { get; set; }
+    [Parameter, EditorRequired] public IEnumerable<CampaignThread> Threads { get; set; } = [];
+
+    private string Name(string? key) => Threads.FirstOrDefault(t => t.Key == key)?.Title ?? None;
+    private Task Picked(string? key) => ValueChanged.InvokeAsync(string.IsNullOrEmpty(key) ? null : key);
+}

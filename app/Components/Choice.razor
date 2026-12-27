@@ -1,0 +1,7 @@
+<MudButton Variant="@(On ? Variant.Filled : Variant.Outlined)" Color="@(On ? Color.Primary : Color.Default)" Size="Size.Small"
+    DropShadow="false" aria-pressed="@(On ? "true" : "false")" OnClick="OnClick">@ChildContent</MudButton>
+@code {
+    [Parameter] public bool On { get; set; }
+    [Parameter] public EventCallback<MouseEventArgs> OnClick { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

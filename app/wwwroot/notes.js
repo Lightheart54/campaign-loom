@@ -148,15 +148,12 @@
     };
 
     Object.assign(window.studio, {
-        find() {
-            const d = document.getElementById("find");
-            if (d && !d.open) { d.showModal(); d.querySelector("input").focus(); }
-        },
-        closeFind() { document.getElementById("find")?.close(); },
+        finder(net) { this.net = net; },
+        find() { studio.net?.invokeMethodAsync("Open").catch(() => { }); },
         keepCaret(e) { if (["ArrowUp", "ArrowDown", "Enter"].includes(e.key)) e.preventDefault(); },
     });
     addEventListener("keydown", e => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); studio.find(); }
     });
-    addEventListener("click", e => { if (e.target.id === "find") e.target.close(); });
+    addEventListener("click", e => { if (e.target.closest?.("[data-find]")) studio.find(); });
 })();

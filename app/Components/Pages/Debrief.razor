@@ -18,7 +18,7 @@
             <h2>@(ThreadTitle(group.Key) ?? "No thread yet")</h2>
             @foreach (var item in group)
             {
-                <article class="card item @(item.Codified ? "codified" : "")" @key="item.Id">
+                <MudPaper Elevation="0" role="article" Class="@("card item " + (item.Codified ? "codified" : ""))" @key="item.Id">
                     <p><LinkedText Campaign="campaign" Text="@item.Text" /></p>
                     <p class="quiet">@SourceText(item.Source)@(item.Codified ? $" Codified as {Labels[item.Outcome].ToLower()}." : "")</p>
                     @if (!item.Codified)
@@ -26,40 +26,32 @@
                         <div class="choices" role="group" aria-label="Outcome">
                             @foreach (var (value, label) in Labels)
                             {
-                                <button aria-pressed="@(item.Outcome == value ? "true" : "false")" @onclick="() => Choose(item, value)">@label</button>
+                                <Choice On="@(item.Outcome == value)" OnClick="() => Choose(item, value)">@label</Choice>
                             }
                         </div>
                         @if (item.Outcome == Outcome.Changed)
                         {
-                            <label class="field">What happened instead?
-                                <textarea rows="2" value="@item.Actual" @onchange="e => { item.Actual = e.Value?.ToString(); Save(); }"></textarea>
-                            </label>
+                            <TextArea Class="field" Label="What happened instead?" Lines="2" Value="@item.Actual" ValueChanged="@(e => { item.Actual = e; Save(); })" />
                         }
                         @if (item.Outcome is Outcome.Happened or Outcome.Changed)
                         {
-                            <label class="check"><input type="checkbox" checked="@item.Secret"
-                                @onchange="e => { item.Secret = (bool)e.Value!; Save(); }" /> The party doesn't know this</label>
+                            <MudCheckBox T="bool" Dense="true" Color="Color.Primary" Label="The party doesn't know this" Value="@item.Secret" ValueChanged="@(v => { item.Secret = v; Save(); })" />
                         }
                         @if (ThreadTitle(item.Thread) is null)
                         {
-                            <label class="field">Thread
-                                <select @onchange="e => { item.Thread = e.Value?.ToString(); Save(); }">
-                                    <option value="">Choose a thread</option>
-                                    @foreach (var t in campaign.Threads) { <option value="@t.Key">@t.Title</option> }
-                                </select>
-                            </label>
+                            <ThreadPicker ValueChanged="@(v => { item.Thread = v; Save(); })" Threads="campaign.Threads" />
                         }
                     }
-                </article>
+                </MudPaper>
             }
         }
         <form class="add" @onsubmit="AddOwn">
-            <input @bind="newItem" @bind:event="oninput" placeholder="Something else that happened" aria-label="Something else that happened" />
-            <button disabled="@string.IsNullOrWhiteSpace(newItem)">Add</button>
+            <TextBox Label="Something else that happened" Immediate="true" @bind-Value="newItem" />
+            <Btn ButtonType="ButtonType.Submit" Disabled="@string.IsNullOrWhiteSpace(newItem)">Add</Btn>
         </form>
         <footer>
             <span role="status">@(notice ?? $"{Pending} still to review")</span>
-            <button class="primary" disabled="@(Ready == 0)" @onclick="Codify">Codify @Ready @(Ready == 1 ? "item" : "items")</button>
+            <MainBtn Disabled="@(Ready == 0)" OnClick="Codify">Codify @Ready @(Ready == 1 ? "item" : "items")</MainBtn>
         </footer>
     </main>
 

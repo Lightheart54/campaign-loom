@@ -9,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.JSInterop;
+using MudBlazor.Services;
 using Xunit;
 
 namespace GmStudio.Tests;
@@ -81,7 +82,7 @@ public sealed class PageTests : IDisposable
         Assert.Contains("href=\"/c/my game\"", html);
         Assert.Contains("href=\"/t/my%20game/a\"", html);
         Assert.DoesNotContain("Make canon", html);
-        Assert.Equal(type == ThreadType.Pc, html.Contains(">Player\n") || html.Contains(">Player\r\n"));
+        Assert.Equal(type == ThreadType.Pc, html.Contains(">Player<"));
         Assert.Contains("wasn&#x27;t found", (await Render(typeof(ThreadPage), new() { ["Slug"] = "my game", ["Name"] = "nobody" })).Replace("wasn't", "wasn&#x27;t"));
     }
 
@@ -99,7 +100,7 @@ public sealed class PageTests : IDisposable
 
     private async Task<string> Render(Type page, Dictionary<string, object?> parameters, string url = "")
     {
-        var services = new ServiceCollection().AddLogging()
+        var services = new ServiceCollection().AddLogging().AddMudServices()
             .AddSingleton(store)
             .AddSingleton<IConfiguration>(new ConfigurationBuilder().Build())
             .AddSingleton<ClaudeCode>()

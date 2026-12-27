@@ -8,7 +8,7 @@
         @if (chat.Messages.Count == 0 && !busy)
         {
             <p class="quiet">@Intro</p>
-            <button @onclick="() => Send(StartPrompt)">@StartLabel</button>
+            <Btn OnClick="() => Send(StartPrompt)">@StartLabel</Btn>
         }
         @foreach (var m in chat.Messages)
         {
@@ -27,23 +27,23 @@
                 <p class="quiet">Keep any you like. They're saved as ideas, never as canon.</p>
                 @foreach (var p in chat.Suggestions)
                 {
-                    <div class="card item" @key="p">
+                    <MudPaper Elevation="0" Class="card item" @key="p">
                         <p>@p.Text</p>
                         <div class="choices">
-                            <button @onclick="() => Answer(p, true)">Keep as an idea</button>
-                            <button @onclick="() => Answer(p, false)">Dismiss</button>
+                            <Btn Size="Size.Small" OnClick="() => Answer(p, true)">Keep as an idea</Btn>
+                            <Btn Size="Size.Small" OnClick="() => Answer(p, false)">Dismiss</Btn>
                         </div>
-                    </div>
+                    </MudPaper>
                 }
             </section>
         }
-        @if (error is not null) { <div class="problem" role="alert">@error</div> }
+        @if (error is not null) { <Problem>@error</Problem> }
     </div>
     <form @onsubmit="() => Send(draft)" onkeydown="studio.enterSends(event)">
-        <textarea rows="3" @bind="draft" @bind:event="oninput" @onkeydown="Key"
-            placeholder="@Placeholder" aria-label="Message Claude"></textarea>
-        @if (busy) { <button type="button" @onclick="Stop">Stop</button> }
-        else { <button class="primary" disabled="@string.IsNullOrWhiteSpace(draft)">Send</button> }
+        <TextArea Lines="3" MaxLines="10" Immediate="true" @bind-Value="draft" OnKeyDown="Key"
+            Placeholder="@Placeholder" aria-label="Message Claude" />
+        @if (busy) { <Btn OnClick="Stop">Stop</Btn> }
+        else { <MainBtn ButtonType="ButtonType.Submit" Disabled="@string.IsNullOrWhiteSpace(draft)">Send</MainBtn> }
     </form>
 </aside>
 

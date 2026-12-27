@@ -27,3 +27,6 @@ appsettings.Local.json
 
 # Campaigns. Each one is a repo of its own.
 library/
+
+# Aspire working files
+.aspire/

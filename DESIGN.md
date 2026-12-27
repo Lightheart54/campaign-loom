@@ -407,13 +407,16 @@ Proposed by Claude:
 ## Technology
 
 Decided by the GM on 2026-12-26: .NET 10, MudBlazor for the screens, and Aspire, so that putting the app online
-later is easier. This is planned. The app runs on .NET 8 with its own styles until the conversion is done.
+later is easier. The app was converted the same day.
 
-- **MudBlazor** (9.17 when checked) replaces the hand-written controls. New screens are built in it from the start.
-- **Aspire** (17.0 when checked) adds two small projects: an AppHost, which describes what runs and starts it, and
-  shared defaults for health checks and logs. The app can still be started without the AppHost.
-- An AppHost in C# needs the .NET 10 SDK and Aspire's command-line tool on the PC. Docker is only for parts that
-  run in containers, and this app has none.
+- **MudBlazor** 9.17 draws the controls. `Components/Theme.cs` holds the colors and `Components/Controls.cs` the shared
+  settings for buttons and boxes. New screens use these. The notes box stays a plain text box, because the browser
+  owns the text while the GM types, so typing never waits for the app.
+- **Aspire** 17.0 adds two small projects. `apphost/` describes what runs, and `defaults/` has the shared settings for
+  health checks, logs and measurements. Those go only to the Aspire dashboard on the same PC.
+- To start everything, run `aspire run` in the app folder. To start only the app, run `dotnet run --project app`.
+  Either way it is at localhost:5210, and only this PC can open it. The port is in `app/Properties/launchSettings.json`.
+- This needs the .NET 10 SDK and the Aspire command-line tool. It doesn't need Docker, because nothing runs in containers.
 
 Hosting and sign-in are not being built now. Aspire describes and deploys the app, but doesn't solve these:
 

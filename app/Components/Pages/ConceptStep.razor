@@ -26,58 +26,49 @@
 
             @if (C.Suggested is { } s)
             {
-                <section class="card draft" aria-label="Claude's draft">
+                <MudPaper Elevation="0" role="region" Class="card draft" aria-label="Claude's draft">
                     <h2>@(s.Title ?? "Claude's new summary")</h2>
                     <p>@s.Summary</p>
                     <div class="choices">
-                        <button class="primary" @onclick="UseDraft">Use this wording</button>
-                        <button @onclick="() => { C.Suggested = null; Save(); }">Dismiss</button>
+                        <MainBtn OnClick="UseDraft">Use this wording</MainBtn>
+                        <Btn Size="Size.Small" OnClick="() => { C.Suggested = null; Save(); }">Dismiss</Btn>
                     </div>
-                </section>
+                </MudPaper>
             }
-            <label class="field">Title
-                <input value="@C.Title" @onchange="e => Edit(c => c.Title = Text(e))" />
-            </label>
-            <label class="field">Summary
-                <textarea rows="5" value="@C.Summary" @onchange="e => Edit(c => c.Summary = Text(e))"></textarea>
-            </label>
+            <TextBox Class="field" Label="Title" Value="@C.Title" ValueChanged="@(e => Edit(c => c.Title = Text(e)))" />
+            <TextArea Class="field" Label="Summary" Lines="5" Value="@C.Summary" ValueChanged="@(e => Edit(c => c.Summary = Text(e)))" />
 
             <h2>What it adds</h2>
             @if (C.Pieces.Count == 0) { <p class="quiet">Nothing yet. Ask Claude for a draft, or add your own.</p> }
             @foreach (var p in C.Pieces)
             {
                 var locked = Planner.IsLocked(campaign, p);
-                <article class="card item @(p.Decision is Decision.Idea or Decision.Dropped ? "codified" : "")" @key="p.Id">
+                <MudPaper Elevation="0" role="article" Class="@("card item " + (p.Decision is Decision.Idea or Decision.Dropped ? "codified" : ""))" @key="p.Id">
                     @if (locked) { <p><LinkedText Campaign="campaign" Text="@p.Text" /></p><p class="quiet">Already settled in play.</p> }
                     else
                     {
-                        <textarea rows="2" aria-label="Piece" value="@p.Text" @onchange="e => Reword(p, Text(e))"></textarea>
+                        <TextArea Lines="2" aria-label="Piece" Value="@p.Text" ValueChanged="@(e => Reword(p, Text(e)))" />
                         <p class="quiet">@(p.Source == "claude" ? "Claude's idea." : "Your idea.") @(p.Entry is null ? "" : ThreadTitle(p.Thread))</p>
                         <div class="choices" role="group" aria-label="Decision">
                             @foreach (var (value, label) in Labels)
                             {
-                                <button aria-pressed="@(p.Decision == value ? "true" : "false")" @onclick="() => Decide(p, value)">@label</button>
+                                <Choice On="@(p.Decision == value)" OnClick="() => Decide(p, value)">@label</Choice>
                             }
                         </div>
                         @if (p.Entry is null && p.Decision != Decision.Dropped)
                         {
-                            <label class="field">Thread
-                                <select value="@(p.Thread ?? "")" @onchange="e => Edit(_ => p.Thread = Text(e))">
-                                    <option value="">Choose a thread</option>
-                                    @foreach (var t in Planner.PickedThreads(campaign, session)) { <option value="@t.Key">@t.Title</option> }
-                                </select>
-                            </label>
+                            <ThreadPicker Value="@p.Thread" ValueChanged="@(v => Edit(_ => p.Thread = v))" Threads="Planner.PickedThreads(campaign, session)" />
                         }
                     }
-                </article>
+                </MudPaper>
             }
             <form class="add" @onsubmit="AddOwn">
-                <input @bind="newPiece" @bind:event="oninput" placeholder="Something you want to add" aria-label="Something you want to add" />
-                <button disabled="@string.IsNullOrWhiteSpace(newPiece)">Add</button>
+                <TextBox Label="Something you want to add" Immediate="true" @bind-Value="newPiece" />
+                <Btn ButtonType="ButtonType.Submit" Disabled="@string.IsNullOrWhiteSpace(newPiece)">Add</Btn>
             </form>
             <footer>
                 <span role="status">@(notice ?? (C.Approved ? "Approved and saved as prepped" : Planner.Blocker(session) ?? "Ready to approve"))</span>
-                <button class="primary" disabled="@(C.Approved || Planner.Blocker(session) is not null)" @onclick="Approve">Approve concept</button>
+                <MainBtn Disabled="@(C.Approved || Planner.Blocker(session) is not null)" OnClick="Approve">Approve concept</MainBtn>
             </footer>
         </main>
 
@@ -95,7 +86,7 @@
     private string newPiece = "";
     private Concept C => session!.Concept ??= new();
 
-    private static string? Text(ChangeEventArgs e) => e.Value?.ToString()?.Trim() is { Length: > 0 } t ? t : null;
+    private static string? Text(string? e) => e?.Trim() is { Length: > 0 } t ? t : null;
 
     private void Edit(Action<Concept> change)
     {

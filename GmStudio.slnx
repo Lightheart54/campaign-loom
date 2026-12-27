@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/app/">
+    <Project Path="app/GmStudio.csproj" />
+  </Folder>
+  <Folder Name="/apphost/">
+    <Project Path="apphost/GmStudio.AppHost.csproj" />
+  </Folder>
+  <Folder Name="/defaults/">
+    <Project Path="defaults/GmStudio.ServiceDefaults.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/GmStudio.Tests.csproj" />
+  </Folder>
+</Solution>
