@@ -12,7 +12,12 @@
         </nav>
     }
     <button type="button" class="search" data-find="true"><span>Find a page or entry</span><kbd>Ctrl K</kbd></button>
-    @if (Sync.Last(Campaign) is { Blocked: null } sync)
+    @if (Sync.Last(Campaign) is { Blocked: null, OnlyHere: true } here)
+    {
+        <a class="@($"sync {(here.Unsaved.Count > 0 ? "some" : "")}")" href="@Urls.SyncUrl(Campaign)" title="This campaign isn't on GitHub">
+            <MudIcon Icon="@Icons.Material.Outlined.Computer" Size="Size.Small" /><span>@(here.Unsaved.Count > 0 ? $"{here.Unsaved.Count} to save" : "On this PC")</span></a>
+    }
+    else if (Sync.Last(Campaign) is { Blocked: null } sync)
     {
         <a class="@($"sync {(sync.Waiting + sync.Incoming.Count > 0 ? "some" : "")}")" href="@Urls.SyncUrl(Campaign)" title="@(sync.Incoming.Count > 0 ? "GitHub has changes that aren't here yet" : sync.Waiting > 0 ? "Changes that aren't on GitHub yet" : "Everything here is on GitHub")">
             <MudIcon Icon="@(sync.Waiting + sync.Incoming.Count > 0 ? Icons.Material.Outlined.CloudSync : Icons.Material.Outlined.CloudDone)" Size="Size.Small" />

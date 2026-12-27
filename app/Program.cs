@@ -17,6 +17,8 @@ builder.Services.AddSingleton(new CampaignStore(library));
 builder.Services.AddSingleton(new ThemeStore(library));
 builder.Services.AddSingleton<ClaudeCode>();
 builder.Services.AddSingleton<Sync>();
+builder.Services.AddSingleton(s => new NewCampaigns(s.GetRequiredService<CampaignStore>(), s.GetRequiredService<Sync>(), library,
+    builder.Configuration["ExampleCampaign"]!, available: copy is null));
 
 var app = builder.Build();
 if (copy is not null) app.Lifetime.ApplicationStopped.Register(copy.Dispose);

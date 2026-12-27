@@ -113,13 +113,13 @@ public static class ThreadEditor
         return new(threads, sessions);
     }
 
-    internal static string FileName(string title)
+    internal static string FileName(string title, string unnamed = "thread")
     {
         var plain = new string(title.Normalize(NormalizationForm.FormD)
             .Where(ch => CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark).ToArray()).ToLowerInvariant();
         var name = Regex.Replace(plain.Replace("'", ""), "[^a-z0-9]+", "-").Trim('-');
         if (name.Length > 60) name = name[..60].Trim('-');
         // Windows reserves a few names, such as con and nul.
-        return name.Length == 0 ? "thread" : Regex.IsMatch(name, "^(con|prn|aux|nul|com[0-9]|lpt[0-9])$") ? $"{name}-1" : name;
+        return name.Length == 0 ? unnamed : Regex.IsMatch(name, "^(con|prn|aux|nul|com[0-9]|lpt[0-9])$") ? $"{name}-1" : name;
     }
 }
