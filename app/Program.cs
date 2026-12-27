@@ -1,8 +1,8 @@
-using FractalStories.Campaigns;
-using FractalStories.Chat;
-using FractalStories.Components;
-using FractalStories.GitHub;
-using FractalStories.ServiceDefaults;
+using CampaignLoom.Campaigns;
+using CampaignLoom.Chat;
+using CampaignLoom.Components;
+using CampaignLoom.GitHub;
+using CampaignLoom.ServiceDefaults;
 using Microsoft.AspNetCore.DataProtection;
 using MudBlazor.Services;
 
@@ -28,13 +28,13 @@ async Task<NextFolder?> Start(NextFolder? change)
     // "TryCopyOf" runs the app on a throwaway copy of one campaign, and leaves the real ones alone.
     var copy = builder.Configuration["TryCopyOf"] is { Length: > 0 } original ? new Throwaway(Path.Combine(builder.Environment.ContentRootPath, original)) : null;
     var data = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create);
-    var settings = copy?.Library ?? Path.Combine(data, "FractalStories");
+    var settings = copy?.Library ?? Places.BringSettings(Path.Combine(data, "FractalStories"), Path.Combine(data, "CampaignLoom"));
     // "CampaignsPath" makes the app use one folder, whatever the GM chose.
     var places = copy is not null ? Places.Fixed(copy.Library, settings, home)
         : builder.Configuration["CampaignsPath"] is { Length: > 0 } told ? Places.Fixed(Path.Combine(home, told), settings, home)
-        : Places.Find(settings, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Fractal Stories"), home, Path.Combine(home, "..", "library"), change);
+        : Places.Find(settings, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Campaign Loom"), home, Path.Combine(home, "..", "library"), change);
     // Without the campaigns folder, the first page only says so. An empty stand-in keeps the rest of the app from making a new one.
-    var standIn = places.Missing ? Directory.CreateTempSubdirectory("fractal-stories-none-").FullName : null;
+    var standIn = places.Missing ? Directory.CreateTempSubdirectory("campaign-loom-none-").FullName : null;
     var library = standIn ?? places.Library;
     using var store = new CampaignStore(library);
     builder.Services.AddSingleton(places);
@@ -42,10 +42,11 @@ async Task<NextFolder?> Start(NextFolder? change)
     builder.Services.AddSingleton(new ThemeStore(settings, old: library));
     builder.Services.AddSingleton<ClaudeCode>();
     // On Windows only this account can decrypt the sign-in.
-    builder.Services.AddDataProtection().SetApplicationName("FractalStories");
+    builder.Services.AddDataProtection().SetApplicationName("CampaignLoom");
     builder.Services.AddSingleton(s => new GitHubAccount(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, s.GetRequiredService<IDataProtectionProvider>(),
         copy is null ? builder.Configuration["GitHub:ClientId"] : null, Path.Combine(settings, "github-sign-in"), appName: builder.Configuration["GitHub:AppName"],
-        old: copy is null ? OldSignIn.OnThisPc() : null));
+        // Where the sign-in was while the app was called Fractal Stories, and GM Studio before that.
+        old: copy is null ? [Path.Combine(data, "FractalStories", "github-sign-in"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GmStudio", "github-sign-in")] : null));
     builder.Services.AddSingleton<Sync>();
     builder.Services.AddSingleton(s => new NewCampaigns(s.GetRequiredService<CampaignStore>(), s.GetRequiredService<Sync>(), library,
         builder.Configuration["ExampleCampaign"]!, available: copy is null && !places.Missing));

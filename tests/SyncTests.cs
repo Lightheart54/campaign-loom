@@ -1,8 +1,8 @@
 using System.Diagnostics;
-using FractalStories.Campaigns;
+using CampaignLoom.Campaigns;
 using Xunit;
 
-namespace FractalStories.Tests;
+namespace CampaignLoom.Tests;
 
 /// <summary>Uses throwaway repositories on disk: one stands in for GitHub, and "other" for another PC.</summary>
 public sealed class SyncTests : IDisposable

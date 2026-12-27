@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace FractalStories.Campaigns;
+namespace CampaignLoom.Campaigns;
 
 public record ThreadChange(IReadOnlyCollection<CampaignThread> Threads, IReadOnlyCollection<Session> Sessions);
 

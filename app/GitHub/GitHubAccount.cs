@@ -7,7 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.DataProtection;
 
-namespace FractalStories.GitHub;
+namespace CampaignLoom.GitHub;
 
 /// <summary>What the GM has to do on GitHub to sign in: open the page and enter the code.</summary>
 public sealed record SignInCode(string Code, string Page, DateTime Expires, string Device, int Wait);
@@ -21,33 +21,19 @@ public sealed record OnlineCampaign(string Repository, string Name, string Url, 
 /// <summary>The campaigns that were found, or why GitHub couldn't be asked. Others counts repositories that hold something else, and Unread those GitHub didn't open.</summary>
 public sealed record OnlineCampaigns(List<OnlineCampaign> Found, int Others = 0, int Unread = 0, string? Problem = null);
 
-/// <summary>Where the sign-in was kept while the app was called GM Studio, and what can read it.</summary>
-public sealed record OldSignIn(string File, IDataProtector Protector)
-{
-    /// <summary>Null if there is none on this PC.</summary>
-    public static OldSignIn? OnThisPc()
-    {
-        var file = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GmStudio", "github-sign-in");
-        if (!System.IO.File.Exists(file)) return null;
-        // The app's old name is part of the key.
-        var services = new ServiceCollection();
-        services.AddDataProtection().SetApplicationName("GmStudio");
-        return new(file, services.BuildServiceProvider().GetRequiredService<IDataProtectionProvider>().CreateProtector("GmStudio.GitHub.SignIn"));
-    }
-}
-
 /// <summary>
-/// The GM's GitHub sign-in, through Fractal Stories's GitHub App. The GM enters a code on GitHub, which needs no secret in this
+/// The GM's GitHub sign-in, through Campaign Loom's GitHub App. The GM enters a code on GitHub, which needs no secret in this
 /// app. The sign-in is kept encrypted in one file outside the library. It is sent to GitHub and nowhere else, and is never
-/// logged or put in an error.
+/// logged or put in an error. Old holds the sign-ins of GitHub Apps this app no longer uses. They can't be renewed, so they
+/// are only removed, once the GM has connected again.
 /// </summary>
-public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider protection, string? clientId, string file, TimeProvider? time = null, string? appName = null, OldSignIn? old = null)
+public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider protection, string? clientId, string file, TimeProvider? time = null, string? appName = null, IReadOnlyList<string>? old = null)
 {
     private sealed record Saved(string Token, DateTimeOffset Expires, string Refresh, DateTimeOffset RefreshExpires, string Login, long Id);
     private sealed class SignInException(string message) : Exception(message);
 
     // Changing this would make every saved sign-in unreadable.
-    private readonly IDataProtector protector = protection.CreateProtector("FractalStories.GitHub.SignIn");
+    private readonly IDataProtector protector = protection.CreateProtector("CampaignLoom.GitHub.SignIn");
     private readonly TimeProvider clock = time ?? TimeProvider.System;
     private readonly SemaphoreSlim gate = new(1, 1);
     private Saved? saved;
@@ -75,7 +61,7 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
     /// <summary>Asks GitHub for a code. The problem is null if there is one.</summary>
     public async Task<(SignInCode? Code, string? Problem)> Begin(CancellationToken cancel = default)
     {
-        if (!Available) return (null, "This copy of Fractal Stories isn't set up to connect to GitHub.");
+        if (!Available) return (null, "This copy of Campaign Loom isn't set up to connect to GitHub.");
         try
         {
             var r = await Ask("https://github.com/login/device/code", new() { ["client_id"] = clientId! }, cancel);
@@ -118,7 +104,11 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
                 if (!reply.IsSuccessStatusCode) return "GitHub accepted the code, but didn't say who you are. Try again.";
                 var user = (await reply.Content.ReadFromJsonAsync<JsonNode>(cancel))!;
                 await gate.WaitAsync(cancel);
-                try { Keep(fresh with { Login = (string)user["login"]!, Id = (long)user["id"]! }); }
+                try
+                {
+                    Keep(fresh with { Login = (string)user["login"]!, Id = (long)user["id"]! });
+                    RemoveOld();
+                }
                 finally { gate.Release(); }
             }
             catch (Exception e) when (Unreachable(e, cancel)) { return Offline; }
@@ -206,7 +196,7 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
             using var reply = await Call(HttpMethod.Post, "user/repos", token, new JsonObject { ["name"] = name, ["private"] = true, ["auto_init"] = false }, cancel);
             if (reply.StatusCode is HttpStatusCode.UnprocessableEntity or HttpStatusCode.Forbidden or HttpStatusCode.NotFound && await Find(name, token, cancel) is { } there) return new(there, null);
             if (reply.StatusCode == HttpStatusCode.UnprocessableEntity) return new(null, $"GitHub didn't accept the name {name}. You may already have a repository with that name.");
-            if (reply.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound) return new(null, "Fractal Stories isn't allowed to make a repository in your account.", true);
+            if (reply.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound) return new(null, "Campaign Loom isn't allowed to make a repository in your account.", true);
             if (reply.StatusCode == HttpStatusCode.Unauthorized)
             {
                 // Taken back on GitHub, so it is no use here either.
@@ -307,7 +297,7 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
     {
         using var ask = new HttpRequestMessage(HttpMethod.Post, url) { Content = new FormUrlEncodedContent(fields) };
         ask.Headers.Accept.Add(new("application/json"));
-        ask.Headers.UserAgent.Add(new ProductInfoHeaderValue("Fractal-Stories", null));
+        ask.Headers.UserAgent.Add(new ProductInfoHeaderValue("Campaign-Loom", null));
         using var reply = await http.SendAsync(ask, cancel);
         // Some refusals come with an error status, and say why in the same way.
         if ((int)reply.StatusCode >= 500) throw new HttpRequestException("unavailable");
@@ -318,7 +308,7 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
     {
         using var ask = new HttpRequestMessage(method, $"https://api.github.com/{path}") { Content = body is null ? null : JsonContent.Create(body) };
         ask.Headers.Accept.Add(new("application/vnd.github+json"));
-        ask.Headers.UserAgent.Add(new ProductInfoHeaderValue("Fractal-Stories", null));
+        ask.Headers.UserAgent.Add(new ProductInfoHeaderValue("Campaign-Loom", null));
         ask.Headers.Authorization = new("Bearer", token);
         return await http.SendAsync(ask, cancel);
     }
@@ -331,25 +321,12 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
             try
             {
                 if (File.Exists(file)) saved = JsonSerializer.Deserialize<Saved>(protector.Unprotect(File.ReadAllText(file)));
-                else if (old is not null && File.Exists(old.File)) Adopt(old);
             }
             // Copied from another PC or damaged, so it can't be used. The GM connects again.
             catch (Exception e) when (e is CryptographicException or JsonException or IOException or UnauthorizedAccessException) { }
             read = true;
             return saved;
         }
-    }
-
-    /// <summary>Moves a sign-in from its old place. The old one is removed only once the new one can be read.</summary>
-    private void Adopt(OldSignIn old)
-    {
-        if (JsonSerializer.Deserialize<Saved>(old.Protector.Unprotect(File.ReadAllText(old.File))) is not { } found) return;
-        saved = found;
-        Keep(found);
-        if (JsonSerializer.Deserialize<Saved>(protector.Unprotect(File.ReadAllText(file))) != found) return;
-        File.Delete(old.File);
-        var folder = Path.GetDirectoryName(old.File)!;
-        if (!Directory.EnumerateFileSystemEntries(folder).Any()) Directory.Delete(folder);
     }
 
     private void Keep(Saved s)
@@ -361,11 +338,16 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
         File.Move(temp, file, overwrite: true);
     }
 
+    private void RemoveOld()
+    {
+        foreach (var gone in old ?? [])
+            try { if (File.Exists(gone)) File.Delete(gone); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* The next sign-in tries again. */ }
+    }
+
     private void Forget()
     {
         (saved, read) = (null, true);
         File.Delete(file);
-        // Otherwise the next start would bring it back.
-        if (old is not null) File.Delete(old.File);
     }
 }

@@ -1,4 +1,4 @@
-# Fractal Stories
+# Campaign Loom
 
 A local web app for running a tabletop campaign. It keeps track of your story threads, and of which facts your players have actually seen. It helps you prepare a session, run it at the table and debrief afterwards. Claude can help at each step, but only you decide what becomes canon.
 
@@ -48,21 +48,21 @@ claude
 
 Follow the steps to sign in, then type `/exit`. Everything except the chat and Claude's suggestions works without this.
 
-### 4. Get Fractal Stories
+### 4. Get Campaign Loom
 
-Run this in the folder where you want Fractal Stories to live:
+Run this in the folder where you want Campaign Loom to live:
 
 ```powershell
-git clone https://github.com/Lightheart54/fractal-stories.git
+git clone https://github.com/Lightheart54/campaign-loom.git
 ```
 
 ```powershell
-cd fractal-stories
+cd campaign-loom
 ```
 
 ### 5. Start it
 
-From the `fractal-stories` folder:
+From the `campaign-loom` folder:
 
 ```powershell
 dotnet run --project app
@@ -75,7 +75,7 @@ The first start takes a little longer. When it says `Now listening on`, open htt
 This is optional. Without it, your campaigns are only on this PC. You need a free [GitHub account](https://github.com/signup).
 
 1. On the first page, choose **Connect GitHub**. The app shows a code.
-2. Choose **Open GitHub** and enter the code there. GitHub asks you to allow [fractal-stories](https://github.com/apps/fractal-stories), which is this app. Only enter a code that Fractal Stories is showing you right now.
+2. Choose **Open GitHub** and enter the code there. GitHub asks you to allow [campaign-loom](https://github.com/apps/campaign-loom), which is this app. Only enter a code that Campaign Loom is showing you right now.
 3. The first time, the app also asks you to choose which repositories it may use. It can always use the ones it makes, so you don't have to add any others.
 
 You do this once on each PC. The app renews the sign-in by itself, and asks you to connect again if you haven't used it for about six months.
@@ -86,17 +86,17 @@ You do this once on each PC. The app renews the sign-in by itself, and asks you 
 
 ## Make a campaign
 
-On the first page, choose **New campaign** and give it a name. Or choose **Try the example** for a copy of [*The Empty Ferry*](https://github.com/Lightheart54/fractal-stories-example), a small made-up campaign with two sessions played and a third ready to run. Its README lists what to look at. The copy is yours, so change anything you like.
+On the first page, choose **New campaign** and give it a name. Or choose **Try the example** for a copy of [*The Empty Ferry*](https://github.com/Lightheart54/campaign-loom-example), a small made-up campaign with two sessions played and a third ready to run. Its README lists what to look at. The copy is yours, so change anything you like.
 
-Campaigns are kept in a **Fractal Stories** folder in your Windows user folder. The first page shows where, and **Change** moves them to another folder. It copies and checks everything first, and leaves the old copies for you to delete. A new campaign is a folder in there. If GitHub is connected, leave **Keep a private copy on GitHub** ticked to put it there too.
+Campaigns are kept in a **Campaign Loom** folder in your Windows user folder. The first page shows where, and **Change** moves them to another folder. It copies and checks everything first, and leaves the old copies for you to delete. A new campaign is a folder in there. If GitHub is connected, leave **Keep a private copy on GitHub** ticked to put it there too.
 
 For a campaign that is only on this PC, open **On this PC** in the top bar and choose **Put this on GitHub**.
 
 ## Import a campaign from GitHub
 
-On the first page, choose **Import from GitHub**. It lists every repository that Fractal Stories may use and that has a `campaign.md`. Choose **Import** to put a copy on this PC, with its whole history. It then syncs with the same repository. Chats aren't on GitHub, so they don't come with it.
+On the first page, choose **Import from GitHub**. It lists every repository that Campaign Loom may use and that has a `campaign.md`. Choose **Import** to put a copy on this PC, with its whole history. It then syncs with the same repository. Chats aren't on GitHub, so they don't come with it.
 
-If a campaign isn't listed, follow the link at the bottom of that page to let Fractal Stories use its repository, then look again.
+If a campaign isn't listed, follow the link at the bottom of that page to let Campaign Loom use its repository, then look again.
 
 ## Delete a campaign from this PC
 
@@ -112,10 +112,10 @@ The top bar shows whether there's anything to sync. Open it to see what has chan
 dotnet run --project app --launch-profile example
 ```
 
-This opens a throwaway copy of the example at http://localhost:5211. Each start is a fresh copy. It needs the example in `library/fractal-stories-example`:
+This opens a throwaway copy of the example at http://localhost:5211. Each start is a fresh copy. It needs the example in `library/campaign-loom-example`:
 
 ```powershell
-git clone https://github.com/Lightheart54/fractal-stories-example.git library/fractal-stories-example
+git clone https://github.com/Lightheart54/campaign-loom-example.git library/campaign-loom-example
 ```
 
 ## Add a campaign with Git
@@ -123,7 +123,7 @@ git clone https://github.com/Lightheart54/fractal-stories-example.git library/fr
 You only need this for a campaign that you don't want to import with **Connect GitHub**. Clone its repository into your campaigns folder, in a folder of its own:
 
 ```powershell
-git clone https://github.com/YOUR-GITHUB-NAME/YOUR-CAMPAIGN.git "$HOME\Fractal Stories\YOUR-CAMPAIGN"
+git clone https://github.com/YOUR-GITHUB-NAME/YOUR-CAMPAIGN.git "$HOME\Campaign Loom\YOUR-CAMPAIGN"
 ```
 
 The first page shows where your campaigns folder is, if you have changed it.
@@ -156,7 +156,7 @@ Use `item-card` instead for an item, or `read-aloud` for text to read out. Scrip
 
 ## Update
 
-Stop the app, then run these from the `fractal-stories` folder and start it again:
+Stop the app, then run these from the `campaign-loom` folder and start it again:
 
 ```powershell
 git pull
@@ -172,7 +172,7 @@ winget upgrade -e --id Anthropic.ClaudeCode
 dotnet test tests
 ```
 
-Three of them use the example campaign, and are skipped when it isn't in `library/fractal-stories-example`.
+Three of them use the example campaign, and are skipped when it isn't in `library/campaign-loom-example`.
 
 ## Safety
 
@@ -190,9 +190,9 @@ Three of them use the example campaign, and are skipped when it isn't in `librar
 | The GitHub sign-in has ended | Choose **Connect GitHub** on the first page again. |
 | GitHub didn't accept this PC's sign-in | This is a campaign you cloned yourself, which uses Git's own sign-in. Run `git push` in the campaign's folder once. |
 | Git asks who you are | Connect GitHub, or do step 2. |
-| The address is already in use | Fractal Stories is already running in another window. |
+| The address is already in use | Campaign Loom is already running in another window. |
 | A campaign you added isn't in the list | Check that it is in your campaigns folder, which the first page shows, with its `campaign.md` directly inside its own folder. |
 
 ## License
 
-Copyright (C) 2026 Cullen Sarles. Fractal Stories is free software under the [GNU Affero General Public License, version 3](LICENSE). You can use, change and share it. If you share a changed version, or let others use one over a network, you have to offer them its source under the same license. It comes with no warranty. Your campaigns are yours, and the license doesn't cover them.
+Copyright (C) 2026 Cullen Sarles. Campaign Loom is free software under the [GNU Affero General Public License, version 3](LICENSE). You can use, change and share it. If you share a changed version, or let others use one over a network, you have to offer them its source under the same license. It comes with no warranty. Your campaigns are yours, and the license doesn't cover them.

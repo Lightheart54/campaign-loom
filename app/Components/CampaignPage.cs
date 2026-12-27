@@ -1,7 +1,7 @@
-using FractalStories.Campaigns;
+using CampaignLoom.Campaigns;
 using Microsoft.AspNetCore.Components;
 
-namespace FractalStories.Components;
+namespace CampaignLoom.Components;
 
 /// <summary>A page inside a campaign. It always works from the files, and follows changes to them.</summary>
 public abstract class CampaignPage : ComponentBase, IDisposable

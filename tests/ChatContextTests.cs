@@ -1,8 +1,8 @@
-using FractalStories.Campaigns;
-using FractalStories.Chat;
+using CampaignLoom.Campaigns;
+using CampaignLoom.Chat;
 using Xunit;
 
-namespace FractalStories.Tests;
+namespace CampaignLoom.Tests;
 
 public class ChatContextTests
 {
@@ -141,7 +141,7 @@ public class ChatContextTests
     [Fact]
     public void A_thread_can_have_several_chats_that_remember_their_picks()
     {
-        var root = Directory.CreateTempSubdirectory("fractal-stories").FullName;
+        var root = Directory.CreateTempSubdirectory("campaign-loom").FullName;
         try
         {
             Assert.Empty(ChatLog.Extra(root, "thread-a"));

@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace FractalStories.Campaigns;
+namespace CampaignLoom.Campaigns;
 
 /// <summary>Small things the app remembers on this PC, in .studio/. None of it is part of the campaign.</summary>
 public static class Remembered

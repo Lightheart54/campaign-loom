@@ -1,6 +1,6 @@
-using FractalStories.Campaigns;
+using CampaignLoom.Campaigns;
 
-namespace FractalStories.Components;
+namespace CampaignLoom.Components;
 
 /// <summary>What the boxes in notes.js know while the GM types: the pages to link to, and the names to point out.</summary>
 public static class Writing

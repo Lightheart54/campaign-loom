@@ -1,12 +1,12 @@
-using FractalStories.Campaigns;
-using FractalStories.Chat;
+using CampaignLoom.Campaigns;
+using CampaignLoom.Chat;
 using Xunit;
 
-namespace FractalStories.Tests;
+namespace CampaignLoom.Tests;
 
 public sealed class WorkspaceTests : IDisposable
 {
-    private readonly string root = Directory.CreateTempSubdirectory("fractal-stories").FullName;
+    private readonly string root = Directory.CreateTempSubdirectory("campaign-loom").FullName;
     private readonly CampaignStore store;
 
     public WorkspaceTests()

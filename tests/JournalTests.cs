@@ -1,7 +1,7 @@
-using FractalStories.Campaigns;
+using CampaignLoom.Campaigns;
 using Xunit;
 
-namespace FractalStories.Tests;
+namespace CampaignLoom.Tests;
 
 public class JournalTests
 {
@@ -167,7 +167,7 @@ public class JournalTests
     [Fact]
     public void A_journal_survives_saving_and_loading()
     {
-        var root = Directory.CreateTempSubdirectory("fractal-stories").FullName;
+        var root = Directory.CreateTempSubdirectory("campaign-loom").FullName;
         try
         {
             Directory.CreateDirectory(Path.Combine(root, "g", "threads"));

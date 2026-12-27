@@ -1,11 +1,11 @@
-using FractalStories.Campaigns;
+using CampaignLoom.Campaigns;
 using Xunit;
 
-namespace FractalStories.Tests;
+namespace CampaignLoom.Tests;
 
 public sealed class LinkTests : IDisposable
 {
-    private readonly string root = Directory.CreateTempSubdirectory("fractal-stories").FullName;
+    private readonly string root = Directory.CreateTempSubdirectory("campaign-loom").FullName;
     private readonly CampaignStore store;
 
     public LinkTests()

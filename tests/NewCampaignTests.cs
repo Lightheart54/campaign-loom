@@ -1,8 +1,8 @@
 using System.Diagnostics;
-using FractalStories.Campaigns;
+using CampaignLoom.Campaigns;
 using Xunit;
 
-namespace FractalStories.Tests;
+namespace CampaignLoom.Tests;
 
 /// <summary>A repository on disk stands in for the example on GitHub, so nothing here needs the internet.</summary>
 public sealed class NewCampaignTests : IDisposable

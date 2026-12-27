@@ -1,4 +1,4 @@
-# Fractal Stories: design draft
+# Campaign Loom: design draft
 
 Status: all six steps are built. Threads and sessions share one screen, the workspace, and a session is run from At the table. Both follow the mockups in `docs/mockups/`. Campaigns are made, imported from GitHub, synced and deleted from this PC in the app. Table feedback, explained secrets and forking entries are planned, not built: see "Draft: journals and working canon". Checked against parts of six chats from two real
 campaigns. No real campaign's content belongs in this repository, so the names and examples here are made up.
@@ -8,7 +8,7 @@ campaigns. No real campaign's content belongs in this repository, so the names a
 ## The problem
 
 Prep that never gets said at the table isn't true yet. Long chats lose that distinction: an idea
-from three weeks ago reads the same as something the players witnessed. Fractal Stories records how
+from three weeks ago reads the same as something the players witnessed. Campaign Loom records how
 settled each piece of information is, and uses that to decide what Claude gets told.
 
 ## Certainty
@@ -304,13 +304,13 @@ Asked for by the GM on 2026-12-26. The top bar shows how many changes aren't on 
 
 ## Where things are kept
 
-Asked for by the GM on 2026-12-27, so that Fractal Stories can become an installed app: an update replaces the app's folder, so nothing of the GM's can be in it.
+Asked for by the GM on 2026-12-27, so that Campaign Loom can become an installed app: an update replaces the app's folder, so nothing of the GM's can be in it.
 The code is `Campaigns/Places.cs` and `Campaigns/MoveLibrary.cs`.
 
 | What | Where |
 |:--|:--|
-| Campaigns, with their chats and backups | `Fractal Stories` in the GM's user folder, or a folder they choose |
-| Colors, the GitHub sign-in, and which campaigns folder to use | `%AppData%\FractalStories` |
+| Campaigns, with their chats and backups | `Campaign Loom` in the GM's user folder, or a folder they choose |
+| Colors, the GitHub sign-in, and which campaigns folder to use | `%AppData%\CampaignLoom` |
 
 - It isn't Documents, because OneDrive often syncs that and can damage a Git repository. The app warns about synced and network folders, and refuses its own
   folder, a folder in another Git repository and a whole drive.
@@ -321,7 +321,9 @@ The code is `Campaigns/Places.cs` and `Campaigns/MoveLibrary.cs`.
 - If the folder is gone, such as on an unplugged drive, the first page says so. It never makes an empty one in its place.
 - Campaigns that are still in `library` beside the app stay in use there until the GM moves them. For whoever works on the app, `library` stays the place for the example.
 - `CampaignsPath` in the settings or on the command line makes the app use one folder, whatever the GM chose.
-- The sign-in of the app's old name, in `%LocalAppData%\GmStudio`, is moved the first time it is needed, and removed there once the new one can be read.
+- The app was called Fractal Stories for a few hours on 2026-12-27. On the first start as Campaign Loom it copies the colors and the choice of campaigns folder from
+  `%AppData%\FractalStories`. Campaigns in the `Fractal Stories` folder stay there, in use, until the GM moves them with **Change**.
+- The sign-in isn't copied, because it belongs to the GitHub App of the old name. The old files are removed once the GM has connected again.
 - Claude Code deletes its conversations after a while. A chat then goes on in a new one, which starts with the messages the app kept.
 
 ## New campaigns
@@ -338,7 +340,7 @@ Asked for by the GM on 2026-12-27. **New campaign** on the first page makes one,
 
 ### Connecting GitHub
 
-The app has a GitHub App. The GM chose that because they want to host Fractal Stories or hand it out as an installable app one day, and one GitHub App can
+The app has a GitHub App. The GM chose that because they want to host Campaign Loom or hand it out as an installable app one day, and one GitHub App can
 serve both. It reaches only the repositories each GM picks and the ones it makes. The code is `GitHub/GitHubAccount.cs`.
 
 - On a PC, the GM signs in by entering a code on GitHub, which needs no secret in the public code. A hosted version would keep a secret on its server.
@@ -352,9 +354,11 @@ serve both. It reaches only the repositories each GM picks and the ones it makes
 - A campaign put on GitHub this way has `gmstudio.signin = github` in its own Git settings on this PC, and syncs with this sign-in. Any other campaign
   keeps using the PC's own Git sign-in.
 - If Git has no name and email on this PC, snapshots use the GitHub name and GitHub's private address.
-- The app was called GM Studio until 2026-12-27. Some names it saves on a PC still say so and have to stay: `gmstudio.signin` and
-  `gm-studio:notes` in the browser. Changing them would lose sync settings or unsaved notes. The sign-in moved from a `GmStudio` folder by itself: see "Where things are kept".
-  The `X-Gm-Studio` header stays too, because a browser can still have the older `notes.js`.
+- The app was called GM Studio until 2026-12-27, and Fractal Stories for a few hours after that. Some names it saves on a PC still have the oldest one and have to stay:
+  `gmstudio.signin`, and `gm-studio:notes` in the browser. Changing them would lose sync settings or unsaved notes. The `X-Gm-Studio` header stays
+  too, because a browser can still have the older `notes.js`.
+- Each name had a GitHub App of its own. A new GitHub App can't use an earlier one's sign-in, or the repositories the earlier one made: the GM connects again and
+  lets the new one use them.
 - `GitHub:ClientId` in `app/appsettings.json` isn't a secret. Without one, nothing about connecting GitHub is shown. Someone who shares a changed version should use
   their own. `GitHub:AppName` is the name in the GitHub App's address, and makes the link to install it exact.
 - Not built: making a repository that an organization owns.
@@ -663,14 +667,14 @@ To keep that possible, file access stays inside the campaign store, and starting
 ## Trying things out
 
 The example campaign, *The Empty Ferry*, is for showing the app and for testing it. It has a repository of its own,
-Lightheart54/fractal-stories-example, and nothing in it comes from a real campaign. Clone it into `library/fractal-stories-example`.
+Lightheart54/campaign-loom-example, and nothing in it comes from a real campaign. Clone it into `library/campaign-loom-example`.
 
 - **By hand:** `dotnet run --project app --launch-profile example` starts the app at localhost:5211 on a throwaway copy, beside
   the real one at 5210. The copy sits in a temporary library, so the real campaigns and the saved colors are out of reach. It has
   no Git history, so it can't be synced. Every start makes a new copy, and stopping the app with Ctrl+C deletes it.
 - **Any other campaign:** set `TryCopyOf` to its folder, such as `../library/my-campaign`. It is only read.
 - **In tests:** `new Throwaway(folder)` makes the same kind of copy. Mark a test that needs the example with `[ExampleFact]`. It is
-  skipped, with the reason, if the example isn't there. `FRACTAL_STORIES_EXAMPLE` can name another folder.
+  skipped, with the reason, if the example isn't there. `CAMPAIGN_LOOM_EXAMPLE` can name another folder.
 - The example has at least one of everything the app keeps track of, and `tests/ExampleTests.cs` checks that. When the file format
   gets something new, add it to the example too.
 - If the app is running and the code has changed, stop it before starting the example, because it locks the built files.

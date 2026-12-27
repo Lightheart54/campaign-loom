@@ -1,4 +1,4 @@
-namespace FractalStories.Campaigns;
+namespace CampaignLoom.Campaigns;
 
 /// <summary>The rules for planning a session: steps 1 to 3. Nothing here creates canon.</summary>
 public static class Planner

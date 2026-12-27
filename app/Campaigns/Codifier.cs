@@ -1,4 +1,4 @@
-namespace FractalStories.Campaigns;
+namespace CampaignLoom.Campaigns;
 
 public record CodifyResult(IReadOnlyCollection<CampaignThread> Threads, int Applied, IReadOnlyList<Entry> Flagged);
 

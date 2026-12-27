@@ -1,8 +1,8 @@
 using System.Text.RegularExpressions;
-using FractalStories.Campaigns;
+using CampaignLoom.Campaigns;
 using Xunit;
 
-namespace FractalStories.Tests;
+namespace CampaignLoom.Tests;
 
 public class MentionTests
 {

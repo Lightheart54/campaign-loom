@@ -1,4 +1,4 @@
-namespace FractalStories.Campaigns;
+namespace CampaignLoom.Campaigns;
 
 /// <summary>
 /// Who knows an entry: only the GM, chosen characters, or all the players. It is separate from how certain the entry is,

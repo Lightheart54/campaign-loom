@@ -1,8 +1,8 @@
-using FractalStories.Campaigns;
-using FractalStories.Components;
+using CampaignLoom.Campaigns;
+using CampaignLoom.Components;
 using Xunit;
 
-namespace FractalStories.Tests;
+namespace CampaignLoom.Tests;
 
 /// <summary>Entries that are Markdown, HTML, plain text or a mix.</summary>
 public class MarkupTests

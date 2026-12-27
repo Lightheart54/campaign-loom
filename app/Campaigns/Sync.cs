@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Text;
-using FractalStories.GitHub;
+using CampaignLoom.GitHub;
 
-namespace FractalStories.Campaigns;
+namespace CampaignLoom.Campaigns;
 
 public sealed record SyncChange(string Path, string Kind, string Title);
 
@@ -530,7 +530,7 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
     private static bool UsesAccount(Campaign c) => Git(c, "config", "--local", "gmstudio.signin").Text.Trim() == "github";
 
     /// <summary>Marks an error that is already in words for the GM.</summary>
-    private const string Said = "fractal-stories: ";
+    private const string Said = "campaign-loom: ";
 
     /// <summary>Runs something that talks to GitHub, with the app's own sign-in if this campaign uses it.</summary>
     internal Reply Online(Campaign c, params string[] args) => Online(c, Patience, args);
@@ -543,7 +543,7 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
         if (token is null) return new(-1, [], Said + problem);
         var r = Feed(c, null, null, ["-c", "credential.helper=", .. args], token, wait);
         if (r.Code != 0 && new[] { "not found", "403", "401", "Authentication failed", "could not read Username", "terminal prompts disabled" }.Any(r.Error.Contains))
-            return r with { Error = Said + "GitHub didn't let Fractal Stories into this campaign's repository. Check on GitHub that the repository still exists and that Fractal Stories may use it, or disconnect GitHub on the first page and connect it again." };
+            return r with { Error = Said + "GitHub didn't let Campaign Loom into this campaign's repository. Check on GitHub that the repository still exists and that Campaign Loom may use it, or disconnect GitHub on the first page and connect it again." };
         return r;
     }
 
@@ -582,7 +582,7 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
         }
         if (clashes.Count > 0) return (null, clashes);
 
-        var index = Path.Combine(Path.GetTempPath(), $"fractal-stories-{Guid.NewGuid():N}");
+        var index = Path.Combine(Path.GetTempPath(), $"campaign-loom-{Guid.NewGuid():N}");
         try
         {
             Must(Feed(c, null, index, "read-tree", head));
@@ -606,7 +606,7 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
     /// <summary>Both sets of changes in one text. Null if they touch the same lines, or the result can't be read.</summary>
     private static string? Combine(Campaign c, byte[] mine, byte[] old, byte[] theirs)
     {
-        var folder = Directory.CreateTempSubdirectory("fractal-stories-merge").FullName;
+        var folder = Directory.CreateTempSubdirectory("campaign-loom-merge").FullName;
         try
         {
             string Put(string name, byte[] bytes) { var p = Path.Combine(folder, name); File.WriteAllBytes(p, bytes); return p; }
@@ -644,7 +644,7 @@ public sealed class Sync(CampaignStore store, GitHubAccount? account = null)
 
     private string Branch(Campaign c)
     {
-        if (closed) throw new GitException("Fractal Stories is about to start over. Try again in a moment.");
+        if (closed) throw new GitException("Campaign Loom is about to start over. Try again in a moment.");
         var prefix = Git(c, "rev-parse", "--show-prefix");
         // A folder that only sits inside another repository, such as the app's own, must never be saved into that one.
         if (prefix.Code != 0 || prefix.Text.Trim().Length > 0) throw new GitException("This campaign isn't in a repository of its own yet, so it can't be saved to GitHub.");
