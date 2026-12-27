@@ -1,0 +1,4 @@
+@inject NavigationManager Nav
+@* Something went wrong with Claude. Its settings are where the GM can put most of it right. *@
+<Problem>@ChildContent <a href="@Urls.ClaudeUrl(Nav)">Claude settings</a></Problem>
+@code { [Parameter] public RenderFragment? ChildContent { get; set; } }

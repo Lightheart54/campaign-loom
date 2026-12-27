@@ -38,15 +38,15 @@ git config --global user.name "YOUR-GITHUB-NAME"
 git config --global user.email "YOUR-GITHUB-EMAIL"
 ```
 
-### 3. Sign in to Claude Code
+### 3. Sign in to Claude Code (optional)
 
-The chat in the app uses Claude Code and its sign-in. You need a paid Claude plan or an Anthropic Console account.
+The chat in the app uses Claude Code and its sign-in. You need a paid Claude plan or an Anthropic Console account. Everything except the chat and Claude's suggestions works without this.
 
 ```powershell
-claude
+claude auth login
 ```
 
-Follow the steps to sign in, then type `/exit`. Everything except the chat and Claude's suggestions works without this.
+The app can also do this for you, and install Claude Code: choose **Set up Claude** on the first page. That page is where you turn Claude off or pick another model too.
 
 ### 4. Get Campaign Loom
 
@@ -178,7 +178,7 @@ winget upgrade -e --id Anthropic.ClaudeCode
 
 ## Build the Windows installer
 
-This makes one file that installs Campaign Loom on a PC without .NET or Git. The chat still needs Claude Code.
+This makes one file that installs Campaign Loom on a PC without .NET or Git. The chat needs Claude Code, which the app helps to install.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File installer/build.ps1
@@ -225,9 +225,9 @@ Three of them use the example campaign, and are skipped when it isn't in `librar
 
 | What you see | What to do |
 |:--|:--|
-| Claude Code was not found | Do step 3. If `claude` works in PowerShell, restart the app from a new PowerShell window. |
+| Claude Code wasn't found, or is signed out | Choose **Claude settings** beside the message. It installs Claude Code, signs you in, or lets you say where it is. |
 | The GitHub sign-in has ended | Choose **Connect GitHub** on the first page again. |
-| GitHub didn't accept this PC's sign-in | This is a campaign you cloned yourself, which uses Git's own sign-in. Run `git push` in the campaign's folder once. |
+| GitHub didn't accept the sign-in that Git has | This is a campaign you cloned yourself, which uses Git's own sign-in. Choose **Use that account** on its Sync page to use the GitHub account connected in the app. |
 | The address is already in use | Campaign Loom is already running in another window, or from its icon. Open http://localhost:5210 to see it. |
 | A campaign you added isn't in the list | Check that it is in your campaigns folder, which the first page shows, with its `campaign.md` directly inside its own folder. |
 | It was saved by a newer version of Campaign Loom | Update the app on this PC. Until then the campaign can't be opened, so nothing in it is changed or lost. |

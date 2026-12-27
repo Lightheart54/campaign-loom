@@ -1,6 +1,7 @@
 @implements IAsyncDisposable
 @inject CampaignStore Store
 @inject IJSRuntime Js
+@inject ClaudeSetup Setup
 @inject ThemeStore Tints
 @inject NavigationManager Nav
 
@@ -22,7 +23,7 @@
                 <h3>@if (item.Note is { Title: not null } named) { <Named Page="named" /> } else { @item.Title }</h3><span class="quiet">@item.By</span>
                 @if (item.Note is { } n && editing != n.Id && n != Opened)
                 {
-                    <TalkButton Label="@($"Talk about the entry from {item.Title}")" OnClick="() => OnTalk.InvokeAsync(n)" />
+                    <TalkButton Label="@($"Talk with Claude about the entry from {item.Title}")" OnClick="() => OnTalk.InvokeAsync(n)" />
                     <MudMenu Icon="@Icons.Material.Filled.MoreHoriz" Dense="true" Size="Size.Small" Class="dots" AriaLabel="@($"Options for the entry from {item.Title}")">
                         <MudMenuItem OnClick="() => Edit(n)">Edit</MudMenuItem>
                         @if (n.Kind is not null) { <MudMenuItem Href="@Urls.EntryUrl(Campaign, n, Page)">Open, to change its name, status or pages</MudMenuItem> }
@@ -94,7 +95,7 @@
                     @* What play established is listed under its session too, and that one is opened. *@
                     <div class="@($"became-card {e.State}")" id="@(e.State is null || e.Settled ? null : e.Name)" @key="e.Id">
                         <div><StateChip State="@e.State" Solid="true" /><Rich Small="true" Class="became-text" Campaign="Campaign" Text="@e.Text" From="Page" /></div>
-                        <div><span>@(e.State == FactState.Retired ? "Dropped since. Claude sees neither version." : e.Early ? "Replaces the crossed-out text. It hasn't come up in play yet." : "Replaces the crossed-out text. Claude uses this version only.")</span>
+                        <div><span>@(e.State == FactState.Retired ? Setup.On ? "Dropped since. Claude sees neither version." : "Dropped since." : e.Early ? "Replaces the crossed-out text. It hasn't come up in play yet." : Setup.On ? "Replaces the crossed-out text. Claude uses this version only." : "Replaces the crossed-out text.")</span>
                             <MudButton Href="@Urls.EntryUrl(Campaign, e, Page)" Variant="Variant.Filled" DropShadow="false" Class="open">Open @Short(e.State)</MudButton></div>
                     </div>
                 }

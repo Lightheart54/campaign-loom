@@ -537,6 +537,21 @@ public sealed partial class Sync(CampaignStore store, GitHubAccount? account = n
     // The setting has the app's old name, because campaigns already on GitHub have it.
     private static bool UsesAccount(Campaign c) => Git(c, "config", "--local", "gmstudio.signin").Text.Trim() == "github";
 
+    /// <summary>For a campaign that somebody put on this PC with Git, which has a sign-in of its own. The Sync page offers UseAccount.</summary>
+    public const string NotLetIn = "GitHub didn't accept the sign-in that Git has on this PC.";
+
+    /// <summary>From now on a campaign syncs with the GitHub account connected in the app. False if its address on GitHub can't be used that way.</summary>
+    public bool UseAccount(Campaign c)
+    {
+        lock (For(c).Gate)
+        {
+            if (UsesAccount(c)) return true;
+            var url = Git(c, "remote", "get-url", "origin").Text.Trim();
+            if (!url.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase)) return false;
+            return Git(c, "config", "gmstudio.signin", "github").Code == 0;
+        }
+    }
+
     /// <summary>Marks an error that is already in words for the GM.</summary>
     private const string Said = "campaign-loom: ";
 
@@ -690,7 +705,7 @@ public sealed partial class Sync(CampaignStore store, GitHubAccount? account = n
         if (e.StartsWith(Said)) return e[Said.Length..];
         if (e.Contains("Could not resolve host") || e.Contains("Failed to connect") || e.Contains("Could not connect") || e.Contains("timed out")) return "GitHub couldn't be reached. Check your connection.";
         if (e.Contains("Authentication failed") || e.Contains("could not read Username") || e.Contains("terminal prompts disabled") || e.Contains("403") || e.Contains("user interaction"))
-            return "GitHub didn't accept this PC's sign-in. Run git fetch in the campaign's folder once to sign in, then try again.";
+            return NotLetIn;
         return e.Trim().Length > 0 ? $"Git said: {e.Trim()}" : "Git stopped without saying why.";
     }
 

@@ -270,6 +270,53 @@ public sealed class PageTests : IDisposable
         Assert.Equal(desktop, (await Render(typeof(Home), [])).Contains("Quit Campaign Loom"));
     }
 
+    [Fact]
+    public async Task Turned_off_nothing_on_the_pages_mentions_claude()
+    {
+        var c = store.Load("my game")!;
+        var (slug, thread) = (c.Slug, new CampaignThread { Key = "threads/plain", Title = "Plain" });
+        var session = new Session { Key = "sessions/s90", Id = "s90", Title = "Session 90", Direction = new() { Tone = "Slow", Confirmed = true }, Step = "table" };
+        session.Picks.Add(new() { Thread = thread.Key, State = PickState.Picked });
+        session.Scenes.Add(new() { Title = "The dock" });
+        Directory.CreateDirectory(Path.Combine(c.Folder, "sessions"));
+        store.Save(c, thread);
+        store.Save(c, session);
+        (Type Page, Dictionary<string, object?> With)[] pages = [(typeof(ThreadPage), new() { ["Slug"] = slug, ["Name"] = "plain" }),
+            .. new[] { typeof(InterviewStep), typeof(ThreadsStep), typeof(ConceptStep), typeof(PrepStep), typeof(Debrief), typeof(TablePage) }
+                .Select(p => (p, new Dictionary<string, object?> { ["Slug"] = slug, ["SessionId"] = "s90" }))];
+        foreach (var (page, with) in pages)
+        {
+            claude = true;
+            Assert.Contains("Claude", await Render(page, with));
+            claude = false;
+            var html = await Render(page, with);
+            Assert.DoesNotContain("wasn't found", System.Net.WebUtility.HtmlDecode(html));
+            Assert.DoesNotContain("Claude", html);
+        }
+    }
+
+    [Fact]
+    public async Task The_guide_and_the_claude_page_open_with_and_without_claude()
+    {
+        foreach (var on in new[] { true, false })
+        {
+            claude = on;
+            Assert.Contains("Working canon", await Render(typeof(GuidePage), []));
+            var html = await Render(typeof(ClaudePage), [], "claude?back=%2F%2Fevil.example");
+            Assert.Equal(on, html.Contains("What Claude sees"));
+            Assert.DoesNotContain("evil.example", html);
+            Assert.Contains(on ? "Claude is turned on" : "Set up Claude", await Render(typeof(Home), []));
+        }
+    }
+
+    private bool claude = true;
+    private ClaudeSetup Claude(bool on)
+    {
+        var setup = new ClaudeSetup(root, new ConfigurationBuilder().Build(), []);
+        setup.Use(on);
+        return setup;
+    }
+
     private Places? places;
     private sealed class FakeLife : Microsoft.Extensions.Hosting.IHostApplicationLifetime
     {
@@ -289,7 +336,7 @@ public sealed class PageTests : IDisposable
         var services = new ServiceCollection().AddLogging().AddMudServices()
             .AddSingleton(store).AddSingleton(new ThemeStore(root))
             .AddSingleton<IConfiguration>(new ConfigurationBuilder().Build())
-            .AddSingleton<ClaudeCode>().AddSingleton<Sync>().AddSingleton(places ?? Places.Fixed(root, root, root)).AddSingleton<Microsoft.Extensions.Hosting.IHostApplicationLifetime, FakeLife>().AddSingleton(account).AddSingleton(launch)
+            .AddSingleton(Claude(claude)).AddSingleton<ClaudeCode>().AddSingleton<Sync>().AddSingleton(places ?? Places.Fixed(root, root, root)).AddSingleton<Microsoft.Extensions.Hosting.IHostApplicationLifetime, FakeLife>().AddSingleton(account).AddSingleton(launch)
             .AddSingleton(s => new NewCampaigns(store, s.GetRequiredService<Sync>(), root, "nowhere"))
             .AddSingleton<NavigationManager>(new FakeNavigation(url))
             .AddSupplyValueFromQueryProvider()

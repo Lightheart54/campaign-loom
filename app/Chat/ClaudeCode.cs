@@ -17,8 +17,11 @@ public record ChatLost() : ChatFailed("Claude no longer has this conversation. S
 /// Runs the installed Claude Code for one turn at a time, using whatever sign-in it already has.
 /// It gets no tools, so it can only see the brief it is sent and cannot change files.
 /// </summary>
-public class ClaudeCode(IConfiguration config)
+public class ClaudeCode(ClaudeSetup setup)
 {
+    // Every place that shows a problem with Claude has a link to its settings below it: see ClaudeProblem.
+    private const string Missing = "Claude Code wasn't found on this PC.";
+
     /// <summary>
     /// Sends one message. If the conversation to go on with is gone, a new one starts from what was said before, as this app kept it.
     /// </summary>
@@ -41,29 +44,23 @@ public class ClaudeCode(IConfiguration config)
         string? resume, [EnumeratorCancellation] CancellationToken cancel)
     {
         var utf8 = new UTF8Encoding(false);
-        var start = new ProcessStartInfo(config["Claude:Path"] is { Length: > 0 } p ? p : "claude")
-        {
-            WorkingDirectory = folder,
-            RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
-            StandardInputEncoding = utf8, StandardOutputEncoding = utf8, StandardErrorEncoding = utf8,
-            UseShellExecute = false, CreateNoWindow = true,
-        };
+        if ((setup.Program ?? setup.Find()) is not { } program) { yield return new ChatFailed(Missing); yield break; }
+        var start = ClaudeSetup.Quietly(program);
+        start.WorkingDirectory = folder;
+        start.StandardInputEncoding = start.StandardOutputEncoding = start.StandardErrorEncoding = utf8;
         string[] args = ["-p", "--output-format", "stream-json", "--verbose", "--include-partial-messages",
             "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--system-prompt", instructions];
         foreach (var a in args) start.ArgumentList.Add(a);
         if (resume is not null) { start.ArgumentList.Add("--resume"); start.ArgumentList.Add(resume); }
-        if (config["Claude:Model"] is { Length: > 0 } model) { start.ArgumentList.Add("--model"); start.ArgumentList.Add(model); }
+        if (setup.Model is { } model) { start.ArgumentList.Add("--model"); start.ArgumentList.Add(model); }
 
-        // Set when the app itself is started from a Claude Code session; the child must not inherit them.
-        start.Environment.Remove("CLAUDECODE");
-        start.Environment.Remove("CLAUDE_CODE_ENTRYPOINT");
         // Personal memory would bring back the untracked context this app exists to keep out.
         start.Environment["CLAUDE_CODE_DISABLE_AUTO_MEMORY"] = "1";
 
         using var process = new Process { StartInfo = start };
         string? startError = null;
         try { process.Start(); }
-        catch (Win32Exception) { startError = "Claude Code was not found. Install it, or set Claude:Path in appsettings.json."; }
+        catch (Win32Exception) { startError = Missing; }
         if (startError is not null) { yield return new ChatFailed(startError); yield break; }
 
         using var stop = cancel.Register(() => { try { process.Kill(true); } catch (InvalidOperationException) { } });
@@ -129,9 +126,9 @@ public class ClaudeCode(IConfiguration config)
                 if (root.TryGetProperty("errors", out var errors) && errors.ToString().Contains("No conversation found")) return new ChatLost();
                 if (root.TryGetProperty("is_error", out var bad) && bad.GetBoolean())
                     return new ChatFailed(message.Contains("not_found_error") && message.Contains("model")
-                        ? "This Claude model isn't available. Change Claude:Model in appsettings.json, then restart the app."
+                        ? "The Claude model you chose isn't available to you. Choose another one."
                         : message.Contains("/login") || message.Contains("authentication")
-                        ? "Claude Code is signed out. Run claude in a terminal, type /login, then try again."
+                        ? "Claude Code is signed out. Sign in, then try again."
                         : message.Length > 0 ? message : "Claude Code reported an error.");
                 return new ChatDone(root.GetProperty("session_id").GetString()!, message);
             default: return null;

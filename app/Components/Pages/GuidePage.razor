@@ -1,0 +1,56 @@
+@page "/guide"
+@inject ClaudeSetup Setup
+@* The words the app uses, on one page. *@
+
+<PageTitle>Guide</PageTitle>
+<main class="page plain">
+    <a href="@Urls.Back(Back)">← Back</a>
+    <h1>Guide</h1>
+    <p>Campaign Loom keeps track of what your players know, what you've planned and what is still only an idea, so you can prepare the next session without mixing them up.</p>
+
+    <h2>What a campaign is made of</h2>
+    <dl>
+        <dt>Page</dt><dd>One thing in your campaign: a character, a place, some loot or a story thread. Pages are listed on the left.</dd>
+        <dt>Thread</dt><dd>A storyline that runs through several sessions, such as a debt someone has to pay. You pick the ones each session uses. Characters are used the same way.</dd>
+        <dt>Entry</dt><dd>A piece of text on a page. One entry can show on several pages. It can also be a stat block, table, map, handout or rule with a name of its own.</dd>
+        <dt>Journal</dt><dd>The entries on a page, newest first. A new one is just a note until you say what it is.</dd>
+        <dt>Link</dt><dd>Type [[ to link to a page. Linked pages are listed under Connected threads.</dd>
+        <dt>Scene</dt><dd>A part of a session: what you read aloud, what might happen, who is there and which secrets are in play.</dd>
+    </dl>
+
+    <h2>How settled something is</h2>
+    <p>Select words in an entry to make them one of these.</p>
+    <dl>
+        <dt><StateChip State="@FactState.Idea" /></dt><dd>A possibility. Nothing depends on it.</dd>
+        <dt><StateChip State="@FactState.Prepped" /></dt><dd>Planned for play, but your players haven't seen it. You can still change it.</dd>
+        <dt><StateChip State="@FactState.Working" /></dt><dd>True in your world, whether it comes up or not. It can change, as long as it still fits what your players have seen.</dd>
+        <dt><StateChip State="@FactState.Canon" /></dt><dd>Settled, usually because it happened at the table. Only you can make something canon. If you do it before play, it is marked as not in play yet.</dd>
+        <dt><StateChip State="@FactState.Retired" /></dt><dd>No longer used. It is kept, so you can look back.</dd>
+    </dl>
+
+    <h2>A session, step by step</h2>
+    <dl>
+        <dt>Direction</dt><dd>What you want from the session, and which questions to leave open.</dd>
+        <dt>Threads</dt><dd>The storylines and characters it will use.</dd>
+        <dt>Concept</dt><dd>What the session is about and what it adds. Approving it saves what you use as prep.</dd>
+        <dt>Scenes</dt><dd>What you'll see at the table.</dd>
+        <dt>At the table</dt><dd>Your scenes, characters and secrets while you play, with a box for quick notes.</dd>
+        <dt>Debrief</dt><dd>You go through what was planned and noted, and say what really happened. Codifying makes that canon.</dd>
+    </dl>
+    <p>You can add scenes and start a debrief without doing the steps before them.</p>
+
+    <h2>Keeping it safe</h2>
+    <dl>
+        <dt>Snapshot</dt><dd>The whole campaign as it was at one moment. The debrief saves one, and you can too. Save history lists them, and can bring back an earlier version of a page or entry.</dd>
+        <dt>Sync</dt><dd>Keeps a private copy on GitHub, if you connect an account. Without one, everything stays on this PC.</dd>
+        <dt>Save a copy</dt><dd>Puts the campaign in one file that you can keep somewhere else or open on another PC.</dd>
+    </dl>
+
+    <h2>What uses AI</h2>
+    <p>Only what has Claude's name on it, and the chat. Claude is @(Setup.On ? "on" : "off") at the moment, and the rest works the same either way. <a href="/claude?back=/guide">Claude settings</a></p>
+</main>
+
+@code {
+    /// <summary>The page the GM came from.</summary>
+    [SupplyParameterFromQuery(Name = "back")] public string? Back { get; set; }
+}
