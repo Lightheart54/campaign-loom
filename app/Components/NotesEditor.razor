@@ -71,12 +71,7 @@ else { <div class="prose">@Html(Page.Body)</div> }
         if (Page.Body != basis && theirs is null && await Js.InvokeAsync<bool>("notes.follow", box, Page.Body)) basis = Page.Body;
     }
 
-    private object[] Names() => Campaign.Pages
-        .Where(p => p != Page)
-        .SelectMany(p => p.Names.Select(n => (Page: p, Name: n)))
-        .Where(p => !string.IsNullOrWhiteSpace(p.Name))
-        .Select(p => (object)new { name = p.Name, kind = p.Page.Kind(), link = Links.Write(Links.TargetFor(Campaign, p.Page, p.Name), p.Name) })
-        .ToArray();
+    private object[] Names() => Links.Suggestions(Campaign, Page).Select(n => (object)new { name = n.Name, kind = n.Page.Kind(), link = n.Link }).ToArray();
 
     private void Edit() => (editing, opened, basis, status, theirs) = (true, false, Page.Body, "", null);
 

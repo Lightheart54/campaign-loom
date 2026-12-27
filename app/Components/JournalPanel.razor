@@ -1,0 +1,246 @@
+@implements IAsyncDisposable
+@inject CampaignStore Store
+@inject IJSRuntime Js
+
+<section class="journal" aria-label="Journal" @ref="root">
+    <h2>Journal</h2>
+    <p class="quiet">Write things as they come. An entry is only a note until you select part of it and make it an idea or prep.</p>
+    <form class="compose" @onsubmit="Add">
+        @* Plain text boxes, because the browser owns the text while the GM types. See notes.js. *@
+        <div class="editor"><textarea @ref="box" aria-label="New entry" placeholder="Write an entry. Use [[ to link to a page." spellcheck="true"></textarea></div>
+        <Btn ButtonType="ButtonType.Submit">Add entry</Btn>
+    </form>
+    @if (problem is not null) { <p class="warn" role="alert">@problem</p> }
+
+    @foreach (var item in Timeline())
+    {
+        if (item.Note is not { } note)
+        {
+            <MudPaper Elevation="0" role="article" Class="card item" @key="item.Key">
+                <div class="entry-head"><h3>@item.Title</h3><span class="quiet">@(item.Session is null ? "Happened in play" : "Added by the debrief")</span></div>
+                @foreach (var f in item.Canon) { <div class="canon" id="@f.Name" @key="f.Id">@Canon(f)</div> }
+            </MudPaper>
+            continue;
+        }
+        <MudPaper Elevation="0" role="article" Class="card item" id="@note.Name" @key="note.Id">
+            <div class="entry-head">
+                <h3>@item.Title</h3><span class="quiet">@By(note)</span>
+                <MudMenu Icon="@Icons.Material.Filled.MoreHoriz" Dense="true" Size="Size.Small" AriaLabel="@($"Options for the entry from {item.Title}")">
+                    <MudMenuItem OnClick="() => Edit(note)">Edit</MudMenuItem>
+                    @if (Journal.CanPromoteAll(note))
+                    {
+                        @foreach (var (state, label) in Journal.Targets)
+                        {
+                            <MudMenuItem OnClick="() => PromoteAll(note.Id, state, false)">Make all of it @(state == FactState.Idea ? "an idea" : "prep")</MudMenuItem>
+                        }
+                        <MudMenuItem OnClick="() => SetState(note, FactState.Retired)">Drop</MudMenuItem>
+                    }
+                </MudMenu>
+            </div>
+            @if (editing == note.Id)
+            {
+                <div class="editor"><textarea @ref="editBox" aria-label="Entry" spellcheck="true"></textarea></div>
+                <div class="choices"><MainBtn Size="Size.Small" OnClick="SaveEdit">Save</MainBtn><Btn Size="Size.Small" OnClick="CancelEdit">Cancel</Btn></div>
+            }
+            else
+            {
+                <div class="prose" data-entry="@note.Id">@Html(note)</div>
+            }
+            @if (picked is { } p && p.Id == note.Id && close is null)
+            {
+                <div class="promote" data-promote role="group" aria-label="Make the selected text">
+                    <span class="quiet">Make the selected text</span>
+                    @foreach (var (state, label) in Journal.Targets)
+                    {
+                        <Btn Size="Size.Small" Class="@state" OnClick="() => Promote(state, false, null)">@label</Btn>
+                    }
+                </div>
+            }
+            @if (close is { } near && near.Note == note.Id)
+            {
+                <div class="promote" data-promote role="alert">
+                    <strong class="warn">Close to something you already have</strong>
+                    <p><StateChip State="@near.Existing.State" /> <a href="@Urls.EntryUrl(Campaign, near.Existing)">@Links.Plain(near.Existing.Text)</a></p>
+                    <div class="choices">
+                        @if (!near.All) { <Btn Size="Size.Small" OnClick="() => Promote(near.State, false, near.Existing.Id)">Point to that one</Btn> }
+                        <Btn Size="Size.Small" OnClick="() => AddAnyway(near)">Add this as well</Btn>
+                        <Btn Size="Size.Small" Variant="Variant.Text" OnClick="Forget">Cancel</Btn>
+                    </div>
+                </div>
+            }
+            @foreach (var e in Journal.Became(Campaign, note))
+            {
+                <div class="@($"became-card {e.State}")" @key="e.Id">
+                    <div><StateChip State="@e.State" /><strong>@Links.Plain(e.Text)</strong></div>
+                    <div><span class="quiet">@(e.State == FactState.Retired ? "Dropped since. Claude sees neither version." : "Replaces the crossed-out text. Claude uses this version only.")</span>
+                        <a href="@Urls.EntryUrl(Campaign, e)">Open</a></div>
+                </div>
+            }
+        </MudPaper>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter, EditorRequired] public CampaignThread Thread { get; set; } = null!;
+    /// <summary>How the page shows something that happened in play.</summary>
+    [Parameter, EditorRequired] public RenderFragment<Entry> Canon { get; set; } = null!;
+
+    private record Item(string Key, string Title, string When, Entry? Note, string? Session, IReadOnlyList<Entry> Canon);
+    private record Picked(string Id, int Start, int End, string Text);
+    private record Near(string Note, Entry Existing, string State, bool All);
+    public record Draft(string Text, string Basis);
+
+    private ElementReference root, box, editBox;
+    private DotNetObjectReference<JournalPanel>? self;
+    private Picked? picked;
+    private Near? close;
+    private string? editing, opened, problem;
+    private string basis = "";
+
+    private string Key(string name) => $"{Campaign.Slug}/{name}";
+
+    /// <summary>The GM's entries, and one card for each session that made canon here, newest first.</summary>
+    private IEnumerable<Item> Timeline()
+    {
+        var notes = Journal.Notes(Thread).Select(e => new Item(e.Id, Journal.Day(e.Written, DateTime.Now), e.Written ?? "", e, null, []));
+        var played = Thread.Entries.Where(e => e.State == FactState.Canon).GroupBy(e => e.Session).Select(g =>
+        {
+            var session = Campaign.Sessions.FirstOrDefault(s => s.Id == g.Key);
+            return new Item($"session-{g.Key}", session is null ? g.Key ?? "Before the app" : $"Session {session.Number}", g.Max(e => e.Written) ?? "", null, g.Key, g.ToList());
+        });
+        return notes.Concat(played).OrderByDescending(i => i.When, StringComparer.Ordinal);
+    }
+
+    private static string By(Entry e) => e.Source switch { "claude" => "Written by Claude", "table" => "From the table", _ => "Written by you" };
+
+    private MarkupString Html(Entry e) => new(Links.JournalHtml(Campaign, e.Text,
+        (target, found) => Urls.LinkUrl(Campaign, target, found, Thread), o => Urls.EntryUrl(Campaign, o)));
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (first)
+        {
+            self = DotNetObjectReference.Create(this);
+            await Js.InvokeVoidAsync("journal.watch", root, self);
+            await Js.InvokeAsync<Draft?>("notes.open", box, null, Key($"{Thread.Key}/new-entry"), "", Names(), true);
+        }
+        else await Js.InvokeVoidAsync("notes.names", box, Names());
+
+        if (editing is not null && opened != editing)
+        {
+            opened = editing;
+            var draft = await Js.InvokeAsync<Draft?>("notes.open", editBox, null, Key(editing), basis, Names());
+            if (draft is not null) basis = draft.Basis;
+        }
+    }
+
+    private object[] Names() => Links.Suggestions(Campaign, Thread).Select(n => (object)new { name = n.Name, kind = n.Page.Kind(), link = n.Link }).ToArray();
+
+    private Entry? Find(string id) => Thread.Entries.FirstOrDefault(e => e.Id == id);
+
+    private async Task Add()
+    {
+        var text = await Js.InvokeAsync<string>("notes.text", box);
+        if (Journal.Write(Campaign, Thread, text) is null) return;
+        if (Save(Thread)) await Js.InvokeVoidAsync("notes.replace", box, "");
+    }
+
+    private void Edit(Entry e)
+    {
+        (editing, opened, basis) = (e.Id, null, e.Text);
+        Forget();
+    }
+
+    private async Task SaveEdit()
+    {
+        var text = await Js.InvokeAsync<string>("notes.text", editBox);
+        if (Find(editing!) is not { } note) { problem = "That entry's file is gone. Copy your text before leaving."; return; }
+        if (string.IsNullOrWhiteSpace(text)) { problem = "An entry needs some text. To get rid of it, cancel and choose Drop."; return; }
+        if (note.Text != basis.Trim() && note.Text != text.Trim())
+        {
+            basis = note.Text;
+            problem = "This entry was changed somewhere else while you were writing. Save again to keep yours, or cancel to use the other version.";
+            return;
+        }
+        var change = ThreadEditor.Reword(Campaign, Thread, note, text.ReplaceLineEndings("\n"));
+        if (Save([.. change.Threads, .. change.Sessions])) await CancelEdit();
+    }
+
+    private async Task CancelEdit()
+    {
+        await Js.InvokeVoidAsync("notes.replace", editBox, "");
+        (editing, opened, problem) = (null, null, null);
+    }
+
+    /// <summary>Called from the browser when the GM selects text in an entry. The places count from the start of its file's text.</summary>
+    [JSInvokable]
+    public void Selected(string? id, int start, int end)
+    {
+        if (close is not null) return;
+        picked = id is not null && Find(id) is { State: null } note ? new(id, start, end, note.Text) : null;
+        problem = null;
+        StateHasChanged();
+    }
+
+    private void Promote(string state, bool anyway, string? use)
+    {
+        if (picked is not { } p) return;
+        if (Find(p.Id) is not { } note || note.Text != p.Text)
+        {
+            Forget();
+            problem = "That entry just changed. Select the text again.";
+            return;
+        }
+        var existing = use is null ? null : Campaign.Entries.FirstOrDefault(e => e.Id == use);
+        var result = Journal.Promote(Campaign, Thread, note, p.Start, p.End, state, anyway, existing);
+        if (result.Existing is { } near) { close = new(p.Id, near, state, false); return; }
+        Forget();
+        problem = result.Problem;
+        // The new entry goes to its file with the thread it belongs to, which may not be this one.
+        if (result.Made is { } made) Save(Campaign.Threads.Where(t => t == Thread || t.Entries.Contains(made)).ToArray<IPage>());
+    }
+
+    private void PromoteAll(string id, string state, bool anyway)
+    {
+        if (Find(id) is not { } note) return;
+        Forget();
+        if (!anyway && Journal.Close(Campaign, note.Text) is { } near) close = new(id, near, state, true);
+        else SetState(note, state);
+    }
+
+    private void AddAnyway(Near near)
+    {
+        if (near.All) PromoteAll(near.Note, near.State, true); else Promote(near.State, true, null);
+    }
+
+    private void SetState(Entry e, string state)
+    {
+        var change = ThreadEditor.SetState(Campaign, Thread, e, state);
+        Save([.. change.Threads, .. change.Sessions]);
+    }
+
+    private void Forget() => (picked, close, problem) = (null, null, null);
+
+    private bool Save(params IPage[] pages)
+    {
+        try
+        {
+            foreach (var page in pages) Store.Save(Campaign, page);
+            problem = null;
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            problem = $"Not saved: {e.Message}";
+            return false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await Js.InvokeVoidAsync("journal.stop", root); }
+        catch (Exception e) when (e is JSDisconnectedException or TaskCanceledException or InvalidOperationException) { }
+        self?.Dispose();
+    }
+}

@@ -1,0 +1,135 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace GmStudio.Campaigns;
+
+/// <summary>What came of promoting text. Existing is set when the campaign already says nearly the same thing.</summary>
+public record PromoteResult(Entry? Made = null, string? Problem = null, Entry? Existing = null);
+
+/// <summary>
+/// What the GM writes about a thread as it comes to them. An entry without a state is only a note. Any part of it
+/// can become an idea or prep; the entry keeps all its words, and the part that was taken is crossed out.
+/// </summary>
+public static partial class Journal
+{
+    /// <summary>What a note can become here. Only the debrief makes canon.</summary>
+    public static readonly (string State, string Label)[] Targets = [(FactState.Idea, "Idea"), (FactState.Prepped, "Prep")];
+
+    /// <summary>The thread's notes, newest first.</summary>
+    public static IEnumerable<Entry> Notes(CampaignThread t) =>
+        t.Entries.Where(e => e.State is null).OrderByDescending(e => e.Written, StringComparer.Ordinal).ThenByDescending(e => e.Id, StringComparer.Ordinal);
+
+    public static string Now(Entry e) => e.State switch
+    {
+        FactState.Idea => "Now an idea", FactState.Prepped => "Now prep", FactState.Canon => "Now canon",
+        FactState.Retired => "Since dropped", _ => "Now a note",
+    };
+
+    public static Entry? Write(Campaign c, CampaignThread t, string? text) =>
+        string.IsNullOrWhiteSpace(text) ? null : Entry.New(c, t, text.ReplaceLineEndings("\n"), "gm", null);
+
+    /// <summary>What the entry's crossed-out text became, in the order it was written.</summary>
+    public static IReadOnlyList<Entry> Became(Campaign c, Entry e) => Links.TakenIn(e.Text)
+        .Select(t => c.Entries.FirstOrDefault(o => o.Id.Equals(t.Became, StringComparison.OrdinalIgnoreCase)))
+        .OfType<Entry>().Concat(c.Entries.Where(o => o.From == e.Id)).Distinct().ToList();
+
+    /// <summary>The words an entry took over from the one it came from. Null if they are no longer marked there.</summary>
+    public static string? OldWords(Entry from, Entry e) =>
+        Links.TakenIn(from.Text).Where(t => t.Became.Equals(e.Id, StringComparison.OrdinalIgnoreCase)).Select(t => t.Words).ToList() is { Count: > 0 } words
+            ? string.Join(" ", words) : null;
+
+    /// <summary>True if a whole note can take a state itself. Not once part of it was taken, because that part would then exist twice.</summary>
+    public static bool CanPromoteAll(Entry e) => e.State is null && Links.TakenIn(e.Text).Count == 0;
+
+    /// <summary>
+    /// Makes part of a note an entry of its own and crosses the part out. Stops if the campaign already has something
+    /// close, unless the GM said to add it <paramref name="anyway"/> or to <paramref name="use"/> the existing one.
+    /// </summary>
+    public static PromoteResult Promote(Campaign c, CampaignThread t, Entry note, int start, int end, string state, bool anyway = false, Entry? use = null)
+    {
+        if (note.State is not null || Targets.All(x => x.State != state)) return new(Problem: "That can't be promoted from here.");
+        (start, end) = (Math.Clamp(start, 0, note.Text.Length), Math.Clamp(end, 0, note.Text.Length));
+        while (start < end && char.IsWhiteSpace(note.Text[start])) start++;
+        while (end > start && char.IsWhiteSpace(note.Text[end - 1])) end--;
+        if (start >= end) return new(Problem: "Select some text first.");
+        var taken = Links.TakenIn(note.Text);
+        if (taken.Any(x => start < x.Start + x.Length && end > x.Start)) return new(Problem: "Part of that was already taken. Select only text that isn't crossed out.");
+
+        // On the page, bold text is selected without its stars. If only one end is inside, take the stars too.
+        var (wideStart, wideEnd) = (start, end);
+        while (wideStart > 0 && (note.Text[wideStart - 1] is '*' or '_')) wideStart--;
+        while (wideEnd < note.Text.Length && (note.Text[wideEnd] is '*' or '_')) wideEnd++;
+        (int Start, int End)[] tries = [(start, end), (wideStart, end), (start, wideEnd), (wideStart, wideEnd)];
+        if (tries.FirstOrDefault(r => CrossOut(note.Text, r.Start, r.End, "entries/x", taken.Count) is not null) is not { End: > 0 } range)
+            return new(Problem: "That selection cuts through formatting or a link. Select a little more or less.");
+
+        var words = note.Text[range.Start..range.End];
+        if (use is null && !anyway && Close(c, words) is { } existing) return new(Existing: existing);
+
+        var made = use ?? Entry.New(c, t, words, note.Source, state);
+        note.Text = CrossOut(note.Text, range.Start, range.End, made.Id, taken.Count)!;
+        // Canon is left exactly as the debrief wrote it. The link in the note is enough to find the way.
+        if (made.State != FactState.Canon) made.From ??= note.Id;
+        return new(made);
+    }
+
+    /// <summary>Crosses out a range, once for each paragraph in it, or each line of a list. Null if it wouldn't read back the same.</summary>
+    private static string? CrossOut(string text, int start, int end, string id, int already)
+    {
+        foreach (var gap in new[] { Paragraphs(), Lines() })
+        {
+            var parts = new List<(int Start, int End)>();
+            var at = start;
+            foreach (Match m in gap.Matches(text[start..end]))
+            {
+                if (start + m.Index > at) parts.Add((at, start + m.Index));
+                at = start + m.Index + m.Length;
+            }
+            if (at < end) parts.Add((at, end));
+
+            var result = text;
+            foreach (var (a, b) in Enumerable.Reverse(parts))
+            {
+                var after = b < text.Length && !char.IsWhiteSpace(text[b]) && !char.IsPunctuation(text[b]) ? " " : "";
+                result = $"{result[..a]}~~{result[a..b]}~~ [[{id}]]{after}{result[b..]}";
+            }
+            var found = Links.TakenIn(result);
+            if (found.Count == already + parts.Count
+                && found.Where(x => x.Became == id).Select(x => x.Words).SequenceEqual(parts.Select(p => text[p.Start..p.End]))) return result;
+        }
+        return null;
+    }
+
+    [GeneratedRegex(@"[ \t]*\n[ \t]*\n\s*")] private static partial Regex Paragraphs();
+    [GeneratedRegex(@"[ \t]*\n\s*(?:(?:[-*+>]|\d+[.)]|#+)[ \t]+)?")] private static partial Regex Lines();
+    [GeneratedRegex(@"[\p{L}\p{N}']+")] private static partial Regex Word();
+
+    /// <summary>How an entry's date reads: "Today", "Yesterday", "December 25", or with the year if it was another one.</summary>
+    public static string Day(string? written, DateTime now)
+    {
+        if (!DateTime.TryParse(written, CultureInfo.InvariantCulture, out var at)) return "No date";
+        return (now.Date - at.Date).Days switch
+        {
+            0 => "Today", 1 => "Yesterday",
+            _ => at.ToString(at.Year == now.Year ? "MMMM d" : "MMMM d, yyyy", CultureInfo.InvariantCulture),
+        };
+    }
+
+    private static readonly HashSet<string> Small = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "a", "an", "and", "are", "as", "at", "be", "but", "by", "can", "for", "from", "has", "have", "he", "her", "his", "in", "is", "it", "its",
+        "of", "on", "or", "she", "so", "that", "the", "their", "them", "then", "they", "this", "to", "was", "were", "who", "will", "with",
+    };
+
+    /// <summary>A live entry that uses nearly the same words. It compares words only, so it misses the same idea said another way.</summary>
+    public static Entry? Close(Campaign c, string text)
+    {
+        static HashSet<string> Words(string s) => Word().Matches(Links.Plain(s)).Select(m => m.Value.ToLowerInvariant()).Where(w => !Small.Contains(w)).ToHashSet();
+        var mine = Words(text);
+        if (mine.Count == 0) return null;
+        return c.Entries.Where(e => e.State is not null and not FactState.Retired)
+            .Select(e => (Entry: e, Theirs: Words(e.Text)))
+            .Select(x => (x.Entry, Score: (double)mine.Intersect(x.Theirs).Count() / Math.Max(1, mine.Union(x.Theirs).Count())))
+            .Where(x => x.Score >= 0.6).OrderByDescending(x => x.Score).Select(x => x.Entry).FirstOrDefault();
+    }
+}

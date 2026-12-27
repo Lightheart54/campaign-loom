@@ -1,7 +1,6 @@
 # GM Studio: design draft
 
-Status: steps 1 to 3 (interview, threads, concept), the debrief (6) and threads that can be worked on at any time (story threads, player characters and NPCs) are built. So are links between pages and free-form notes. Facts are stored as entries, one file each, and each campaign is its own repository. Steps 4 and 5 are not built. Journal pages, promoting text, working canon and
-table feedback are planned, not built: see "Draft: journals and working canon". Checked against parts of six chats from the Souls for Hire
+Status: steps 1 to 3 (interview, threads, concept), the debrief (6) and threads that can be worked on at any time (story threads, player characters and NPCs) are built. So are links between pages and free-form notes. Facts are stored as entries, one file each, and each campaign is its own repository. Each thread page has a journal, and part of an entry can become an idea or prep. Steps 4 and 5 are not built. Working canon, the three-column layout and table feedback are planned, not built: see "Draft: journals and working canon". Checked against parts of six chats from the Souls for Hire
 and DC Souls projects. The projects' context files (13 and 7) have not been read.
 
 `docs/architecture.svg` shows how the parts fit together, and which exist and which are planned.
@@ -83,7 +82,7 @@ Loose notes go here.
 ---
 type: entry
 on: [threads/autumn-dusk]
-written: 2026-12-25T18:40
+written: 2026-12-25T18:40:00
 state: prepped
 source: gm
 replaces: entries/2026-12-24-only-a-representative
@@ -174,6 +173,13 @@ there, and can talk it through with Claude.
 - Claude's suggestions wait in the chat until the GM keeps or dismisses them. A kept one becomes an
   `idea`. The GM can move a fact between `idea`, `prepped` and `retired`. Canon can't be made or
   changed there; that stays with the debrief.
+- The page is a journal. The GM writes an entry, then selects any part of it to make it an idea or prep. The part
+  is crossed out where it was and links to what it became, and that links back. The chat gets the entry without
+  the crossed-out part, and the new version instead. Session steps never see journal entries.
+- If the selected words are close to a live idea, prep or canon, that one is shown first. The GM can point to it
+  or add a second one. The check compares words only, so it misses the same idea said in other words.
+- Canon is shown in the journal under the session that made it. This is worked out from the entries, not stored.
+- An entry is saved with its own button. Until then its text is kept in the browser and survives a reload.
 - If a fact came from a session's concept, changing it here changes that plan too, so the two never
   disagree.
 - Every session step is told who the player characters are and what is canon about them. Prep about
@@ -193,8 +199,9 @@ using the GM's own sign-in.
 
 ## Draft: journals and working canon
 
-Nothing in this section is built or approved to build. It comes from the GM's handwritten "Thread UI"
-page and the brainstorm that followed, both on 2026-12-25. Everything above still describes the app as
+Entry files, writing entries and promoting part of one are built, approved by the GM on 2026-12-26. The rest
+is not. It comes from the GM's handwritten "Thread UI"
+page and the brainstorm that followed, both on 2026-12-25. Everything above describes the app as
 it is. Each part keeps what the GM said apart from what Claude proposed, and a proposal is not a
 decision.
 
@@ -275,7 +282,7 @@ The entry as written, with one passage promoted:
 ---
 type: entry
 on: [threads/autumn-dusk]
-written: 2026-12-25T18:40
+written: 2026-12-25T18:40:00
 source: gm              # gm | claude | table, as for facts
 ---
 The old Lord can't simply be freed. ~~The gnomes keep something of his that he won't leave without.~~
@@ -288,7 +295,7 @@ What the passage became:
 ---
 type: entry
 on: [threads/autumn-dusk, sessions/s16]
-written: 2026-12-26T14:05
+written: 2026-12-26T14:05:00
 source: gm
 state: prepped          # idea | prepped | working | canon | retired. No state means it is only a note
 from: entries/2026-12-25-freeing-the-lord
@@ -317,8 +324,9 @@ Canon marked before play has no `session`, and that is what the flag is based on
 - **Claude is not given superseded passages or retired entries**, unless the GM adds them. It gets the newer
   entry with its label, so an idea already taken isn't offered again.
 - Backups copy `threads/`, `sessions/` and `entries/`.
-- Built so far: entries with a state, shown as facts on their thread. Entries without a state, `from`, promoting,
-  forking and showing an entry on several pages are not built.
+- Built so far: entries with and without a state, `from`, promoting part of an entry or all of it, and links both
+  ways. Forking, showing an entry on several pages, `working` and early canon are not built, so the only choices
+  when promoting are idea and prep.
 
 ### How settled, and who knows
 

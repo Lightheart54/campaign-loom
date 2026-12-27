@@ -50,7 +50,7 @@ public class Entry : ICampaignFile
     public string Type { get; set; } = "entry";
     /// <summary>The pages that show it. The first is the thread it belongs to.</summary>
     public List<string> On { get; set; } = [];
-    /// <summary>When it was written, such as "2026-12-25T18:40", or only the date.</summary>
+    /// <summary>When it was written, such as "2026-12-25T18:40:05", or only the date.</summary>
     public string? Written { get; set; }
     /// <summary>One of <see cref="FactState"/>. Without one it is only a note.</summary>
     public string? State { get; set; }
@@ -63,6 +63,8 @@ public class Entry : ICampaignFile
     public List<string> DependsOn { get; set; } = [];
     /// <summary>The id of the entry this one took over from.</summary>
     public string? Replaces { get; set; }
+    /// <summary>The id of the journal entry whose words this came from.</summary>
+    public string? From { get; set; }
     /// <summary>Prepped but not used yet; available for a later session.</summary>
     public bool Shelved { get; set; }
     /// <summary>Something this was built on has changed.</summary>
@@ -73,6 +75,8 @@ public class Entry : ICampaignFile
     [YamlIgnore] public string Text { get; set; } = "";
     [YamlIgnore] public List<ExtraField> Extra { get; set; } = [];
     [YamlIgnore] public string Key => Id;
+    /// <summary>The file name, which is also its place on the page.</summary>
+    [YamlIgnore] public string Name => Id[(Id.IndexOf('/') + 1)..];
     /// <summary>What its file said when it was read or saved. Null if it has no file yet.</summary>
     [YamlIgnore] public string? Saved { get; set; }
 
@@ -87,7 +91,7 @@ public class Entry : ICampaignFile
             || c.Errors.Any(e => e.StartsWith(key + ".md:", StringComparison.OrdinalIgnoreCase));
         var free = id;
         for (var n = 2; Taken(free); n++) free = $"{id}-{n}";
-        var entry = new Entry { Id = free, On = [home.Key], Written = $"{now:yyyy-MM-ddTHH:mm}", Text = text.Trim(), Source = source, State = state };
+        var entry = new Entry { Id = free, On = [home.Key], Written = $"{now:yyyy-MM-ddTHH:mm:ss}", Text = text.Trim(), Source = source, State = state };
         home.Entries.Add(entry);
         return entry;
     }

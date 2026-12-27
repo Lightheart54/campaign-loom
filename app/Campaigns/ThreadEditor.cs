@@ -24,14 +24,14 @@ public static class ThreadEditor
     {
         text = text?.Trim();
         if (string.IsNullOrEmpty(text)
-            || t.Entries.Any(f => f.State != FactState.Retired && f.Text.Equals(text, StringComparison.OrdinalIgnoreCase))) return false;
+            || t.Entries.Any(f => f.State is not null and not FactState.Retired && f.Text.Equals(text, StringComparison.OrdinalIgnoreCase))) return false;
         Entry.New(c, t, text, source, FactState.Idea);
         return true;
     }
 
     /// <summary>Only the debrief makes canon, and a replaced fact stays in the past.</summary>
     public static bool CanSetState(CampaignThread t, Entry f, string state) =>
-        f.State != FactState.Canon && f.State != state
+        f.State != FactState.Canon && f.State != state && (f.State is not null || Journal.CanPromoteAll(f))
         && state is (FactState.Idea or FactState.Prepped or FactState.Retired)
         && (f.State != FactState.Retired || !t.Entries.Any(o => o.Replaces == f.Id));
 

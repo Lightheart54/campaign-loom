@@ -113,6 +113,12 @@ public static class Brief
         Section(b, [thread], "IDEAS FOR THIS THREAD: only possibilities. They may contradict each other.", (_, f) => f.State == FactState.Idea);
         if (!string.IsNullOrWhiteSpace(thread.Body))
             b.Append($"\nGM'S NOTES ON THIS THREAD: unconfirmed. Not canon and not a plan, even if they sound certain.\n{thread.Body.Trim()}\n");
+        var journal = Journal.Notes(thread).Select(e => (e.Written, Text: Links.Remaining(e.Text))).Where(e => e.Text.Length > 0).ToList();
+        if (journal.Count > 0)
+        {
+            b.Append("\nGM'S JOURNAL ON THIS THREAD: unconfirmed thinking, newest first. Not canon and not a plan. What the GM already took from it is listed above instead.\n");
+            foreach (var (written, text) in journal) b.Append($"[{written?.Split('T')[0] ?? "no date"}] {text}\n");
+        }
         return Links.Plain(b.ToString());
     }
 
@@ -179,7 +185,7 @@ public static class Brief
         foreach (var f in t.Entries.Where(f => include(t, f)))
         {
             any = true;
-            b.Append($"- {f.Text} ({t.Key}");
+            b.Append($"- {f.Text.ReplaceLineEndings(" ")} ({t.Key}");
             if (f.Session is not null) b.Append($", {f.Session}");
             if (!f.KnownBy.Contains("party")) b.Append(", party does not know");
             if (f.Shelved) b.Append(", on the shelf: prepared but not used yet");

@@ -16,7 +16,7 @@ public record LinkRef(IPage From, string Target, string Line, string Where, IRea
 /// <summary>[[Name]] and [[Name|shown text]]. Always worked out from the files, so there is no list to go stale.</summary>
 public static partial class Links
 {
-    public const string InNotes = "notes", InSummary = "summary";
+    public const string InNotes = "notes", InSummary = "summary", InJournal = "journal";
 
     [GeneratedRegex(@"\[\[([^\[\]|\r\n]+)(?:\|([^\[\]\r\n]*))?\]\]")]
     private static partial Regex Pattern();
@@ -49,6 +49,10 @@ public static partial class Links
 
     public static string Write(string target, string shown) => target == shown ? $"[[{target}]]" : $"[[{target}|{shown}]]";
 
+    /// <summary>Every name the GM could link to from a page, with the link to write for it.</summary>
+    public static IEnumerable<(IPage Page, string Name, string Link)> Suggestions(Campaign c, IPage from) => c.Pages
+        .Where(p => p != from).SelectMany(p => p.Names.Where(n => !string.IsNullOrWhiteSpace(n)).Select(n => (p, n, Write(TargetFor(c, p, n), n))));
+
     /// <summary>All links in the campaign's notes, summaries and facts. Retired facts are in the past, so theirs don't count.</summary>
     public static IReadOnlyList<LinkRef> All(Campaign c)
     {
@@ -58,7 +62,10 @@ public static partial class Links
             Add(page, InNotes, page.Body, Find(page.Body));
             if (page is not CampaignThread t) continue;
             Add(t, InSummary, t.Summary ?? "", FindPlain(t.Summary));
-            foreach (var f in t.Entries.Where(f => f.State != FactState.Retired)) Add(t, f.State ?? InNotes, f.Text, FindPlain(f.Text));
+            foreach (var f in t.Entries.Where(f => f.State is not null and not FactState.Retired)) Add(t, f.State!, f.Text, FindPlain(f.Text));
+            // What was crossed out lives on in the entry it became, so its links are counted there.
+            foreach (var text in t.Entries.Where(e => e.State is null).Select(e => Remaining(e.Text)))
+                Add(t, InJournal, text, Find(text).Where(l => !c.Entries.Any(e => e.Id.Equals(l.Target, StringComparison.OrdinalIgnoreCase))));
         }
         return refs;
 
@@ -127,7 +134,7 @@ public static partial class Links
             if (summary != (t.Summary ?? "")) { t.Summary = summary; changed.Add(t); }
             foreach (var f in t.Entries.Where(f => f.State != FactState.Retired))
             {
-                var text = Replace(f.Text, FindPlain(f.Text), old, l => New(l, f.State == FactState.Canon));
+                var text = Replace(f.Text, f.State is null ? Find(f.Text) : FindPlain(f.Text), old, l => New(l, f.State == FactState.Canon));
                 if (text == f.Text) continue;
                 f.Text = text;
                 changed.Add(t);
@@ -200,6 +207,8 @@ public static partial class Links
     {
         public string Target = "", Url = "", Class = "";
         public string? Shown;
+        /// <summary>The page needs to know where in the file it is.</summary>
+        public bool Placed;
     }
 
     private sealed class LinkExtension : IMarkdownExtension
@@ -236,7 +245,7 @@ public static partial class Links
     {
         protected override void Write(HtmlRenderer html, WikiLink l)
         {
-            html.Write("<a class=\"").Write(l.Class).Write("\" href=\"").WriteEscapeUrl(l.Url).Write("\">");
+            html.Write(l.Placed ? $"<a data-at=\"{l.Span.Start}\" data-len=\"{l.Span.Length}\" class=\"" : "<a class=\"").Write(l.Class).Write("\" href=\"").WriteEscapeUrl(l.Url).Write("\">");
             html.WriteEscape(l.Shown ?? l.Target);
             html.Write("</a>");
         }

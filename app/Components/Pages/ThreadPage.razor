@@ -17,7 +17,6 @@
     <main class="review">
         <Problems Campaign="campaign" />
         <NameField Campaign="campaign" Page="thread" />
-        <NotesEditor Campaign="campaign" Page="thread" Hint="Never treated as fact. Claude sees them only in this page's chat, marked as unconfirmed." />
         <TypePicker Value="@thread.Type" ValueChanged="@(v => Edit(t => t.Type = v))" />
         @if (thread.Type == ThreadType.Pc)
         {
@@ -30,6 +29,13 @@
         <TextBox Class="field" Label="Also called" HelperText="Separate names with commas" Value="@(string.Join(", ", thread.Aliases))" ValueChanged="SetAliases" />
         @if (lost is not null) { <p class="warn" role="status">@lost</p> }
         <TextArea Class="field" Label="Summary" Lines="4" Value="@thread.Summary" ValueChanged="@(e => Edit(t => t.Summary = Text(e)))" />
+        <JournalPanel Campaign="campaign" Thread="thread">
+            <Canon Context="f">
+                <p><StateChip State="@f.State" /> <LinkedText Campaign="campaign" Text="@f.Text" From="thread" /> <span class="quiet">@(f.KnownBy.Contains("party") ? "The party knows." : "The party doesn't know.")</span></p>
+                @CameFrom(f)
+                @Review(f)
+            </Canon>
+        </JournalPanel>
         @foreach (var (state, title, about) in Groups)
         {
             var facts = thread.Entries.Where(f => f.State == state).ToList();
@@ -38,14 +44,15 @@
             <p class="quiet">@about</p>
             @foreach (var f in facts)
             {
-                <MudPaper Elevation="0" role="article" Class="@("card item " + (state == FactState.Retired ? "codified" : ""))" @key="f.Id">
+                <MudPaper Elevation="0" role="article" Class="@("card item " + (state == FactState.Retired ? "codified" : ""))" id="@f.Name" @key="f.Id">
                     @if (state is FactState.Idea or FactState.Prepped)
                     {
                         <TextArea Lines="2" aria-label="@state" Value="@f.Text" ValueChanged="@(e => Apply(f, x => ThreadEditor.Reword(campaign, thread, x, Text(e))))" />
                     }
                     else { <p><LinkedText Campaign="campaign" Text="@f.Text" From="thread" /></p> }
                     <p class="quiet">@Source(f)</p>
-                    @if (f.Review) { <p class="warn">Something this was built on changed. <Btn Variant="Variant.Text" Size="Size.Small" OnClick="() => StillTrue(f)">Still true</Btn></p> }
+                    @CameFrom(f)
+                    @Review(f)
                     <div class="choices">
                         @foreach (var (to, label) in Moves(f))
                         {
@@ -63,6 +70,7 @@
             }
         }
 
+        <NotesEditor Campaign="campaign" Page="thread" Hint="Never treated as fact. Claude sees them only in this page's chat, marked as unconfirmed." />
         <PageLinks Campaign="campaign" Page="thread" OnUnlink="Unlink" />
         @* A new box each time, so it goes back to empty after a thread is linked. *@
         <ThreadPicker @key="Unlinked.Count()" Label="Link another thread" Threads="Unlinked" ValueChanged="LinkTo" />
@@ -70,7 +78,7 @@
     </main>
 
     <ChatPanel Campaign="campaign" Conversation="@($"thread-{thread.Name}")" Step="ideate" Brief="() => Brief.Ideation(campaign, thread)"
-        Intro="Think out loud with Claude about this thread. It sees this thread and your notes, the threads linked to it and related canon. Retired facts stay out."
+        Intro="Think out loud with Claude about this thread. It sees this thread, your journal and your notes, the threads linked to it and related canon. Retired facts stay out."
         StartLabel="Explore this thread" StartPrompt="Help me explore this. What possibilities do you see?"
         Placeholder="@($"Talk about {thread.Title}")" Added="{0} to consider below." OnKeep="Keep" />
 </div>
@@ -80,7 +88,6 @@
 
     private static readonly (string State, string Title, string About)[] Groups =
     [
-        (FactState.Canon, "Canon", "Happened in play. Only a debrief adds to this."),
         (FactState.Prepped, "Prepped", "Your current plan. Session prep uses it."),
         (FactState.Idea, "Ideas", "Possibilities. Session prep doesn't see these until you prep them."),
         (FactState.Retired, "Retired", "Dropped or replaced. Claude never sees these."),
@@ -111,11 +118,6 @@
     private static string Source(Entry f)
     {
         var from = f.Source switch { "claude" => "Claude's idea.", "gm" => "Your idea.", "table" => "From your session notes.", "chat" => "From the chat.", _ => "" };
-        if (f.State == FactState.Canon)
-        {
-            var session = f.Session is null ? "" : "From " + f.Session + ".";
-            return f.KnownBy.Contains("party") ? session : session + " The party doesn't know.";
-        }
         return f.Shelved ? $"{from} On the shelf." : from;
     }
 
@@ -148,6 +150,19 @@
         foreach (var t in result.Threads) Store.Save(campaign!, t);
         foreach (var s in result.Sessions) Store.Save(campaign!, s);
     }
+
+    private RenderFragment Review(Entry f) => @<text>@if (f.Review) { <p class="warn">Something this was built on changed. <Btn Variant="Variant.Text" Size="Size.Small" OnClick="() => StillTrue(f)">Still true</Btn></p> }</text>;
+
+    /// <summary>The journal text an entry took over, seen from the entry's end.</summary>
+    private RenderFragment CameFrom(Entry f) => @<text>
+        @if (f.From is not null && campaign!.Entries.FirstOrDefault(e => e.Id == f.From) is { } from)
+        {
+            <div class="@($"came-from {f.State}")">
+                <a href="@Urls.EntryUrl(campaign, from)">← Came from the journal: @Journal.Day(from.Written, DateTime.Now)</a>
+                @if (Journal.OldWords(from, f) is { } old) { <p><del>@Links.Plain(old)</del></p> }
+            </div>
+        }
+    </text>;
 
     private void StillTrue(Entry f) => Edit(_ => f.Review = false);
 

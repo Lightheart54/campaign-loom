@@ -9,6 +9,8 @@
 
     function save(s) {
         clearTimeout(s.timer);
+        // A journal entry is saved by its own button. Until then its text is only kept here.
+        if (!s.net) return;
         // One at a time, so an older text can't land after a newer one.
         s.saving = (s.saving ?? Promise.resolve()).then(async () => {
             const text = s.box.value;
@@ -99,7 +101,7 @@
 
     window.notes = {
         hasDraft: key => !!read(key),
-        open(box, net, key, text, names) {
+        open(box, net, key, text, names, quiet) {
             const draft = read(key);
             const s = { box, net, key, names, saved: draft?.basis ?? text };
             open.set(box, s);
@@ -114,7 +116,10 @@
             box.addEventListener("click", () => suggest(s));
             box.addEventListener("blur", () => { hide(s); save(s); });
             box.addEventListener("keydown", e => {
-                if (!s.list) return;
+                if (!s.list) {
+                    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) box.form?.requestSubmit();
+                    return;
+                }
                 const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
                 if (step) { s.active = (s.active + step + s.found.length) % s.found.length; mark(s); }
                 else if (e.key === "Enter" || e.key === "Tab") pick(s, s.active);
@@ -122,7 +127,7 @@
                 else return;
                 e.preventDefault();
             });
-            box.focus();
+            if (!quiet) box.focus();
             return draft;
         },
         flush(box, always) {
@@ -142,9 +147,58 @@
         },
         replace(box, text) {
             const s = open.get(box);
+            if (!s) return;
+            clearTimeout(s.timer);
             box.value = s.saved = text;
             forget(s.key);
         },
+        text: box => box.value,
+    };
+
+    // Turns a selection on the page into its place in the entry's file. The server marks each piece of text with where it starts.
+    const watched = new WeakMap();
+    function selected() {
+        const sel = getSelection();
+        if (!sel.rangeCount || sel.isCollapsed) return null;
+        const range = sel.getRangeAt(0);
+        const entry = n => (n.nodeType === 1 ? n : n.parentElement)?.closest("[data-entry]");
+        const home = entry(range.startContainer) ?? entry(range.endContainer);
+        if (!home) return null;
+        let start = -1, end = -1;
+        for (const piece of home.querySelectorAll("[data-at]")) {
+            if (!range.intersectsNode(piece)) continue;
+            const at = +piece.dataset.at, len = +(piece.dataset.len ?? piece.textContent.length), text = piece.firstChild;
+            // A link is taken whole.
+            const whole = piece.dataset.len !== undefined;
+            const from = !whole && range.startContainer === text ? range.startOffset : 0;
+            const to = !whole && range.endContainer === text ? range.endOffset : len;
+            if (to <= from) continue;
+            if (start < 0) start = at + from;
+            end = at + to;
+        }
+        return start < 0 ? null : { id: home.dataset.entry, start, end };
+    }
+    window.journal = {
+        watch(root, net) {
+            let timer, last = "";
+            const changed = () => {
+                clearTimeout(timer);
+                timer = setTimeout(() => {
+                    const s = selected();
+                    if (s && !root.contains(document.querySelector(`[data-entry="${CSS.escape(s.id)}"]`))) return;
+                    const now = JSON.stringify(s);
+                    if (now === last) return;
+                    last = now;
+                    net.invokeMethodAsync("Selected", s?.id ?? null, s?.start ?? 0, s?.end ?? 0).catch(() => { });
+                }, 200);
+            };
+            // Pressing a button must not lose the selection it is about.
+            const hold = e => { if (e.target.closest("[data-promote]")) e.preventDefault(); };
+            document.addEventListener("selectionchange", changed);
+            root.addEventListener("mousedown", hold);
+            watched.set(root, () => { clearTimeout(timer); document.removeEventListener("selectionchange", changed); });
+        },
+        stop(root) { watched.get(root)?.(); },
     };
 
     Object.assign(window.studio, {

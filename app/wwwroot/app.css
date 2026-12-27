@@ -71,3 +71,15 @@ a { color: var(--teal); } p { margin: 0 0 .5rem; }
 .plain { grid-template-columns: minmax(0, 1fr); } .plain .review { width: 100%; max-width: 900px; margin: 0 auto; }
 .review { padding-bottom: 2rem; } .review:has(> footer) { padding-bottom: 0; }
 .review .mud-input-control.field { margin-top: 1rem; } .mud-button-outlined-default { border-color: var(--mud-palette-lines-inputs); }
+
+.studio { --idea: #c3a6ff; }
+.compose { display: grid; justify-items: end; gap: .5rem; margin-bottom: 1rem; } .compose .editor { width: 100%; } .compose .editor textarea, .item .editor textarea { min-height: 4.5rem; }
+.entry-head { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .4rem; } .entry-head .mud-menu { margin-left: auto; align-self: center; }
+.canon + .canon { margin-top: .4rem; } .canon p { margin: 0; }
+.prose [data-at]::selection { background: #1f6f72; color: #fff; }
+:is(.became, .became-card, .came-from) { --mark: var(--idea); } :is(.became, .became-card, .came-from).prepped { --mark: var(--amber); } :is(.became, .became-card, .came-from).canon { --mark: var(--teal); } :is(.became, .became-card, .came-from).retired { --mark: var(--quiet); }
+del.taken, .came-from del { color: var(--quiet); background: color-mix(in srgb, var(--amber) 16%, transparent); border-radius: 3px; }
+a.became { display: inline-block; padding: 0 .5rem; border-radius: 6px; background: var(--mark); color: #101516; font-size: .87rem; font-weight: 600; text-decoration: none; }
+.promote { margin-top: .6rem; padding: .6rem .8rem; border: 1px solid var(--teal); border-radius: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; } .promote p { margin: 0; flex-basis: 100%; }
+.became-card, .came-from { margin-top: .6rem; padding: .6rem .8rem; border: 1px solid var(--mark); border-left-width: 6px; border-radius: 8px; background: color-mix(in srgb, var(--mark) 14%, var(--panel)); }
+.became-card > div { display: flex; align-items: baseline; gap: .6rem; } .became-card > div + div { justify-content: space-between; margin-top: .3rem; } .became-card a, .came-from a { color: var(--mark); font-weight: 600; } .came-from p { margin: .3rem 0 0; }

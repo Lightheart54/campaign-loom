@@ -35,5 +35,9 @@ public static class Urls
         found.Count == 1 ? found[0].Url(c)
             : $"/link/{Uri.EscapeDataString(c.Slug)}?name={Uri.EscapeDataString(target)}{(from is null ? "" : $"&from={Uri.EscapeDataString(from.Key)}")}";
 
+    /// <summary>The place on its thread's page where an entry is shown.</summary>
+    public static string EntryUrl(Campaign c, Entry e) =>
+        (c.Threads.FirstOrDefault(t => t.Entries.Contains(e))?.Url(c) ?? "") + "#" + e.Name;
+
     public static string Kind(this IPage page) => page is CampaignThread t ? ThreadType.Label(t.Type) : "Session";
 }
