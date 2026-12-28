@@ -112,9 +112,9 @@ public sealed class ClaudeTests : IDisposable
     [Fact]
     public async Task A_chat_without_claude_code_says_so_in_words()
     {
-        var (text, error) = await new ClaudeCode(Setup()).Ask("Hello", "Be brief.", root, default);
-        Assert.Null(text);
-        Assert.Contains("wasn't found", error);
+        var events = new List<ChatEvent>();
+        await foreach (var e in new ClaudeCode(Setup()).Send(new("Be brief.", "", "Hello") { Folder = root }, default)) events.Add(e);
+        Assert.Contains("wasn't found", Assert.IsType<ChatFailed>(Assert.Single(events)).Message);
     }
 
     [Theory]

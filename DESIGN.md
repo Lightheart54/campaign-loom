@@ -698,7 +698,11 @@ using the GM's own sign-in.
   write, it could create canon. The app sends it a brief and takes back proposals the GM confirms.
 - Each person who runs the app uses the Claude Code on their own PC, unmodified, with their own sign-in. The app never
   asks for, stores or passes on a sign-in. Anthropic doesn't let an app offer claude.ai login itself or send other people's
-  requests through one person's plan, so a hosted version would need API keys. Only `app/Chat/ClaudeCode.cs` would change.
+  requests through one person's plan, so a hosted version would need API keys. Only what is behind
+  `IChatProvider` would change.
+- **Every screen asks in one way**, since 2026-12-28: `Assistant` in `app/Chat/Assistant.cs`. It names the step, gives the brief, what was said before and the new message, each apart, and
+  doesn't know which AI answers. `ClaudeCode` is the only `IChatProvider` so far. Another one, such as a self-hosted model, goes behind the same interface.
+- What an AI needs to go on with a chat is saved with the name of that AI. Another one ignores it and starts from the messages, so a chat survives a change of AI.
 - The app has no sign-in, so it answers only requests addressed to this PC: `AllowedHosts` in `app/appsettings.json`. Without
   that, a website could point its own address at this PC and read a campaign through the GM's browser.
 
@@ -990,7 +994,7 @@ Decided by the GM on 2026-12-28: the app is one program made of modules, with a 
 |:--|:--|
 | Brainstorming, with Organize | A module. The core still uses it in four places, mostly to tell Claude about it |
 | GitHub: syncing, importing and the sign-in | A module. Saving on this PC and its history are the core |
-| Claude | Has its own switch. It becomes a module once all screens reach it in one way: see "Where the chat runs" |
+| Claude | Part of the core, with its own switch on the page Claude. All screens reach it in one way: see "Where the chat runs" |
 | Planning, At the table and the debrief | Later. They share the session file and depend on each other the most |
 | Making, importing and copying campaigns | Later |
 

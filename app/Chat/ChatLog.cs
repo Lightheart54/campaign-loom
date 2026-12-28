@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using CampaignLoom.Campaigns;
 
 namespace CampaignLoom.Chat;
@@ -12,6 +13,16 @@ public class ChatLog
 
     public string? SessionId { get; set; }
     public string? LastBrief { get; set; }
+    /// <summary>Which AI those two are for. Chats from before 2026-12-28 don't say, and are all from Claude Code.</summary>
+    public string? By { get; set; }
+
+    /// <summary>What it takes to go on with this conversation.</summary>
+    [JsonIgnore]
+    public ChatKept? Kept
+    {
+        get => SessionId is null ? null : new(By ?? ClaudeCode.Id, SessionId, LastBrief);
+        set => (By, SessionId, LastBrief) = (value?.By, value?.Id, value?.Brief);
+    }
     /// <summary>What the GM wrote but Claude hasn't answered, so leaving the page doesn't lose it.</summary>
     public string? Draft { get; set; }
     public List<ChatMessage> Messages { get; set; } = [];
