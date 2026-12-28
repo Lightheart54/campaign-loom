@@ -77,6 +77,18 @@ public sealed class SyncTests : IDisposable
     private const string A = "---\ntitle: A\nstatus: open\nlast_touched: s1\n---\none\ntwo\nthree\nfour\n";
 
     [Fact]
+    public void A_campaign_from_git_can_change_over_to_the_connected_account()
+    {
+        Assert.Equal(Sync.NotLetIn, Sync.Reason(new(128, [], "fatal: could not read Username for 'https://github.com': terminal prompts disabled")));
+        // Only an address that takes the account's sign-in.
+        Assert.False(sync.UseAccount(C));
+        Run(Here, "remote", "set-url", "origin", "https://github.com/someone/game.git");
+        Assert.True(sync.UseAccount(C));
+        Assert.Equal("Connect GitHub first.", sync.Look(C, true));
+        Assert.True(sync.Last(C)!.UsesAccount);
+    }
+
+    [Fact]
     public void A_snapshot_needs_no_name_or_email_for_git()
     {
         // As on a PC where nobody has set them.

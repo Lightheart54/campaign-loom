@@ -1,4 +1,5 @@
 @* A session in the same layout as a thread. The steps are parts of one sheet, with the session's own journal below. *@
+@inject ClaudeSetup Setup
 <PageTitle>@Session.Title</PageTitle>
 <Workspace Campaign="Campaign" Page="Session" @key="Campaign.Slug">
     <Sheet>
@@ -22,7 +23,7 @@
                     }
                 </MudPaper>
             }
-            <div class="journal-title"><h2>Journal for this session</h2><span class="quiet">Claude doesn't see it here unless you add it to the chat</span></div>
+            <div class="journal-title"><h2>Journal for this session</h2>@if (Setup.On) { <span class="quiet">Claude doesn't see it here unless you add it to the chat</span> }</div>
             <JournalPanel Campaign="Campaign" Page="Session" Open="@Entry" OnTalk="@(e => chats?.Start(e) ?? Task.CompletedTask)" />
             <NotesEditor Campaign="Campaign" Page="Session" />
         </div>

@@ -1,5 +1,6 @@
 @inject CampaignStore Store
 @inject ClaudeCode Claude
+@inject ClaudeSetup Setup
 @inject IWebHostEnvironment Env
 @inject ThemeStore Tints
 @implements IDisposable
@@ -56,8 +57,9 @@
         </MudPaper>
     }
     <p class="quiet">@(found.Count > 0 ? "Link one to move it up to Mentioned." : "Nothing stands out yet.")
-        <button type="button" class="link" disabled="@(asking is not null)" @onclick="() => Ask(thread)">@(asking is null ? "Ask Claude what fits" : "Claude is looking…")</button></p>
-    @if (problem is not null) { <p class="warn" role="alert">@problem</p> }
+        @if (Setup.On) { <button type="button" class="link" disabled="@(asking is not null)" @onclick="() => Ask(thread)">@(asking is null ? "✦ Ask Claude what fits" : "Claude is looking…")</button> }</p>
+    @if (problem is not null) { <ClaudeProblem>@problem</ClaudeProblem> }
+    @if (nothing is not null) { <p class="quiet" role="status">@nothing</p> }
 }
 else if (Page is Session)
 {
@@ -69,7 +71,7 @@ else if (Page is Session)
             <p class="quiet"><Mentioned Campaign="Campaign" Text="@pick.Reason" /></p>
         </MudPaper>
     }
-    @if (offered.Count == 0) { <p class="quiet">Ask Claude for suggestions in the Threads step.</p> }
+    @if (offered.Count == 0) { <p class="quiet">@(Setup.On ? "Ask Claude for suggestions in the Threads step." : "Choose the threads for this session in the Threads step.")</p> }
 }
 else { <p class="quiet">Notes about the table stay on their own.</p> }
 
@@ -86,11 +88,11 @@ else { <p class="quiet">Notes about the table stay on their own.</p> }
 
     private bool archived;
     private CancellationTokenSource? asking;
-    private string? problem;
+    private string? problem, nothing;
 
     private RenderFragment ChatLink(IPage p) => @<text>
         @if (InChat?.Invoke(p.Key) == true) { <span class="quiet">In chat</span> }
-        else { <button type="button" class="link" title="@($"Let Claude see everything on {p.Title} in the open chat")" @onclick="() => OnChat?.Invoke(p.Key)">+ Chat</button> }
+        else if (Setup.On) { <button type="button" class="link" title="@($"Let Claude see everything on {p.Title} in the open chat")" @onclick="() => OnChat?.Invoke(p.Key)">+ Chat</button> }
     </text>;
 
     private void Link(CampaignThread t, IPage other)
@@ -106,7 +108,7 @@ else { <p class="quiet">Notes about the table stay on their own.</p> }
 
     private async Task Ask(CampaignThread t)
     {
-        (asking, problem) = (new(), null);
+        (asking, problem, nothing) = (new(), null, null);
         var cancel = asking.Token;
         try
         {
@@ -114,7 +116,8 @@ else { <p class="quiet">Notes about the table stay on their own.</p> }
             var (text, error) = await Claude.Ask(ClaudeCode.Prompt(Brief.Connect(Campaign, t), null, "Which of these belong with this page?"), instructions, Campaign.Folder, cancel);
             if (cancel.IsCancellationRequested) return;
             var found = Proposals.Read<List<ThreadProposal>>(Proposals.Cut(text ?? "").Block);
-            problem = error ?? (found is null ? "Claude's answer couldn't be read. Try again." : found.Count == 0 ? "Claude didn't see anything else that belongs here." : null);
+            problem = error ?? (found is null ? "Claude's answer couldn't be read. Try again." : null);
+            nothing = error is null && found is { Count: 0 } ? "Claude didn't see anything else that belongs here." : null;
             if (found is { Count: > 0 }) Remembered.SaveReasons(Campaign, t, found.Where(r => r is { Thread: not null, Reason: not null }).Select(r => new Remembered.Reason(r.Thread!, r.Reason!)).ToList());
         }
         catch (OperationCanceledException) { }

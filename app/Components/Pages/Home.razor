@@ -6,6 +6,7 @@
 @inject IHostApplicationLifetime Host
 @inject IJSRuntime Js
 @inject Launch Launch
+@inject ClaudeSetup Setup
 @inject NavigationManager Nav
 @implements IDisposable
 
@@ -27,7 +28,7 @@
             <div class="choices"><MainBtn Href="/folder">Move them</MainBtn></div>
         </MudPaper>
     }
-    @if (campaigns.Count == 0 && !Places.Missing) { <p>There are no campaigns on this PC yet. Make one, or try the example first.</p> }
+    @if (campaigns.Count == 0 && !Places.Missing) { <p>There are no campaigns on this PC yet. Make one, or try the example first. The <a href="/guide">guide</a> explains the words the app uses.</p> }
     @foreach (var c in campaigns)
     {
         <div class="campaign-row" @key="c.Slug">@if (c.Closed is not null) { <MudPaper Elevation="0" Class="campaign"><strong>@c.Name</strong><span class="quiet">@c.Closed</span></MudPaper> }
@@ -41,7 +42,8 @@
         <p class="quiet">Campaigns are kept in @Places.Library. <button type="button" class="link" @onclick="Open">Open folder</button> · <a href="/folder">Change</a></p>
         @if (unopened) { <p class="warn">The folder couldn't be opened from here.</p> }
     }
-    <a class="sync" href="/colors"><MudIcon Icon="@Icons.Material.Outlined.Palette" Size="Size.Small" />Colors</a>
+    <p class="quiet">@(Setup.On ? "Claude is turned on." : "Claude, an AI, is turned off. The app works without it.") <a href="/claude">@(Setup.On ? "Claude settings" : "Set up Claude")</a></p>
+    <p class="app-links"><a class="sync" href="/guide"><MudIcon Icon="@Icons.Material.Outlined.HelpOutline" Size="Size.Small" />Guide</a> <a class="sync" href="/colors"><MudIcon Icon="@Icons.Material.Outlined.Palette" Size="Size.Small" />Colors</a></p>
     @if (Launch.Desktop) { <p class="quiet quit">Campaign Loom keeps running when you close this tab. <button type="button" class="link" @onclick="Quit">Quit Campaign Loom</button></p> }
 </main>
 

@@ -55,6 +55,15 @@ public static class Urls
 
     public static string Url(this Campaign c) => $"/c/{Uri.EscapeDataString(c.Slug)}";
     public static string StepUrl(this Session s, Campaign c, string step) => $"{c.Url()}/{Uri.EscapeDataString(s.Id)}/{step}";
+    /// <summary>The app's own pages, with a way back to the page the GM is on.</summary>
+    public static string ColorsUrl(NavigationManager nav) => $"/colors?back={Here(nav)}";
+    public static string ClaudeUrl(NavigationManager nav) => $"/claude?back={Here(nav)}";
+    public static string GuideUrl(NavigationManager nav) => $"/guide?back={Here(nav)}";
+    private static string Here(NavigationManager nav) => Uri.EscapeDataString("/" + nav.ToBaseRelativePath(nav.Uri));
+
+    /// <summary>The page to go back to. Only a place in this app, because anyone can write a link.</summary>
+    public static string Back(string? url) => url is { Length: > 1 } b && b[0] == '/' && b[1] is not ('/' or '\\') ? b : "/";
+
     public static string NewBrainstormUrl(Campaign c, IPage? from = null) => $"/b/{Uri.EscapeDataString(c.Slug)}/new{(from is null ? "" : $"?from={Uri.EscapeDataString(from.Key)}")}";
     /// <summary>Where a brainstorm or a journal entry is put in its place.</summary>
     public static string OrganizeUrl(Campaign c, IPage from) => $"/organize/{Uri.EscapeDataString(c.Slug)}?from={Uri.EscapeDataString(from.Key)}";

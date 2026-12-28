@@ -476,7 +476,7 @@ The code is `Campaigns/Places.cs` and `Campaigns/MoveLibrary.cs`.
 
 ## Installing and starting
 
-Asked for by the GM on 2026-12-27. A GM gets one file, `CampaignLoom-win-x64-Setup.exe`, and never needs a terminal, .NET or Git. The chat still needs Claude Code.
+Asked for by the GM on 2026-12-27. A GM gets one file, `CampaignLoom-win-x64-Setup.exe`, and never needs a terminal, .NET or Git. The chat needs Claude Code, which the app helps to install: see "Setting up Claude, or going without".
 
 - **Velopack makes the installer.** It installs for one Windows user without admin rights, and can later update the app from inside through GitHub releases, which isn't built.
   `installer/build.ps1` builds it, and works on Windows, Linux and Mac. The version is in `app/CampaignLoom.csproj`. `dotnet-tools.json` has Velopack's own tool,
@@ -645,6 +645,22 @@ using the GM's own sign-in.
   requests through one person's plan, so a hosted version would need API keys. Only `app/Chat/ClaudeCode.cs` would change.
 - The app has no sign-in, so it answers only requests addressed to this PC: `AllowedHosts` in `app/appsettings.json`. Without
   that, a website could point its own address at this PC and read a campaign through the GM's browser.
+
+## Setting up Claude, or going without
+
+Asked for by the GM on 2026-12-27: many people in this hobby don't want AI, so the app has to be useful without it and clear about what uses it.
+
+- **Claude can be turned off** on the page Claude, which the first page links to. The chat and everything else that uses it then isn't shown. Chats are kept.
+  Until the GM chooses, it is on only if Claude Code is already on the PC, so a new GM isn't shown buttons that don't work.
+- **Whatever uses AI says Claude** on its button, usually after a ✦, or is in the chat. Anything new that uses it has to do the same, and check `ClaudeSetup.On`. A test looks for the name on every step with Claude off.
+- **The page Claude sets it up in two steps**, install and sign in. Each opens a window the GM can see, which runs Anthropic's own installer or `claude auth login`, and the page
+  goes on by itself once `claude auth status` says it worked. The app reads only whether somebody is signed in. Both kinds of account are offered, and a GM who signs in another way can.
+- A Claude Code older than 2.1.79 is only asked for its version, and the page offers to update it. Before 2.1.41 it doesn't know `auth`, and would send those words to Claude as a message.
+- The app looks for Claude Code first where Anthropic's installer puts it, because that copy keeps itself up to date. After that comes the PATH as Windows has it now, not as it was when the app started. The GM can give the path instead.
+- The GM's choices are in `claude.json` with the app's own settings, and apply at once. `Claude:Path` and `Claude:Model` in `app/appsettings.json` are only what is used until then.
+  The usual model is `sonnet`, a name Claude Code keeps pointing at its newest Sonnet, so the app doesn't stop working when a model is retired.
+- Every problem with Claude has a link to that page. No message in the app sends the GM to a terminal or a file.
+- **The guide** (`/guide`) explains the app's words on one page. Change it when a word or step changes.
 
 ## Draft: journals and working canon
 
