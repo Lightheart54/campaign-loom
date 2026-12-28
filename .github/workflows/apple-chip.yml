@@ -1,8 +1,8 @@
 # Adds the installer for Macs with an Apple chip to the newest release: builds it from that release's code, installs and tries it,
 # and then offers it in the release notes and on the landing page. Every release starts this by itself.
 #
-# GitHub cancels a job that has waited 15 minutes for a free Mac, and that happens often with this kind. So this asks twice. If
-# there was no Mac both times, choose "Run workflow" later. It never changes a release that already has the installer.
+# GitHub gives up on a job that has waited 15 minutes or more for a free Mac, and that happens often with this kind. So this asks
+# twice. If there was no Mac both times, the run fails and says so. Choose "Run workflow" later. It never changes a release that already has the installer.
 name: Apple chip installer
 
 on:
@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: apple-chip-${{ github.ref }}
@@ -51,11 +52,28 @@ jobs:
       mac: macos-26
       ref: ${{ needs.find.outputs.ref }}
 
+  # Only a job that never got a Mac is tried again, because a build that failed would fail again. What GitHub calls the result
+  # doesn't tell them apart, so this asks whether the job ever started.
+  waited:
+    name: Was there a Mac?
+    needs: [find, first]
+    if: ${{ always() && needs.find.outputs.ref != '' && needs.first.result != 'success' }}
+    runs-on: ubuntu-latest
+    outputs:
+      again: ${{ steps.ask.outputs.again }}
+    steps:
+      - id: ask
+        env:
+          said: ${{ needs.first.result }}, cancelled ${{ cancelled() }}
+        run: |
+          started=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" --jq '[.jobs[] | select(.name | contains("First try")) | .steps | length] | add // 0')
+          echo "GitHub says: $said. Steps that ran: $started."
+          if [ "$started" = 0 ]; then echo again=true >> "$GITHUB_OUTPUT"; fi
+
   second:
     name: Second try
-    needs: [find, first]
-    # Only if there was no Mac. A build that failed would fail again.
-    if: ${{ !cancelled() && needs.first.result == 'cancelled' }}
+    needs: [find, waited]
+    if: ${{ always() && needs.waited.outputs.again == 'true' }}
     uses: ./.github/workflows/mac-installer.yml
     with:
       chip: arm64
@@ -65,7 +83,7 @@ jobs:
   add:
     name: Add it to the release
     needs: [find, first, second]
-    if: ${{ !cancelled() && needs.find.outputs.tag != '' && (needs.first.result == 'success' || needs.second.result == 'success') }}
+    if: ${{ always() && needs.find.outputs.tag != '' && (needs.first.result == 'success' || needs.second.result == 'success') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -86,3 +104,14 @@ jobs:
           gh release upload "$tag" built/CampaignLoom-osx-arm64-Setup.pkg --clobber
           gh release edit "$tag" --notes-file notes.md
           gh workflow run site.yml --ref main
+
+  missing:
+    name: No Mac was free
+    needs: [waited, second]
+    if: ${{ always() && needs.waited.outputs.again == 'true' && needs.second.result != 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          started=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" --jq '[.jobs[] | select(.name | contains("Second try")) | .steps | length] | add // 0')
+          if [ "$started" = 0 ]; then echo '::error::GitHub had no free Mac with an Apple chip, twice. Nothing is wrong with the installer. Choose "Run workflow" on the page of this action later.'; exit 1; fi
+          echo 'The second try got a Mac and failed. Its own page says why.'

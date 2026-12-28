@@ -11,43 +11,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26-intel, ubuntu-latest]
+        os: [macos-26-intel]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
-      - name: Starting programs from .NET
-        run: |
-          mkdir "$RUNNER_TEMP/m" && cd "$RUNNER_TEMP/m" && dotnet new console -n m -o . >/dev/null
-          cat > Program.cs <<'C'
-          using System.Diagnostics;
-          void T(string what, string program, string arg, int n = 40) {
-              var w = Stopwatch.StartNew(); long begin = 0;
-              for (var i = 0; i < n; i++) {
-                  var s = new ProcessStartInfo(program, arg) { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = true };
-                  var b = Stopwatch.GetTimestamp(); using var p = Process.Start(s)!; begin += Stopwatch.GetTimestamp() - b;
-                  p.StandardInput.Close(); var o = p.StandardOutput.ReadToEndAsync(); p.StandardError.ReadToEnd(); p.WaitForExit(); }
-              Console.WriteLine($"{what}: {w.Elapsed.TotalMilliseconds / n:0} ms each, of which starting {begin * 1000.0 / Stopwatch.Frequency / n:0} ms");
-          }
-          double Work() { var w = Stopwatch.StartNew(); double x = 0; for (var i = 0; i < 30_000_000; i++) x += Math.Pow(i, .3); return w.Elapsed.TotalMilliseconds; }
-          T("git", "git", "--version"); T("true", "/usr/bin/true", "");
-          Console.WriteLine($"work alone {Work():0} ms");
-          var keep = new List<byte[]>(); for (var i = 0; i < 300; i++) { var b = new byte[1 << 20]; Array.Fill(b, (byte)1); keep.Add(b); }
-          T("git, 300 MB in use", "git", "--version");
-          var stop = false; var t = new Thread(() => { while (!stop) T("  beside work", "git", "--version", 20); }); t.Start();
-          Console.WriteLine($"work beside git {Work():0} ms"); stop = true; t.Join(); GC.KeepAlive(keep);
-          C
-          dotnet build -c Release --nologo -o out | tail -5; ls out
-          echo '== normal'; dotnet out/m.dll
-          echo '== without W^X'; DOTNET_EnableWriteXorExecute=0 dotnet out/m.dll
       - run: dotnet build tests -v q --nologo | tail -2
       - name: Tests alone
         run: |
           t() { echo "== $1"; shift; "$@" dotnet test tests --no-build --logger "console;verbosity=normal" --filter "$F" | grep -E "Passed C|Total time" | cut -c1-150; }
           F='FullyQualifiedName~Any_color_can_be_read' t theme env
           F='FullyQualifiedName~SyncTests.Changes_go_both|FullyQualifiedName~SyncTests.Only_files_that' t sync env
-          F='FullyQualifiedName~SyncTests.Changes_go_both|FullyQualifiedName~SyncTests.Only_files_that' t 'sync, no W^X' env DOTNET_EnableWriteXorExecute=0
+          [ "$RUNNER_OS" = macOS ] && sudo mdutil -a -i off
+          F='FullyQualifiedName~Any_color_can_be_read' t theme-again env
+          F='FullyQualifiedName~SyncTests.Changes_go_both|FullyQualifiedName~SyncTests.Only_files_that' t sync-without-spotlight env
+          time dotnet test tests --no-build | tail -1
       - name: Where the time goes
         if: runner.os == 'macOS'
         run: |
@@ -57,5 +36,5 @@ jobs:
           top -l 2 -n 12 -stats pid,command,cpu,mem | tail -14
           sample "$p" 5 -mayDie -file /tmp/s.txt >/dev/null 2>&1 || true
           sed -n '/Sort by top of stack/,/Binary Images/p' /tmp/s.txt | head -40
-          grep -E "SystemNative_ForkAndExec|fork" /tmp/s.txt | head
+          grep -B6 -m3 "__open_nocancel" /tmp/s.txt | cut -c1-200; grep -B4 -m2 " sync  (in" /tmp/s.txt | cut -c1-200
           wait
