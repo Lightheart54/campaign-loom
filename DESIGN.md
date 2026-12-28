@@ -553,6 +553,7 @@ Asked for by the GM on 2026-12-27: a GitHub action makes the release, `.github/w
 - **The Apple-chip installer has a release of its own**, such as `v0.2.2-apple-chip`, at the same commit. The repository has immutable releases, so that nobody can swap a file that testers
   download, and that also means that none can be added later. 0.2.2 was the first to run into that. Its list of versions for updates, `releases.osx-arm64.json`, is there too.
   It is built with the workflow at the release's tag. The one on `main` can be newer than the code, which is why the first try with a release of its own failed.
+  The release makes that tag too, because GitHub refuses a workflow that tags an older commit once the workflow files on `main` have changed. That stopped the second try.
 - So that installer can be missing for a while. `installer/notes/write.sh` and `site.yml` leave out its download until its release is there. Lines for the one case or the other start with
   `<!-- with-apple-chip -->` or `<!-- without-apple-chip -->`.
 - The Mac tests run on an Intel Mac for the same reason. The Apple-chip app itself is only tried by its installer's run.
