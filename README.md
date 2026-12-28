@@ -2,9 +2,50 @@
 
 A local web app for running a tabletop campaign. It keeps track of your story threads, and of which facts your players have actually seen. It helps you prepare a session, run it at the table and debrief afterwards. Claude can help at each step, but only you decide what becomes canon.
 
-It runs on your own PC. Each campaign is a folder of plain text files with its own Git repository. Connect your GitHub account, and the app can keep a private copy of each campaign there too. How it works, and why, is in [DESIGN.md](DESIGN.md).
+It runs on your own Windows PC or Mac. Each campaign is a folder of plain text files with its own Git repository. Connect your GitHub account, and the app can keep a private copy of each campaign there too. How it works, and why, is in [DESIGN.md](DESIGN.md).
 
-## Set up a Windows PC
+## Install it
+
+This is an early test, so expect rough edges. Get the newest version from [campaignloom.net](https://campaignloom.net) or the [releases](https://github.com/Lightheart54/campaign-loom/releases), which also say what is new. You don't need .NET or Git for it.
+
+### On Windows
+
+It needs 64-bit Windows 10 or 11, and no administrator rights.
+
+1. Download **CampaignLoom-win-x64-Setup.exe** and open it.
+2. It isn't signed yet, so Windows may warn you. Choose **More info**, then **Run anyway**.
+3. Campaign Loom opens in your browser. After that, start it from its icon on the desktop or in the Start menu.
+
+Closing the browser tab leaves it running. To stop it, choose **Quit Campaign Loom** on the first page.
+
+### On a Mac
+
+It needs macOS 14 or later. There is one installer for Macs with Apple's own chip, and one for Macs with an Intel processor. **Apple menu > About This Mac** says **Chip** or **Processor**.
+
+1. Download **CampaignLoom-osx-arm64-Setup.pkg** for an Apple chip, or **CampaignLoom-osx-x64-Setup.pkg** for Intel. Right after a release, the one for Apple chips can be missing for a while. It is added later.
+2. Open it. It isn't signed yet, so macOS says it can't check it. Choose **Done**, not **Move to Trash**.
+3. Open **System Settings > Privacy & Security** and scroll down to **Security**. Choose **Open Anyway** beside the installer's name, and confirm with your password. The button is there for about an hour after step 2.
+4. Go through the installer. Campaign Loom then opens in your browser. After that, start it from **Applications**.
+
+It has no icon in the Dock while it runs, because its window is your browser. To stop it, choose **Quit Campaign Loom** on the first page. To remove it, quit it and drag it from Applications to the Trash. Your campaigns stay in the **Campaign Loom** folder in your home folder.
+
+### Update it
+
+Updates aren't automatic yet. Quit Campaign Loom on its first page, then install the new version over the old one. Your campaigns and settings stay. If you use a campaign on more than one computer, update all of them.
+
+## Use only what you need
+
+Choose **Turn features on or off** on the first page. The choice is for every campaign on that computer. Turning something off only hides it, and nothing is deleted.
+
+- **Brainstorming:** see [Brainstorm](#brainstorm).
+- **GitHub:** see [Connect GitHub](#connect-github). Without it, everything is still saved on your computer, with its history.
+- **Sessions:** planning a session, running it at the table and the debrief.
+
+Claude has a page of its own, under **Claude settings** or **Set up Claude** on the first page. The app works without it.
+
+## Run it from the source code
+
+This is for changing the app, or for trying what isn't released yet. The steps are for Windows.
 
 ### 1. Install what it needs
 
@@ -88,7 +129,7 @@ You do this once on each PC. The app renews the sign-in by itself, and asks you 
 
 On the first page, choose **New campaign** and give it a name. Or choose **Try the example** for a copy of [*The Empty Ferry*](https://github.com/Lightheart54/campaign-loom-example), a small made-up campaign with two sessions played and a third ready to run. Its README lists what to look at. The copy is yours, so change anything you like.
 
-Campaigns are kept in a **Campaign Loom** folder in your Windows user folder. The first page shows where, and **Change** moves them to another folder. It copies and checks everything first, and leaves the old copies for you to delete. A new campaign is a folder in there. If GitHub is connected, leave **Keep a private copy on GitHub** ticked to put it there too.
+Campaigns are kept in a **Campaign Loom** folder in your user folder. The first page shows where, and **Change** moves them to another folder. It copies and checks everything first, and leaves the old copies for you to delete. A new campaign is a folder in there. If GitHub is connected, leave **Keep a private copy on GitHub** ticked to put it there too.
 
 For a campaign that is only on this PC, open **On this PC** in the top bar and choose **Put this on GitHub**.
 
@@ -100,13 +141,13 @@ If a campaign isn't listed, follow the link at the bottom of that page to let Ca
 
 ## Save a copy without GitHub
 
-Open the campaign's Sync page from the top bar and choose **Save a copy**. You get one file with everything in it: pages, pictures, chats and save history. Edge and Chrome ask where to put it, and other browsers use your Downloads folder. Keep it on another drive to be safe if something happens to your PC. It has your secrets in it, so think before you share it.
+Open the campaign's Sync page from the top bar and choose **Save a copy**. If GitHub is turned off, the top bar opens the save history instead, and the button is there. You get one file with everything in it: pages, pictures, chats and save history. Edge and Chrome ask where to put it, and other browsers use your Downloads folder. Keep it on another drive to be safe if something happens to your PC. It has your secrets in it, so think before you share it.
 
 To get it back, choose **Open a copy** on the first page. It becomes a campaign of its own and never replaces one you already have.
 
 ## Delete a campaign from this PC
 
-On the first page, choose the bin next to the campaign. This deletes the copy on this PC and never changes anything on GitHub. The app first checks that GitHub has everything. If something would be lost, it says what, and you have to type the campaign's name to delete it anyway. The campaign's chats and backups are only on this PC, so they are always deleted.
+On the first page, choose the bin next to the campaign. This deletes the copy on this PC and never changes anything on GitHub. The app first checks that GitHub has everything, which it can't do while GitHub is turned off. If something would be lost, it says what, and you have to type the campaign's name to delete it anyway. The campaign's chats and backups are only on this PC, so they are always deleted.
 
 ## Sync
 
@@ -188,9 +229,9 @@ To give it a name and list it under **Stat blocks**, open the entry's menu and c
 
 Use `item-card` instead for an item, or `read-aloud` for text to read out. Scripts, page styles and pictures from the internet are left out, so it is safe to open a campaign someone shared with you.
 
-## Update
+## Update the source code
 
-Stop the app, then run these from the `campaign-loom` folder and start it again:
+This is for a copy you [run from the source code](#run-it-from-the-source-code). Stop the app, then run these from the `campaign-loom` folder and start it again:
 
 ```powershell
 git pull
@@ -212,17 +253,6 @@ The installer is `installer/output/CampaignLoom-win-x64-Setup.exe`. It isn't sig
 
 An installed Campaign Loom uses the same campaigns folder, colors and GitHub sign-in as one you start with `dotnet run`. Only one of them runs at a time. To stop the installed one, choose **Quit Campaign Loom** on the first page.
 
-## Install it on a Mac
-
-It needs macOS 14 or later. There is one installer for Macs with Apple's own chip, and one for Macs with an Intel processor. **Apple menu > About This Mac** says **Chip** or **Processor**.
-
-1. Download `CampaignLoom-osx-arm64-Setup.pkg` for an Apple chip, or `CampaignLoom-osx-x64-Setup.pkg` for Intel.
-2. Open it. It isn't signed yet, so macOS says it can't check it. Choose **Done**, not **Move to Trash**.
-3. Open **System Settings > Privacy & Security** and scroll down to **Security**. Choose **Open Anyway** beside the installer's name, and confirm with your password. The button is there for about an hour after step 2.
-4. Go through the installer. Campaign Loom then opens in your browser. After that, start it from **Applications**.
-
-It has no icon in the Dock while it runs, because its window is your browser. To stop it, choose **Quit Campaign Loom** on the first page. To remove it, quit it and drag it from Applications to the Trash. Your campaigns stay in the **Campaign Loom** folder in your home folder.
-
 ## Build the Mac installers
 
 GitHub builds them for a release, so you don't need a Mac. To get them without a release, see "Rehearse a release" below.
@@ -235,7 +265,7 @@ installer/build-mac.sh arm64
 
 ## Make a release
 
-1. Raise `Version` in `app/CampaignLoom.csproj`, say what is new in `installer/notes/`, in a file named after the version, such as `0.2.1.md`, and merge that.
+1. Raise `Version` in `app/CampaignLoom.csproj`, say what is new in `installer/notes/`, in a file named after the version, such as `0.2.2.md`, and merge that.
 2. Open [Release](https://github.com/Lightheart54/campaign-loom/actions/workflows/release.yml) on GitHub, choose **Run workflow** and then the green button, with the branch `main`.
 
 GitHub then runs all the tests, builds the installers for Windows and Intel Macs, and installs and tries each one. If all of that works, it releases the example campaign with the same version, publishes the app as a pre-release with your notes, and updates the landing page. If a test or a build fails, nothing is published, and you can run it again. It also stops if that version is already released or its notes are missing.
