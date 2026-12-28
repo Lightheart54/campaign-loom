@@ -389,6 +389,20 @@ public sealed class PageTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task The_feedback_page_warns_that_it_is_public_and_waits_for_text()
+    {
+        Assert.Contains("no place to send feedback", await Render(typeof(FeedbackPage), []));
+        settings["Feedback"] = "https://github.com/someone/app/issues";
+        var html = await Render(typeof(FeedbackPage), [], "feedback?back=%2F%2Fevil.example");
+        Assert.Contains("Anyone can read it", html);
+        Assert.DoesNotContain("issues/new", html);
+        Assert.DoesNotContain("evil.example", html);
+        Assert.Contains("/feedback", await Render(typeof(Home), []));
+        Assert.Contains("/feedback?back=", await Render(typeof(GuidePage), []));
+    }
+
+    private readonly Dictionary<string, string?> settings = [];
     private bool claude = true;
     private ClaudeSetup Claude(bool on)
     {
@@ -415,7 +429,7 @@ public sealed class PageTests : IDisposable
     {
         var services = new ServiceCollection().AddLogging().AddMudServices()
             .AddSingleton(store).AddScoped<Saver>().AddSingleton(new ThemeStore(root))
-            .AddSingleton<IConfiguration>(new ConfigurationBuilder().Build())
+            .AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(settings).Build())
             .AddSingleton(Claude(claude)).AddSingleton<ClaudeCode>().AddSingleton<Sync>().AddSingleton(places ?? Places.Fixed(root, root, root)).AddSingleton<Microsoft.Extensions.Hosting.IHostApplicationLifetime, FakeLife>().AddSingleton(account).AddSingleton(launch)
             .AddSingleton(s => new NewCampaigns(store, s.GetRequiredService<Sync>(), root, "nowhere"))
             .AddSingleton<NavigationManager>(new FakeNavigation(url))
