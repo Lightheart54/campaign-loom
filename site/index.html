@@ -56,7 +56,7 @@ header a:hover{text-decoration:underline}
 .states q{quotes:none;font:500 21px/1.35 Alegreya,Georgia,serif;margin-top:18px;align-self:end}
 .idea{background:#c3a6ff}.prep{background:#f0c078}.working{background:#8fe0a8}.canon{background:#4dd5d5}
 .row{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,80px);align-items:center;margin-top:clamp(56px,7vw,96px)}
-.row.flip>div{order:2}
+.row.flip{grid-template-columns:minmax(0,6fr) minmax(0,5fr)}.row.flip>.shot{order:-1}
 .row p,.wide p{margin-top:14px;max-width:56ch}
 .shot{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
 .wide{margin-top:clamp(56px,7vw,96px)}.wide .shot{margin-top:28px}
@@ -86,8 +86,8 @@ footer nav{display:flex;flex-wrap:wrap;gap:4px 26px;margin-bottom:14px}footer na
 .hero .in{height:auto;grid-template-columns:minmax(0,1fr);padding-top:112px;gap:0}
 .hero figure{padding-top:20px;margin-bottom:-40px;max-width:560px}
 .states{grid-template-columns:repeat(2,minmax(0,1fr))}
-.row,.two,.pledge,.down .in,dl{grid-template-columns:minmax(0,1fr)}
-.row.flip>div{order:0}
+.row,.row.flip,.two,.pledge,.down .in,dl{grid-template-columns:minmax(0,1fr)}
+.row.flip>.shot{order:0}
 }
 @media(max-width:560px){.states{grid-template-columns:minmax(0,1fr)}.states li{padding-block:24px 28px}header a:not(.brand){display:none}}
 </style>
@@ -103,8 +103,8 @@ footer nav{display:flex;flex-wrap:wrap;gap:4px 26px;margin-bottom:14px}footer na
 <div>
 <h1>Keep track of what really happened at your table</h1>
 <p>Campaign Loom is a free Windows app for game masters. It keeps your story threads together from session to session, and what your players have seen apart from what you only planned.</p>
-<a class="get" href="https://github.com/Lightheart54/campaign-loom/releases/download/v0.1.0/CampaignLoom-win-x64-Setup.exe">Download for Windows</a>
-<p class="small">Early test, version 0.1.0. For 64-bit Windows 10 and 11. <a href="#download">Read this before you install</a>.</p>
+<a class="get" href="https://github.com/Lightheart54/campaign-loom/releases/download/v0.2.0/CampaignLoom-win-x64-Setup.exe">Download for Windows</a>
+<p class="small">Early test, version 0.2.0. For 64-bit Windows 10 and 11. <a href="#download">Read this before you install</a>.</p>
 </div>
 <figure>
 <svg viewBox="0 0 640 860" role="img" aria-label="A loom. Five story threads run down it, and three sessions are woven across. Each thread shows on top in the sessions it was part of. The third session is half woven."><g fill="none" stroke-width="9">
@@ -152,7 +152,12 @@ footer nav{display:flex;flex-wrap:wrap;gap:4px 26px;margin-bottom:14px}footer na
 
 <section class="band"><div class="in">
 <h2>Before, during and after each session</h2>
-<div class="row" style="margin-top:44px">
+<div class="wide" style="margin-top:44px">
+<h3>Brainstorm first, organize later</h3>
+<p>Write down whatever comes up, all in one place, without deciding where it belongs. Later, pick out what’s worth keeping and put it on the right pages. If you already have something close, you choose: it’s the same thing, replace the old one, or keep both.</p>
+<div class="shot"><picture><source media="(max-width:600px)" srcset="images/organize-small.webp" width="1200" height="1300"><img src="images/organize.webp" width="2000" height="1290" loading="lazy" alt="A brainstorm on the left, with two passages highlighted. On the right they are listed as things to place. One is close to an idea the campaign already has, with three choices: It's the same thing, Replace it, and Keep both for now."></picture></div>
+</div>
+<div class="row">
 <div><h3>Gather your threads</h3>
 <p>Every story, character and place has a page with a dated journal. Write down what you’re thinking, link pages together, and add maps, tables and stat blocks.</p>
 <p>When it’s time to prepare, choose a direction and the threads to use, then write your scenes. You can mark who knows each secret, down to a single character.</p></div>
@@ -172,9 +177,10 @@ footer nav{display:flex;flex-wrap:wrap;gap:4px 26px;margin-bottom:14px}footer na
 
 <section class="band ai" id="ai"><div class="in">
 <h2>AI is optional, and you can see where it’s used</h2>
-<p class="lead">Campaign Loom can work with Claude, an AI made by Anthropic. You can prepare, run and debrief a whole session without it.</p>
+<p class="lead">Campaign Loom can work with Claude, an AI made by Anthropic. You can prepare, run and debrief a whole session without it. If you turn Claude off, its chat and buttons disappear.</p>
 <div class="two">
 <div><h3>Works without AI</h3><ul class="plain">
+<li>Brainstorms, and putting your ideas on the right pages</li>
 <li>Pages, journals, links, maps and stat blocks</li>
 <li>Choosing threads and writing scenes</li>
 <li>Everything on the table screen except Ask Claude</li>
@@ -182,6 +188,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:4px 26px;margin-bottom:14px}footer na
 <li>Search, save history and backups</li></ul></div>
 <div><h3>Uses Claude, when you ask</h3><ul class="plain">
 <li>Talking an idea through, and whether it fits your story</li>
+<li>Sorting a brainstorm, and pointing out what clashes</li>
 <li>Suggesting threads for a session</li>
 <li>Drafting a concept, scenes or a summary</li>
 <li>Quick questions while you play</li>
@@ -189,8 +196,8 @@ footer nav{display:flex;flex-wrap:wrap;gap:4px 26px;margin-bottom:14px}footer na
 </div>
 <div class="pledge">
 <div><h3>Claude drafts, and you decide</h3>
-<p style="margin-top:14px">Its suggestions are labeled and wait until you accept them. It can’t make anything canon, and it can’t open or change your files.</p>
-<p>The chat lists what Claude can see. That goes to Anthropic through your own Claude account when you ask something. You need Claude Code, with a paid Claude plan or API credit.</p></div>
+<p style="margin-top:14px">Everything that uses it has ✦ or Claude’s name on it. Its suggestions wait until you accept them. It can’t make anything canon, and it can’t open or change your files.</p>
+<p>The chat lists what Claude can see. That goes to Anthropic through your own Claude account when you ask something. It runs through Anthropic’s Claude Code, which needs a paid Claude plan or API credit.</p></div>
 <img class="draft" src="images/claude-draft.webp" width="966" height="564" loading="lazy" alt="A scene labeled Claude's draft, with two buttons: Use this scene, and Dismiss.">
 </div>
 </div></section>
@@ -207,15 +214,16 @@ footer nav{display:flex;flex-wrap:wrap;gap:4px 26px;margin-bottom:14px}footer na
 
 <section class="band down" id="download"><div class="in">
 <div><h2>Try the early test</h2>
-<p style="margin-top:16px">This is the first version, and only a few game masters have it. Expect rough edges, and keep a backup of anything you’d hate to lose.</p>
-<a class="get" href="https://github.com/Lightheart54/campaign-loom/releases/download/v0.1.0/CampaignLoom-win-x64-Setup.exe">Download for Windows</a>
-<p class="small">Version 0.1.0, about 115 MB. For 64-bit Windows 10 and 11. There’s no Mac version.</p>
+<p style="margin-top:16px">This is an early version, and only a few game masters have it. Expect rough edges, and keep a backup of anything you’d hate to lose.</p>
+<a class="get" href="https://github.com/Lightheart54/campaign-loom/releases/download/v0.2.0/CampaignLoom-win-x64-Setup.exe">Download for Windows</a>
+<p class="small">Version 0.2.0, about 115 MB. For 64-bit Windows 10 and 11. There’s no Mac version.</p>
+<p class="small">Updating from 0.1.0? Quit Campaign Loom, then install this over it. Do it on every PC you use, because 0.1.0 can’t open an updated campaign. <a href="https://github.com/Lightheart54/campaign-loom/releases/tag/v0.2.0">See what’s new</a>.</p>
 </div>
 <ol class="steps">
 <li><b>Open the file you downloaded</b>It installs just for you, and doesn’t need administrator rights.</li>
 <li><b>Windows will probably warn you</b>The installer isn’t signed yet, so Windows doesn’t recognize it. If you’re happy to trust it, choose More info, then Run anyway.</li>
-<li><b>Try the example</b>Campaign Loom opens in your browser, but runs on your PC. Choose Try the example to look around a small finished campaign.</li>
-<li style="padding-bottom:0"><b>Add Claude if you want it</b><a href="https://code.claude.com/docs/en/setup">Install Claude Code</a> and sign in. The rest of the app works without it.</li>
+<li><b>Try the example</b>Campaign Loom opens in your browser, but runs on your PC. Choose Try the example to look around a small finished campaign. The Guide explains the words the app uses.</li>
+<li style="padding-bottom:0"><b>Add Claude if you want it</b>Choose Set up Claude on the first page. The app helps you install Claude Code and sign in to it. You can also turn Claude off there.</li>
 </ol>
 </div></section>
 </main>
