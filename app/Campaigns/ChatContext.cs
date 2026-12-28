@@ -82,6 +82,9 @@ public static class ChatContext
     /// <summary>Marks a page that was taken out with everything on it, also what is written there later.</summary>
     private const string Whole = "all:";
 
+    /// <summary>True if the GM took the page out of a brainstorm.</summary>
+    public static bool IsOut(ChatPicks? picks, IPage page) => picks?.Hidden.Contains(Whole + page.Key) == true;
+
     /// <summary>Takes a page and everything on it out of a brainstorm.</summary>
     public static void RemovePage(ChatPicks picks, IPage page, IEnumerable<Piece> pieces)
     {

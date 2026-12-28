@@ -22,7 +22,7 @@
         @if (problem is not null) { <p class="warn" role="alert">@problem</p> }
         <div class="summary-foot">
             <button type="button" class="link" @onclick="() => (editing, text) = (true, Thread.Summary)">@(string.IsNullOrWhiteSpace(Thread.Summary) ? "Write one" : "Edit")</button>
-            <button type="button" class="link" disabled="@(asking is not null)" @onclick="Ask">@(asking is not null ? "Claude is writing…" : string.IsNullOrWhiteSpace(Thread.Summary) ? "Draft it from the entries" : "Suggest an update")</button>
+            <button type="button" class="link" disabled="@(asking is not null)" @onclick="Ask">@(asking is not null ? "Claude is writing…" : string.IsNullOrWhiteSpace(Thread.Summary) ? "✦ Draft it from the entries" : "✦ Suggest an update")</button>
             <span class="quiet">Your edits are never overwritten</span>
         </div>
     }
