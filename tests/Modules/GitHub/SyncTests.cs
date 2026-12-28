@@ -118,8 +118,7 @@ public sealed class SyncTests : IDisposable
         Assert.Equal(included, Saves.Choose(included, "no-such-git"));
         if (OperatingSystem.IsWindows()) return;
         var old = Path.Combine(root, "old-git");
-        File.WriteAllText(old, "#!/bin/sh\necho git version 2.30.9\n");
-        File.SetUnixFileMode(old, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        StandIn.Write(old, "#!/bin/sh\necho git version 2.30.9\n");
         Assert.Equal(included, Saves.Choose(included, old));
     }
 

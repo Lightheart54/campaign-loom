@@ -18,8 +18,8 @@ public sealed class ClaudeTests : IDisposable
     {
         Directory.CreateDirectory(Bin);
         var file = Path.Combine(Bin, Exe);
-        File.WriteAllText(file, $"#!/bin/sh\n{script}\n");
-        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.UserWrite);
+        if (OperatingSystem.IsWindows()) File.WriteAllText(file, script);
+        else StandIn.Write(file, $"#!/bin/sh\n{script}\n");
         return file;
     }
 

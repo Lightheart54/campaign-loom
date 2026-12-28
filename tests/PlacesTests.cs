@@ -261,7 +261,7 @@ public sealed class PlacesTests : IDisposable
         if (OperatingSystem.IsWindows()) return; // The stand-in for Claude Code is a shell script.
 
         var claude = Path.Combine(root, "claude");
-        File.WriteAllText(claude, $$"""
+        StandIn.Write(claude, $$"""
             #!/bin/sh
             cat > "{{root}}/prompt"
             case "$*" in
@@ -269,7 +269,6 @@ public sealed class PlacesTests : IDisposable
               *) echo '{"type":"result","is_error":false,"session_id":"new","result":"Hello again"}' ;;
             esac
             """);
-        File.SetUnixFileMode(claude, UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.UserWrite);
         var code = new ClaudeCode(new ClaudeSetup(root, new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Claude:Path"] = claude }).Build()));
         var chat = new ChatLog { SessionId = "old", LastBrief = "The brief", Messages = [new("gm", "Who rang the bell?"), new("claude", "Perhaps Cass.")] };
         var events = new List<ChatEvent>();
