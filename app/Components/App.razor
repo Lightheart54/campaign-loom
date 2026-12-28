@@ -15,7 +15,20 @@
 <body>
     <Routes @rendermode="new InteractiveServerRenderMode(prerender: false)" />
     <div id="blazor-error-ui" role="alert">Something went wrong and this page stopped working. Your saved work is safe. <a href="">Reload the page</a></div>
+    @* Blazor shows this, by its id and with a class for each state, when the page can't reach the app. Its own message can't be read in dark colors. *@
+    <div id="components-reconnect-modal" role="alertdialog" aria-label="Connection to Campaign Loom">
+        <p><strong>Campaign Loom isn't answering.</strong> If it was stopped, start it from its icon. This page comes back by itself, and what you saved is safe.</p>
+    </div>
     <script>
+        document.getElementById("components-reconnect-modal").addEventListener("components-reconnect-state-changed", async e => {
+            // The app is back, but no longer knows this page.
+            if (e.detail.state === "rejected") location.reload();
+            if (e.detail.state !== "failed") return;
+            for (;;) {
+                await new Promise(r => setTimeout(r, 2000));
+                try { if ((await fetch("/run", { cache: "no-store" })).ok) return location.reload(); } catch { }
+            }
+        });
         window.studio = {
             // Keeps the newest words of an answer in view, unless the GM scrolled away to read something else.
             follow: (e, always) => { if (e && (always || e.getBoundingClientRect().top < innerHeight + 300)) e.scrollIntoView({ block: "nearest" }); },

@@ -520,6 +520,7 @@ Started from its icon, the app has no console window. The code is `app/Launch.cs
 - **A second start shows the copy that is running**, also one started from a terminal. It never starts a second one, even while the first is moving the campaigns
   and doesn't answer.
 - If it can't start, or another program uses port 5210, a small window says so. It doesn't take another port, because the browser keeps unsaved notes by address.
+- A page that can't reach the app says so in the app's own words and colors, and loads again by itself once the app is back.
 - `Desktop` in `app/appsettings.json` turns this on. `dotnet run` and Aspire use the development settings, where it is off and the terminal does these things.
 
 ## New campaigns
