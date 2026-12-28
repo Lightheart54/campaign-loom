@@ -1,0 +1,16 @@
+@* What the GM is doing, such as preparing Session 4. *@
+@if (Current is { } now) { <a class="now" href="@now.NowUrl(Campaign)">@Doing(now)</a> }
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    /// <summary>The session being looked at. Otherwise it is the newest one.</summary>
+    [Parameter] public IPage? Page { get; set; }
+
+    private Session? Current => Page as Session ?? Campaign.Sessions.MaxBy(s => s.Number);
+
+    private static string Doing(Session s) => s.Step switch
+    {
+        "run" => $"Running Session {s.Number}",
+        "debrief" => s.Items.Any(i => !i.Codified) || s.Items.Count == 0 ? $"Debriefing Session {s.Number}" : $"Session {s.Number} is debriefed",
+        _ => $"Preparing Session {s.Number}",
+    };
+}

@@ -1,4 +1,6 @@
-namespace CampaignLoom.Campaigns;
+using CampaignLoom.Campaigns;
+
+namespace CampaignLoom.Modules.Sessions.AtTheTable;
 
 /// <summary>Running a session. Everything here is a log for the debrief. Nothing here is canon.</summary>
 public static class Table

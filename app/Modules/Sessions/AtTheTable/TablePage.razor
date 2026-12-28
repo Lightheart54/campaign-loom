@@ -249,7 +249,7 @@
         try
         {
             var chat = ChatLog.Load(campaign!.Folder, Chat);
-            var brief = Brief.AtTable(campaign, session!, about);
+            var brief = SessionBrief.AtTable(campaign, session!, about);
             await foreach (var e in Assistant.Send("table", campaign, brief, question, chat.Messages, chat.Kept, token))
             {
                 if (token.IsCancellationRequested) break;

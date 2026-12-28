@@ -3,11 +3,19 @@ namespace CampaignLoom.Modules;
 /// <summary>Where on a screen a module can add something of its own.</summary>
 public enum Place
 {
-    /// <summary>The bar at the top of every campaign page.</summary>
+    /// <summary>What a campaign opens with. Without a module there, it is a page with its name.</summary>
+    Opening,
+    /// <summary>In the bar at the top of every campaign page, the ways to look at it.</summary>
+    Views,
+    /// <summary>In that bar, its buttons.</summary>
     TopBar,
+    /// <summary>In that bar, what the GM is busy with.</summary>
+    Now,
     /// <summary>In that bar, how much is saved. Without a module there, it is about this PC only.</summary>
     Saving,
-    /// <summary>The left column, below the sessions.</summary>
+    /// <summary>The top of the left column. It cascades the TopicsColumn.</summary>
+    FirstTopics,
+    /// <summary>The left column, below that and above the pages. It cascades the TopicsColumn.</summary>
     Topics,
     /// <summary>The column of what is connected to a page.</summary>
     Connected,
@@ -51,8 +59,11 @@ public abstract class Module
     /// <summary>Services of its own. They are there whether it is on or off, so that it can be turned on while the app runs.</summary>
     public virtual void Register(IServiceCollection services, Installed app) { }
 
+    /// <summary>Puts a throwaway copy of a campaign where there is something to try, such as "debrief". False if it doesn't know that point.</summary>
+    public virtual bool StartAt(Campaigns.CampaignStore store, string slug, string point) => false;
+
     public bool Owns(Type type) => type.Namespace is { } n && (n == GetType().Namespace || n.StartsWith(GetType().Namespace + "."));
 
     /// <summary>Every module there is, in the order the GM sees them.</summary>
-    public static readonly IReadOnlyList<Module> All = [new Brainstorming.BrainstormingModule(), new GitHub.GitHubModule()];
+    public static readonly IReadOnlyList<Module> All = [new Sessions.SessionsModule(), new Brainstorming.BrainstormingModule(), new GitHub.GitHubModule()];
 }

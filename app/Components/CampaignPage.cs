@@ -55,7 +55,6 @@ public static class Urls
     };
 
     public static string Url(this Campaign c) => $"/c/{Uri.EscapeDataString(c.Slug)}";
-    public static string StepUrl(this Session s, Campaign c, string step) => $"{c.Url()}/{Uri.EscapeDataString(s.Id)}/{step}";
     /// <summary>The app's own pages, with a way back to the page the GM is on.</summary>
     public static string ColorsUrl(NavigationManager nav) => $"/colors?back={Here(nav)}";
     public static string ClaudeUrl(NavigationManager nav) => $"/claude?back={Here(nav)}";
@@ -69,12 +68,6 @@ public static class Urls
     public static string HistoryUrl(Campaign c) => $"{c.Url()}/history";
     public static string DeleteUrl(Campaign c) => $"/delete/{Uri.EscapeDataString(c.Slug)}";
     public static string KindUrl(Campaign c, string type) => $"/r/{Uri.EscapeDataString(c.Slug)}/{type}";
-
-    /// <summary>The step a session is on. One that was only imported to be debriefed has no planning steps.</summary>
-    public static string StepFor(Session s) => s.Step switch
-    {
-        "interview" or "threads" or "concept" or "prep" => s.Step, "run" => "prep", _ => "debrief",
-    };
 
     /// <summary>Where a [[link]] goes. One that leads nowhere, or to several pages, opens a page that asks.</summary>
     public static string LinkUrl(Campaign c, string target, IReadOnlyList<IPage> found, IPage? from) =>

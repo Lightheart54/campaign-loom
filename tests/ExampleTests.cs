@@ -1,6 +1,10 @@
 using CampaignLoom.Campaigns;
 using CampaignLoom.Modules;
 using CampaignLoom.Modules.Brainstorming;
+using CampaignLoom.Modules.Sessions;
+using CampaignLoom.Modules.Sessions.AtTheTable;
+using CampaignLoom.Modules.Sessions.Debriefing;
+using CampaignLoom.Modules.Sessions.Planning;
 using Xunit;
 
 namespace CampaignLoom.Tests;
@@ -47,14 +51,14 @@ public sealed class ExampleTests : IDisposable
     public void It_can_start_at_a_point_where_there_is_something_to_try()
     {
         Session Last() => Load().Sessions.MaxBy(s => s.Number)!;
-        Assert.False(Throwaway.StartAt(store!, copy!.Slug, "nowhere"));
-        Assert.True(Throwaway.StartAt(store!, copy.Slug, "table"));
+        Assert.False(StartingPoints.StartAt(store!, copy!.Slug, "nowhere"));
+        Assert.True(StartingPoints.StartAt(store!, copy.Slug, "table"));
         Assert.Equal("run", Last().Step);
         Assert.NotEmpty(Last().Log);
-        Assert.True(Throwaway.StartAt(store!, copy.Slug, "debrief"));
+        Assert.True(StartingPoints.StartAt(store!, copy.Slug, "debrief"));
         Assert.Equal("debrief", Last().Step);
         Assert.NotEmpty(Last().Items);
-        Assert.True(Throwaway.StartAt(store!, copy.Slug, "planning"));
+        Assert.True(StartingPoints.StartAt(store!, copy.Slug, "planning"));
         Assert.Equal(("interview", 0), (Last().Step, Last().Scenes.Count));
         Assert.Empty(Load().Errors);
     }

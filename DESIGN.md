@@ -429,7 +429,7 @@ Built on 2026-12-28. Two tabs, a sync, Obsidian or another program can change a 
   written, every open page reads the files again, and the GM is told to make the change again.
 - A change to several files is checked as a whole first. So a debrief is never saved by halves because one file was newer.
 - Only what was changed on the page is written. A newer version of anything else doesn't stand in the way.
-- What the GM types or taps during a session is applied to the session as it is in the files at that moment (`SessionPage.Change`), so it is hardly ever refused.
+- What the GM types or taps during a session is applied to the session as it is in the files at that moment (`Change` in `Modules/Sessions/SessionPage.cs`), so it is hardly ever refused.
 - Screens save with `Saver`, which shows a problem at the top of the page, or with `CampaignStore` if they have a better place to say it. Notes keep their own way: see "Links and notes".
 - It isn't a lock. Another program that writes in the same instant can still win.
 
@@ -982,6 +982,13 @@ Decided by the GM on 2026-12-28: the app is one program made of modules, with a 
 - The file format stays in the core, with the kinds of pages in it. So a campaign reads and syncs the same whatever is turned off.
 - It stays one project. Folders and the test do the job, and a project for each module would slow down every build and change.
 
+**Sessions** is one module with a folder for each part: `Planning`, `AtTheTable` and `Debriefing`. Decided by the GM on 2026-12-28.
+
+- What Claude is told in each step is in `SessionBrief.cs`.
+- Every link to a session goes to one address, and the module opens the step it is on.
+- With Sessions off, a campaign opens on a page with its name. Entries still say which session they are from, and a concept still follows the entries it uses.
+- Only the debrief confirms that something happened in play. Without it, the GM can still mark an entry canon before play.
+
 **Switches** are on the page Features, which the first page links to.
 
 - Choices are in `features.json` with the app's own settings, for every campaign on this PC. Only what differs from the usual is in it.
@@ -995,7 +1002,7 @@ Decided by the GM on 2026-12-28: the app is one program made of modules, with a 
 | Brainstorming, with Organize | A module, with what Claude is told in it. The kind of page itself is in the core, because it is in the file format |
 | GitHub: syncing, importing and the sign-in | A module. Saving on this PC and its history are the core |
 | Claude | Part of the core, with its own switch on the page Claude. All screens reach it in one way: see "Where the chat runs" |
-| Planning, At the table and the debrief | Later. They share the session file and depend on each other the most |
+| Sessions: planning, At the table and the debrief | A module with one switch, because each works on what the one before it left in the session's file. The file itself is in the core |
 | Making, importing and copying campaigns | Later |
 
 ## Technology

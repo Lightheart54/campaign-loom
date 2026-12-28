@@ -1,4 +1,6 @@
-namespace CampaignLoom.Campaigns;
+using CampaignLoom.Campaigns;
+
+namespace CampaignLoom.Modules.Sessions.Debriefing;
 
 public record CodifyResult(IReadOnlyCollection<CampaignThread> Threads, int Applied, IReadOnlyList<Entry> Flagged);
 

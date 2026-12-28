@@ -1,4 +1,5 @@
 using CampaignLoom.Campaigns;
+using CampaignLoom.Modules.Sessions.AtTheTable;
 using Xunit;
 
 namespace CampaignLoom.Tests;

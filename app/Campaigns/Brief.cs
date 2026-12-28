@@ -3,100 +3,9 @@ using CampaignLoom.Chat;
 
 namespace CampaignLoom.Campaigns;
 
-/// <summary>Decides what Claude is told. Session steps leave out ideas, journals and retired facts, unless the GM adds them to the chat.
-/// A module writes its own brief with the parts here that aren't private, so Claude is told how certain something is in the same words everywhere.</summary>
+/// <summary>Decides what Claude is told. A module writes its own brief with the parts here that aren't private, so Claude is told how certain something is in the same words everywhere.</summary>
 public static class Brief
 {
-    /// <summary>Step 6: the whole campaign and the list being reviewed.</summary>
-    public static string Build(Campaign c, Session session)
-    {
-        var b = Start(c, session);
-        Canon(b, c, c.Threads);
-        Prepped(b, c, c.Threads);
-        Characters(b, c);
-        Board(b, c.Threads, session);
-        Undecided(b, session);
-
-        b.Append("\nDEBRIEF LIST: unconfirmed unless the GM has given an outcome.\n");
-        foreach (var i in session.Items)
-        {
-            b.Append($"- [{i.Outcome}] {i.Text} ({i.Thread ?? "no thread"}, from {i.Source ?? "unknown"})");
-            if (i.Outcome == Outcome.Changed) b.Append($" What happened instead: {i.Actual}");
-            b.Append('\n');
-        }
-        return Links.Plain(b.ToString());
-    }
-
-    /// <summary>Step 1: what play established, and the direction so far.</summary>
-    public static string Interview(Campaign c, Session session)
-    {
-        var b = Start(c, session);
-        if (Planner.Previous(c, session) is { } last)
-            b.Append($"Last session: {last.Id}, {last.Title}. Facts marked {last.Id} were established there.\n");
-        Characters(b, c);
-        Canon(b, c, c.Threads);
-        Prepped(b, c, c.Threads.Where(t => t.IsLive));
-        Board(b, c.Threads.Where(t => t.IsLive), session);
-        Undecided(b, session);
-        Direction(b, session, "DIRECTION SO FAR: the GM can still change it.");
-        return Links.Plain(b.ToString());
-    }
-
-    /// <summary>Step 2: the confirmed direction and every thread that could be used.</summary>
-    public static string Threads(Campaign c, Session session)
-    {
-        var b = Start(c, session);
-        if (!Planner.CanPickThreads(session)) return Links.Plain(b.ToString());
-        var live = c.Threads.Where(t => t.IsLive).ToList();
-        Direction(b, session, "DIRECTION: confirmed by the GM.");
-        Undecided(b, session);
-        Characters(b, c);
-        Canon(b, c, c.Threads);
-        Prepped(b, c, live);
-        Board(b, live, session);
-        b.Append("\nPICKED BY THE GM\n");
-        var picked = session.PickedThreads(c).ToList();
-        foreach (var t in picked) b.Append($"- {t.Key}\n");
-        if (picked.Count == 0) b.Append("- none yet\n");
-        return Links.Plain(b.ToString());
-    }
-
-    /// <summary>Step 3: the confirmed direction, the player characters, the picked threads only, and the current draft.</summary>
-    public static string Concept(Campaign c, Session session)
-    {
-        var b = Start(c, session);
-        if (!Planner.CanDraftConcept(session)) return Links.Plain(b.ToString());
-        var picked = session.PickedThreads(c).ToList();
-        var pieces = session.Concept?.Pieces ?? [];
-        Direction(b, session, "DIRECTION: confirmed by the GM.");
-        Undecided(b, session);
-
-        Characters(b, c);
-        b.Append("\nPICKED THREADS: the reasons are suggestions, not facts.\n");
-        foreach (var t in picked)
-        {
-            var reason = session.Picks.First(p => p.Thread == t.Key).Reason;
-            b.Append($"- {t.Key}: {Describe(t)}{(reason is null ? "" : $" Reason: {reason}")}\n");
-        }
-        // What happened to a player character is true whether or not their own thread is picked.
-        Canon(b, c, c.Threads.Where(t => picked.Contains(t) || t is { Type: ThreadType.Pc, IsLive: true }));
-        // The draft below has the GM's latest word on its own pieces, which may not be saved as facts yet.
-        Prepped(b, c, picked, (t, f) => !pieces.Any(p => p.Entry == f.Id));
-
-        b.Append("\nCONCEPT DRAFT\n");
-        if (session.Concept is { } draft)
-        {
-            if (!string.IsNullOrWhiteSpace(draft.Title)) b.Append($"Title: {draft.Title}\n");
-            if (!string.IsNullOrWhiteSpace(draft.Summary)) b.Append($"Summary: {draft.Summary}\n");
-        }
-        var shown = pieces.Where(p => p.Decision is Decision.Accepted or Decision.Pending
-            && (p.Thread is null || picked.Any(t => t.Key == p.Thread))).ToList();
-        foreach (var p in shown)
-            b.Append($"- {p.Id} [{(p.Decision == Decision.Accepted ? "accepted by the GM" : "undecided")}] {p.Text} ({p.Thread ?? "no thread"})\n");
-        if (shown.Count == 0) b.Append("- no pieces yet\n");
-        return Links.Plain(b.ToString());
-    }
-
     /// <summary>A thread's own page. What is in it comes from <see cref="ChatContext"/>, which the GM can change.</summary>
     public static string Ideation(Campaign c, CampaignThread thread, ChatPicks? picks = null)
     {
@@ -115,63 +24,6 @@ public static class Brief
         Section(b, c, c.Threads, "IDEAS: only possibilities. They may contradict each other.", (_, f) => f.State == FactState.Idea && entries.Contains(f));
         Loose(b, c, pieces);
         return Links.Plain(b.ToString());
-    }
-
-    /// <summary>Step 4: the plan so far, and what could be a secret in it, each with the id to name it by.</summary>
-    public static string Prep(Campaign c, Session session)
-    {
-        var b = Start(c, session);
-        var picked = session.PickedThreads(c).ToList();
-        Direction(b, session, session.Direction is { Confirmed: true } ? "DIRECTION: confirmed by the GM." : "DIRECTION SO FAR: the GM can still change it.");
-        Undecided(b, session);
-        if (session.Concept is { } k)
-        {
-            b.Append($"\nCONCEPT: {(k.Approved ? "approved by the GM" : "not approved yet")}.\n{k.Title}. {k.Summary}\n");
-            foreach (var p in k.Pieces.Where(p => p.Decision == Decision.Accepted)) b.Append($"- {p.Text} ({p.Thread ?? "no thread"})\n");
-        }
-        Characters(b, c);
-        Board(b, c.Threads.Where(t => t.IsLive), session);
-        Canon(b, c, c.Threads.Where(t => picked.Contains(t) || t is { Type: ThreadType.Pc or ThreadType.Npc, IsLive: true }));
-        Prepped(b, c, picked);
-        b.Append("\nPOSSIBLE SECRETS: not all the players know these. Use the id to put one in a scene.\n");
-        var secrets = Table.Secrets(c, session);
-        foreach (var e in secrets) b.Append($"- {e.Id}: {Lines(e.Text)} ({Knowledge.ForClaude(c, e)})\n");
-        if (secrets.Count == 0) b.Append("- none\n");
-        Scenes(b, c, session);
-        return Links.Plain(b.ToString());
-    }
-
-    /// <summary>Step 5: the scene being played, who is in it and what has just happened.</summary>
-    public static string AtTable(Campaign c, Session session, string? about)
-    {
-        var b = Start(c, session);
-        var scene = Table.Current(session);
-        if (scene is not null) b.Append($"\nTHE SCENE NOW: {scene.Title}\n");
-        if (about is not null) b.Append($"\nTHE GM IS ASKING ABOUT\n{about}\n");
-        Undecided(b, session);
-        Characters(b, c);
-        var near = c.Threads.Where(t => scene?.Cast.Any(x => x.Thread == t.Key) == true || t is { Type: ThreadType.Pc, IsLive: true }
-            || session.Picks.Any(p => p.Thread == t.Key && p.State == PickState.Picked)).ToList();
-        Board(b, near, session);
-        Canon(b, c, near);
-        Prepped(b, c, near);
-        Scenes(b, c, session);
-        b.Append("\nLOG SO FAR TONIGHT: what the GM noted while playing. Not canon until the debrief.\n");
-        foreach (var n in session.Log) b.Append($"- {n.At[(n.At.IndexOf('T') + 1)..]} [{n.Kind}] {n.Text}\n");
-        if (session.Log.Count == 0) b.Append("- nothing yet\n");
-        return Links.Plain(b.ToString());
-    }
-
-    private static void Scenes(StringBuilder b, Campaign c, Session session)
-    {
-        b.Append("\nPLANNED SCENES: a plan. None of it has happened unless it is marked.\n");
-        foreach (var x in session.Scenes)
-        {
-            b.Append($"- {x.Title}\n");
-            foreach (var beat in x.Beats) b.Append($"  - {(beat.Happened ? "[happened tonight] " : "")}{beat.Text}\n");
-            if (x.Cast.Count > 0) b.Append($"  In it: {string.Join("; ", x.Cast.Select(p => $"{c.Find(p.Thread)?.Title ?? p.Thread}{(string.IsNullOrWhiteSpace(p.Note) ? "" : $" ({p.Note})")}"))}\n");
-        }
-        if (session.Scenes.Count == 0) b.Append("- none yet\n");
     }
 
     /// <summary>Every page that could be connected to this one, for Claude to say which are and why.</summary>
@@ -240,7 +92,7 @@ public static class Brief
         foreach (var p in dropped) b.Append($"- {p.Text} ({p.Page!.Key}, {Knowledge.ForClaude(c, p.Entry!)})\n");
     }
 
-    private static void Characters(StringBuilder b, Campaign c)
+    internal static void Characters(StringBuilder b, Campaign c)
     {
         b.Append("\nPLAYER CHARACTERS: the players decide what they do.\n");
         var pcs = c.Threads.Where(t => t is { Type: ThreadType.Pc, IsLive: true }).ToList();
@@ -267,9 +119,6 @@ public static class Brief
         "Each fact says who knows it. That is separate from how certain it is. What only some characters know is still a secret from the other players. "
         + "A recap, or anything else meant for the players, uses only what all the players know.\n";
 
-    private static StringBuilder Start(Campaign c, Session s) =>
-        new($"Campaign: {c.Name}\nSession: {s.Id}, {s.Title}\n{WhoKnows}");
-
     /// <summary>What is true: established in play first, then what is only true because the GM says so.</summary>
     internal static void Canon(StringBuilder b, Campaign c, IEnumerable<CampaignThread> threads, Func<Entry, bool>? only = null)
     {
@@ -281,22 +130,9 @@ public static class Brief
             (_, f) => Has(f, f.State == FactState.Working), quiet: true);
     }
 
-    private static void Prepped(StringBuilder b, Campaign c, IEnumerable<CampaignThread> threads, Func<CampaignThread, Entry, bool>? also = null) =>
+    internal static void Prepped(StringBuilder b, Campaign c, IEnumerable<CampaignThread> threads, Func<CampaignThread, Entry, bool>? also = null) =>
         Section(b, c, threads, "PREPPED: the GM's current plan. Not established, may change.",
             (t, f) => f.State == FactState.Prepped && (also is null || also(t, f)));
-
-    private static void Board(StringBuilder b, IEnumerable<CampaignThread> threads, Session session)
-    {
-        b.Append("\nTHREADS\n");
-        foreach (var t in threads.Where(t => t.IsLiving))
-        {
-            var ago = int.TryParse(t.LastTouched?.TrimStart('s'), out var n) && session.Number - n > 1
-                ? $", {session.Number - n} sessions ago" : "";
-            b.Append($"- {t.Key}: {Describe(t)} ({t.Status}, last touched {t.LastTouched ?? "never"}{ago})\n");
-        }
-    }
-
-    private static void Undecided(StringBuilder b, Session session) => Undecided(b, session.Direction?.Undecided ?? []);
 
     internal static void Undecided(StringBuilder b, IReadOnlyList<string> questions)
     {
@@ -305,7 +141,7 @@ public static class Brief
         foreach (var q in questions) b.Append($"- {q}\n");
     }
 
-    private static void Direction(StringBuilder b, Session session, string title)
+    internal static void Direction(StringBuilder b, Session session, string title)
     {
         b.Append($"\n{title}\n");
         if (session.Direction is not { IsBlank: false } d) { b.Append("- nothing yet\n"); return; }

@@ -1,0 +1,26 @@
+@* The sessions in the left column, the newest one open. *@
+@if (Newest is { } s)
+{
+    @Column.Group($"Session {s.Number}", true, @<text>
+        @Column.Leaf(s, "Session prep as a whole")
+        @Plan()
+    </text>)
+}
+else { @Column.Group("Sessions", true, @<text>@Plan()</text>) }
+@if (Campaign.Sessions.Count > 1)
+{
+    @Column.Group("Earlier sessions", false, @<text>
+        @foreach (var old in Campaign.Sessions.Where(x => x != Newest).OrderByDescending(x => x.Number)) { @Column.Leaf(old, old.Title == $"Session {old.Number}" ? old.Title : $"{old.Number}. {old.Title}") }
+    </text>)
+}
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter] public IPage? Page { get; set; }
+    [CascadingParameter] public TopicsColumn Column { get; set; } = null!;
+
+    private Session? Newest => Campaign.Sessions.MaxBy(s => s.Number);
+
+    private RenderFragment Plan() => @<text>
+        @if (Planner.Next(Campaign) is { } next) { <button type="button" class="leaf new" @onclick="() => Column.Make(next)">+ Plan Session @next.Number</button> }
+    </text>;
+}

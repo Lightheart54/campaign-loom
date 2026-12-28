@@ -1,26 +1,16 @@
 @page "/c/{Slug}"
-@page "/c/{Slug}/{SessionId}"
-@page "/c/{Slug}/{SessionId}/notes"
-@page "/c/{Slug}/{SessionId}/run"
-@inherits SessionPage
-@* Opens where the work is: the session asked for, or the newest one, on the step it is on. *@
+@inherits CampaignPage
+@* Where a campaign opens. *@
 @if (campaign is null) { <main class="page"><p>That campaign wasn't found. <a href="/">Go to your campaigns</a></p></main> }
-else if (Target is null)
+else
 {
     <PageTitle>@campaign.Name</PageTitle>
-    <Workspace Campaign="campaign">
-        <Sheet><div class="stack">
-            <h1>@campaign.Name</h1>
-            <p>This campaign is empty. Plan its first session or add a page, both from the column on the left.</p>
-        </div></Sheet>
-    </Workspace>
-}
-
-@code {
-    private Session? Target => session ?? campaign?.Sessions.MaxBy(s => s.Number);
-
-    protected override void OnAfterRender(bool first)
-    {
-        if (campaign is not null && Target is { } s) Nav.NavigateTo(s.StepUrl(campaign, Urls.StepFor(s)) + new Uri(Nav.Uri).Query, replace: true);
-    }
+    <Slot At="Place.Opening" Campaign="campaign">
+        <Workspace Campaign="campaign">
+            <Sheet><div class="stack">
+                <h1>@campaign.Name</h1>
+                <p>@(campaign.Threads.Count == 0 ? "This campaign is empty. Add a page from the column on the left." : "Choose a page in the column on the left, or add one.")</p>
+            </div></Sheet>
+        </Workspace>
+    </Slot>
 }

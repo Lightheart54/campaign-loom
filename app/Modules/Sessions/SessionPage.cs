@@ -1,7 +1,8 @@
 using CampaignLoom.Campaigns;
+using CampaignLoom.Components;
 using Microsoft.AspNetCore.Components;
 
-namespace CampaignLoom.Components;
+namespace CampaignLoom.Modules.Sessions;
 
 /// <summary>A page for one step of one session.</summary>
 public abstract class SessionPage : CampaignPage

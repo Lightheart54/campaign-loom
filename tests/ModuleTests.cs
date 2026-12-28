@@ -1,6 +1,10 @@
 using System.Runtime.CompilerServices;
 using CampaignLoom.Modules;
 using CampaignLoom.Modules.Brainstorming;
+using CampaignLoom.Modules.Sessions;
+using CampaignLoom.Modules.Sessions.AtTheTable;
+using CampaignLoom.Modules.Sessions.Debriefing;
+using CampaignLoom.Modules.Sessions.Planning;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Configuration;
 using Xunit;
@@ -74,6 +78,8 @@ public sealed class ModuleTests : IDisposable
         var f = new Features(root, new ConfigurationBuilder().Build());
         Assert.IsType<BrainstormingModule>(f.Owner(typeof(BrainstormPage)));
         Assert.IsType<BrainstormingModule>(f.Owner(typeof(OrganizePage)));
+        // Each step is in a folder of its own inside the module.
+        Assert.All([typeof(SessionHome), typeof(InterviewStep), typeof(TablePage), typeof(Debrief)], t => Assert.IsType<SessionsModule>(f.Owner(t)));
         Assert.Null(f.Owner(typeof(Components.Pages.ThreadPage)));
     }
 

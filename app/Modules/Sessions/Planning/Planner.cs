@@ -1,4 +1,7 @@
-namespace CampaignLoom.Campaigns;
+using CampaignLoom.Campaigns;
+using CampaignLoom.Modules.Sessions.Debriefing;
+
+namespace CampaignLoom.Modules.Sessions.Planning;
 
 /// <summary>The rules for planning a session: steps 1 to 3. Nothing here creates canon.</summary>
 public static class Planner

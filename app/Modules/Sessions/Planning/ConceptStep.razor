@@ -8,7 +8,7 @@
     return;
 }
 <SessionSheet Campaign="campaign" Session="session" Current="concept" Entry="@Entry"
-    Brief="() => Brief.Concept(campaign, session)"
+    Brief="() => SessionBrief.Concept(campaign, session)"
     Intro="Claude drafts from your direction and the threads you picked. Its ideas stay undecided until you choose." StartLabel="Draft a concept" StartPrompt="Draft a concept for this session." Placeholder="What should change?" Added="The draft is updated for you to decide on." OnProposal="AddDraft" >
 
     @if (!Planner.CanDraftConcept(session))
