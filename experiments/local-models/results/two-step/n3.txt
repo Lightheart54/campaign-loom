@@ -1,0 +1,1 @@
+Copy the new suggestions out of your last reply, as one JSON object: `propose` has what the ```propose block would hold, with one entry for each suggestion. Don't think of anything more now. What the campaign brief already says is not a suggestion, and neither is a question to the GM. A reply that only sums up what is known has no suggestions, and then `propose` is empty.

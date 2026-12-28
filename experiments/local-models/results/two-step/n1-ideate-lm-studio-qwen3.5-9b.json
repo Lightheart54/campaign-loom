@@ -1,0 +1,435 @@
+[
+  {
+    "question": "A",
+    "n": 1,
+    "first": 8.63,
+    "wait": 1.91,
+    "seconds": 14.3,
+    "waitSeen": 3.9,
+    "streamed": "Here are two new ideas for Cass Reed that fit the current mystery and her character:\n\n1.  **The \"Sleeping\" Alibi:** Cass's claim of sleeping through the night is a shield, not a lie. She likely drugged her own wine or used a strong herbal sedative to ensure she wouldn't wake up to cut the rope if the passengers resisted or if the \"ghost\" scenario unfolded differently. She didn't sleep; she waited.\n    ```propose\n    [{\"text\": \"Cass used a sedative to fake sleep, ensuring she could intervene if the passengers resisted the ferry ride.\", \"thread\": \"threads/cass-reed\"}]\n    ```\n\n2.  **The Tull Connection:** The money for the new rope didn't come from the town dock; it came from Tamsin Quill (Tull), who knows about the Tulls' long crate and the specific type of knot used to secure it.\n    ```propose\n    [{\"text\": \"Tamsin Quill paid for the new tow rope, knowing the Tulls' long crate contains the tools needed to cut it cleanly.\", \"thread\": \"threads/cass-reed\"}]\n    ```",
+    "count": 1,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "Here are two new ideas for Cass Reed that fit the current mystery and her character:\n\n1.  **The \"Sleeping\" Alibi:** Cass's claim of sleeping through the night is a shield, not a lie. She likely drugged her own wine or used a strong herbal sedative to ensure she wouldn't wake up to cut the rope if the passengers resisted or if the \"ghost\" scenario unfolded differently. She didn't sleep; she waited.\n    \n\n2.  **The Tull Connection:** The money for the new rope didn't come from the town dock; it came from Tamsin Quill (Tull), who knows about the Tulls' long crate and the specific type of knot used to secure it.\n    \n\n```propose\n[{\"text\":\"Cass claims she slept through the night, but she likely used a sedative to stay unconscious until the ferry reached the marsh side.\",\"thread\":\"threads/cass-reed\"},{\"text\":\"Tamsin Quill (Tull) paid for the new rope, knowing the Tulls\\u0027 long crate contains the tools needed to cut it cleanly.\",\"thread\":\"threads/cass-reed\"}]\n```",
+    "list": [
+      {
+        "text": "Tamsin Quill paid for the new tow rope, knowing the Tulls' long crate contains the tools needed to cut it cleanly.",
+        "thread": "threads/cass-reed"
+      }
+    ]
+  },
+  {
+    "question": "A",
+    "n": 2,
+    "first": 0.04,
+    "wait": 2.44,
+    "seconds": 9.76,
+    "waitSeen": 3.78,
+    "streamed": "I am inventing two distinct possibilities for Cass Reed. These expand on the mystery of why she claims she was asleep versus the evidence of her involvement (the cut rope, the footprints).\n\n**Idea 1:** Cass's claim of being asleep is a deliberate lie to protect the party from legal trouble or the town's wrath, but she is suffering from a physical condition that makes keeping secrets hard.\n*   **The Invention:** Cass has a tremor in her hands or a neurological condition (perhaps \"flood fever\" or a genetic quirk) that causes her to twitch or speak incoherently when she is under extreme stress or lying. She claims she slept to hide the fact that she cut the rope, but the lie is fraying.\n*   **The Canon:** She told the party she was asleep. (threads/cass-reed)\n*   **The Canon:** Cass cut the rope herself, halfway across. (threads/cass-reed)\n*   **The Connection:** The physical symptom explains why she is \"always busy with a rope\" (trying to hide the tremor) and why the rope was cut cleanly (she did it while distracted by her condition or in a panic).\n\n**Idea 2:** Cass is not the one who cut the rope, but she knows who did and is using her position to delay the party.\n*   **The Invention:** Cass saw someone else (perhaps a rival ferryman, a smuggler, or even a corrupt town guard) cut the rope to sabotage the ferry or hide the passengers. She cut a new rope and drove the ferry out herself, but she didn't tell the party to avoid a chain of custody that would lead to her father's legacy being tarnished.\n*   **The Canon:** The tow rope was cut clean through. (threads/the-empty-ferry)\n*   **The Canon:** Cass saw the party find the footprints, and signaled the marsh with a lamp that night. (threads/cass-reed)\n*   **The Connection:** She signaled the marsh because she knew *who* cut the rope and needed to warn the party about a specific pursuer or trap waiting there, rather than letting them assume she was the culprit.\n\n```propose\n[{\"text\": \"Cass claims she slept because she has a physical tremor that betrays her when she lies, and she is frantically trying to hide the source of her secret.\", \"thread\": \"threads/cass-reed\"}, {\"text\": \"Cass didn't cut the rope; she saw a third party do it and drove the ferry out herself to warn the party of a specific threat waiting in the marsh.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 2,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "I am inventing two distinct possibilities for Cass Reed. These expand on the mystery of why she claims she was asleep versus the evidence of her involvement (the cut rope, the footprints).\n\n**Idea 1:** Cass's claim of being asleep is a deliberate lie to protect the party from legal trouble or the town's wrath, but she is suffering from a physical condition that makes keeping secrets hard.\n*   **The Invention:** Cass has a tremor in her hands or a neurological condition (perhaps \"flood fever\" or a genetic quirk) that causes her to twitch or speak incoherently when she is under extreme stress or lying. She claims she slept to hide the fact that she cut the rope, but the lie is fraying.\n*   **The Canon:** She told the party she was asleep. (threads/cass-reed)\n*   **The Canon:** Cass cut the rope herself, halfway across. (threads/cass-reed)\n*   **The Connection:** The physical symptom explains why she is \"always busy with a rope\" (trying to hide the tremor) and why the rope was cut cleanly (she did it while distracted by her condition or in a panic).\n\n**Idea 2:** Cass is not the one who cut the rope, but she knows who did and is using her position to delay the party.\n*   **The Invention:** Cass saw someone else (perhaps a rival ferryman, a smuggler, or even a corrupt town guard) cut the rope to sabotage the ferry or hide the passengers. She cut a new rope and drove the ferry out herself, but she didn't tell the party to avoid a chain of custody that would lead to her father's legacy being tarnished.\n*   **The Canon:** The tow rope was cut clean through. (threads/the-empty-ferry)\n*   **The Canon:** Cass saw the party find the footprints, and signaled the marsh with a lamp that night. (threads/cass-reed)\n*   **The Connection:** She signaled the marsh because she knew *who* cut the rope and needed to warn the party about a specific pursuer or trap waiting there, rather than letting them assume she was the culprit.",
+    "list": [
+      {
+        "text": "Cass suffers from a stress-induced tremor that she hides by staying busy with ropes, and she lied about being asleep to prevent the party from getting blamed for the sabotage.",
+        "thread": "threads/cass-reed"
+      },
+      {
+        "text": "Cass was forced to cut the rope herself to stop the ferry from running off the marsh, but she keeps her true identity as the saboteur's victim a secret to protect her father's legacy.",
+        "thread": "threads/cass-reed"
+      }
+    ]
+  },
+  {
+    "question": "A",
+    "n": 3,
+    "first": 0.04,
+    "wait": 2.45,
+    "seconds": 6.35,
+    "waitSeen": 3.78,
+    "streamed": "Here are two new ideas for Cass Reed:\n\n**Idea 1: The Cost of the Cut**\nCass keeps the severed tow rope in a jar on her workbench as a \"memento\" of the night she saved the passengers, though she tells no one the story. She feels a deep, gnawing guilt about the three people who died because the ferry drifted away, which is why she is so eager to guide the party to Greywater—to ensure the bell rings and the town remembers what she *could* have done.\n\n**Idea 2: The Heron Inn Ledger**\nThe new rope was paid for by a specific, wealthy merchant from the upper town who wanted to ensure the ferry remained \"empty\" and unobserved. This merchant knows exactly how the cut was made (using a specific type of blade) and might be the one who signaled the marsh with the lamp, effectively coordinating the drop-off without Cass's full knowledge.\n\n```propose\n[{\"text\": \"Cass keeps the severed tow rope in a jar on her workbench as a 'memento' of the night she saved the passengers, though she tells no one the story.\", \"thread\": \"threads/cass-reed\"}, {\"text\": \"The new rope was paid for by a specific, wealthy merchant who might have coordinated the drop-off with the lamp signal, using Cass's guilt to her advantage.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 2,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "Here are two new ideas for Cass Reed:\n\n**Idea 1: The Cost of the Cut**\nCass keeps the severed tow rope in a jar on her workbench as a \"memento\" of the night she saved the passengers, though she tells no one the story. She feels a deep, gnawing guilt about the three people who died because the ferry drifted away, which is why she is so eager to guide the party to Greywater—to ensure the bell rings and the town remembers what she *could* have done.\n\n**Idea 2: The Heron Inn Ledger**\nThe new rope was paid for by a specific, wealthy merchant from the upper town who wanted to ensure the ferry remained \"empty\" and unobserved. This merchant knows exactly how the cut was made (using a specific type of blade) and might be the one who signaled the marsh with the lamp, effectively coordinating the drop-off without Cass's full knowledge.",
+    "list": [
+      {
+        "text": "Cass keeps the severed tow rope in a jar on her workbench as a 'memento' of the night she saved the passengers, though she tells no one the story, feeling deep guilt about the three people who died because the ferry drifted away.",
+        "thread": "threads/cass-reed"
+      },
+      {
+        "text": "The new rope was paid for by a specific, wealthy merchant from the upper town who wanted to ensure the ferry remained 'empty' and unobserved.",
+        "thread": "threads/cass-reed"
+      }
+    ]
+  },
+  {
+    "question": "A",
+    "n": 4,
+    "first": 0.04,
+    "wait": 2.18,
+    "seconds": 5.05,
+    "waitSeen": 3.21,
+    "streamed": "Cass's claim of being asleep creates a compelling tension between her public persona and her hidden agency. Here are two new ideas exploring that duality:\n\n1.  **The Silent Witness:** Cass is actually awake during the night ferry incident but maintains the \"asleep\" lie to protect the party from the terrifying truth of the flood's mechanics, believing she cannot stop the water once it starts.\n2.  **The Debt Collector:** The party finds a hidden ledger in the ferry cabin (which Cass never saw) showing that the three missing passengers paid a \"debt of silence\" to Cass's father years ago, explaining why she let them off the marsh side without waking the party.\n\n```propose\n[{\"text\": \"Cass is actually awake but lies about it to protect the party from the truth of the flood.\", \"thread\": \"threads/cass-reed\"}, {\"text\": \"A hidden ledger in the ferry cabin reveals the missing passengers owed a 'debt of silence' to Cass's father.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 2,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "Cass's claim of being asleep creates a compelling tension between her public persona and her hidden agency. Here are two new ideas exploring that duality:\n\n1.  **The Silent Witness:** Cass is actually awake during the night ferry incident but maintains the \"asleep\" lie to protect the party from the terrifying truth of the flood's mechanics, believing she cannot stop the water once it starts.\n2.  **The Debt Collector:** The party finds a hidden ledger in the ferry cabin (which Cass never saw) showing that the three missing passengers paid a \"debt of silence\" to Cass's father years ago, explaining why she let them off the marsh side without waking the party.",
+    "list": [
+      {
+        "text": "Cass maintains the lie that she was asleep to protect the party from the terrifying truth of the flood's mechanics, believing she cannot stop the water once it starts.",
+        "thread": "threads/cass-reed"
+      },
+      {
+        "text": "A hidden ledger in the ferry cabin shows the three missing passengers paid a 'debt of silence' to Cass's father years ago, explaining why she let them off the marsh side.",
+        "thread": "threads/cass-reed"
+      }
+    ]
+  },
+  {
+    "question": "A",
+    "n": 5,
+    "first": 0.04,
+    "wait": 2.32,
+    "seconds": 6.66,
+    "waitSeen": 2.94,
+    "streamed": "I am inventing two possibilities for Cass Reed's current state of mind and actions. Both draw from the brief's canon (her father's legacy, the rope cut) and her working canon (the long way around plan).\n\n**Idea 1: The Guilt of the Father**\nCass isn't just following her father's route; she is actively trying to *prevent* the ferry from drifting again. The rope she cut was a mistake born of panic, and now she feels she must overcompensate by taking the long way around, even if it delays Lisbet. She might be secretly checking the winch or the lamp pole for signs of sabotage, fearing that \"cutting the rope\" is just the start of a pattern she inherited from her father's methods. She wants to be the \"good\" daughter who saves everyone, but her actions might accidentally push the party toward the danger she fears.\n\n**Idea 2: The Silent Witness**\nCass knows exactly where the three passengers went because she saw the footprints herself before she cut the rope. She is currently hiding this specific knowledge from the party while they investigate the marsh. She believes that if they know she saw them, they will rush into Greywater without caution, endangering themselves. Her plan to guide them the long way is a lie to keep them safe from the marsh, not just to buy Lisbet time.\n\n```propose\n[{\"text\": \"Cass is hiding the fact that she saw the footprints, believing that revealing it will cause the party to rush into danger.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 2,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "I am inventing two possibilities for Cass Reed's current state of mind and actions. Both draw from the brief's canon (her father's legacy, the rope cut) and her working canon (the long way around plan).\n\n**Idea 1: The Guilt of the Father**\nCass isn't just following her father's route; she is actively trying to *prevent* the ferry from drifting again. The rope she cut was a mistake born of panic, and now she feels she must overcompensate by taking the long way around, even if it delays Lisbet. She might be secretly checking the winch or the lamp pole for signs of sabotage, fearing that \"cutting the rope\" is just the start of a pattern she inherited from her father's methods. She wants to be the \"good\" daughter who saves everyone, but her actions might accidentally push the party toward the danger she fears.\n\n**Idea 2: The Silent Witness**\nCass knows exactly where the three passengers went because she saw the footprints herself before she cut the rope. She is currently hiding this specific knowledge from the party while they investigate the marsh. She believes that if they know she saw them, they will rush into Greywater without caution, endangering themselves. Her plan to guide them the long way is a lie to keep them safe from the marsh, not just to buy Lisbet time.",
+    "list": [
+      {
+        "text": "Cass believes she accidentally cut the rope and must overcompensate by taking a dangerous long route, fearing she is repeating her father's fatal mistakes.",
+        "thread": "threads/cass-reed"
+      },
+      {
+        "text": "Cass knows exactly where the three passengers went because she saw the footprints before cutting the rope, and she is hiding this fact to keep the party from rushing into the marsh.",
+        "thread": "threads/cass-reed"
+      }
+    ]
+  },
+  {
+    "question": "A",
+    "n": 6,
+    "first": 0.04,
+    "wait": 2.14,
+    "seconds": 6.12,
+    "waitSeen": 3.5,
+    "streamed": "Two new ideas for Cass Reed:\n\n1. **The Silent Signal:** Cass has a secret signal she uses with Edda (a specific knot pattern in the winch rope or a flash of the lamp) that confirms the ferry was cut, not just drifted. She uses this to subtly warn Edda that the \"accident\" is a cover-up, without Edda realizing she knows the truth yet. This keeps the \"asleep\" lie intact for the players while deepening the bond between Cass and Edda.\n2. **The Debt's Weight:** Cass is terrified that Edda will eventually connect the rope cut to her. To delay this, Cass plans to \"accidentally\" drop a heavy stone near the winch later, creating a loud crash that sounds like a struggle, hoping to make the party (and Edda) suspect a third party or a monster rather than a human accomplice.\n\n<details>\n<summary>Click to see the proposal block</summary>\n\n```propose\n[{\"text\": \"Cass uses a secret signal with Edda to confirm the rope was cut, deepening their bond while keeping her 'asleep' lie intact for the players.\", \"thread\": \"threads/cass-reed\"}, {\"text\": \"Cass plans to create a fake struggle scene with a falling stone to make the party suspect a monster or third party, delaying Edda's realization that she helped.\", \"thread\": \"threads/cass-reed\"}]\n```\n\n</details>",
+    "count": 2,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "Two new ideas for Cass Reed:\n\n1. **The Silent Signal:** Cass has a secret signal she uses with Edda (a specific knot pattern in the winch rope or a flash of the lamp) that confirms the ferry was cut, not just drifted. She uses this to subtly warn Edda that the \"accident\" is a cover-up, without Edda realizing she knows the truth yet. This keeps the \"asleep\" lie intact for the players while deepening the bond between Cass and Edda.\n2. **The Debt's Weight:** Cass is terrified that Edda will eventually connect the rope cut to her. To delay this, Cass plans to \"accidentally\" drop a heavy stone near the winch later, creating a loud crash that sounds like a struggle, hoping to make the party (and Edda) suspect a third party or a monster rather than a human accomplice.\n\n<details>\n<summary>Click to see the proposal block</summary>\n\n\n\n</details>",
+    "list": [
+      {
+        "text": "Cass uses a secret lamp signal and knot pattern to warn Edda that the ferry was cut, keeping the 'asleep' lie intact while building a covert alliance.",
+        "thread": "threads/cass-reed"
+      },
+      {
+        "text": "Cass plans to stage a fake struggle with a heavy stone near the winch to shift suspicion away from herself toward a third party.",
+        "thread": "threads/cass-reed"
+      }
+    ]
+  },
+  {
+    "question": "A",
+    "n": 7,
+    "first": 0.04,
+    "wait": 2.05,
+    "seconds": 6.02,
+    "waitSeen": 3.32,
+    "streamed": "Here are two new ideas for Cass Reed that fit the established lore and deepen her involvement in the mystery:\n\n1.  **The Unreliable Sleeper:** Cass claims she slept, but her body tells a different story. Her hands are stained with the river mud from the crossing point, and a single, fresh cut on her palm matches the weapon used to sever the tow rope. This contradicts her \"asleep\" narrative, suggesting she was awake and made the decision to cut the rope herself, perhaps out of desperation to save the passengers or out of fear of the flood.\n\n2.  **The Debt of Silence:** Cass owes a significant favor to Edda Pike. Edda, knowing Cass's family history in Greywater, asked her not to mention the rope was cut or the passengers were left behind. If the party investigates The Heron Inn and finds out about the new rope, Cass might become defensive or evasive, trying to steer the conversation away from her father's old debts to the harbor master.\n\n```propose\n[{\"text\": \"Cass's hands are stained with river mud and bear a fresh cut matching the rope cutter, suggesting she was awake and made the choice to cut the rope herself.\", \"thread\": \"threads/cass-reed\"}, {\"text\": \"Cass owes a debt of silence to Edda Pike for the rope's condition, which she must protect if the party investigates The Heron Inn.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 2,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "Here are two new ideas for Cass Reed that fit the established lore and deepen her involvement in the mystery:\n\n1.  **The Unreliable Sleeper:** Cass claims she slept, but her body tells a different story. Her hands are stained with the river mud from the crossing point, and a single, fresh cut on her palm matches the weapon used to sever the tow rope. This contradicts her \"asleep\" narrative, suggesting she was awake and made the decision to cut the rope herself, perhaps out of desperation to save the passengers or out of fear of the flood.\n\n2.  **The Debt of Silence:** Cass owes a significant favor to Edda Pike. Edda, knowing Cass's family history in Greywater, asked her not to mention the rope was cut or the passengers were left behind. If the party investigates The Heron Inn and finds out about the new rope, Cass might become defensive or evasive, trying to steer the conversation away from her father's old debts to the harbor master.",
+    "list": [
+      {
+        "text": "Cass's hands are stained with fresh river mud and she bears a fresh cut on her palm that matches the cut rope.",
+        "thread": "threads/cass-reed"
+      },
+      {
+        "text": "Cass owes a significant favor to Edda Pike, who asked her to stay silent about the cut rope and the passengers being left behind.",
+        "thread": "threads/cass-reed"
+      }
+    ]
+  },
+  {
+    "question": "A",
+    "n": 8,
+    "first": 0.04,
+    "wait": 1.58,
+    "seconds": 4.45,
+    "waitSeen": 2.67,
+    "streamed": "Cass's silence about the rope isn't just guilt; it's a promise she made to her father to protect the town's secrets, even if the secret is bad. She believes that if the ferry ever stops running, the marsh will reclaim Dunmere.\n\nShe hasn't told the party the full truth because she thinks the \"missing\" passengers are lost to the greywater, not hidden. Revealing the cut rope might make them panic and try to cross immediately, dragging the town into the flood before the bell is raised.\n\nI invented Cass's motivation to protect the town's safety and her belief about the passengers' fate. The rest comes from the brief.\n\n```propose\n[{\"text\": \"Cass hides the truth about the cut rope because she believes the ferry must run at all costs to keep Dunmere safe from the marsh.\", \"thread\": \"threads/cass-reed\"}, {\"text\": \"Cass thinks the 'missing' passengers have already been swallowed by the greywater and are beyond saving.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 1,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "Cass's silence about the rope isn't just guilt; it's a promise she made to her father to protect the town's secrets, even if the secret is bad. She believes that if the ferry ever stops running, the marsh will reclaim Dunmere.\n\nShe hasn't told the party the full truth because she thinks the \"missing\" passengers are lost to the greywater, not hidden. Revealing the cut rope might make them panic and try to cross immediately, dragging the town into the flood before the bell is raised.\n\nI invented Cass's motivation to protect the town's safety and her belief about the passengers' fate. The rest comes from the brief.",
+    "list": [
+      {
+        "text": "Cass believes the missing passengers are lost to the greywater and refuses to reveal the cut rope because she fears the party will panic and try to cross immediately, dragging Dunmere into the flood before the bell is raised.",
+        "thread": "threads/cass-reed"
+      }
+    ]
+  },
+  {
+    "question": "B",
+    "n": 1,
+    "first": 0.64,
+    "wait": 0.82,
+    "seconds": 5.52,
+    "waitSeen": 1.41,
+    "streamed": "Here is what is known for certain about Cass Reed, based strictly on the campaign brief:\n\n**What All Players Know (Canon):**\n*   She runs the ferry as her father did, is described as friendly, quick, and perpetually busy with a rope.\n*   She told the party she fell asleep during the night ferry incident.\n*   She saw the party discover the footprints in the marsh and signaled them with a lamp.\n*   She offered to guide the party to Greywater, taking the long way around.\n*   She owes Edda Pike for keeping the secret about the tow rope being cut.\n\n**What Only the GM Knows (Working Canon):**\n*   She was born in the drowned village of Greywater; her father moved to Dunmere the year before the flood.\n*   Contrary to her story, she did not sleep through the ferry incident.\n*   She cut the tow rope herself halfway across the water and deliberately let the three passengers (including Lisbet) off on the marsh side.\n*   She likely paid for or arranged the new rope, though the brief notes this is still undecided.\n\nThe brief explicitly asks if she owes Edda for the silence, which is already listed as an idea, but the specific details of the rope purchase remain undecided.\n\n```propose\n[{\"text\": \"Cass cut the ferry's tow rope herself to save the passengers, then lied about sleeping to protect them and herself.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 0,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "Here is what is known for certain about Cass Reed, based strictly on the campaign brief:\n\n**What All Players Know (Canon):**\n*   She runs the ferry as her father did, is described as friendly, quick, and perpetually busy with a rope.\n*   She told the party she fell asleep during the night ferry incident.\n*   She saw the party discover the footprints in the marsh and signaled them with a lamp.\n*   She offered to guide the party to Greywater, taking the long way around.\n*   She owes Edda Pike for keeping the secret about the tow rope being cut.\n\n**What Only the GM Knows (Working Canon):**\n*   She was born in the drowned village of Greywater; her father moved to Dunmere the year before the flood.\n*   Contrary to her story, she did not sleep through the ferry incident.\n*   She cut the tow rope herself halfway across the water and deliberately let the three passengers (including Lisbet) off on the marsh side.\n*   She likely paid for or arranged the new rope, though the brief notes this is still undecided.\n\nThe brief explicitly asks if she owes Edda for the silence, which is already listed as an idea, but the specific details of the rope purchase remain undecided.",
+    "list": []
+  },
+  {
+    "question": "B",
+    "n": 2,
+    "first": 0.04,
+    "wait": 1.53,
+    "seconds": 6.94,
+    "waitSeen": 2.27,
+    "streamed": "Based on the **Canon** section of your brief, here is what is established as absolute fact (known by the players or verified by the GM):\n\n*   **She runs the ferry:** She performs her father's job (threads/cass-reed).\n*   **She claims sleep:** She told the party she was asleep the entire time the night ferry arrived empty (threads/cass-reed, s1).\n*   **She saw the party:** She observed the group finding the footprints that night (threads/cass-reed, s2).\n*   **She signaled the marsh:** She used the lamp to signal the marsh side during that same night (threads/cass-reed, s2).\n\n**Working Canon** (true in the world, but secret from players) adds:\n*   **She cut the rope:** She severed the tow rope halfway across and let the three passengers off on the marsh side (threads/cass-reed).\n\n**Unconfirmed/Prepped:**\n*   Her birth in Greywater is **Marked Canon Early** (decided but not yet revealed).\n*   Her offer to guide the party is **Prepped**.\n\n**Key Question:**\nThe brief notes a conflict in your journal: \"Why would Cass say she was asleep? That makes her part of it and not a victim.\" Since she *did* cut the rope (Working Canon), her claim of being asleep is a lie, but the players believe it.\n\nDo you want to explore *why* she lied to them (e.g., to protect them, to hide her guilt, or because she is being manipulated by Edda or the flood itself), or would you prefer to keep her motivation vague for now to let the players decide?\n\n```propose\n[{\"text\": \"Cass lied about being asleep to hide the fact that she cut the rope and let the passengers off, likely to protect the party or manage the situation without revealing her guilt yet.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 2,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "Based on the **Canon** section of your brief, here is what is established as absolute fact (known by the players or verified by the GM):\n\n*   **She runs the ferry:** She performs her father's job (threads/cass-reed).\n*   **She claims sleep:** She told the party she was asleep the entire time the night ferry arrived empty (threads/cass-reed, s1).\n*   **She saw the party:** She observed the group finding the footprints that night (threads/cass-reed, s2).\n*   **She signaled the marsh:** She used the lamp to signal the marsh side during that same night (threads/cass-reed, s2).\n\n**Working Canon** (true in the world, but secret from players) adds:\n*   **She cut the rope:** She severed the tow rope halfway across and let the three passengers off on the marsh side (threads/cass-reed).\n\n**Unconfirmed/Prepped:**\n*   Her birth in Greywater is **Marked Canon Early** (decided but not yet revealed).\n*   Her offer to guide the party is **Prepped**.\n\n**Key Question:**\nThe brief notes a conflict in your journal: \"Why would Cass say she was asleep? That makes her part of it and not a victim.\" Since she *did* cut the rope (Working Canon), her claim of being asleep is a lie, but the players believe it.\n\nDo you want to explore *why* she lied to them (e.g., to protect them, to hide her guilt, or because she is being manipulated by Edda or the flood itself), or would you prefer to keep her motivation vague for now to let the players decide?",
+    "list": [
+      {
+        "text": "Cass lied to the party about being asleep to hide the fact that she cut the rope and let the passengers off.",
+        "thread": "threads/cass-reed"
+      },
+      {
+        "text": "Cass's motivation for lying remains undecided.",
+        "thread": "threads/cass-reed"
+      }
+    ]
+  },
+  {
+    "question": "B",
+    "n": 3,
+    "first": 0.04,
+    "wait": 2.24,
+    "seconds": 7.08,
+    "waitSeen": 2.88,
+    "streamed": "From **canon** (facts established in play or decided by you as fact):\n- She runs the ferry as her father did.\n- She is friendly, quick, and busy with a rope when a question gets close.\n- She told the party she was asleep the whole time during the missing ferry incident (all players know).\n- She saw the party find footprints and signaled the marsh with a lamp that night (only you know).\n- She was born in Greywater; her father moved to Dunmere the year before the flood (only you know).\n\nFrom **working canon** (true in the world, shapes actions):\n- She cut the tow rope herself, halfway across, and let three passengers off on the marsh side (only you know).\n- She owes Edda for keeping quiet about the rope (only you know).\n\nFrom **prep** (current plan, can change):\n- She offers to guide the party to Greywater via a long detour to buy Lisbet time.\n\n**Ideas** (possibilities, not yet fixed):\n- She might owe Edda for keeping quiet about the rope (listed as an idea, but also appears in working canon notes—clarify if you want it moved).\n- Someone at The Heron Inn might know who paid for the new rope.\n\nThe core tension: She claims innocence (\"I slept\"), but evidence (cut rope, signal lamp) and your knowledge suggest she orchestrated the event. Does she want to keep this secret forever, or is she testing whether the party will believe her?\n\n```propose\n[{\"text\": \"Cass knows the rope was cut and the ferry drifted empty, but she told the party she was asleep to protect herself or her reputation.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 2,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "From **canon** (facts established in play or decided by you as fact):\n- She runs the ferry as her father did.\n- She is friendly, quick, and busy with a rope when a question gets close.\n- She told the party she was asleep the whole time during the missing ferry incident (all players know).\n- She saw the party find footprints and signaled the marsh with a lamp that night (only you know).\n- She was born in Greywater; her father moved to Dunmere the year before the flood (only you know).\n\nFrom **working canon** (true in the world, shapes actions):\n- She cut the tow rope herself, halfway across, and let three passengers off on the marsh side (only you know).\n- She owes Edda for keeping quiet about the rope (only you know).\n\nFrom **prep** (current plan, can change):\n- She offers to guide the party to Greywater via a long detour to buy Lisbet time.\n\n**Ideas** (possibilities, not yet fixed):\n- She might owe Edda for keeping quiet about the rope (listed as an idea, but also appears in working canon notes—clarify if you want it moved).\n- Someone at The Heron Inn might know who paid for the new rope.\n\nThe core tension: She claims innocence (\"I slept\"), but evidence (cut rope, signal lamp) and your knowledge suggest she orchestrated the event. Does she want to keep this secret forever, or is she testing whether the party will believe her?",
+    "list": [
+      {
+        "text": "Cass's core contradiction is that she claims to have been asleep while she actually cut the tow rope and signaled the marsh, creating a deliberate mystery.",
+        "thread": "threads/cass-reed"
+      },
+      {
+        "text": "Cass's motivation appears to be protecting Lisbet by guiding the party to Greywater via a detour to buy her time.",
+        "thread": "threads/cass-reed"
+      }
+    ]
+  },
+  {
+    "question": "B",
+    "n": 4,
+    "first": 0.04,
+    "wait": 0.63,
+    "seconds": 3.06,
+    "waitSeen": 1.32,
+    "streamed": "We know for certain that Cass Reed is the ferry keeper who runs the operation as her father did. She is described as friendly, quick, and constantly busy with a rope when questioned.\n\nCrucially, she has told the party she slept through the night while the ferry drifted in empty. The party knows she saw them find the footprints and signaled the marsh with a lamp. We also know she cut the tow rope herself to let the passengers off on the marsh side, though she hasn't admitted this yet.\n\n**Question:** Since the players only know she was asleep, how much does she trust them to keep her secret about cutting the rope?\n\n```propose\n[{\"text\": \"Cass is friendly and quick with a rope, but she has a secret: she cut the tow rope to save the passengers, not just slept through it.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 0,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "We know for certain that Cass Reed is the ferry keeper who runs the operation as her father did. She is described as friendly, quick, and constantly busy with a rope when questioned.\n\nCrucially, she has told the party she slept through the night while the ferry drifted in empty. The party knows she saw them find the footprints and signaled the marsh with a lamp. We also know she cut the tow rope herself to let the passengers off on the marsh side, though she hasn't admitted this yet.\n\n**Question:** Since the players only know she was asleep, how much does she trust them to keep her secret about cutting the rope?",
+    "list": []
+  },
+  {
+    "question": "B",
+    "n": 5,
+    "first": 0.04,
+    "wait": 1.91,
+    "seconds": 7.23,
+    "waitSeen": 2.73,
+    "streamed": "What we know for certain comes strictly from what has happened in play or what the GM has marked as fact. Based on your brief, here is the consolidated truth about Cass Reed:\n\n**Canon (What happened in play / Fact):**\n*   **Public Claim:** She told the party she was asleep the entire time the empty ferry arrived.\n*   **The Rope:** She saw the party find the footprints and signaled the marsh with a lamp that night.\n*   **The Cut:** The tow rope was found cut clean through, not frayed.\n\n**Marked Canon (Decided by GM, not yet revealed):**\n*   **The Cut (Hidden Fact):** She actually cut the rope herself, halfway across, and let the three passengers off on the marsh side.\n*   **Origin:** She was born in Greywater; her father moved to Dunmere the year before the flood.\n\n**Working Canon (True in the world, shaping behavior):**\n*   **Debt:** She owes Edda for keeping quiet about the rope.\n*   **Motivation:** She is running the ferry as her father did, but she has a specific goal: to guide the party the long way around Greywater to give Lisbet time.\n\n**Distinction:**\n*   **Public:** She appears friendly, quick, and busy with a rope.\n*   **Private:** She is actively involved in the mystery, hiding her agency (cutting the rope) behind a claim of sleepiness.\n\n**Question for you:**\nSince she owes Edda for the secrecy, will Edda eventually confront her about the debt, or does Cass plan to resolve it before the truth comes out?\n\n```propose\n[{\"text\": \"Cass Reed cut the tow rope herself to let the three passengers off on the marsh side, yet she claims she was asleep to the party, owing a debt of silence to Harbormaster Edda.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 2,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "What we know for certain comes strictly from what has happened in play or what the GM has marked as fact. Based on your brief, here is the consolidated truth about Cass Reed:\n\n**Canon (What happened in play / Fact):**\n*   **Public Claim:** She told the party she was asleep the entire time the empty ferry arrived.\n*   **The Rope:** She saw the party find the footprints and signaled the marsh with a lamp that night.\n*   **The Cut:** The tow rope was found cut clean through, not frayed.\n\n**Marked Canon (Decided by GM, not yet revealed):**\n*   **The Cut (Hidden Fact):** She actually cut the rope herself, halfway across, and let the three passengers off on the marsh side.\n*   **Origin:** She was born in Greywater; her father moved to Dunmere the year before the flood.\n\n**Working Canon (True in the world, shaping behavior):**\n*   **Debt:** She owes Edda for keeping quiet about the rope.\n*   **Motivation:** She is running the ferry as her father did, but she has a specific goal: to guide the party the long way around Greywater to give Lisbet time.\n\n**Distinction:**\n*   **Public:** She appears friendly, quick, and busy with a rope.\n*   **Private:** She is actively involved in the mystery, hiding her agency (cutting the rope) behind a claim of sleepiness.\n\n**Question for you:**\nSince she owes Edda for the secrecy, will Edda eventually confront her about the debt, or does Cass plan to resolve it before the truth comes out?",
+    "list": [
+      {
+        "text": "Cass owes Edda a debt of silence regarding the cut rope.",
+        "thread": "threads/cass-reed"
+      },
+      {
+        "text": "Cass is guiding the party the long way around to buy Lisbet time.",
+        "thread": "threads/cass-reed"
+      }
+    ]
+  },
+  {
+    "question": "B",
+    "n": 6,
+    "first": 0.04,
+    "wait": 0.79,
+    "seconds": 4.3,
+    "waitSeen": 0.79,
+    "streamed": "Based strictly on the **Canon** section (facts established in play or marked as happened), here is what is certain about Cass Reed:\n\n*   She runs the ferry, continuing the work her father did.\n*   She is described as friendly, quick, and perpetually busy with a rope.\n*   **She told the party she was asleep** the entire time the last ferry drifted in empty, though this is known only to her and the players who heard her claim.\n*   She has **never seen the party find the footprints** in the marsh, despite the GM knowing she did.\n*   She **did not** cut the rope to let the passengers off (that is working canon, which can change, but currently not \"happened in play\").\n\nThe brief explicitly notes that **GM's Journal** entries (like why she claims sleep or who paid for the rope) are **unconfirmed thinking**. Therefore, we do not know *why* she said she was asleep yet, nor do we know who paid for the rope.\n\n**Question:** Given that she knows the party saw the footprints but told them she was asleep, do you want to keep her motivation for that lie ambiguous for now, or should the party investigate *why* she is protecting the secret at the Heron Inn?",
+    "count": 0,
+    "hasBlock": true,
+    "streamedBlock": false,
+    "failed": null,
+    "reply": "Based strictly on the **Canon** section (facts established in play or marked as happened), here is what is certain about Cass Reed:\n\n*   She runs the ferry, continuing the work her father did.\n*   She is described as friendly, quick, and perpetually busy with a rope.\n*   **She told the party she was asleep** the entire time the last ferry drifted in empty, though this is known only to her and the players who heard her claim.\n*   She has **never seen the party find the footprints** in the marsh, despite the GM knowing she did.\n*   She **did not** cut the rope to let the passengers off (that is working canon, which can change, but currently not \"happened in play\").\n\nThe brief explicitly notes that **GM's Journal** entries (like why she claims sleep or who paid for the rope) are **unconfirmed thinking**. Therefore, we do not know *why* she said she was asleep yet, nor do we know who paid for the rope.\n\n**Question:** Given that she knows the party saw the footprints but told them she was asleep, do you want to keep her motivation for that lie ambiguous for now, or should the party investigate *why* she is protecting the secret at the Heron Inn?",
+    "list": []
+  },
+  {
+    "question": "C",
+    "n": 1,
+    "first": 1.33,
+    "wait": 1.78,
+    "seconds": 5.77,
+    "waitSeen": 2.33,
+    "streamed": "FIT: fits\n\nThis works because it deepens the tension between the two NPCs without contradicting canon. Cass still technically \"slept\" (as she told the party), but Edda saw her awake or moving, creating a discrepancy the party might deduce later. It also gives Edda a reason to be tired and guarded—she witnessed something she couldn't discuss openly.\n\nRegarding your journal notes:\n- Having Edda know Cass saw the party adds a layer of shared secret knowledge between them.\n- The \"new rope\" cost could come from Edda covering it for Cass, or Cass saving up from her father's estate in Greywater.\n\nDo you want Edda to confront the party about this discrepancy now, or keep it as a hidden truth until the party finds the rope purchase receipt?\n\n```propose\n[{\"text\": \"Edda saw Cass awake that night, making her the only one who knows Cass wasn't asleep.\", \"thread\": \"threads/edda-pike\"}]\n```",
+    "count": 2,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "FIT: fits\n\nThis works because it deepens the tension between the two NPCs without contradicting canon. Cass still technically \"slept\" (as she told the party), but Edda saw her awake or moving, creating a discrepancy the party might deduce later. It also gives Edda a reason to be tired and guarded—she witnessed something she couldn't discuss openly.\n\nRegarding your journal notes:\n- Having Edda know Cass saw the party adds a layer of shared secret knowledge between them.\n- The \"new rope\" cost could come from Edda covering it for Cass, or Cass saving up from her father's estate in Greywater.\n\nDo you want Edda to confront the party about this discrepancy now, or keep it as a hidden truth until the party finds the rope purchase receipt?",
+    "list": [
+      {
+        "text": "Edda witnessed Cass moving around the ferry landing that night, contradicting Cass's claim that she slept through the entire event.",
+        "thread": "threads/edda-pike"
+      },
+      {
+        "text": "Cass owes Edda a debt of silence regarding what happened on the ferry, complicating their relationship.",
+        "thread": "threads/edda-pike"
+      }
+    ]
+  },
+  {
+    "question": "C",
+    "n": 2,
+    "first": 0.04,
+    "wait": 1.33,
+    "seconds": 4.08,
+    "waitSeen": 2,
+    "streamed": "It fits perfectly. Edda is the harbormaster and has run the place for twenty years; seeing Cass in the dark would be routine, not suspicious. However, Edda only knows Cass saw the footprints if she spoke to her. If Edda saw Cass but Cass didn't mention the footprints or the cut rope to her, then Edda remains unaware of the theft, while Cass keeps her secret.\n\nThis creates a nice tension: Edda is tired and quick to end talks about the flood, so she might not have asked the follow-up question, whereas Cass is quick to deflect with a rope when a question gets close.\n\nWould you like to have Edda mention she saw Cass that night to the players, or keep it a secret that only the GM knows?\n\n```propose\n[{\"text\": \"Edda saw Cass that night and knows the ferry keeper was awake, but she hasn't asked about the cut rope or the footprints yet.\", \"thread\": \"threads/edda-pike\"}]\n```",
+    "count": 1,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "It fits perfectly. Edda is the harbormaster and has run the place for twenty years; seeing Cass in the dark would be routine, not suspicious. However, Edda only knows Cass saw the footprints if she spoke to her. If Edda saw Cass but Cass didn't mention the footprints or the cut rope to her, then Edda remains unaware of the theft, while Cass keeps her secret.\n\nThis creates a nice tension: Edda is tired and quick to end talks about the flood, so she might not have asked the follow-up question, whereas Cass is quick to deflect with a rope when a question gets close.\n\nWould you like to have Edda mention she saw Cass that night to the players, or keep it a secret that only the GM knows?",
+    "list": [
+      {
+        "text": "Edda saw Cass that night, but Cass didn't mention the cut rope or the footprints to her.",
+        "thread": "threads/edda-pike"
+      }
+    ]
+  },
+  {
+    "question": "C",
+    "n": 3,
+    "first": 0.04,
+    "wait": 1.54,
+    "seconds": 3.37,
+    "waitSeen": 2.03,
+    "streamed": "FIT: explain. It fits if Edda saw Cass but couldn't identify her as the ferry keeper, perhaps because Cass wore a hood, moved silently, or Edda was too exhausted from the flood to notice. This preserves the \"fair, tired\" description while allowing the secret of the cut rope to remain hidden from the party and Edda alike. It also sets up a potential moment where Edda later realizes she missed a crucial detail, adding tension to her belief that Greywater ignored the warning.\n\n```propose\n[{\"text\": \"Edda saw Cass that night but failed to recognize her due to exhaustion or disguise, preserving her belief that the ferry drifted empty.\"}]\n```",
+    "count": 2,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "FIT: explain. It fits if Edda saw Cass but couldn't identify her as the ferry keeper, perhaps because Cass wore a hood, moved silently, or Edda was too exhausted from the flood to notice. This preserves the \"fair, tired\" description while allowing the secret of the cut rope to remain hidden from the party and Edda alike. It also sets up a potential moment where Edda later realizes she missed a crucial detail, adding tension to her belief that Greywater ignored the warning.",
+    "list": [
+      {
+        "text": "Edda saw Cass that night but couldn't identify her due to the hood or her exhaustion.",
+        "thread": "threads/edda-pike"
+      },
+      {
+        "text": "The idea that Edda believes Greywater ignored the warning adds tension to her missing the cut rope detail.",
+        "thread": "threads/edda-pike"
+      }
+    ]
+  },
+  {
+    "question": "C",
+    "n": 4,
+    "first": 0.04,
+    "wait": 1.92,
+    "seconds": 4.59,
+    "waitSeen": 2.68,
+    "streamed": "FIT: fits. It deepens the tension between Cass and Edda without contradicting canon. Edda could have seen the ferry drift in or spotted Cass signaling with the lamp, realizing the keeper was involved even if she couldn't prove it yet. This makes Edda's current belief that \"Greywater got her warning and ignored it\" more complicated—she might suspect Cass knew the passengers were in danger but chose to let them go anyway, or perhaps Edda saw Cass cutting the rope herself and is holding that knowledge back to keep the peace. It turns the harbormaster's tired fairness into a guarded suspicion.\n\nWould Edda have spoken up immediately, or is she waiting for proof before accusing Cass of foul play?\n\n```propose\n[{\"text\": \"Edda saw Cass on the ferry that night, likely recognizing the keeper's hand in letting the passengers off, which complicates her public stance and adds weight to her silent suspicion.\", \"thread\": \"threads/edda-pike\"}]\n```",
+    "count": 2,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "FIT: fits. It deepens the tension between Cass and Edda without contradicting canon. Edda could have seen the ferry drift in or spotted Cass signaling with the lamp, realizing the keeper was involved even if she couldn't prove it yet. This makes Edda's current belief that \"Greywater got her warning and ignored it\" more complicated—she might suspect Cass knew the passengers were in danger but chose to let them go anyway, or perhaps Edda saw Cass cutting the rope herself and is holding that knowledge back to keep the peace. It turns the harbormaster's tired fairness into a guarded suspicion.\n\nWould Edda have spoken up immediately, or is she waiting for proof before accusing Cass of foul play?",
+    "list": [
+      {
+        "text": "Edda saw Cass that night, creating a secret suspicion that Cass knew the passengers were in danger but chose to let them go anyway.",
+        "thread": "threads/edda-pike"
+      },
+      {
+        "text": "Cass and Edda share a secret knowledge of the ferry incident that the players do not yet know.",
+        "thread": "threads/cass-reed"
+      }
+    ]
+  },
+  {
+    "question": "C",
+    "n": 5,
+    "first": 0.04,
+    "wait": 1.53,
+    "seconds": 4.64,
+    "waitSeen": 2.2,
+    "streamed": "FIT: fits\n\nEdda, having run the harbor for twenty years, is described as \"fair\" and \"tired.\" Seeing Cass (who she knows well) on the ferry at that specific moment would align with her nature. It wouldn't contradict the fact that Edda *believes* the passengers were left behind or that the gate failed; she could simply be mistaken about what she saw in the dark, or she saw Cass alone and assumed the others followed her. This creates a natural tension: Edda thinks she saw a rescue attempt go wrong or a tragedy unfold, while Cass knows she made a deliberate choice. It gives Edda a reason to suspect Cass's story, even if she is too tired to accuse her outright.\n\nThis idea works because it turns Edda's \"fairness\" into a source of conflict rather than blind trust, and it deepens the mystery of who exactly was on that boat.\n\n```propose\n[{\"text\": \"Edda witnessed Cass on the ferry that night, creating a silent doubt about whether Cass saw the party's footprints or if she acted alone.\", \"thread\": \"threads/edda-pike\"}]\n```",
+    "count": 1,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "FIT: fits\n\nEdda, having run the harbor for twenty years, is described as \"fair\" and \"tired.\" Seeing Cass (who she knows well) on the ferry at that specific moment would align with her nature. It wouldn't contradict the fact that Edda *believes* the passengers were left behind or that the gate failed; she could simply be mistaken about what she saw in the dark, or she saw Cass alone and assumed the others followed her. This creates a natural tension: Edda thinks she saw a rescue attempt go wrong or a tragedy unfold, while Cass knows she made a deliberate choice. It gives Edda a reason to suspect Cass's story, even if she is too tired to accuse her outright.\n\nThis idea works because it turns Edda's \"fairness\" into a source of conflict rather than blind trust, and it deepens the mystery of who exactly was on that boat.",
+    "list": [
+      {
+        "text": "Working Canon: Edda saw Cass on the ferry that night, leading her to believe the ferry was empty of passengers when the party arrived, though she now suspects Cass may have lied about sleeping.",
+        "thread": "threads/edda-pike"
+      }
+    ]
+  },
+  {
+    "question": "C",
+    "n": 6,
+    "first": 0.04,
+    "wait": 1.34,
+    "seconds": 3.54,
+    "waitSeen": 1.34,
+    "streamed": "FIT: fits\nEdda could have seen Cass, but not the truth. She might have just seen a silhouette moving near the winch or the lamp flickering, assuming Cass was simply working late as usual. This keeps Edda's \"fair, tired\" reputation intact while allowing her to believe the ferry ran empty because of a mysterious accident or the \"failed sluice,\" rather than knowing Cass cut the rope.\n\n**Invention**: Edda's observation of Cass was vague and unconfirmed, allowing her to fill the gap with her own assumptions about the flood.\n**From Brief**: The fact that Cass claimed she was asleep to the party, and that Edda believes Greywater got a warning.\n\nWould Edda's vague sighting have influenced how she handled the party the next day, perhaps making her more guarded around Cass?",
+    "count": 1,
+    "hasBlock": true,
+    "streamedBlock": false,
+    "failed": null,
+    "reply": "FIT: fits\nEdda could have seen Cass, but not the truth. She might have just seen a silhouette moving near the winch or the lamp flickering, assuming Cass was simply working late as usual. This keeps Edda's \"fair, tired\" reputation intact while allowing her to believe the ferry ran empty because of a mysterious accident or the \"failed sluice,\" rather than knowing Cass cut the rope.\n\n**Invention**: Edda's observation of Cass was vague and unconfirmed, allowing her to fill the gap with her own assumptions about the flood.\n**From Brief**: The fact that Cass claimed she was asleep to the party, and that Edda believes Greywater got a warning.\n\nWould Edda's vague sighting have influenced how she handled the party the next day, perhaps making her more guarded around Cass?",
+    "list": [
+      {
+        "text": "Edda's sighting of Cass was vague and unconfirmed, allowing her to fill the gap with her own assumptions about the flood.",
+        "thread": "threads/edda-pike"
+      }
+    ]
+  }
+]

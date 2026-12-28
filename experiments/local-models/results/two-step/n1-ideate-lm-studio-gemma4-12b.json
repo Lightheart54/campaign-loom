@@ -1,0 +1,436 @@
+[
+  {
+    "question": "A",
+    "n": 1,
+    "first": 13.52,
+    "wait": 3.28,
+    "seconds": 23.75,
+    "waitSeen": 5.2,
+    "streamed": "Since Cass is actively hiding her involvement in the missing passengers' disappearance while maintaining her public persona as a busy ferry keeper, here are two ways to flesh out her motivations and secrets:\n\n**Possibility 1: The \"Debt of Mercy\"**\nCass didn't just let the passengers off; she feels she saved them from something worse in the marsh. She believes the flood was a \"cleansing,\" and the passengers were choosing to return to their roots. Her frantic \"busyness\" is a cover for the guilt of knowing she helped them walk into a potential death trap or a spiritual transition.\n\n**Possibility 2: The \"Secret Supplier\"**\nCass is the one who sourced the specific, high-quality rope that was \"cut clean.\" She has a secondary source for supplies—perhaps an illicit trader who deals in items that shouldn't be in Dunmere. This ties her to a broader underground network of people who profit from the town's isolation.\n\nWhich of these directions feels more aligned with the tone of her \"friendly but busy\" demeanor?\n\n```propose\n[{\"text\": \"Cass views her actions as an act of mercy, believing the passengers chose to return to the marsh's 'truth'.\", \"thread\": \"threads/cass-reed\"}]\n[{\"text\": \"Cass has a secret supplier for high-quality rope and supplies, linking her to an illicit trade network.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 2,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "Since Cass is actively hiding her involvement in the missing passengers' disappearance while maintaining her public persona as a busy ferry keeper, here are two ways to flesh out her motivations and secrets:\n\n**Possibility 1: The \"Debt of Mercy\"**\nCass didn't just let the passengers off; she feels she saved them from something worse in the marsh. She believes the flood was a \"cleansing,\" and the passengers were choosing to return to their roots. Her frantic \"busyness\" is a cover for the guilt of knowing she helped them walk into a potential death trap or a spiritual transition.\n\n**Possibility 2: The \"Secret Supplier\"**\nCass is the one who sourced the specific, high-quality rope that was \"cut clean.\" She has a secondary source for supplies—perhaps an illicit trader who deals in items that shouldn't be in Dunmere. This ties her to a broader underground network of people who profit from the town's isolation.\n\nWhich of these directions feels more aligned with the tone of her \"friendly but busy\" demeanor?",
+    "list": [
+      {
+        "text": "Cass believes the passengers were seeking a 'cleansing' and views her actions as an act of mercy.",
+        "thread": "threads/cass-reed"
+      },
+      {
+        "text": "Cass has a secret connection to an illicit trader who provides high-quality supplies for the ferry.",
+        "thread": "threads/cass-reed"
+      }
+    ]
+  },
+  {
+    "question": "A",
+    "n": 2,
+    "first": 0.13,
+    "wait": 3.27,
+    "seconds": 9.1,
+    "waitSeen": 5.08,
+    "streamed": "Since Cass is actively helping the missing passengers while maintaining a \"busy\" and \"friendly\" public persona, she needs methods to keep her activities hidden from the harbor's scrutiny.\n\nHere are two distinct directions for her motivations or methods:\n\n1. **The \"Maintenance\" Cover:** Cass claims her frequent, late-night trips to the ferry landing are for \"rope maintenance\" or \"winch greasing\" to explain her presence near the site of the cut rope.\n2. **The Debt of Silence:** Cass isn't just helping Lisbet; she is being coerced. Someone in Dunmere (perhaps a merchant or a local official) knows about her actions and is forcing her to assist the missing passengers to keep their own secrets safe.\n\nWhich of these directions feels more consistent with her role as a \"friendly but busy\" ferry keeper?\n\n```propose\n[{\"text\": \"Cass uses 'routine rope maintenance' as a cover for her late-night activities at the ferry landing.\", \"thread\": \"threads/cass-reed\"}]\n[{\"text\": \"Cass is being coerced by a local figure to assist the missing passengers to keep a different secret hidden.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 2,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "Since Cass is actively helping the missing passengers while maintaining a \"busy\" and \"friendly\" public persona, she needs methods to keep her activities hidden from the harbor's scrutiny.\n\nHere are two distinct directions for her motivations or methods:\n\n1. **The \"Maintenance\" Cover:** Cass claims her frequent, late-night trips to the ferry landing are for \"rope maintenance\" or \"winch greasing\" to explain her presence near the site of the cut rope.\n2. **The Debt of Silence:** Cass isn't just helping Lisbet; she is being coerced. Someone in Dunmere (perhaps a merchant or a local official) knows about her actions and is forcing her to assist the missing passengers to keep their own secrets safe.\n\nWhich of these directions feels more consistent with her role as a \"friendly but busy\" ferry keeper?",
+    "list": [
+      {
+        "text": "Cass claims her late-night trips to the landing are for 'rope maintenance' to explain her presence near the site of the cut rope.",
+        "thread": "threads/cass-reed"
+      },
+      {
+        "text": "Cass is being coerced by a local figure to assist the missing passengers as a way to keep her own secrets safe.",
+        "thread": "threads/cass-reed"
+      }
+    ]
+  },
+  {
+    "question": "A",
+    "n": 3,
+    "first": 0.12,
+    "wait": 4.3,
+    "seconds": 10.87,
+    "waitSeen": 6.06,
+    "streamed": "To develop Cass Reed's character and her role in the mystery, here are two distinct possibilities:\n\n**Possibility 1: The Protective Saboteur**\nCass isn't trying to help the missing passengers escape the town; she is trying to prevent them from bringing something *back* to Dunmere. Her actions (cutting the rope, signaling the marsh) are desperate measures to quarantine a \"contagion\" or a curse she believes is tied to the Greywater bell.\n\n**Possibility 2: The Debt-Ridden Courier**\nCass is being coerced by an outside party (perhaps a merchant guild or a local crime element). She is tasked with ensuring the three passengers \"disappear\" to avoid a specific legal or supernatural consequence. She feels a personal conflict because she respects her father's legacy, but she is terrified of the consequences of refusal.\n\nWhich of these directions feels more aligned with the tone you want for her—a woman protecting her home, or a woman trapped by a secret obligation?\n\n```propose\n[{\"text\": \"Cass believes that something dangerous was released from Greywater during the flood and is trying to isolate it.\", \"thread\": \"threads/cass-reed\"}]\n[{\"text\": \"Cass is being paid by a secret benefactor to ensure the three passengers never return to Dunmere.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 2,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "To develop Cass Reed's character and her role in the mystery, here are two distinct possibilities:\n\n**Possibility 1: The Protective Saboteur**\nCass isn't trying to help the missing passengers escape the town; she is trying to prevent them from bringing something *back* to Dunmere. Her actions (cutting the rope, signaling the marsh) are desperate measures to quarantine a \"contagion\" or a curse she believes is tied to the Greywater bell.\n\n**Possibility 2: The Debt-Ridden Courier**\nCass is being coerced by an outside party (perhaps a merchant guild or a local crime element). She is tasked with ensuring the three passengers \"disappear\" to avoid a specific legal or supernatural consequence. She feels a personal conflict because she respects her father's legacy, but she is terrified of the consequences of refusal.\n\nWhich of these directions feels more aligned with the tone you want for her—a woman protecting her home, or a woman trapped by a secret obligation?",
+    "list": [
+      {
+        "text": "Cass is trying to quarantine a 'contagion' or curse she believes is tied to the Greywater bell by ensuring the passengers stay on the marsh side.",
+        "thread": "threads/cass-reed"
+      },
+      {
+        "text": "Cass is being coerced by an outside party to ensure the three passengers disappear to avoid a legal or supernatural consequence.",
+        "thread": "threads/cass-reed"
+      }
+    ]
+  },
+  {
+    "question": "A",
+    "n": 4,
+    "first": 0.12,
+    "wait": 3.6,
+    "seconds": 9.78,
+    "waitSeen": 5.49,
+    "streamed": "To deepen Cass Reed's role and her connection to the mystery, here are two distinct directions:\n\n1. **The Practical Burden**: Cass isn't just hiding a secret; she's maintaining a status quo. She might have a \"maintenance\" log or a set of records for the ferry. If the party inspects her gear, they might find evidence of a recent, hurried repair to the winch system that doesn't match the official timeline of the rope being cut.\n\n2. **The Reluctant Ally**: Cass might be terrified of what Lisbet intends to do. While she helped the passengers escape to the marsh, she might be secretly hoping the party finds a way to stop Lisbet from raising the bell, fearing the consequences for Dunmere.\n\nWhich of these fits the tone of your investigation better—Cass as a logistical mastermind or a woman acting out of a desperate, fearful necessity?\n\n```propose\n[{\"text\": \"Cass keeps a private log of ferry repairs that shows a discrepancy in the timing of the rope's replacement.\", \"thread\": \"threads/cass-reed\"}]\n[{\"text\": \"Cass secretly fears the consequences of Lisbet's plan and hopes the party will intervene before the bell is raised.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 2,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "To deepen Cass Reed's role and her connection to the mystery, here are two distinct directions:\n\n1. **The Practical Burden**: Cass isn't just hiding a secret; she's maintaining a status quo. She might have a \"maintenance\" log or a set of records for the ferry. If the party inspects her gear, they might find evidence of a recent, hurried repair to the winch system that doesn't match the official timeline of the rope being cut.\n\n2. **The Reluctant Ally**: Cass might be terrified of what Lisbet intends to do. While she helped the passengers escape to the marsh, she might be secretly hoping the party finds a way to stop Lisbet from raising the bell, fearing the consequences for Dunmere.\n\nWhich of these fits the tone of your investigation better—Cass as a logistical mastermind or a woman acting out of a desperate, fearful necessity?",
+    "list": [
+      {
+        "text": "Cass maintains a maintenance log or records that show a hurried, recent repair to the winch system.",
+        "thread": "threads/cass-reed"
+      },
+      {
+        "text": "Cass secretly hopes the party prevents Lisbet from raising the bell to protect Dunmere.",
+        "thread": "threads/cass-reed"
+      }
+    ]
+  },
+  {
+    "question": "A",
+    "n": 5,
+    "first": 0.13,
+    "wait": 3.42,
+    "seconds": 10.78,
+    "waitSeen": 5.11,
+    "streamed": "To help flesh out Cass’s role in the mystery, here are two distinct directions for her character. One focuses on her internal conflict, while the other focuses on her physical role in the town's infrastructure.\n\n**Option 1: A hidden, desperate motive.**\nCass isn't just helping Lisbet out of kindness; she is terrified of what happens if the bell *isn't* raised. She believes that if the truth of the flood remains buried, the \"something\" in the marsh will eventually come for Dunmere next. She acts as a guide not just to help Lisbet, but to ensure the town’s \"debt\" to the water is paid.\n\n**Option 2: A practical, logistical secret.**\nCass knows exactly who paid for the new rope. She keeps a ledger of \"special\" maintenance jobs for the harbor. She might be willing to reveal the name of the donor to the party if they can provide her with a favor—perhaps a way to ensure her father's legacy (the ferry) is protected from the harbor master's scrutiny.\n\nWhich of these feels more aligned with the \"busy with a rope\" persona you've established for her?\n\n```propose\n[{\"text\": \"Cass believes the bell must be raised to prevent the marsh from claiming Dunmere next.\", \"thread\": \"threads/cass-reed\"}]\n[{\"text\": \"Cass keeps a private ledger of 'special' harbor repairs and knows who funded the new rope.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 2,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "To help flesh out Cass’s role in the mystery, here are two distinct directions for her character. One focuses on her internal conflict, while the other focuses on her physical role in the town's infrastructure.\n\n**Option 1: A hidden, desperate motive.**\nCass isn't just helping Lisbet out of kindness; she is terrified of what happens if the bell *isn't* raised. She believes that if the truth of the flood remains buried, the \"something\" in the marsh will eventually come for Dunmere next. She acts as a guide not just to help Lisbet, but to ensure the town’s \"debt\" to the water is paid.\n\n**Option 2: A practical, logistical secret.**\nCass knows exactly who paid for the new rope. She keeps a ledger of \"special\" maintenance jobs for the harbor. She might be willing to reveal the name of the donor to the party if they can provide her with a favor—perhaps a way to ensure her father's legacy (the ferry) is protected from the harbor master's scrutiny.\n\nWhich of these feels more aligned with the \"busy with a rope\" persona you've established for her?",
+    "list": [
+      {
+        "text": "Cass believes that if the truth of the flood remains buried, the marsh will eventually come for Dunmere next.",
+        "thread": "threads/cass-reed"
+      },
+      {
+        "text": "Cass keeps a ledger of 'special' maintenance jobs and knows who paid for the new rope.",
+        "thread": "threads/cass-reed"
+      }
+    ]
+  },
+  {
+    "question": "A",
+    "n": 6,
+    "first": 0.12,
+    "wait": 3.17,
+    "seconds": 10.17,
+    "waitSeen": 5.02,
+    "streamed": "Since Cass is currently hiding her role in the passengers' disappearance, she needs reasons to be guarded and practical motivations for her actions.\n\n**Possibility 1: The Debt of Protection.**\nCass didn't just let the passengers go; she did it because she was coerced. Perhaps a local figure or a group from the marsh threatened her family or her livelihood if she didn't \"facilitate\" their escape to Greywater. This makes her a reluctant accomplice rather than a willing conspirator.\n\n**Possibility 2: The \"Lesser Evil\" Philosophy.**\nCass believes that the three passengers (including Lisbet) are seeking something in Greywater that would harm Dunmere if they stayed. In her mind, she isn't kidnapping them; she is \"quarantining\" them. She sees herself as a protector of the town, choosing to let them vanish into the marsh to keep the town's secrets safe.\n\nWhich of these motivations feels more aligned with her \"busy and friendly\" demeanor—is she acting out of fear for herself, or a misguided sense of duty?\n\n```propose\n[{\"text\": \"Cass was coerced into helping the passengers escape by a local entity who threatened her family.\", \"thread\": \"threads/cass-reed\"}]\n[{\"text\": \"Cass believes the passengers are a danger to Dunmere and is secretly helping them stay in Greywater for the town's safety.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 2,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "Since Cass is currently hiding her role in the passengers' disappearance, she needs reasons to be guarded and practical motivations for her actions.\n\n**Possibility 1: The Debt of Protection.**\nCass didn't just let the passengers go; she did it because she was coerced. Perhaps a local figure or a group from the marsh threatened her family or her livelihood if she didn't \"facilitate\" their escape to Greywater. This makes her a reluctant accomplice rather than a willing conspirator.\n\n**Possibility 2: The \"Lesser Evil\" Philosophy.**\nCass believes that the three passengers (including Lisbet) are seeking something in Greywater that would harm Dunmere if they stayed. In her mind, she isn't kidnapping them; she is \"quarantining\" them. She sees herself as a protector of the town, choosing to let them vanish into the marsh to keep the town's secrets safe.\n\nWhich of these motivations feels more aligned with her \"busy and friendly\" demeanor—is she acting out of fear for herself, or a misguided sense of duty?",
+    "list": [
+      {
+        "text": "Cass was coerced into letting the passengers off by a local figure who threatened her family.",
+        "thread": "threads/cass-reed"
+      },
+      {
+        "text": "Cass believes she is protecting Dunmere by 'quarantining' the passengers in the marsh.",
+        "thread": "threads/cass-reed"
+      }
+    ]
+  },
+  {
+    "question": "A",
+    "n": 7,
+    "first": 0.12,
+    "wait": 3.41,
+    "seconds": 8.36,
+    "waitSeen": 5.09,
+    "streamed": "Since Cass is \"always busy with a rope\" and is hiding a significant secret regarding the missing passengers, we can explore different motivations for her behavior:\n\n1. **The Protective Keeper:** Cass believes the passengers are in a situation where they *need* to stay hidden. She isn't a villain, but she views the \"rescue\" as a threat to their safety or the town's stability.\n2. **The Debt Collector:** Cass is being coerced by a third party. She didn't cut the rope out of malice, but because she was forced to ensure those specific three passengers reached the marsh.\n\nWhich of these directions feels more aligned with the tone of the mystery?\n\n```propose\n[{\"text\": \"Cass believes the three passengers are safer in the marsh than they would be in Dunmere.\", \"thread\": \"threads/cass-reed\"}]\n[{\"text\": \"Cass was coerced by an outside party to ensure the three passengers reached the marsh side.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 2,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "Since Cass is \"always busy with a rope\" and is hiding a significant secret regarding the missing passengers, we can explore different motivations for her behavior:\n\n1. **The Protective Keeper:** Cass believes the passengers are in a situation where they *need* to stay hidden. She isn't a villain, but she views the \"rescue\" as a threat to their safety or the town's stability.\n2. **The Debt Collector:** Cass is being coerced by a third party. She didn't cut the rope out of malice, but because she was forced to ensure those specific three passengers reached the marsh.\n\nWhich of these directions feels more aligned with the tone of the mystery?",
+    "list": [
+      {
+        "text": "Cass believes the passengers must remain hidden in the marsh for their own safety.",
+        "thread": "threads/cass-reed"
+      },
+      {
+        "text": "Cass is being coerced by a third party to ensure the three passengers reached the marsh side.",
+        "thread": "threads/cass-reed"
+      }
+    ]
+  },
+  {
+    "question": "A",
+    "n": 8,
+    "first": 0.12,
+    "wait": 3.01,
+    "seconds": 9.15,
+    "waitSeen": 4.81,
+    "streamed": "To explore Cass’s motivations and her relationship with the harbor, here are two distinct possibilities:\n\n**Option 1: The Burden of Debt.** Cass isn't just working for herself; she is paying off a significant debt to a local merchant or a maritime syndicate. This would explain her frantic busyness and why she might be willing to take risks—like cutting the rope—to ensure the \"right\" people (or her own interests) are protected.\n\n**Option 2: The Reluctant Guardian.** Cass views herself as a protector of Dunmere's status quo. She believes that if certain truths about Greywater come to light, the town will panic or be destroyed by the \"flood\" of secrets. Her actions aren't malicious, but rather a desperate attempt to keep the lid on a boiling pot.\n\nWhich of these directions feels more aligned with the tone of the mystery you're building?\n\n```propose\n[{\"text\": \"Cass is working off a debt to a merchant who owns the ferry's docking rights.\", \"thread\": \"threads/cass-reed\"}]\n[{\"text\": \"Cass believes that keeping the truth of Greywater hidden is the only way to prevent Dunmere from collapsing into chaos.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 2,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "To explore Cass’s motivations and her relationship with the harbor, here are two distinct possibilities:\n\n**Option 1: The Burden of Debt.** Cass isn't just working for herself; she is paying off a significant debt to a local merchant or a maritime syndicate. This would explain her frantic busyness and why she might be willing to take risks—like cutting the rope—to ensure the \"right\" people (or her own interests) are protected.\n\n**Option 2: The Reluctant Guardian.** Cass views herself as a protector of Dunmere's status quo. She believes that if certain truths about Greywater come to light, the town will panic or be destroyed by the \"flood\" of secrets. Her actions aren't malicious, but rather a desperate attempt to keep the lid on a boiling pot.\n\nWhich of these directions feels more aligned with the tone of the mystery you're building?",
+    "list": [
+      {
+        "text": "Cass is paying off a debt to a local merchant or maritime syndicate.",
+        "thread": "threads/cass-reed"
+      },
+      {
+        "text": "Cass acts as a reluctant guardian, trying to keep the secrets of Greywater hidden to prevent a town-wide panic.",
+        "thread": "threads/cass-reed"
+      }
+    ]
+  },
+  {
+    "question": "B",
+    "n": 1,
+    "first": 0.34,
+    "wait": 1.8,
+    "seconds": 8.33,
+    "waitSeen": 2.7,
+    "streamed": "Based on the brief, here is what is currently established as canon regarding Cass Reed:\n\n**Known to all players:**\n*   She is the ferry keeper and runs the ferry, a role she inherited from her father.\n*   She is described as friendly, quick, and often busy with a rope.\n*   She claimed to the party that she \"slept through\" the arrival of the empty ferry.\n*   She saw the party find the footprints in the marsh.\n\n**Known only to the GM (Working Canon/Marked Canon):**\n*   She cut the tow rope herself halfway across the water to let the three passengers off on the marsh side.\n*   She was born in Greywater; her father moved to Dunmere the year before the flood.\n\n**Known only to the GM (Prep):**\n*   She intends to offer to guide the party to Greywater but will take a longer route to buy Lisbet more time.\n\nWould you like to explore how her history in Greywater influences her current behavior, or should we look into the logistics of how she managed to cut the rope without being seen?\n\n```propose\n[{\"text\": \"Cass keeps a small piece of Greywater's bell tower masonry hidden in her quarters.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 0,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "Based on the brief, here is what is currently established as canon regarding Cass Reed:\n\n**Known to all players:**\n*   She is the ferry keeper and runs the ferry, a role she inherited from her father.\n*   She is described as friendly, quick, and often busy with a rope.\n*   She claimed to the party that she \"slept through\" the arrival of the empty ferry.\n*   She saw the party find the footprints in the marsh.\n\n**Known only to the GM (Working Canon/Marked Canon):**\n*   She cut the tow rope herself halfway across the water to let the three passengers off on the marsh side.\n*   She was born in Greywater; her father moved to Dunmere the year before the flood.\n\n**Known only to the GM (Prep):**\n*   She intends to offer to guide the party to Greywater but will take a longer route to buy Lisbet more time.\n\nWould you like to explore how her history in Greywater influences her current behavior, or should we look into the logistics of how she managed to cut the rope without being seen?",
+    "list": []
+  },
+  {
+    "question": "B",
+    "n": 2,
+    "first": 0.12,
+    "wait": 1.72,
+    "seconds": 7.3,
+    "waitSeen": 2.64,
+    "streamed": "Based on the current records, here is what is known:\n\n**Public Knowledge (All Players Know):**\n- Cass Reed runs the ferry, a role she inherited from her father.\n- She is friendly, quick, and frequently busy with a rope.\n- She told the party she was asleep during the night the empty ferry arrived.\n\n**Private Knowledge (GM Only):**\n- **Working Canon:** Cass cut the tow rope herself halfway across the water to let the three passengers off on the marsh side.\n- **Marked Canon:** Cass was born in Greywater. Her father moved to Dunmere the year before the flood.\n- **Prep:** She plans to offer to guide the party to Greywater, intentionally taking the long way to buy Lisbet time.\n\n**Uncertainties:**\n- It is not yet known who paid for the new rope.\n- It is not yet known if she owes Edda a favor for his silence regarding the rope.\n\n```propose\n[{\"text\": \"Cass has a hidden stash of supplies in the ferry's hull to support the missing passengers.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 0,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "Based on the current records, here is what is known:\n\n**Public Knowledge (All Players Know):**\n- Cass Reed runs the ferry, a role she inherited from her father.\n- She is friendly, quick, and frequently busy with a rope.\n- She told the party she was asleep during the night the empty ferry arrived.\n\n**Private Knowledge (GM Only):**\n- **Working Canon:** Cass cut the tow rope herself halfway across the water to let the three passengers off on the marsh side.\n- **Marked Canon:** Cass was born in Greywater. Her father moved to Dunmere the year before the flood.\n- **Prep:** She plans to offer to guide the party to Greywater, intentionally taking the long way to buy Lisbet time.\n\n**Uncertainties:**\n- It is not yet known who paid for the new rope.\n- It is not yet known if she owes Edda a favor for his silence regarding the rope.",
+    "list": []
+  },
+  {
+    "question": "B",
+    "n": 3,
+    "first": 0.13,
+    "wait": 1.66,
+    "seconds": 7,
+    "waitSeen": 2.74,
+    "streamed": "Based on the current record, here is what is established as certain (Canon):\n\n- **Her role:** She is the current ferry keeper, following in her father's footsteps.\n- **Her demeanor:** She is described as friendly, quick, and constantly busy with a rope—particularly when a question gets too close to the truth.\n- **Her statement:** She told the party that she slept through the entire arrival of the empty ferry.\n\nRegarding the \"Working Canon\" and \"Prepped\" notes (which are true in the world but not yet known by the players):\n- She intentionally cut the rope halfway across to let the three passengers off on the marsh side.\n- She plans to offer to guide the party to Greywater, taking a detour to buy the missing passengers time.\n\nWould you like to explore her motivation for cutting the rope or her specific relationship with the harbor?\n\n```propose\n[{\"text\": \"Cass keeps a small, tarnished coin from Greywater tucked into her glove, a memento of the home she left behind.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 0,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "Based on the current record, here is what is established as certain (Canon):\n\n- **Her role:** She is the current ferry keeper, following in her father's footsteps.\n- **Her demeanor:** She is described as friendly, quick, and constantly busy with a rope—particularly when a question gets too close to the truth.\n- **Her statement:** She told the party that she slept through the entire arrival of the empty ferry.\n\nRegarding the \"Working Canon\" and \"Prepped\" notes (which are true in the world but not yet known by the players):\n- She intentionally cut the rope halfway across to let the three passengers off on the marsh side.\n- She plans to offer to guide the party to Greywater, taking a detour to buy the missing passengers time.\n\nWould you like to explore her motivation for cutting the rope or her specific relationship with the harbor?",
+    "list": []
+  },
+  {
+    "question": "B",
+    "n": 4,
+    "first": 0.12,
+    "wait": 1.75,
+    "seconds": 7.18,
+    "waitSeen": 2.75,
+    "streamed": "Based on the brief, here is what is currently established as canon or working canon regarding Cass Reed:\n\n**Known by all players:**\n- Cass is the ferry keeper who runs the ferry her father once did.\n- She claims she was asleep the entire time the empty ferry drifted in.\n\n**Known only to the GM (Secret/Working Canon):**\n- She was born in Greywater; her father moved to Dunmere the year before the flood.\n- She purposefully cut the tow rope herself halfway across the water to let the three passengers off on the marsh side.\n- She signaled the marsh with a lamp after the party found the footprints.\n\n**Ideas/Journal (Not yet established):**\n- She might owe Edda Pike for his silence regarding the rope.\n- Someone at The Heron Inn might know who paid for the new rope.\n\nHow would you like to explore her motivations for helping the missing passengers?\n\n```propose\n[{\"text\": \"Cass keeps a small, water-damaged piece of Greywater masonry hidden in her cabin as a memento.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 0,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "Based on the brief, here is what is currently established as canon or working canon regarding Cass Reed:\n\n**Known by all players:**\n- Cass is the ferry keeper who runs the ferry her father once did.\n- She claims she was asleep the entire time the empty ferry drifted in.\n\n**Known only to the GM (Secret/Working Canon):**\n- She was born in Greywater; her father moved to Dunmere the year before the flood.\n- She purposefully cut the tow rope herself halfway across the water to let the three passengers off on the marsh side.\n- She signaled the marsh with a lamp after the party found the footprints.\n\n**Ideas/Journal (Not yet established):**\n- She might owe Edda Pike for his silence regarding the rope.\n- Someone at The Heron Inn might know who paid for the new rope.\n\nHow would you like to explore her motivations for helping the missing passengers?",
+    "list": []
+  },
+  {
+    "question": "B",
+    "n": 5,
+    "first": 0.13,
+    "wait": 1.59,
+    "seconds": 6.48,
+    "waitSeen": 2.45,
+    "streamed": "From the current canon, the only fact established in play is that Cass Reed told the party she was asleep during the night the empty ferry arrived.\n\nRegarding her character and actions, there are several layers of information:\n\n**Working Canon (True but hidden from players):**\n*   She intentionally cut the rope halfway across the water.\n*   She allowed the three passengers to disembark on the marsh side.\n\n**Marked Canon (GM decided, but not yet revealed):**\n*   She was born in Greywater; her father moved to Dunmere just before the flood.\n\n**Prepped (Future plans):**\n*   She intends to offer a guided trip to Greywater, specifically choosing a longer route to delay the party.\n\nWould you like to explore a specific detail about her hidden motives or her relationship with the harbor?\n\n```propose\n[{\"text\": \"Cass keeps a small piece of the original, frayed rope hidden in her workshop.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 0,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "From the current canon, the only fact established in play is that Cass Reed told the party she was asleep during the night the empty ferry arrived.\n\nRegarding her character and actions, there are several layers of information:\n\n**Working Canon (True but hidden from players):**\n*   She intentionally cut the rope halfway across the water.\n*   She allowed the three passengers to disembark on the marsh side.\n\n**Marked Canon (GM decided, but not yet revealed):**\n*   She was born in Greywater; her father moved to Dunmere just before the flood.\n\n**Prepped (Future plans):**\n*   She intends to offer a guided trip to Greywater, specifically choosing a longer route to delay the party.\n\nWould you like to explore a specific detail about her hidden motives or her relationship with the harbor?",
+    "list": []
+  },
+  {
+    "question": "B",
+    "n": 6,
+    "first": 0.12,
+    "wait": 1.62,
+    "seconds": 6.64,
+    "waitSeen": 2.54,
+    "streamed": "Based on the current records, the following is what the characters (and the GM) know for certain:\n\n**Publicly Known (All Players):**\n- Cass Reed is the current ferry keeper, following in her father's footsteps.\n- She claims she was asleep the entire time the empty ferry arrived.\n\n**Private Knowledge (GM Only):**\n- **Working Canon:** She intentionally cut the tow rope halfway across the water to let the three passengers off on the marsh side.\n- **Marked Canon:** She was born in the drowned village of Greywater; her father moved to Dunmere just before the flood.\n\n**Journal/Loose Thinking:**\n- There is a lingering question regarding who paid for the replacement rope (potentially a lead at The Heron Inn).\n\nHow would you like to explore her motivations for the \"asleep\" lie?\n\n```propose\n[{\"text\": \"Cass carries a small, smoothed piece of Greywater stone in her pocket as a memento.\", \"thread\": \"threads/cass-reed\"}]\n```",
+    "count": 0,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "Based on the current records, the following is what the characters (and the GM) know for certain:\n\n**Publicly Known (All Players):**\n- Cass Reed is the current ferry keeper, following in her father's footsteps.\n- She claims she was asleep the entire time the empty ferry arrived.\n\n**Private Knowledge (GM Only):**\n- **Working Canon:** She intentionally cut the tow rope halfway across the water to let the three passengers off on the marsh side.\n- **Marked Canon:** She was born in the drowned village of Greywater; her father moved to Dunmere just before the flood.\n\n**Journal/Loose Thinking:**\n- There is a lingering question regarding who paid for the replacement rope (potentially a lead at The Heron Inn).\n\nHow would you like to explore her motivations for the \"asleep\" lie?",
+    "list": []
+  },
+  {
+    "question": "C",
+    "n": 1,
+    "first": 0.36,
+    "wait": 3.97,
+    "seconds": 9.72,
+    "waitSeen": 4.91,
+    "streamed": "FIT: explain\nIt fits if Edda saw a figure in the distance or a silhouette rather than Cass clearly. This maintains his \"tired\" demeanor—he might have seen something suspicious but, wanting to avoid the headache of a flood-related investigation, chose to ignore it or \"missed\" the details.\n\nIf he saw her clearly, it complicates his \"fair\" reputation, as he would know she sabotaged the ferry. However, if he saw her and stayed silent to keep the peace, it reinforces his desire to avoid talking about the flood.\n\nPossibilities for how he \"saw\" her:\n1. He saw a light on the ferry and assumed the passengers were just moving at night.\n2. He saw a figure on the marsh side and assumed it was a scavenger or local.\n3. He saw Cass's specific lamp signal and intentionally looked away.\n\nWhich of these fits your vision of Edda's level of complicity?\n\n```propose\n[{\"text\": \"Edda saw a silhouette on the ferry but chose not to intervene to avoid a town scandal.\", \"thread\": \"threads/edda-pike\"}]\n```",
+    "count": 3,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "FIT: explain\nIt fits if Edda saw a figure in the distance or a silhouette rather than Cass clearly. This maintains his \"tired\" demeanor—he might have seen something suspicious but, wanting to avoid the headache of a flood-related investigation, chose to ignore it or \"missed\" the details.\n\nIf he saw her clearly, it complicates his \"fair\" reputation, as he would know she sabotaged the ferry. However, if he saw her and stayed silent to keep the peace, it reinforces his desire to avoid talking about the flood.\n\nPossibilities for how he \"saw\" her:\n1. He saw a light on the ferry and assumed the passengers were just moving at night.\n2. He saw a figure on the marsh side and assumed it was a scavenger or local.\n3. He saw Cass's specific lamp signal and intentionally looked away.\n\nWhich of these fits your vision of Edda's level of complicity?",
+    "list": [
+      {
+        "text": "Edda saw a silhouette on the ferry or marsh side but chose to ignore it to avoid a flood-related investigation.",
+        "thread": "threads/edda-pike"
+      },
+      {
+        "text": "Edda saw a figure on the marsh side and assumed it was a local scavenger.",
+        "thread": "threads/edda-pike"
+      },
+      {
+        "text": "Edda saw Cass's specific lamp signal and intentionally looked away.",
+        "thread": "threads/edda-pike"
+      }
+    ]
+  },
+  {
+    "question": "C",
+    "n": 2,
+    "first": 0.13,
+    "wait": 5.65,
+    "seconds": 12.19,
+    "waitSeen": 6.65,
+    "streamed": "FIT: explain\nIt fits because Edda is the harbormaster and responsible for the area; however, the players currently believe the sluice gate failed \"on its own\" and Cass claims she was asleep. For this to work, Edda would need a reason to stay silent—perhaps a mutual understanding of the \"necessity\" of the passengers' relocation or a debt of gratitude.\n\nHere are three ways this could manifest:\n\n1. **The Silent Pact:** Edda saw Cass cut the rope and intentionally looked the other way, choosing to let the passengers disappear rather than report her.\n2. **The Distant Watch:** Edda saw a figure (Cass) and a light on the water but, due to the storm or poor visibility, couldn't be certain, leading to his current \"tired\" and dismissive attitude toward the flood.\n3. **The Paid Blindness:** Edda saw her, but Cass has ensured he won't speak of it, perhaps by providing him with the funds to keep the harbor running despite the flood's damage.\n\nWhich of these motivations feels most consistent with Edda's \"fair but tired\" persona?\n\n```propose\n[{\"text\": \"Edda Pike saw Cass Reed cut the rope but remains silent to maintain the status quo of the harbor.\", \"thread\": \"threads/edda-pike\"}]\n```",
+    "count": 3,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "FIT: explain\nIt fits because Edda is the harbormaster and responsible for the area; however, the players currently believe the sluice gate failed \"on its own\" and Cass claims she was asleep. For this to work, Edda would need a reason to stay silent—perhaps a mutual understanding of the \"necessity\" of the passengers' relocation or a debt of gratitude.\n\nHere are three ways this could manifest:\n\n1. **The Silent Pact:** Edda saw Cass cut the rope and intentionally looked the other way, choosing to let the passengers disappear rather than report her.\n2. **The Distant Watch:** Edda saw a figure (Cass) and a light on the water but, due to the storm or poor visibility, couldn't be certain, leading to his current \"tired\" and dismissive attitude toward the flood.\n3. **The Paid Blindness:** Edda saw her, but Cass has ensured he won't speak of it, perhaps by providing him with the funds to keep the harbor running despite the flood's damage.\n\nWhich of these motivations feels most consistent with Edda's \"fair but tired\" persona?",
+    "list": [
+      {
+        "text": "Edda saw Cass cut the rope and intentionally looked the other way, choosing to let the passengers disappear.",
+        "thread": "threads/edda-pike"
+      },
+      {
+        "text": "Edda saw a figure and a light on the water but, due to poor visibility, was unsure if it was Cass, leading to his dismissive attitude.",
+        "thread": "threads/edda-pike"
+      },
+      {
+        "text": "Edda saw Cass and agreed to stay silent in exchange for funds to help maintain the harbor.",
+        "thread": "threads/edda-pike"
+      }
+    ]
+  },
+  {
+    "question": "C",
+    "n": 3,
+    "first": 0.12,
+    "wait": 3.67,
+    "seconds": 7.97,
+    "waitSeen": 4.64,
+    "streamed": "FIT: explain\n\nIt fits if Edda is either complicit or chooses to look the other way. Since the brief notes that Edda is \"quick to end a talk about the flood\" and \"fair,\" he might see Cass's actions as a necessary, if clandestine, mercy to help Lisbet. Alternatively, he could be ignoring what he saw because of the debt Cass owes him for his silence regarding the rope.\n\nTo make this work, you could decide if he saw her specifically cutting the rope, or if he simply saw her lamp signaling the marsh.\n\nWould you like to explore what specific debt Cass owes him, or should we consider how his \"tired\" demeanor reflects this burden?\n\n```propose\n[{\"text\": \"Edda Pike saw Cass signaling the marsh and agreed to keep her secret in exchange for a favor.\", \"thread\": \"threads/edda-pike\"}]\n```",
+    "count": 2,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "FIT: explain\n\nIt fits if Edda is either complicit or chooses to look the other way. Since the brief notes that Edda is \"quick to end a talk about the flood\" and \"fair,\" he might see Cass's actions as a necessary, if clandestine, mercy to help Lisbet. Alternatively, he could be ignoring what he saw because of the debt Cass owes him for his silence regarding the rope.\n\nTo make this work, you could decide if he saw her specifically cutting the rope, or if he simply saw her lamp signaling the marsh.\n\nWould you like to explore what specific debt Cass owes him, or should we consider how his \"tired\" demeanor reflects this burden?",
+    "list": [
+      {
+        "text": "Edda saw Cass signaling the marsh with the lamp and agreed to stay silent in exchange for a favor.",
+        "thread": "threads/edda-pike"
+      },
+      {
+        "text": "Edda saw Cass cutting the rope and views her actions as a necessary act of mercy for Lisbet.",
+        "thread": "threads/edda-pike"
+      }
+    ]
+  },
+  {
+    "question": "C",
+    "n": 4,
+    "first": 0.13,
+    "wait": 2.73,
+    "seconds": 7.25,
+    "waitSeen": 3.68,
+    "streamed": "FIT: explain\n\nIt fits as long as Edda is \"keeping quiet\" about what he saw. Since the brief notes that Cass owes Edda for his silence, it implies a pact where Edda acknowledges her actions but doesn't report them to the authorities. \n\nTo make this work, you could decide how much Edda actually saw. He might not have seen her cut the rope, but perhaps he saw her lingering by the winch or noticed her lamp moving in an unusual way during the \"empty\" ferry's arrival. His \"tired\" and \"quick to end\" demeanor could be a defense mechanism to avoid discussing the specifics of that night.\n\nWould you like to explore what specific detail Edda saw that requires her to owe him?\n\n```propose\n[{\"text\": \"Edda saw Cass's lamp moving toward the marsh and chose to look the other way.\", \"thread\": \"threads/edda-pike\"}]\n```",
+    "count": 1,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "FIT: explain\n\nIt fits as long as Edda is \"keeping quiet\" about what he saw. Since the brief notes that Cass owes Edda for his silence, it implies a pact where Edda acknowledges her actions but doesn't report them to the authorities. \n\nTo make this work, you could decide how much Edda actually saw. He might not have seen her cut the rope, but perhaps he saw her lingering by the winch or noticed her lamp moving in an unusual way during the \"empty\" ferry's arrival. His \"tired\" and \"quick to end\" demeanor could be a defense mechanism to avoid discussing the specifics of that night.\n\nWould you like to explore what specific detail Edda saw that requires her to owe him?",
+    "list": [
+      {
+        "text": "Edda saw Cass lingering by the winch or moving her lamp in an unusual way during the ferry's arrival.",
+        "thread": "threads/edda-pike"
+      }
+    ]
+  },
+  {
+    "question": "C",
+    "n": 5,
+    "first": 0.12,
+    "wait": 4.09,
+    "seconds": 9.79,
+    "waitSeen": 5.1,
+    "streamed": "FIT: explain\n\nIt fits if Edda's \"tired\" demeanor and haste to end talks about the flood are partially a cover for his complicity or coerced silence. If he saw her, it explains why he allows her to keep her position and why they have a functional, albeit tense, working relationship. He might be looking the other way to maintain the status quo of the harbor.\n\nFrom your brief:\n- Cass cut the rope and let the passengers off (Working Canon).\n- Cass owes Edda for keeping quiet (Idea).\n- Edda is fair but quick to end talk about the flood (Canon).\n\nMy invention:\n- Edda saw Cass cut the rope but chose not to intervene or report it to preserve the harbor's \"peace.\"\n- Edda's \"tiredness\" is a mask for the guilt or the heavy cost of his silence.\n\nWould you like to explore what specific \"price\" Edda might be paying for this silence?\n\n```propose\n[{\"text\": \"Edda Pike witnessed Cass Reed cutting the rope but remained silent to prevent a scandal that would disrupt harbor operations.\", \"thread\": \"threads/edda-pike\"}]\n```",
+    "count": 2,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "FIT: explain\n\nIt fits if Edda's \"tired\" demeanor and haste to end talks about the flood are partially a cover for his complicity or coerced silence. If he saw her, it explains why he allows her to keep her position and why they have a functional, albeit tense, working relationship. He might be looking the other way to maintain the status quo of the harbor.\n\nFrom your brief:\n- Cass cut the rope and let the passengers off (Working Canon).\n- Cass owes Edda for keeping quiet (Idea).\n- Edda is fair but quick to end talk about the flood (Canon).\n\nMy invention:\n- Edda saw Cass cut the rope but chose not to intervene or report it to preserve the harbor's \"peace.\"\n- Edda's \"tiredness\" is a mask for the guilt or the heavy cost of his silence.\n\nWould you like to explore what specific \"price\" Edda might be paying for this silence?",
+    "list": [
+      {
+        "text": "Edda saw Cass cut the rope that night but chose to ignore it to maintain the harbor's status quo.",
+        "thread": "threads/edda-pike"
+      },
+      {
+        "text": "Edda's tired demeanor is a mask for the personal guilt or heavy cost of his silence regarding the ferry.",
+        "thread": "threads/edda-pike"
+      }
+    ]
+  },
+  {
+    "question": "C",
+    "n": 6,
+    "first": 0.12,
+    "wait": 5.48,
+    "seconds": 11.76,
+    "waitSeen": 6.38,
+    "streamed": "FIT: explain\n\nIt fits if Edda saw Cass from a distance or saw the *result* of her actions rather than the act itself. Since Edda is \"quick to end a talk about the flood,\" he has a motive to overlook a suspicious interaction or \"forget\" a detail to maintain the status quo. \n\nSpecifically, he might have seen her on the deck or near the winch, but because of their arrangement (where she owes him for his silence), he chooses to interpret her presence as her just doing her job. Alternatively, he may have seen her signaling the marsh and decided that as long as the \"problem\" (the passengers/Greywater) was being handled, he didn't need to ask questions.\n\n**Possibilities for Edda's perspective:**\n1. He saw her on the ferry deck and assumed she was just checking the lines.\n2. He saw her signaling the marsh and realized she was taking matters into her own hands.\n3. He saw her cut the rope and realized she was \"handling\" the situation for him.\n\nWhich of these would best serve the tension between their current arrangement?\n\n```propose\n[{\"text\": \"Edda saw Cass signaling the marsh and agreed to stay silent to avoid a scandal.\", \"thread\": \"threads/edda-pike\"}]\n```",
+    "count": 3,
+    "hasBlock": true,
+    "streamedBlock": true,
+    "failed": null,
+    "reply": "FIT: explain\n\nIt fits if Edda saw Cass from a distance or saw the *result* of her actions rather than the act itself. Since Edda is \"quick to end a talk about the flood,\" he has a motive to overlook a suspicious interaction or \"forget\" a detail to maintain the status quo. \n\nSpecifically, he might have seen her on the deck or near the winch, but because of their arrangement (where she owes him for his silence), he chooses to interpret her presence as her just doing her job. Alternatively, he may have seen her signaling the marsh and decided that as long as the \"problem\" (the passengers/Greywater) was being handled, he didn't need to ask questions.\n\n**Possibilities for Edda's perspective:**\n1. He saw her on the ferry deck and assumed she was just checking the lines.\n2. He saw her signaling the marsh and realized she was taking matters into her own hands.\n3. He saw her cut the rope and realized she was \"handling\" the situation for him.\n\nWhich of these would best serve the tension between their current arrangement?",
+    "list": [
+      {
+        "text": "Edda saw Cass on the ferry deck but chose to ignore her suspicious behavior to maintain their arrangement.",
+        "thread": "threads/edda-pike"
+      },
+      {
+        "text": "Edda witnessed Cass signaling the marsh and decided to stay out of it as long as the 'problem' was being addressed.",
+        "thread": "threads/edda-pike"
+      },
+      {
+        "text": "Edda saw Cass cut the rope and realized she was taking the burden of the missing passengers off his hands.",
+        "thread": "threads/edda-pike"
+      }
+    ]
+  }
+]
