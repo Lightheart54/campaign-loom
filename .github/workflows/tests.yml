@@ -36,20 +36,5 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
-      - name: TEMPORARY measure Git
-        if: runner.os == 'macOS'
-        run: |
-          which -a git; git --version; git config --list --show-origin | head -40
-          sysctl -n hw.ncpu
-          many() { echo "== $*"; time (for _ in $(seq 40); do "$@" >/dev/null 2>&1; done); }
-          many /usr/bin/true
-          many git --version
-          many /usr/bin/git --version
-          d=$(mktemp -d); cd "$d"; git init -q .; for i in $(seq 60); do echo $i > $i.md; done
-          many git status --porcelain
-          time git add -A
-          time git -c user.name=a -c user.email=a@b.c commit -qm x
-          many git log -1
-          many git remote -v
       # Names each test as it finishes. One that takes over 3 minutes is stopped, and named at the end of the log.
       - run: dotnet test tests --logger "console;verbosity=normal" --blame-hang-timeout 3m --blame-hang-dump-type none
