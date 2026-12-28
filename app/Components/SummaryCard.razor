@@ -1,7 +1,6 @@
 @inject Saver Saver
-@inject ClaudeCode Claude
+@inject Assistant Assistant
 @inject ClaudeSetup Setup
-@inject IWebHostEnvironment Env
 @implements IDisposable
 <section class="summary" aria-label="Summary">
     <div class="summary-head"><h2>Summary</h2><span class="quiet">@(string.IsNullOrWhiteSpace(Thread.Summary) ? "Nothing here yet" : Setup.On ? "Yours to edit. Claude reads it as a description, not as canon" : "A description, not canon")</span></div>
@@ -51,8 +50,7 @@
         var cancel = asking.Token;
         try
         {
-            var instructions = await File.ReadAllTextAsync(Path.Combine(Env.ContentRootPath, "Steps", "summary.md"), cancel);
-            var (answer, error) = await Claude.Ask(ClaudeCode.Prompt(Brief.Ideation(Campaign, Thread), null, "Write the summary of this thread."), instructions, Campaign.Folder, cancel);
+            var (answer, error) = await Assistant.Ask("summary", Campaign, Brief.Ideation(Campaign, Thread), "Write the summary of this thread.", cancel);
             if (!cancel.IsCancellationRequested) (draft, problem) = (answer?.Trim() is { Length: > 0 } a ? a : null, error);
         }
         catch (OperationCanceledException) { }

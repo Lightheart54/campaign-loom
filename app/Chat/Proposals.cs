@@ -4,12 +4,7 @@ using CampaignLoom.Campaigns;
 namespace CampaignLoom.Chat;
 
 public record Proposal(string Text, string? Thread);
-public record DirectionProposal(string? Tone, List<string>? Goals, List<string>? MustHaves, List<string>? Spotlight, List<string>? Undecided);
 public record ThreadProposal(string? Thread, string? Reason);
-public record PieceProposal(string? Text, string? Thread, string? Replaces);
-public record CastProposal(string? Thread, string? Note);
-public record SceneProposal(string? Title, string? ReadAloud, List<string>? Beats, List<CastProposal>? Cast, List<string>? Secrets);
-public record ConceptProposal(string? Title, string? Summary, List<PieceProposal>? Pieces);
 
 /// <summary>Pulls the machine-readable proposal block out of a reply.</summary>
 public static class Proposals
@@ -39,17 +34,6 @@ public static class Proposals
     }
 
     public static string FitLabel(string fit) => fit switch { "fits" => "Fits", "explain" => "Fits with an explanation", _ => "Breaks something" };
-
-    /// <summary>Scenes the app can use: only pages and secrets the campaign has.</summary>
-    public static List<Scene> Scenes(Campaign c, string? block) => (Read<List<SceneProposal>>(block) ?? [])
-        .Where(p => !string.IsNullOrWhiteSpace(p?.Title)).Select(p => new Scene
-        {
-            Title = p.Title!.Trim(), ReadAloud = p.ReadAloud?.Trim(),
-            Beats = Lines(p.Beats).Select(b => new SceneBeat { Text = b }).ToList(),
-            Cast = (p.Cast ?? []).Where(x => x is not null && c.Find(x.Thread) is CampaignThread or Entry { Title: not null }).DistinctBy(x => x.Thread)
-                .Select(x => new SceneCast { Thread = x.Thread!, Note = x.Note?.Trim() }).ToList(),
-            Secrets = (p.Secrets ?? []).Where(id => c.Entries.Any(e => e.Id == id && Table.IsSecret(e))).Distinct().ToList(),
-        }).ToList();
 
     /// <summary>Reads a block, or gives null if Claude got the form wrong.</summary>
     public static T? Read<T>(string? block) where T : class

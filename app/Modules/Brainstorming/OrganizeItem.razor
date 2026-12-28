@@ -1,0 +1,7 @@
+@* In the menu of a journal entry. *@
+@if (Organizing.CanOrganize(Campaign, Entry)) { <MudMenuItem Href="@StormUrls.Organize(Campaign, Entry)">Organize this</MudMenuItem> }
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter] public IPage? Page { get; set; }
+    [CascadingParameter] public Entry Entry { get; set; } = null!;
+}

@@ -6,10 +6,6 @@ using System.Text.Json;
 
 namespace CampaignLoom.Chat;
 
-public abstract record ChatEvent;
-public record ChatText(string Text) : ChatEvent;
-public record ChatDone(string SessionId, string Text) : ChatEvent;
-public record ChatFailed(string Message) : ChatEvent;
 /// <summary>Claude Code doesn't have the conversation any more. It deletes them after a while.</summary>
 public record ChatLost() : ChatFailed("Claude no longer has this conversation. Start a new chat.");
 
@@ -17,30 +13,35 @@ public record ChatLost() : ChatFailed("Claude no longer has this conversation. S
 /// Runs the installed Claude Code for one turn at a time, using whatever sign-in it already has.
 /// It gets no tools, so it can only see the brief it is sent and cannot change files.
 /// </summary>
-public class ClaudeCode(ClaudeSetup setup)
+public sealed class ClaudeCode(ClaudeSetup setup) : IChatProvider
 {
+    /// <summary>Who a conversation belongs to. Saved with every chat, so it can't change.</summary>
+    public const string Id = "claude-code";
+
     // Every place that shows a problem with Claude has a link to its settings below it: see ClaudeProblem.
     private const string Missing = "Claude Code wasn't found on this PC.";
 
     /// <summary>
     /// Sends one message. If the conversation to go on with is gone, a new one starts from what was said before, as this app kept it.
     /// </summary>
-    public async IAsyncEnumerable<ChatEvent> Send(string text, string brief, ChatLog chat, IReadOnlyList<ChatMessage> before, string instructions,
-        string folder, [EnumeratorCancellation] CancellationToken cancel)
+    public async IAsyncEnumerable<ChatEvent> Send(ChatQuestion q, [EnumeratorCancellation] CancellationToken cancel)
     {
-        // A campaign that was opened from a copy has the messages, but no conversation of its own yet.
-        var lost = chat.SessionId is null && before.Count > 0;
-        if (!lost)
-            await foreach (var e in Send(Prompt(brief, chat.LastBrief, text), instructions, folder, chat.SessionId, cancel))
+        // Claude Code keeps the conversation itself, with the last brief it got.
+        ChatEvent Keep(ChatEvent e) => e is ChatDone { Kept: { } k } d ? d with { Kept = k with { Brief = q.Brief } } : e;
+        if (q.Kept is { By: Id } kept)
+        {
+            var lost = false;
+            await foreach (var e in Send(Prompt(q.Brief, kept.Brief, q.Text), q.Instructions, q.Folder, kept.Id, cancel))
             {
                 if (lost = e is ChatLost) break;
-                yield return e;
+                yield return Keep(e);
             }
-        if (!lost) yield break;
-        await foreach (var e in Send(Again(brief, before, text), instructions, folder, null, cancel)) yield return e;
+            if (!lost) yield break;
+        }
+        await foreach (var e in Send(Again(q.Brief, q.Before, q.Text), q.Instructions, q.Folder, null, cancel)) yield return Keep(e);
     }
 
-    public async IAsyncEnumerable<ChatEvent> Send(string prompt, string instructions, string folder,
+    private async IAsyncEnumerable<ChatEvent> Send(string prompt, string instructions, string folder,
         string? resume, [EnumeratorCancellation] CancellationToken cancel)
     {
         var utf8 = new UTF8Encoding(false);
@@ -84,24 +85,12 @@ public class ClaudeCode(ClaudeSetup setup)
         yield return new ChatFailed(detail.Length > 0 ? detail : "Claude Code stopped without an answer.");
     }
 
-    /// <summary>One question outside any conversation. Gives the whole answer, or what went wrong.</summary>
-    public async Task<(string? Text, string? Error)> Ask(string prompt, string instructions, string folder, CancellationToken cancel)
-    {
-        await foreach (var e in Send(prompt, instructions, folder, null, cancel))
-            switch (e)
-            {
-                case ChatDone d: return (d.Text, null);
-                case ChatFailed f: return (null, f.Message);
-            }
-        return (null, null);
-    }
-
     /// <summary>A message with the brief in front of it, unless Claude already has that brief.</summary>
-    public static string Prompt(string brief, string? last, string text) =>
+    private static string Prompt(string brief, string? last, string text) =>
         brief == last ? text : $"<campaign_brief>\n{brief}</campaign_brief>\n\n{text}";
 
     /// <summary>The first message of a conversation that takes over from one that is gone. Very long ones lose their beginning.</summary>
-    public static string Again(string brief, IReadOnlyList<ChatMessage> before, string text)
+    private static string Again(string brief, IReadOnlyList<ChatMessage> before, string text)
     {
         const int most = 60_000;
         var said = string.Join("\n\n", before.Select(m => $"{(m.Role == "gm" ? "GM" : "You")}: {m.Text}"));
@@ -130,7 +119,7 @@ public class ClaudeCode(ClaudeSetup setup)
                         : message.Contains("/login") || message.Contains("authentication")
                         ? "Claude Code is signed out. Sign in, then try again."
                         : message.Length > 0 ? message : "Claude Code reported an error.");
-                return new ChatDone(root.GetProperty("session_id").GetString()!, message);
+                return new ChatDone(message, new(Id, root.GetProperty("session_id").GetString()!, null));
             default: return null;
         }
     }

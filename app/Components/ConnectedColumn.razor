@@ -1,7 +1,6 @@
 @inject Saver Saver
-@inject ClaudeCode Claude
+@inject Assistant Assistant
 @inject ClaudeSetup Setup
-@inject IWebHostEnvironment Env
 @inject ThemeStore Tints
 @implements IDisposable
 @{
@@ -108,8 +107,7 @@ else { <p class="quiet">Notes about the table stay on their own.</p> }
         var cancel = asking.Token;
         try
         {
-            var instructions = await File.ReadAllTextAsync(Path.Combine(Env.ContentRootPath, "Steps", "connect.md"), cancel);
-            var (text, error) = await Claude.Ask(ClaudeCode.Prompt(Brief.Connect(Campaign, t), null, "Which of these belong with this page?"), instructions, Campaign.Folder, cancel);
+            var (text, error) = await Assistant.Ask("connect", Campaign, Brief.Connect(Campaign, t), "Which of these belong with this page?", cancel);
             if (cancel.IsCancellationRequested) return;
             var found = Proposals.Read<List<ThreadProposal>>(Proposals.Cut(text ?? "").Block);
             problem = error ?? (found is null ? "Claude's answer couldn't be read. Try again." : null);

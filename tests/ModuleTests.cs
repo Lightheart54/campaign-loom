@@ -1,6 +1,10 @@
 using System.Runtime.CompilerServices;
 using CampaignLoom.Modules;
 using CampaignLoom.Modules.Brainstorming;
+using CampaignLoom.Modules.Sessions;
+using CampaignLoom.Modules.Sessions.AtTheTable;
+using CampaignLoom.Modules.Sessions.Debriefing;
+using CampaignLoom.Modules.Sessions.Planning;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Configuration;
 using Xunit;
@@ -10,11 +14,7 @@ namespace CampaignLoom.Tests;
 public sealed class ModuleTests : IDisposable
 {
     /// <summary>Where the core still uses a module. Don't add to this: give the module a place on the screen instead, or move the code into it.</summary>
-    private static readonly string[] Crossings =
-    [
-        "Campaigns/Brief.cs uses Brainstorming", "Campaigns/ChatContext.cs uses Brainstorming",
-        "Components/Chats.razor uses Brainstorming", "Components/JournalPanel.razor uses Brainstorming",
-    ];
+    private static readonly string[] Crossings = [];
 
     private sealed class Usual : Module { public override string Id => "usual"; public override string Name => "Usual"; public override string About => ""; }
     private sealed class New : Module { public override string Id => "new"; public override string Name => "New"; public override string About => ""; public override bool Trial => true; }
@@ -78,6 +78,8 @@ public sealed class ModuleTests : IDisposable
         var f = new Features(root, new ConfigurationBuilder().Build());
         Assert.IsType<BrainstormingModule>(f.Owner(typeof(BrainstormPage)));
         Assert.IsType<BrainstormingModule>(f.Owner(typeof(OrganizePage)));
+        // Each step is in a folder of its own inside the module.
+        Assert.All([typeof(SessionHome), typeof(InterviewStep), typeof(TablePage), typeof(Debrief)], t => Assert.IsType<SessionsModule>(f.Owner(t)));
         Assert.Null(f.Owner(typeof(Components.Pages.ThreadPage)));
     }
 

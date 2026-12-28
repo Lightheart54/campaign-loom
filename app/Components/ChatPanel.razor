@@ -1,6 +1,5 @@
 @implements IDisposable
-@inject ClaudeCode Claude
-@inject IWebHostEnvironment Env
+@inject Assistant Assistant
 @inject IJSRuntime Js
 
 <aside class="chat" aria-label="Chat with Claude">
@@ -56,10 +55,7 @@
             </section>
         }
         @if (error is not null) { <ClaudeProblem>@error</ClaudeProblem> }
-        @if (OnBrainstorm.HasDelegate && chat.Messages.Count > 0 && !busy)
-        {
-            <p class="quiet"><button type="button" class="link" title="Copies this chat to a new brainstorm, which is saved with the campaign" @onclick="() => OnBrainstorm.InvokeAsync(chat)">Make this chat a brainstorm</button></p>
-        }
+        @if (Page is not null && chat.Messages.Count > 0 && !busy) { <CascadingValue Value="chat"><Slot At="Place.Chat" Campaign="Campaign" Page="Page" /></CascadingValue> }
     </div>
     @if (Used.Count > 0)
     {
@@ -85,8 +81,8 @@
     [Parameter] public CampaignThread? Thread { get; set; }
     /// <summary>The chat got its name from its first message.</summary>
     [Parameter] public EventCallback OnNamed { get; set; }
-    /// <summary>The GM wants to keep this chat, as a brainstorm.</summary>
-    [Parameter] public EventCallback<ChatLog> OnBrainstorm { get; set; }
+    /// <summary>The page the chat is beside.</summary>
+    [Parameter] public IPage? Page { get; set; }
     /// <summary>Shown above the chat.</summary>
     [Parameter] public RenderFragment? Top { get; set; }
     [Parameter, EditorRequired] public string Intro { get; set; } = "";
@@ -153,10 +149,9 @@
         cancel = new();
 
         var brief = Thread is null ? Brief!() + Campaigns.Brief.Added(Campaign, chat.Picks) : Campaigns.Brief.Ideation(Campaign, Thread, chat.Picks);
-        var instructions = await File.ReadAllTextAsync(Path.Combine(Env.ContentRootPath, "Steps", Step + ".md"));
         try
         {
-            await foreach (var e in Claude.Send(text, brief, chat, before, instructions, Campaign.Folder, cancel.Token))
+            await foreach (var e in Assistant.Send(Step, Campaign, brief, text, before, chat.Kept, cancel.Token))
             {
                 // The GM may have left while this was on its way.
                 if (cancel.IsCancellationRequested) break;
@@ -166,7 +161,7 @@
                     case ChatFailed f: error = f.Message; break;
                     case ChatDone d:
                         var (reply, block) = Proposals.Cut(d.Text);
-                        (chat.SessionId, chat.LastBrief, chat.Draft) = (d.SessionId, brief, null);
+                        (chat.Kept, chat.Draft) = (d.Kept, null);
                         chat.Messages.Add(new("claude", reply, Take(block)));
                         chat.Save(Campaign.Folder, Conversation);
                         break;

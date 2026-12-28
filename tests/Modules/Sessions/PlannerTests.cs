@@ -1,8 +1,11 @@
 using CampaignLoom.Campaigns;
 using CampaignLoom.Chat;
+using CampaignLoom.Modules.Sessions;
+using CampaignLoom.Modules.Sessions.Debriefing;
+using CampaignLoom.Modules.Sessions.Planning;
 using Xunit;
 
-namespace CampaignLoom.Tests;
+namespace CampaignLoom.Tests.Modules.Sessions;
 
 public class PlannerTests
 {
@@ -78,7 +81,7 @@ public class PlannerTests
     {
         var (c, s) = Setup();
         s.SuggestedDirection = new() { Tone = "SUGGESTED TONE", Undecided = ["Who sent the ravens?"] };
-        Assert.DoesNotContain("SUGGESTED", Brief.Threads(c, s) + Brief.Concept(c, s) + Brief.Interview(c, s));
+        Assert.DoesNotContain("SUGGESTED", SessionBrief.Threads(c, s) + SessionBrief.Concept(c, s) + SessionBrief.Interview(c, s));
         Planner.UseSuggestedDirection(s);
         Assert.False(s.Direction!.Confirmed);
         Assert.Equal(["Is Aldo safe?", "Who sent the ravens?"], s.Direction.Undecided);
@@ -90,7 +93,7 @@ public class PlannerTests
     {
         var (c, s) = Setup();
         s.Direction!.Confirmed = false;
-        Assert.DoesNotContain("Tense", Brief.Threads(c, s) + Brief.Concept(c, s));
+        Assert.DoesNotContain("Tense", SessionBrief.Threads(c, s) + SessionBrief.Concept(c, s));
         Assert.False(Planner.CanDraftConcept(s));
     }
 
@@ -98,7 +101,7 @@ public class PlannerTests
     public void No_step_is_told_ideas_or_retired_facts_and_all_are_told_what_is_undecided()
     {
         var (c, s) = Setup();
-        foreach (var brief in new[] { Brief.Interview(c, s), Brief.Threads(c, s), Brief.Concept(c, s), Brief.Build(c, s) })
+        foreach (var brief in new[] { SessionBrief.Interview(c, s), SessionBrief.Threads(c, s), SessionBrief.Concept(c, s), SessionBrief.Debrief(c, s) })
         {
             Assert.Contains("CANON A", brief);
             Assert.Contains("PREP A", brief);
@@ -107,7 +110,7 @@ public class PlannerTests
             Assert.DoesNotContain("IDEA A", brief);
             Assert.DoesNotContain("RETIRED A", brief);
         }
-        Assert.DoesNotContain("PREP Z", Brief.Interview(c, s) + Brief.Threads(c, s));
+        Assert.DoesNotContain("PREP Z", SessionBrief.Interview(c, s) + SessionBrief.Threads(c, s));
     }
 
     [Fact]
@@ -127,12 +130,12 @@ public class PlannerTests
     {
         var (c, s) = Setup();
         Planner.Suggest(c, s, "threads/b", "REASON B");
-        Assert.DoesNotContain("CANON B", Brief.Concept(c, s));
+        Assert.DoesNotContain("CANON B", SessionBrief.Concept(c, s));
         Planner.Choose(s, "threads/b", PickState.Passed);
-        Assert.DoesNotContain("REASON B", Brief.Concept(c, s) + Brief.Threads(c, s));
+        Assert.DoesNotContain("REASON B", SessionBrief.Concept(c, s) + SessionBrief.Threads(c, s));
         Planner.Choose(s, "threads/b", PickState.Picked);
-        Assert.Contains("CANON B", Brief.Concept(c, s));
-        Assert.Contains("REASON B", Brief.Concept(c, s));
+        Assert.Contains("CANON B", SessionBrief.Concept(c, s));
+        Assert.Contains("REASON B", SessionBrief.Concept(c, s));
     }
 
     [Fact]
@@ -142,7 +145,7 @@ public class PlannerTests
         Planner.Choose(s, "threads/b", PickState.Picked);
         Piece(c, s, "PIECE A", Decision.Accepted);
         Planner.Choose(s, "threads/a", PickState.Passed);
-        Assert.DoesNotContain("PIECE A", Brief.Concept(c, s));
+        Assert.DoesNotContain("PIECE A", SessionBrief.Concept(c, s));
         Assert.NotNull(Planner.Blocker(s));
     }
 
@@ -163,7 +166,7 @@ public class PlannerTests
         Assert.Equal("s1", c.Threads[0].LastTouched);
         Assert.DoesNotContain("party", FactFor(c, used)!.KnownBy);
 
-        foreach (var brief in new[] { Brief.Build(c, s), Brief.Concept(c, s) })
+        foreach (var brief in new[] { SessionBrief.Debrief(c, s), SessionBrief.Concept(c, s) })
         {
             Assert.Contains("USED", brief);
             Assert.DoesNotContain("LATER", brief);
@@ -195,7 +198,7 @@ public class PlannerTests
 
         a.Decision = Decision.Dropped;
         // Not approved again yet, so the fact is still prepped, but Claude must already stop hearing it.
-        Assert.DoesNotContain("FIRST", Brief.Concept(c, s));
+        Assert.DoesNotContain("FIRST", SessionBrief.Concept(c, s));
         Assert.Single(Planner.Approve(c, s).Flagged);
         Assert.Equal(FactState.Retired, FactFor(c, a)!.State);
         Assert.Equal(count, c.Threads[0].Entries.Count);

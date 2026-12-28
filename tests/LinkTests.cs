@@ -1,4 +1,6 @@
 using CampaignLoom.Campaigns;
+using CampaignLoom.Modules.Sessions;
+using CampaignLoom.Modules.Sessions.Planning;
 using Xunit;
 
 namespace CampaignLoom.Tests;
@@ -176,7 +178,7 @@ public sealed class LinkTests : IDisposable
         Assert.DoesNotContain("First line", Brief.Ideation(c, (CampaignThread)Page(c, "threads/tovin")));
 
         var s = Planner.Next(c) ?? (Session)Page(c, "sessions/s2");
-        foreach (var step in new[] { Brief.Interview(c, s), Brief.Threads(c, s), Brief.Concept(c, s), Brief.Build(c, s) }) Assert.DoesNotContain("First line", step);
+        foreach (var step in new[] { SessionBrief.Interview(c, s), SessionBrief.Threads(c, s), SessionBrief.Concept(c, s), SessionBrief.Debrief(c, s) }) Assert.DoesNotContain("First line", step);
     }
 
     [Fact]

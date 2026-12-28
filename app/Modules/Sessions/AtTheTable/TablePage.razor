@@ -1,8 +1,7 @@
 @page "/c/{Slug}/{SessionId}/table"
 @inherits SessionPage
-@inject ClaudeCode Claude
+@inject Assistant Assistant
 @inject ClaudeSetup Setup
-@inject IWebHostEnvironment Env
 @inject IJSRuntime Js
 
 @if (campaign is null || session is null)
@@ -250,9 +249,8 @@
         try
         {
             var chat = ChatLog.Load(campaign!.Folder, Chat);
-            var brief = Brief.AtTable(campaign, session!, about);
-            var instructions = await File.ReadAllTextAsync(Path.Combine(Env.ContentRootPath, "Steps", "table.md"), token);
-            await foreach (var e in Claude.Send(question, brief, chat, chat.Messages, instructions, campaign.Folder, token))
+            var brief = SessionBrief.AtTable(campaign, session!, about);
+            await foreach (var e in Assistant.Send("table", campaign, brief, question, chat.Messages, chat.Kept, token))
             {
                 if (token.IsCancellationRequested) break;
                 switch (e)
@@ -261,7 +259,7 @@
                     case ChatFailed f: error = f.Message; break;
                     case ChatDone d:
                         answer = d.Text.Trim();
-                        (chat.SessionId, chat.LastBrief) = (d.SessionId, brief);
+                        chat.Kept = d.Kept;
                         chat.Messages.AddRange([new("gm", about is null ? question : $"About {about}: {question}"), new("claude", answer)]);
                         chat.Save(campaign.Folder, Chat);
                         break;

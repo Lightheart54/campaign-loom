@@ -8,7 +8,7 @@
     return;
 }
 <SessionSheet Campaign="campaign" Session="session" Current="debrief" Entry="@Entry"
-    Brief="() => Brief.Build(campaign, session)"
+    Brief="() => SessionBrief.Debrief(campaign, session)"
     Intro="Tell Claude how the session went, or let it ask you. It only sees canon, your current prep and this list. Old and rejected ideas stay out unless you add them." StartLabel="Ask me about the session" StartPrompt="Start the debrief. Ask me your first question." Placeholder="What happened at the table?" Added="Added {0} to your list to confirm." OnProposal="AddProposals" >
         <p class="quiet">Mark what really happened. Nothing here becomes canon until you codify it.</p>
         @if (session.Step != "debrief")

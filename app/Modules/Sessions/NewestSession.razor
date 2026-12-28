@@ -1,0 +1,22 @@
+@inject NavigationManager Nav
+@* A campaign opens where the work is, which is its newest session. *@
+@if (Newest is null)
+{
+    <Workspace Campaign="Campaign">
+        <Sheet><div class="stack">
+            <h1>@Campaign.Name</h1>
+            <p>This campaign is empty. Plan its first session or add a page, both from the column on the left.</p>
+        </div></Sheet>
+    </Workspace>
+}
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter] public IPage? Page { get; set; }
+
+    private Session? Newest => Campaign.Sessions.MaxBy(s => s.Number);
+
+    protected override void OnAfterRender(bool first)
+    {
+        if (Newest is { } s) Nav.NavigateTo(s.NowUrl(Campaign), replace: true);
+    }
+}

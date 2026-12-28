@@ -9,5 +9,6 @@ public sealed class BrainstormingModule : Module
     public override IReadOnlyDictionary<Place, Type> Adds { get; } = new Dictionary<Place, Type>
     {
         [Place.TopBar] = typeof(NewButton), [Place.Topics] = typeof(StormList), [Place.Connected] = typeof(StartedHere),
+        [Place.EntryMenu] = typeof(OrganizeItem), [Place.Chat] = typeof(KeepChat),
     };
 }
