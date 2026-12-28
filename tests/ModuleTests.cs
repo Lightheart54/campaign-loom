@@ -52,6 +52,16 @@ public sealed class ModuleTests : IDisposable
     }
 
     [Fact]
+    public void The_settings_can_name_the_only_modules_to_have_on()
+    {
+        var f = Load(("OnlyFeatures", "other, new"));
+        Assert.Equal((false, true), (f.On(usual), f.On(trial)));
+        Assert.True(f.Fixed(usual));
+        // One that is named on its own wins.
+        Assert.True(Load(("OnlyFeatures", "none"), ("Features:usual", "true")).On(usual));
+    }
+
+    [Fact]
     public void Choices_of_a_newer_version_are_kept_and_a_broken_file_changes_nothing()
     {
         var file = Path.Combine(root, "features.json");
@@ -77,7 +87,9 @@ public sealed class ModuleTests : IDisposable
         var types = typeof(Module).Assembly.GetTypes().Where(t => t.IsSubclassOf(typeof(Module)));
         Assert.Equal(types.OrderBy(t => t.Name), Module.All.Select(m => m.GetType()).OrderBy(t => t.Name));
         Assert.Equal(Module.All.Count, Module.All.Select(m => m.Id).Distinct().Count());
-        foreach (var part in Module.All.SelectMany(m => m.Adds.Values))
+        // The first page and the form for a new campaign aren't about one that is there.
+        var without = new[] { Place.Start, Place.StartButtons, Place.NewCampaign, Place.NewCampaignBelow };
+        foreach (var part in Module.All.SelectMany(m => m.Adds).Where(a => !without.Contains(a.Key)).Select(a => a.Value))
         foreach (var name in new[] { "Campaign", "Page" })
             Assert.True(part.GetProperty(name)?.IsDefined(typeof(ParameterAttribute), true), $"{part.Name} needs the parameter {name}");
     }

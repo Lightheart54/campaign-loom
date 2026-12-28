@@ -1,12 +1,10 @@
 @page "/new"
 @inject NewCampaigns Campaigns
 @inject NavigationManager Nav
-@inject GitHubAccount Account
 @inject CampaignStore Store
-@inject Sync Sync
-@implements IDisposable
 
 <PageTitle>New campaign</PageTitle>
+@{ (form.Name, form.Busy) = (name ?? "", busy); }
 <main class="page new-campaign">
     <a href="/">← Campaigns</a>
     <h1>New campaign</h1>
@@ -27,26 +25,14 @@
             <p class="quiet">@(example ? "Your own copy of the example: a small made-up campaign, with two sessions played and a third ready to run. Change anything you like." : "An empty campaign. You add its pages and sessions.")</p>
             <TextBox Class="field" Label="Name" Immediate="true" AutoFocus="true" MaxLength="100" Disabled="busy" @bind-Value="name" @bind-Value:after="() => problem = null" />
             @if (!string.IsNullOrWhiteSpace(name)) { <p class="quiet">Folder: @NewCampaigns.FolderFor(name)</p> }
-            @if (Account.Login is not null)
-            {
-                <MudCheckBox T="bool" Dense="true" Color="Color.Primary" Label="Keep a private copy on GitHub" Disabled="busy" @bind-Value="online" />
-                @if (online)
-                {
-                    <TextBox Class="field" Label="Repository name" Immediate="true" MaxLength="100" Disabled="busy" Value="@Repository" ValueChanged="v => repository = v" />
-                    <p class="quiet">In @Account.Login's account. Only people you add on GitHub can see it.</p>
-                }
-            }
+            <CascadingValue Value="form"><Slot At="Place.NewCampaign" /></CascadingValue>
             @if ((problem ?? taken) is { } wrong) { <Problem>@wrong</Problem> }
             <div class="choices">
-                <MainBtn ButtonType="ButtonType.Submit" Disabled="@(busy || string.IsNullOrWhiteSpace(name) || taken is not null)">@(!busy ? "Create campaign" : sending ? "Sending it to GitHub…" : example ? "Getting the example…" : "Creating…")</MainBtn>
+                <MainBtn ButtonType="ButtonType.Submit" Disabled="@(busy || string.IsNullOrWhiteSpace(name) || taken is not null)">@(!busy ? "Create campaign" : doing ?? (example ? "Getting the example…" : "Creating…"))</MainBtn>
                 <Btn Variant="Variant.Text" Href="/" Disabled="busy">Cancel</Btn>
             </div>
         </form>
-        @if (Account.Login is null)
-        {
-            <p class="quiet">It is saved on this PC only. You can put it on GitHub later@(Account.Available ? ", or connect GitHub now to keep a private copy there" : null).</p>
-            <ConnectGitHub />
-        }
+        <Slot At="Place.NewCampaignBelow"><p class="quiet">It is saved on this PC.</p></Slot>
     }
 </main>
 
@@ -54,20 +40,17 @@
     /// <summary>"example" picks the example when the page opens.</summary>
     [SupplyParameterFromQuery] public string? From { get; set; }
 
-    private string? name = "", repository, problem;
-    private bool example, busy, sending, online = true;
-    private string Repository => repository ?? NewCampaigns.FolderFor(name ?? "");
+    private readonly NewCampaignForm form = new();
+    private string? name = "", problem, doing;
+    private bool example, busy;
     private NewCampaign? made;
     private string? taken => busy || string.IsNullOrWhiteSpace(name) ? null : Campaigns.Refuse(name);
 
     protected override void OnInitialized()
     {
         if (From == "example") Start(true);
-        Account.Changed += Refresh;
+        form.Say = text => { doing = text; StateHasChanged(); };
     }
-
-    private void Refresh() => _ = InvokeAsync(StateHasChanged);
-    public void Dispose() => Account.Changed -= Refresh;
 
     private void Start(bool withExample)
     {
@@ -87,18 +70,11 @@
             var result = await Task.Run(() => Campaigns.Create(name, example));
             if (result.Slug is null) problem = result.Problem;
             else if (result.Note is not null) made = result;
-            else if (online && Account.Login is not null)
-            {
-                sending = true;
-                StateHasChanged();
-                // The campaign is safe on this PC by now, whatever GitHub says.
-                var put = await PutOnGitHub.Send(Account, Sync, Store.Load(result.Slug)!, Repository);
-                if (put.Problem is null) Nav.NavigateTo(Url(result));
-                else made = result with { Note = $"The campaign is ready on this PC, but it isn't on GitHub yet. {put.Problem} You can try again from its Sync page." };
-            }
+            // A module may have something to do with it first, such as keeping a copy somewhere else.
+            else if (form.Then is { } then && await then(Store.Load(result.Slug)!) is { } note) made = result with { Note = note };
             else Nav.NavigateTo(Url(result));
         }
-        finally { busy = sending = false; }
+        finally { (busy, doing) = (false, null); }
     }
 
     private static string Url(NewCampaign c) => $"/c/{Uri.EscapeDataString(c.Slug!)}";

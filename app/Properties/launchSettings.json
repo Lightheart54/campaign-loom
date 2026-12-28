@@ -9,6 +9,26 @@
       "commandName": "Project",
       "applicationUrl": "http://localhost:5211",
       "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development", "TryCopyOf": "../library/campaign-loom-example" }
+    },
+    "example-planning": {
+      "commandName": "Project",
+      "applicationUrl": "http://localhost:5211",
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development", "TryCopyOf": "../library/campaign-loom-example", "TryAt": "planning" }
+    },
+    "example-table": {
+      "commandName": "Project",
+      "applicationUrl": "http://localhost:5211",
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development", "TryCopyOf": "../library/campaign-loom-example", "TryAt": "table" }
+    },
+    "example-debrief": {
+      "commandName": "Project",
+      "applicationUrl": "http://localhost:5211",
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development", "TryCopyOf": "../library/campaign-loom-example", "TryAt": "debrief" }
+    },
+    "example-core": {
+      "commandName": "Project",
+      "applicationUrl": "http://localhost:5211",
+      "environmentVariables": { "ASPNETCORE_ENVIRONMENT": "Development", "TryCopyOf": "../library/campaign-loom-example", "OnlyFeatures": "none" }
     }
   }
 }

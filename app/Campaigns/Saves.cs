@@ -1,19 +1,9 @@
 using System.Diagnostics;
 using System.Text;
-using CampaignLoom.GitHub;
 
 namespace CampaignLoom.Campaigns;
 
 public sealed record SyncChange(string Path, string Kind, string Title);
-
-/// <summary>One file that is different on this PC and on GitHub. A side is null if the file was removed there.</summary>
-public sealed record SyncClash(string Path, string Title, string? Mine, string? Theirs, string? Combined, string MineId, string TheirsId);
-
-/// <summary>What the GM picked for a clash. It only counts for the two versions they were shown.</summary>
-public sealed record SyncChoice(string Use, string MineId, string TheirsId)
-{
-    public const string Mine = "mine", Theirs = "theirs", Combined = "combined";
-}
 
 /// <summary>Which list of changes a file is in.</summary>
 public enum SyncPart { Unsaved, Outgoing, Incoming }
@@ -70,17 +60,30 @@ public sealed record LocalCopy(string Seen)
     public bool Safe => !OnlyHere && Unsure is null && Changes == 0 && Snapshots == 0 && LeftOut.Count == 0;
 }
 
-public sealed record SyncResult(string? Problem, List<SyncClash> Clashes, int Sent = 0, int Received = 0);
+/// <summary>
+/// What keeps a copy of the campaigns somewhere else, such as GitHub. It is a module, so there may be none. The saves here work the same without it.
+/// </summary>
+public interface IElsewhere
+{
+    /// <summary>Asks what is new there. Returns a problem if that couldn't be found out.</summary>
+    string? Fetch(Campaign c);
+    /// <summary>The owner and name of the campaign's repository there. Null if it has none.</summary>
+    string? Repository(Campaign c);
+    /// <summary>True if the campaign uses the sign-in that is kept in the app, and not the one Git keeps on this PC.</summary>
+    bool UsesAccount(Campaign c);
+    /// <summary>Who is signed in there.</summary>
+    (string Name, string Email)? Who { get; }
+}
 
 /// <summary>
-/// Saves a campaign's folder as snapshots in its own Git repository, and syncs them with its remote.
-/// It never forces a push. The merge is worked out beside the files, so they only change once it is complete.
+/// Saves a campaign's folder as snapshots in its own Git repository on this PC, and can go back to them. This is always on.
+/// Sending them somewhere is not done here: see Modules/GitHub.
 /// </summary>
-public sealed partial class Sync(CampaignStore store, GitHubAccount? account = null)
+public sealed partial class Saves(CampaignStore store, Func<IElsewhere?>? elsewhere = null)
 {
     private static readonly TimeSpan CheckEvery = TimeSpan.FromMinutes(10);
     /// <summary>How long Git may take, unless a lot has to come in.</summary>
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(90);
+    internal static readonly TimeSpan Patience = TimeSpan.FromSeconds(90);
 
     private sealed class Known
     {
@@ -95,8 +98,10 @@ public sealed partial class Sync(CampaignStore store, GitHubAccount? account = n
     internal sealed record Reply(int Code, byte[] Bytes, string Error) { public string Text => Encoding.UTF8.GetString(Bytes); }
 
     private readonly Dictionary<string, Known> known = [];
+    /// <summary>Looked up each time, because the GM can turn it on and off while the app runs.</summary>
+    private IElsewhere? Elsewhere => elsewhere?.Invoke();
 
-    /// <summary>Raised when what is known about a campaign's sync has changed.</summary>
+    /// <summary>Raised when what is known about a campaign's saves has changed.</summary>
     public event Action? Changed;
 
     private Known For(Campaign c)
@@ -131,12 +136,12 @@ public sealed partial class Sync(CampaignStore store, GitHubAccount? account = n
             try
             {
                 var branch = Branch(c);
-                if (ask) { k.Checked = DateTime.Now; problem = Fetch(c); }
+                if (ask) { k.Checked = DateTime.Now; problem = Elsewhere?.Fetch(c); }
                 var (head, up) = (Id(c, "HEAD"), Id(c, $"refs/remotes/origin/{branch}"));
                 var start = head is null || up is null ? null : Base(c, head, up);
                 state = new()
                 {
-                    UsesAccount = UsesAccount(c),
+                    UsesAccount = Elsewhere?.UsesAccount(c) == true,
                     OnlyHere = Git(c, "remote", "get-url", "origin").Code != 0,
                     Unsaved = Unsaved(c),
                     Outgoing = head is null ? [] : Titles(c, Diff(c, start ?? Empty(c), head), "HEAD", up),
@@ -165,22 +170,6 @@ public sealed partial class Sync(CampaignStore store, GitHubAccount? account = n
         }
         Look(c, false);
         return problem;
-    }
-
-    /// <summary>
-    /// Saves a snapshot, takes in what is new on GitHub and sends what is new here. If a file was changed in both
-    /// places, nothing is taken in or sent until each of them has a choice.
-    /// </summary>
-    public SyncResult Run(Campaign c, string? note = null, IReadOnlyDictionary<string, SyncChoice>? choices = null)
-    {
-        SyncResult result;
-        lock (For(c).Gate)
-        {
-            try { result = Exchange(c, note, choices ?? new Dictionary<string, SyncChoice>()); }
-            catch (GitException e) { result = new(e.Message, []); }
-        }
-        Look(c, false);
-        return result;
     }
 
     /// <summary>What was undone since the app started, the latest first.</summary>
@@ -373,106 +362,8 @@ public sealed partial class Sync(CampaignStore store, GitHubAccount? account = n
     /// <summary>What Git would call the file as it is now. Null if there is none.</summary>
     private static string? Current(Campaign c, string path) => File.Exists(Full(c, path)) ? Must(Git(c, "hash-object", "--", path)).Trim() : null;
 
-    private static string? Blob(Campaign c, string? commit, string path) =>
+    internal static string? Blob(Campaign c, string? commit, string path) =>
         commit is not null && Git(c, "rev-parse", "--verify", "--quiet", $"{commit}:{path}") is { Code: 0 } r ? r.Text.Trim() : null;
-
-    private SyncResult Exchange(Campaign c, string? note, IReadOnlyDictionary<string, SyncChoice> choices)
-    {
-        var branch = Branch(c);
-        var (sent, received) = (0, 0);
-        // Someone can write a file here, or push to GitHub, between two steps. Then the only safe thing is to look again.
-        for (var attempt = 0; attempt < 4; attempt++)
-        {
-            Commit(c, note);
-            if (Git(c, "remote", "get-url", "origin").Code != 0) return new("Saved on this PC. This campaign has no GitHub repository to sync with.", []);
-            if (Fetch(c) is { } offline) return new($"Saved on this PC. {offline}", []);
-            var (head, up) = (Id(c, "HEAD"), Id(c, $"refs/remotes/origin/{branch}"));
-            if (head is null) return new("There is nothing in this campaign to save yet.", []);
-            if (up is not null && head != up)
-            {
-                var start = Base(c, head, up) ?? throw new GitException("The copy on GitHub has a completely different history, so nothing was changed. This needs sorting out by hand.");
-                if (start != up)
-                {
-                    // Taking this in would leave the GM with a campaign that this app can't open.
-                    if (Git(c, "show", $"{up}:campaign.md") is { Code: 0 } told && CampaignStore.Head(told.Text).Format > CampaignStore.Format)
-                        return new("Saved on this PC, but not synced. The campaign on GitHub was saved by a newer version of Campaign Loom. Update Campaign Loom on this PC, then sync again.", []);
-                    var arriving = Diff(c, start, up);
-                    var target = up;
-                    if (start != head)
-                    {
-                        var (merged, clashes) = Merge(c, start, head, up, arriving, choices);
-                        if (clashes.Count > 0) return new(null, clashes);
-                        target = merged!;
-                    }
-                    // Git refuses this if a file it would change was edited since the snapshot.
-                    if (store.Locked(() => Git(c, "merge", "--ff-only", "--quiet", target)).Code != 0) continue;
-                    received += arriving.Count;
-                    head = target;
-                }
-            }
-            if (head == up) return new(null, [], sent, received);
-            var leaving = Diff(c, up ?? Empty(c), head).Count;
-            var push = Online(c, "push", "--quiet", "origin", $"{head}:refs/heads/{branch}");
-            if (push.Code == 0) return new(null, [], sent + leaving, received);
-            if (!push.Error.Contains("[rejected]") && !push.Error.Contains("fetch first")) return new($"Saved on this PC, but not sent. {Reason(push)}", []);
-        }
-        return new("Files kept changing while this was syncing. Everything is saved on this PC. Try again in a moment.", []);
-    }
-
-    /// <summary>
-    /// Ties a campaign to a new, empty repository on GitHub and sends it there. From then on it syncs with the app's own
-    /// sign-in. Returns a problem, or null once it has been sent.
-    /// </summary>
-    public string? Connect(Campaign c, string url)
-    {
-        lock (For(c).Gate)
-        {
-            try
-            {
-                Branch(c);
-                if (Git(c, "remote", "get-url", "origin").Code == 0) return "This campaign already has a repository to sync with.";
-                Must(Git(c, "config", "gmstudio.signin", "github"));
-                var there = Online(c, "ls-remote", "--quiet", url);
-                if (there.Code != 0) return Reason(there);
-                if (there.Text.Trim().Length > 0) return "The repository on GitHub isn't empty, so nothing was sent to it. Choose another name.";
-                Must(Git(c, "remote", "add", "origin", url));
-            }
-            catch (GitException e) { return e.Message; }
-        }
-        return Run(c).Problem;
-    }
-
-    /// <summary>The owner and name of the repository on GitHub that a campaign syncs with. Null if it has none.</summary>
-    public static string? Repository(Campaign c)
-    {
-        try
-        {
-            // In a folder without a repository of its own, Git would answer for the one around it.
-            if (Git(c, "rev-parse", "--show-prefix") is not { Code: 0 } prefix || prefix.Text.Trim().Length > 0) return null;
-            var url = Git(c, "remote", "get-url", "origin").Text.Trim();
-            var m = System.Text.RegularExpressions.Regex.Match(url, @"^(?:https://(?:[^/@]*@)?|ssh://git@|git@)github\.com[:/]([^/]+/[^/]+?)(?:\.git)?/?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            return m.Success ? m.Groups[1].Value : null;
-        }
-        catch (GitException) { return null; }
-    }
-
-    /// <summary>
-    /// Fills an empty folder with a campaign from GitHub, which from then on syncs with the app's own sign-in. Returns a problem,
-    /// if there was one.
-    /// </summary>
-    internal string? Download(Campaign c, string url, string branch)
-    {
-        Must(Git(c, "init", "--quiet", "-b", branch));
-        // A campaign can come from someone else, and a link in it could lead to any file on this PC.
-        Must(Git(c, "config", "core.symlinks", "false"));
-        Must(Git(c, "config", "gmstudio.signin", "github"));
-        Must(Git(c, "remote", "add", "origin", url));
-        // A campaign with many pictures takes a while.
-        var r = Online(c, TimeSpan.FromMinutes(10), "fetch", "--quiet", "origin");
-        if (r.Code != 0) return Reason(r);
-        Must(Git(c, "checkout", "--quiet", "-B", branch, $"refs/remotes/origin/{branch}"));
-        return null;
-    }
 
     /// <summary>Asks GitHub, and says what would be lost if this campaign were deleted from this PC.</summary>
     public LocalCopy Weigh(Campaign c)
@@ -488,7 +379,8 @@ public sealed partial class Sync(CampaignStore store, GitHubAccount? account = n
             {
                 return copy with
                 {
-                    Seen = Seen(c), Repository = Repository(c), OnlyHere = state.OnlyHere, UsesAccount = state.UsesAccount, Unsure = problem, Changes = state.Waiting,
+                    Seen = Seen(c), Repository = Elsewhere?.Repository(c), OnlyHere = state.OnlyHere, UsesAccount = state.UsesAccount,
+                    Unsure = Elsewhere is null && !state.OnlyHere ? "Saving to GitHub is turned off in Campaign Loom." : problem, Changes = state.Waiting,
                     Snapshots = int.Parse(Must(Git(c, "rev-list", "--count", "--all", "--not", "--remotes=origin")).Trim()), LeftOut = LeftOut(c),
                 };
             }
@@ -534,41 +426,11 @@ public sealed partial class Sync(CampaignStore store, GitHubAccount? account = n
             // The app's own files, and the ones Windows and macOS make in any folder.
             .Where(p => p != ".studio/" && !p.StartsWith(".studio/") && !p.EndsWith(".tmp") && p.Split('/')[^1].ToLowerInvariant() is not ("thumbs.db" or "desktop.ini" or ".ds_store")).ToList();
 
-    // The setting has the app's old name, because campaigns already on GitHub have it.
-    private static bool UsesAccount(Campaign c) => Git(c, "config", "--local", "gmstudio.signin").Text.Trim() == "github";
-
     /// <summary>For a campaign that somebody put on this PC with Git, which has a sign-in of its own. The Sync page offers UseAccount.</summary>
     public const string NotLetIn = "GitHub didn't accept the sign-in that Git has on this PC.";
 
-    /// <summary>From now on a campaign syncs with the GitHub account connected in the app. False if its address on GitHub can't be used that way.</summary>
-    public bool UseAccount(Campaign c)
-    {
-        lock (For(c).Gate)
-        {
-            if (UsesAccount(c)) return true;
-            var url = Git(c, "remote", "get-url", "origin").Text.Trim();
-            if (!url.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase)) return false;
-            return Git(c, "config", "gmstudio.signin", "github").Code == 0;
-        }
-    }
-
     /// <summary>Marks an error that is already in words for the GM.</summary>
-    private const string Said = "campaign-loom: ";
-
-    /// <summary>Runs something that talks to GitHub, with the app's own sign-in if this campaign uses it.</summary>
-    internal Reply Online(Campaign c, params string[] args) => Online(c, Patience, args);
-
-    private Reply Online(Campaign c, TimeSpan wait, params string[] args)
-    {
-        if (!UsesAccount(c)) return Feed(c, null, null, args, null, wait);
-        // On a thread of its own, so waiting for it can't block the screen that asked.
-        var (token, problem) = account is null ? (null, "Connect GitHub first.") : Task.Run(() => account.Token()).GetAwaiter().GetResult();
-        if (token is null) return new(-1, [], Said + problem);
-        var r = Feed(c, null, null, ["-c", "credential.helper=", .. args], token, wait);
-        if (r.Code != 0 && new[] { "not found", "403", "401", "Authentication failed", "could not read Username", "terminal prompts disabled" }.Any(r.Error.Contains))
-            return r with { Error = Said + "GitHub didn't let Campaign Loom into this campaign's repository. Check on GitHub that the repository still exists and that Campaign Loom may use it, or disconnect GitHub on the first page and connect it again." };
-        return r;
-    }
+    internal const string Said = "campaign-loom: ";
 
     /// <summary>Stands in for the GM on a snapshot. Addresses that end in .invalid can't belong to anyone.</summary>
     private const string NoName = "Campaign Loom", NoEmail = "gm@campaign-loom.invalid";
@@ -579,75 +441,14 @@ public sealed partial class Sync(CampaignStore store, GitHubAccount? account = n
     /// </summary>
     private void Identify(Campaign c)
     {
-        var (login, email) = account is { Login: { } l, Email: { } e } ? (l, e) : (NoName, NoEmail);
+        var (login, email) = Elsewhere?.Who ?? (NoName, NoEmail);
         var (hasName, hasEmail) = (Git(c, "config", "user.name").Text.Trim(), Git(c, "config", "user.email").Text.Trim());
         // What stood in for them makes way for the GitHub account's as soon as there is one.
         if (hasEmail.Length == 0 || hasEmail == NoEmail && email != NoEmail) Git(c, "config", "user.email", email);
         if (hasName.Length == 0 || hasName == NoName && login != NoName) Git(c, "config", "user.name", login);
     }
 
-    /// <summary>Joins both histories in one new snapshot, without touching the files in the folder.</summary>
-    private (string? Merged, List<SyncClash> Clashes) Merge(Campaign c, string start, string head, string up,
-        List<(string Path, string Kind)> arriving, IReadOnlyDictionary<string, SyncChoice> choices)
-    {
-        var (mine, theirs, old) = (Files(c, head), Files(c, up), Files(c, start));
-        var clashes = new List<SyncClash>();
-        var changes = new StringBuilder();
-        foreach (var (path, _) in arriving)
-        {
-            var (m, t, b) = (mine.GetValueOrDefault(path), theirs.GetValueOrDefault(path), old.GetValueOrDefault(path));
-            if (m == t) continue;
-            var use = t;
-            if (m != b)
-            {
-                var clash = Clash(c, path, m, t, b);
-                if (choices.GetValueOrDefault(path) is not { } pick || pick.MineId != clash.MineId || pick.TheirsId != clash.TheirsId
-                    || pick.Use == SyncChoice.Combined && clash.Combined is null) { clashes.Add(clash); continue; }
-                use = pick.Use switch
-                {
-                    SyncChoice.Mine => m, SyncChoice.Theirs => t,
-                    _ => "100644 " + Must(Feed(c, Encoding.UTF8.GetBytes(clash.Combined!), null, "hash-object", "-w", "--stdin")).Trim(),
-                };
-            }
-            changes.Append(use is null ? $"0 {new string('0', 40)}\t{path}\0" : $"{use}\t{path}\0");
-        }
-        if (clashes.Count > 0) return (null, clashes);
-
-        var index = Path.Combine(Path.GetTempPath(), $"campaign-loom-{Guid.NewGuid():N}");
-        try
-        {
-            Must(Feed(c, null, index, "read-tree", head));
-            Must(Feed(c, Encoding.UTF8.GetBytes(changes.ToString()), index, "update-index", "-z", "--index-info"));
-            var tree = Must(Feed(c, null, index, "write-tree")).Trim();
-            return (Must(Git(c, "commit-tree", tree, "-p", head, "-p", up, "-m", "Bring in changes from GitHub")).Trim(), []);
-        }
-        finally { File.Delete(index); }
-    }
-
-    private SyncClash Clash(Campaign c, string path, string? mine, string? theirs, string? old)
-    {
-        var (m, t) = (Read(c, mine), Read(c, theirs));
-        var words = path.EndsWith(".md");
-        string? combined = null;
-        if (words && m is not null && t is not null) combined = Combine(c, m, Read(c, old) ?? [], t);
-        string? Show(byte[]? bytes) => bytes is null ? null : words ? Encoding.UTF8.GetString(bytes) : "A file that can't be shown as text.";
-        return new(path, Title(path, m ?? t), Show(m), Show(t), combined, mine ?? "", theirs ?? "");
-    }
-
-    /// <summary>Both sets of changes in one text. Null if they touch the same lines, or the result can't be read.</summary>
-    private static string? Combine(Campaign c, byte[] mine, byte[] old, byte[] theirs)
-    {
-        var folder = Directory.CreateTempSubdirectory("campaign-loom-merge").FullName;
-        try
-        {
-            string Put(string name, byte[] bytes) { var p = Path.Combine(folder, name); File.WriteAllBytes(p, bytes); return p; }
-            var r = Git(c, "merge-file", "-p", "--quiet", Put("mine", mine), Put("old", old), Put("theirs", theirs));
-            return r.Code == 0 && CampaignStore.IsReadable(r.Text) ? r.Text : null;
-        }
-        finally { Directory.Delete(folder, true); }
-    }
-
-    private void Commit(Campaign c, string? note)
+    internal void Commit(Campaign c, string? note)
     {
         store.Locked(() =>
         {
@@ -679,7 +480,7 @@ public sealed partial class Sync(CampaignStore store, GitHubAccount? account = n
         lock (For(c).Gate) return closed ? throw new GitException("Campaign Loom is about to start over. Try again in a moment.") : work();
     }
 
-    private string Branch(Campaign c)
+    internal string Branch(Campaign c)
     {
         if (closed) throw new GitException("Campaign Loom is about to start over. Try again in a moment.");
         var prefix = Git(c, "rev-parse", "--show-prefix");
@@ -690,13 +491,6 @@ public sealed partial class Sync(CampaignStore store, GitHubAccount? account = n
             throw new GitException("A merge or rebase was started in this campaign's folder outside the app. Finish or cancel it there first.");
         var branch = Git(c, "symbolic-ref", "--quiet", "--short", "HEAD");
         return branch.Code == 0 ? branch.Text.Trim() : throw new GitException("This campaign's folder isn't on a branch, so there is nothing to sync it with. Switch it to its main branch first.");
-    }
-
-    private string? Fetch(Campaign c)
-    {
-        if (Git(c, "remote", "get-url", "origin").Code != 0) return null;
-        var r = Online(c, "fetch", "--quiet", "--prune", "origin");
-        return r.Code == 0 ? null : Reason(r);
     }
 
     internal static string Reason(Reply r)
@@ -715,15 +509,15 @@ public sealed partial class Sync(CampaignStore store, GitHubAccount? account = n
         return r.Code == 0 ? r.Text.Trim() : null;
     }
 
-    private static string? Base(Campaign c, string a, string b)
+    internal static string? Base(Campaign c, string a, string b)
     {
         var r = Git(c, "merge-base", a, b);
         return r.Code == 0 ? r.Text.Trim() : null;
     }
 
-    private static string Empty(Campaign c) => Must(Feed(c, [], null, "hash-object", "-w", "-t", "tree", "--stdin")).Trim();
+    internal static string Empty(Campaign c) => Must(Feed(c, [], null, "hash-object", "-w", "-t", "tree", "--stdin")).Trim();
 
-    private static List<(string Path, string Kind)> Diff(Campaign c, string from, string to)
+    internal static List<(string Path, string Kind)> Diff(Campaign c, string from, string to)
     {
         var parts = Must(Git(c, "diff-tree", "-r", "-z", "--no-renames", "--name-status", from, to)).Split('\0', StringSplitOptions.RemoveEmptyEntries);
         return parts.Chunk(2).Where(p => p.Length == 2).Select(p => (p[1], Kind(p[0]))).ToList();
@@ -732,11 +526,11 @@ public sealed partial class Sync(CampaignStore store, GitHubAccount? account = n
     private static string Kind(string letter) => letter switch { "A" => "New", "D" => "Removed", _ => "Changed" };
 
     /// <summary>Every file in a snapshot, with its mode and id.</summary>
-    private static Dictionary<string, string> Files(Campaign c, string commit) =>
+    internal static Dictionary<string, string> Files(Campaign c, string commit) =>
         Must(Git(c, "ls-tree", "-r", "-z", commit)).Split('\0', StringSplitOptions.RemoveEmptyEntries)
             .Select(l => l.Split('\t', 2)).ToDictionary(p => p[1], p => { var f = p[0].Split(' '); return $"{f[0]} {f[2]}"; });
 
-    private static byte[]? Read(Campaign c, string? file) => file is null ? null : Git(c, "cat-file", "blob", file.Split(' ')[1]) is { Code: 0 } r ? r.Bytes : null;
+    internal static byte[]? Read(Campaign c, string? file) => file is null ? null : Git(c, "cat-file", "blob", file.Split(' ')[1]) is { Code: 0 } r ? r.Bytes : null;
 
     private static List<SyncChange> Unsaved(Campaign c)
     {
@@ -765,7 +559,7 @@ public sealed partial class Sync(CampaignStore store, GitHubAccount? account = n
         }).ToList();
 
     /// <summary>What the GM would call a file.</summary>
-    private static string Title(string path, byte[]? bytes)
+    internal static string Title(string path, byte[]? bytes)
     {
         if (path == "topics.md") return "Your folders";
         if (path.StartsWith("images/")) return "A picture";
@@ -805,9 +599,9 @@ public sealed partial class Sync(CampaignStore store, GitHubAccount? account = n
     internal static Reply Git(Campaign c, params string[] args) => Feed(c, null, null, args);
     internal static Reply Git(Campaign c, TimeSpan wait, params string[] args) => Feed(c, null, null, args, null, wait);
 
-    private static Reply Feed(Campaign c, byte[]? input, string? index, params string[] args) => Feed(c, input, index, args, null, Patience);
+    internal static Reply Feed(Campaign c, byte[]? input, string? index, params string[] args) => Feed(c, input, index, args, null, Patience);
 
-    private static Reply Feed(Campaign c, byte[]? input, string? index, string[] args, string? token, TimeSpan wait)
+    internal static Reply Feed(Campaign c, byte[]? input, string? index, string[] args, string? token, TimeSpan wait)
     {
         var utf8 = new UTF8Encoding(false);
         var start = new ProcessStartInfo(Program.Value)

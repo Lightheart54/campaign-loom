@@ -17,7 +17,7 @@ public sealed record PastSave(string Id, DateTimeOffset When, string Note, List<
 /// </summary>
 public sealed record WayBack(string? Now, bool Before, bool After, string? State = null, string? StateBefore = null, string? StateAfter = null);
 
-public sealed partial class Sync
+public sealed partial class Saves
 {
     /// <summary>The note a save gets if the GM doesn't write one.</summary>
     public const string NoNote = "Snapshot";

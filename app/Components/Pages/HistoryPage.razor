@@ -1,6 +1,6 @@
 @page "/c/{Slug}/history"
 @inherits CampaignPage
-@inject Sync Sync
+@inject Saves Saves
 
 @if (campaign is null) { <main class="page"><p>That campaign wasn't found. <a href="/">Go to your campaigns</a></p></main> return; }
 <PageTitle>Save history of @campaign.Name</PageTitle>
@@ -8,14 +8,13 @@
     <Sheet>
         <div class="stack">
             <h1>Save history</h1>
-            <p><a href="@Urls.SyncUrl(campaign)">← Sync</a></p>
-            <p>The campaign as it was each time you saved a snapshot, synced or finished a debrief. Open a save to see what was new in it, or to go back to an earlier version of one page or entry.</p>
+            <p>The campaign as it was each time you saved a snapshot or finished a debrief. Open a save to see what was new in it, or to go back to an earlier version of one page or entry.</p>
             @* Stays in sight, because the button can be far down the page. *@
             <div class="@(problem is null && notice is null ? null : "said")">
                 @if (problem is not null) { <Problem>@problem</Problem> }
                 <p role="status">@notice</p>
             </div>
-            @if (Sync.Last(campaign) is { Unsaved.Count: > 0 and var unsaved }) { <p class="quiet">@(unsaved == 1 ? "1 change isn't" : $"{unsaved} changes aren't") in a save yet. <a href="@Urls.SyncUrl(campaign)">Look at @(unsaved == 1 ? "it" : "them")</a></p> }
+            <Slot At="Place.History" Campaign="campaign"><SaveHere Campaign="campaign" /></Slot>
             @if (saves is null) { <p class="quiet" role="status">Looking…</p> }
             else if (saves.Count == 0 && problem is null) { <p>Nothing has been saved yet.</p> }
             else
@@ -30,7 +29,7 @@
                             <div class="change" @key="s.Id">
                                 <button type="button" class="change-head" aria-expanded="@(on ? "true" : "false")" @onclick="() => Toggle(s)">
                                     <span class="quiet">@s.When.LocalDateTime.ToString("t")</span>
-                                    <span>@(s.Note == Sync.NoNote ? $"Changes to {Sync.Summary(s.Files)}" : s.Note)@if (s.Note != Sync.NoNote) { <span class="quiet about">@Sync.Summary(s.Files)</span> }@if (s.Waiting) { <span class="quiet about">Not on GitHub yet</span> }</span>
+                                    <span>@(s.Note == Saves.NoNote ? $"Changes to {Saves.Summary(s.Files)}" : s.Note)@if (s.Note != Saves.NoNote) { <span class="quiet about">@Saves.Summary(s.Files)</span> }@if (s.Waiting) { <span class="quiet about">Not on GitHub yet</span> }</span>
                                     <MudIcon Icon="@(on ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Size="Size.Small" />
                                 </button>
                                 @if (on && files is null) { <p class="quiet">Looking…</p> }
@@ -78,7 +77,7 @@
     protected override void OnInitialized()
     {
         base.OnInitialized();
-        Sync.Changed += Show;
+        Saves.Changed += Show;
     }
 
     protected override Task OnAfterRenderAsync(bool first) => first ? Load() : Task.CompletedTask;
@@ -90,7 +89,7 @@
     {
         if (campaign is not { } c) return;
         // One more than is shown tells whether there are earlier ones.
-        var (list, wrong) = await Task.Run(() => Sync.History(c, most + 1));
+        var (list, wrong) = await Task.Run(() => Saves.History(c, most + 1));
         saves = list;
         problem = wrong ?? problem;
         StateHasChanged();
@@ -109,7 +108,7 @@
     {
         if (campaign is not { } c || open.Remove(s.Id)) return;
         open[s.Id] = null;
-        var files = await Task.Run(() => Sync.Changes(c, s));
+        var files = await Task.Run(() => Saves.Changes(c, s));
         if (open.ContainsKey(s.Id)) open[s.Id] = files;
     }
 
@@ -122,7 +121,7 @@
 
     private async Task Look(Campaign c, string save, string path)
     {
-        var (view, way) = await Task.Run(() => (Sync.Past(c, save, path), Sync.Ways(c, save, path)));
+        var (view, way) = await Task.Run(() => (Saves.Past(c, save, path), Saves.Ways(c, save, path)));
         // The GM may have closed it in the meantime.
         if (!views.ContainsKey((save, path))) return;
         if (view is null) views.Remove((save, path)); else views[(save, path)] = (view, way);
@@ -145,7 +144,7 @@
         (busy, problem, notice) = (true, null, null);
         try
         {
-            problem = await Task.Run(() => Sync.GoBack(c, s.Id, v.Path, before, way.Now));
+            problem = await Task.Run(() => Saves.GoBack(c, s.Id, v.Path, before, way.Now));
             if (problem is null) notice = $"Went back: {v.Title}";
         }
         finally { busy = false; }
@@ -153,7 +152,7 @@
 
     public override void Dispose()
     {
-        Sync.Changed -= Show;
+        Saves.Changed -= Show;
         base.Dispose();
     }
 }

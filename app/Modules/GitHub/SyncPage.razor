@@ -1,6 +1,7 @@
 @page "/c/{Slug}/sync"
 @inherits CampaignPage
 @inject Sync Sync
+@inject Saves Saves
 @inject GitHubAccount Account
 
 @if (campaign is null) { <main class="page"><p>That campaign wasn't found. <a href="/">Go to your campaigns</a></p></main> return; }
@@ -60,7 +61,7 @@
             @* Stays in sight, because an undo can be far down the page. *@
             <div class="@(problem is null && notice is null ? null : "said")">
                 @if (problem is not null) { <Problem>@problem</Problem> }
-                @if (problem?.EndsWith(Sync.NotLetIn) == true && Account.Available)
+                @if (problem?.EndsWith(Saves.NotLetIn) == true && Account.Available)
                 {
                     <p>You can use the GitHub account that is connected to Campaign Loom instead.</p>
                     <ConnectGitHub />
@@ -71,19 +72,7 @@
             @if (state is null) { <p class="quiet">Looking for changes…</p> }
             else if (state.Blocked is null && clashes.Count == 0)
             {
-                @Part("New on GitHub", "Syncing brings these in.", SyncPart.Incoming, state.Incoming)
-                @Part("Not saved yet", "Open one to see what changed, or to undo it.", SyncPart.Unsaved, state.Unsaved)
-                @if (!state.OnlyHere) { @Part("In a snapshot, not on GitHub yet", "Undoing one of these goes back to the version on GitHub. The undone version stays in the campaign's history.", SyncPart.Outgoing, state.Outgoing) }
-                @if (Sync.Undone(campaign) is { Count: > 0 } undone)
-                {
-                    <MudPaper Elevation="0" Class="card changes">
-                        <h2>Undone</h2><p class="quiet">You can bring these back until Campaign Loom is restarted.</p>
-                        @foreach (var x in undone)
-                        {
-                            <div class="undone" @key="x"><span title="@x.Path">@x.Title</span><Btn Disabled="busy" aria-label="@($"Bring back {x.Title}")" OnClick="() => BringBack(x)">Bring back</Btn></div>
-                        }
-                    </MudPaper>
-                }
+                <ChangeLists Campaign="campaign" Lists="Lists(state)" Busy="busy" Change="Change" />
                 <MudPaper Elevation="0" Class="card" role="region" aria-label="Save a copy"><h2>Save a copy</h2><SaveCopy Campaign="campaign" /></MudPaper>
                 @if (!state.OnlyHere && state.Waiting + state.Incoming.Count == 0 && notice is null && problem is null) { <p class="quiet">Everything here is on GitHub.</p> }
             }
@@ -98,70 +87,20 @@
     private List<SyncClash> clashes = [];
     private readonly Dictionary<string, SyncChoice> choices = [];
 
-    private SyncState? state => Sync.Last(campaign!);
+    private SyncState? state => Saves.Last(campaign!);
 
-    /// <summary>What the GM has open, with what changed in it. Null while it is being looked up.</summary>
-    private readonly Dictionary<(SyncPart Part, string Path), SyncView?> open = [];
-    private readonly HashSet<SyncPart> whole = [];
-
-    private RenderFragment Part(string title, string hint, SyncPart part, List<SyncChange> list) => @<text>@if (list.Count > 0)
+    private static List<ChangeList> Lists(SyncState s)
     {
-        <MudPaper Elevation="0" Class="card changes" role="region" aria-label="@title">
-            <h2>@title</h2><p class="quiet">@hint</p>
-            @foreach (var x in whole.Contains(part) ? list : list.Take(40))
-            {
-                var on = open.TryGetValue((part, x.Path), out var view);
-                <div class="change" @key="(part, x.Path)">
-                    <button type="button" class="change-head" aria-expanded="@(on ? "true" : "false")" title="@x.Path" @onclick="() => Toggle(part, x.Path)">
-                        <span class="quiet">@x.Kind</span><span>@x.Title</span>
-                        <MudIcon Icon="@(on ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Size="Size.Small" />
-                    </button>
-                    @if (on && view is null) { <p class="quiet">Looking…</p> }
-                    else if (on) { @Details(part, view!) }
-                </div>
-            }
-            @if (list.Count > 40 && !whole.Contains(part)) { <button type="button" class="link" @onclick="() => whole.Add(part)">Show @(list.Count - 40) more</button> }
-        </MudPaper>
-    }</text>;
-
-    private RenderFragment Details(SyncPart part, SyncView v) => @<div class="change-body">
-        <ChangeView Campaign="campaign!" View="v" Pictures="part != SyncPart.Incoming" />
-        @if (part != SyncPart.Incoming)
-        {
-            @if (v.UsedBy.Count > 0 && v.Fixed is null)
-            {
-                <p class="warn">Undoing this removes it, and @(v.UsedBy.Count == 1 ? "something else mentions" : $"{v.UsedBy.Count} others mention") it: @string.Join(", ", v.UsedBy.Take(4))@(v.UsedBy.Count > 4 ? "…" : "")</p>
-            }
-            @if (v.Fixed is not null) { <p class="quiet">@v.Fixed</p> }
-            else { <div class="choices"><Btn Disabled="busy" aria-label="@($"{UndoLabel(v)}: {v.Title}")" OnClick="() => Undo(part, v)">@UndoLabel(v)</Btn></div> }
-        }
-    </div>;
-
-    private static string UndoLabel(SyncView v) => v.Kind switch { "New" => "Undo and remove it", "Removed" => "Undo and put it back", _ => "Undo this change" };
-
-    private async Task Toggle(SyncPart part, string path)
-    {
-        if (campaign is not { } c || open.Remove((part, path))) return;
-        open[(part, path)] = null;
-        await Look(c, part, path);
-    }
-
-    private async Task Look(Campaign c, SyncPart part, string path)
-    {
-        var view = await Task.Run(() => Sync.View(c, part, path));
-        // The GM may have closed it in the meantime.
-        if (!open.ContainsKey((part, path))) return;
-        if (view is null) open.Remove((part, path)); else open[(part, path)] = view;
+        var lists = new List<ChangeList> { new("New on GitHub", "Syncing brings these in.", SyncPart.Incoming, s.Incoming), ChangeList.Unsaved(s) };
+        if (!s.OnlyHere) lists.Add(new("In a snapshot, not on GitHub yet", "Undoing one of these goes back to the version on GitHub. The undone version stays in the campaign's history.", SyncPart.Outgoing, s.Outgoing));
+        return lists;
     }
 
     private async Task UseAccount()
     {
         if (campaign is not { } c) return;
-        await Change(c => Sync.UseAccount(c) ? Sync.Look(c, true) : "This campaign's address on GitHub can't be used that way.", "This campaign now syncs with your GitHub account.");
+        await Change(c => Sync.UseAccount(c) ? Saves.Look(c, true) : "This campaign's address on GitHub can't be used that way.", "This campaign now syncs with your GitHub account.");
     }
-
-    private Task Undo(SyncPart part, SyncView v) => Change(c => Sync.Undo(c, part, v.Path, v.Seen), $"Undone: {v.Title}");
-    private Task BringBack(SyncUndone x) => Change(c => Sync.BringBack(c, x), $"Brought back: {x.Title}");
 
     private async Task Change(Func<Campaign, string?> work, string done)
     {
@@ -178,28 +117,21 @@
     protected override void OnInitialized()
     {
         base.OnInitialized();
-        Sync.Changed += Show;
+        Saves.Changed += Show;
     }
 
-    private void Show() => _ = InvokeAsync(async () =>
-    {
-        StateHasChanged();
-        if (campaign is not { } c || open.Count == 0) return;
-        // Whatever is open has to show the files as they are now, because that is what an undo would change.
-        foreach (var (part, path) in open.Keys.ToList()) await Look(c, part, path);
-        StateHasChanged();
-    });
+    private void Show() => _ = InvokeAsync(StateHasChanged);
 
     public override void Dispose()
     {
-        Sync.Changed -= Show;
+        Saves.Changed -= Show;
         base.Dispose();
     }
 
     protected override async Task OnAfterRenderAsync(bool first)
     {
         if (!first || campaign is not { } c) return;
-        problem = await Task.Run(() => Sync.Look(c, true));
+        problem = await Task.Run(() => Saves.Look(c, true));
         StateHasChanged();
     }
 
@@ -214,7 +146,7 @@
         {
             if (!send)
             {
-                problem = await Task.Run(() => Sync.Snapshot(c, note));
+                problem = await Task.Run(() => Saves.Snapshot(c, note));
                 if (problem is null) (notice, note) = ("Snapshot saved on this PC.", "");
                 return;
             }

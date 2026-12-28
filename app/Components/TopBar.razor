@@ -1,4 +1,4 @@
-@inject Sync Sync
+@inject Saves Saves
 @inject NavigationManager Nav
 @implements IDisposable
 <header class="bar">
@@ -13,18 +13,11 @@
     }
     <Slot At="Place.TopBar" Campaign="Campaign" Page="Session" />
     <button type="button" class="search" data-find="true"><span>Find a page or entry</span><kbd>Ctrl K</kbd></button>
-    @if (Sync.Last(Campaign) is { Blocked: null, OnlyHere: true } here)
-    {
-        <a class="@($"sync {(here.Unsaved.Count > 0 ? "some" : "")}")" href="@Urls.SyncUrl(Campaign)" title="This campaign isn't on GitHub">
-            <MudIcon Icon="@Icons.Material.Outlined.Computer" Size="Size.Small" /><span>@(here.Unsaved.Count > 0 ? $"{here.Unsaved.Count} to save" : "On this PC")</span></a>
-    }
-    else if (Sync.Last(Campaign) is { Blocked: null } sync)
-    {
-        <a class="@($"sync {(sync.Waiting + sync.Incoming.Count > 0 ? "some" : "")}")" href="@Urls.SyncUrl(Campaign)" title="@(sync.Incoming.Count > 0 ? "GitHub has changes that aren't here yet" : sync.Waiting > 0 ? "Changes that aren't on GitHub yet" : "Everything here is on GitHub")">
-            <MudIcon Icon="@(sync.Waiting + sync.Incoming.Count > 0 ? Icons.Material.Outlined.CloudSync : Icons.Material.Outlined.CloudDone)" Size="Size.Small" />
-            <span>@(sync.Incoming.Count > 0 ? "Sync" : sync.Waiting > 0 ? $"{sync.Waiting} to sync" : "Synced")</span></a>
-    }
-    else { <a class="sync" href="@Urls.SyncUrl(Campaign)"><MudIcon Icon="@Icons.Material.Outlined.CloudQueue" Size="Size.Small" /><span>Sync</span></a> }
+    <Slot At="Place.Saving" Campaign="Campaign" Page="Session">
+        @{ var (known, unsaved) = Saves.Last(Campaign) is { Blocked: null } state ? (true, state.Unsaved.Count) : (false, 0); }
+        <a class="@($"sync {(unsaved > 0 ? "some" : "")}")" href="@Urls.HistoryUrl(Campaign)" title="@(unsaved > 0 ? "Changes that aren't in a snapshot yet" : "Save history")">
+            <MudIcon Icon="@Icons.Material.Outlined.History" Size="Size.Small" /><span>@(unsaved > 0 ? $"{unsaved} to save" : known ? "Saved" : "Save history")</span></a>
+    </Slot>
     <a class="sync" href="@Urls.ColorsUrl(Nav)" title="Colors" aria-label="Colors"><MudIcon Icon="@Icons.Material.Outlined.Palette" Size="Size.Small" /></a>
     <a class="sync" href="@Urls.GuideUrl(Nav)" title="Guide" aria-label="Guide"><MudIcon Icon="@Icons.Material.Outlined.HelpOutline" Size="Size.Small" /></a>
     @if (Current is { } now) { <a class="now" href="@now.Url(Campaign)">@Doing(now)</a> }
@@ -39,16 +32,16 @@
 
     private Session? Current => Session ?? Campaign.Sessions.MaxBy(s => s.Number);
 
-    protected override void OnInitialized() => Sync.Changed += Refresh;
+    protected override void OnInitialized() => Saves.Changed += Refresh;
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
-    public void Dispose() => Sync.Changed -= Refresh;
+    public void Dispose() => Saves.Changed -= Refresh;
 
     // Pages load the campaign again when a file changes, so this also runs after every save.
     protected override void OnAfterRender(bool first)
     {
         if (seen == Campaign) return;
         seen = Campaign;
-        Sync.Watch(Campaign);
+        Saves.Watch(Campaign);
     }
     private Campaign? seen;
 

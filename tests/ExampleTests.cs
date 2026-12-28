@@ -44,6 +44,22 @@ public sealed class ExampleTests : IDisposable
     private Campaign Load() => store!.Load(copy!.Slug)!;
 
     [ExampleFact]
+    public void It_can_start_at_a_point_where_there_is_something_to_try()
+    {
+        Session Last() => Load().Sessions.MaxBy(s => s.Number)!;
+        Assert.False(Throwaway.StartAt(store!, copy!.Slug, "nowhere"));
+        Assert.True(Throwaway.StartAt(store!, copy.Slug, "table"));
+        Assert.Equal("run", Last().Step);
+        Assert.NotEmpty(Last().Log);
+        Assert.True(Throwaway.StartAt(store!, copy.Slug, "debrief"));
+        Assert.Equal("debrief", Last().Step);
+        Assert.NotEmpty(Last().Items);
+        Assert.True(Throwaway.StartAt(store!, copy.Slug, "planning"));
+        Assert.Equal(("interview", 0), (Last().Step, Last().Scenes.Count));
+        Assert.Empty(Load().Errors);
+    }
+
+    [ExampleFact]
     public void It_can_be_read_and_nothing_in_it_leads_nowhere_by_accident()
     {
         var c = Load();

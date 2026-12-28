@@ -1,6 +1,5 @@
 using System.IO.Compression;
 using System.Text;
-using CampaignLoom.GitHub;
 
 namespace CampaignLoom.Campaigns;
 
@@ -11,10 +10,10 @@ public sealed record NewCampaign(string? Slug, string? Problem, string? Note = n
 public sealed record Deleted(string? Problem, string? Left = null);
 
 /// <summary>
-/// Makes campaigns in the library: empty, as the GM's own copy of the example, or from GitHub. Also deletes them from this PC. It never writes into a folder that is
+/// Makes campaigns in the library: empty, as the GM's own copy of the example, or with what a module puts in them. Also deletes them from this PC. It never writes into a folder that is
 /// already there. A campaign is put together out of sight, so one that fails halfway is never seen.
 /// </summary>
-public sealed class NewCampaigns(CampaignStore store, Sync sync, string library, string example, bool available = true, Version? app = null)
+public sealed class NewCampaigns(CampaignStore store, Saves saves, string library, string example, bool available = true, Version? app = null)
 {
     public const string ExampleName = "The Empty Ferry";
     private const string Unfinished = ".new-", Unwanted = ".deleted-";
@@ -50,9 +49,9 @@ public sealed class NewCampaigns(CampaignStore store, Sync sync, string library,
             {
                 if (fromExample)
                 {
-                    var tags = Sync.Git(c, "ls-remote", "--quiet", "--tags", "--refs", example);
-                    var got = tags.Code != 0 ? tags : Sync.Git(c, ["clone", "--quiet", "--depth", "1", .. For(app, tags.Text) is { } tag ? new[] { "--branch", tag } : [], example, "."]);
-                    if (got.Code != 0) return $"The example couldn't be downloaded. {Sync.Reason(got)}";
+                    var tags = Saves.Git(c, "ls-remote", "--quiet", "--tags", "--refs", example);
+                    var got = tags.Code != 0 ? tags : Saves.Git(c, ["clone", "--quiet", "--depth", "1", .. For(app, tags.Text) is { } tag ? new[] { "--branch", tag } : [], example, "."]);
+                    if (got.Code != 0) return $"The example couldn't be downloaded. {Saves.Reason(got)}";
                     // The copy is the GM's own, so it starts with a history of its own.
                     Remove(Path.Combine(c.Folder, ".git"));
                     if (IsNewer(c)) return "The example is made for a newer version of Campaign Loom. Update Campaign Loom on this PC to use it.";
@@ -64,32 +63,28 @@ public sealed class NewCampaigns(CampaignStore store, Sync sync, string library,
                     Write(c.Folder, "campaign.md", $"---\nformat: {CampaignStore.Format}\n---\n");
                 }
                 Rename(c.Folder, name);
-                var made = Sync.Git(c, "init", "--quiet", "-b", "main");
-                return made.Code == 0 ? null : Sync.Reason(made);
+                var made = Saves.Git(c, "init", "--quiet", "-b", "main");
+                return made.Code == 0 ? null : Saves.Reason(made);
             });
             if (stopped is not null) return new(null, stopped);
 
-            var problem = sync.Snapshot(store.Load(slug)!, fromExample ? $"Start from {ExampleName}" : "Start the campaign");
+            var problem = saves.Snapshot(store.Load(slug)!, fromExample ? $"Start from {ExampleName}" : "Start the campaign");
             return new(slug, null, problem is null ? null : $"The campaign is ready, but its first snapshot wasn't saved. {problem}");
         }
     }
 
     /// <summary>
-    /// Brings in a campaign that is already on GitHub, with its whole history. It keeps its own name, and syncs with the same
-    /// repository from then on.
+    /// Makes a campaign out of what is put in its folder, such as one from somewhere else. "fill" returns a problem if there is one, and
+    /// then there is no campaign.
     /// </summary>
-    public NewCampaign Import(OnlineCampaign from)
+    public NewCampaign Add(string folder, Func<Campaign, string?> fill)
     {
         if (!available) return new(null, "This is a throwaway copy, so an imported campaign would be lost.");
         lock (gate)
         {
             if (!available) return new(null, Closed);
-            if (Here().GetValueOrDefault(from.Repository) is { } there) return new(null, $"{there.Name} is already on this PC.");
-            var slug = Free(FolderFor(from.Repository.Split('/')[^1]));
-            var problem = Build(slug, c => sync.Download(c, from.Url, from.Branch) is { } stopped ? stopped
-                : !File.Exists(Path.Combine(c.Folder, "campaign.md")) ? $"{from.Repository} has no campaign.md, so it isn't a campaign."
-                : IsNewer(c) ? $"{from.Name} wasn't imported. {CampaignStore.Newer}" : null);
-            return problem is null ? new(slug, null) : new(null, problem);
+            var slug = Free(folder);
+            return Build(slug, fill) is { } problem ? new(null, problem) : new(slug, null);
         }
     }
 
@@ -121,21 +116,13 @@ public sealed class NewCampaigns(CampaignStore store, Sync sync, string library,
                     return null;
                 });
                 if (stopped is not null) return new(null, stopped);
-                var problem = whole ? null : sync.Snapshot(store.Load(slug)!, "Open a copy");
+                var problem = whole ? null : saves.Snapshot(store.Load(slug)!, "Open a copy");
                 return new(slug, null, problem is null ? null : $"The campaign is ready, but its first snapshot wasn't saved. {problem}");
             }
-            catch (Sync.GitException e) { return new(null, e.Message); }
+            catch (Saves.GitException e) { return new(null, e.Message); }
             catch (InvalidDataException) { return new(null, "This file can't be read. It may be damaged, or not a copy of a campaign."); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return new(null, $"The file couldn't be opened. {e.Message}"); }
         }
-    }
-
-    /// <summary>The campaigns on this PC that are on GitHub too, by the owner and name of their repository.</summary>
-    public Dictionary<string, Campaign> Here()
-    {
-        var here = new Dictionary<string, Campaign>(StringComparer.OrdinalIgnoreCase);
-        foreach (var c in store.List()) if (Sync.Repository(c) is { } name) here.TryAdd(name, c);
-        return here;
     }
 
     /// <summary>
@@ -152,7 +139,7 @@ public sealed class NewCampaigns(CampaignStore store, Sync sync, string library,
             try
             {
                 if (new DirectoryInfo(c.Folder).LinkTarget is not null) return new("This campaign's folder is a link to another place, so the app doesn't delete it.");
-                if (sync.Release(c, shown, () => Move(c.Folder, gone)) is { } problem) return new(problem);
+                if (saves.Release(c, shown, () => Move(c.Folder, gone)) is { } problem) return new(problem);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -185,7 +172,7 @@ public sealed class NewCampaigns(CampaignStore store, Sync sync, string library,
             if (fill(new Campaign { Folder = draft }) is { } problem) return problem;
             Move(draft, Path.Combine(library, slug));
         }
-        catch (Sync.GitException e) { return e.Message; }
+        catch (Saves.GitException e) { return e.Message; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return $"The campaign's files couldn't be written. {e.Message}"; }
         finally
         {
@@ -205,7 +192,7 @@ public sealed class NewCampaigns(CampaignStore store, Sync sync, string library,
         .Select(m => (Tag: m.Groups[1].Value, Version: Version.Parse(m.Groups[2].Value)))
         .Where(t => t.Version <= new Version(app.Major, app.Minor, Math.Max(app.Build, 0))).OrderByDescending(t => t.Version).Select(t => t.Tag).FirstOrDefault();
 
-    private static bool IsNewer(Campaign c) =>
+    internal static bool IsNewer(Campaign c) =>
         Path.Combine(c.Folder, "campaign.md") is var file && File.Exists(file) && CampaignStore.Head(File.ReadAllText(file)).Format > CampaignStore.Format;
 
     private static string Clean(string name) => string.Join(' ', name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));

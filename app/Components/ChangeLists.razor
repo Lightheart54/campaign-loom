@@ -1,0 +1,90 @@
+@inject Saves Saves
+@implements IDisposable
+@* Files that changed. Each opens to show what is different, and to undo it. *@
+@foreach (var l in Lists) { @Part(l) }
+@if (Saves.Undone(Campaign) is { Count: > 0 } undone)
+{
+    <MudPaper Elevation="0" Class="card changes">
+        <h2>Undone</h2><p class="quiet">You can bring these back until Campaign Loom is restarted.</p>
+        @foreach (var x in undone)
+        {
+            <div class="undone" @key="x"><span title="@x.Path">@x.Title</span><Btn Disabled="Busy" aria-label="@($"Bring back {x.Title}")" OnClick="() => BringBack(x)">Bring back</Btn></div>
+        }
+    </MudPaper>
+}
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter, EditorRequired] public IReadOnlyList<ChangeList> Lists { get; set; } = [];
+    [Parameter] public bool Busy { get; set; }
+    /// <summary>Does something to the campaign and says how it went. It gets the work, and what to say when it is done.</summary>
+    [Parameter, EditorRequired] public Func<Func<Campaign, string?>, string, Task> Change { get; set; } = null!;
+
+    /// <summary>What the GM has open, with what changed in it. Null while it is being looked up.</summary>
+    private readonly Dictionary<(SyncPart Part, string Path), SyncView?> open = [];
+    private readonly HashSet<SyncPart> whole = [];
+
+    private RenderFragment Part(ChangeList l) => @<text>@if (l.Items.Count > 0)
+    {
+        <MudPaper Elevation="0" Class="card changes" role="region" aria-label="@l.Title">
+            <h2>@l.Title</h2><p class="quiet">@l.Hint</p>
+            @foreach (var x in whole.Contains(l.Part) ? l.Items : l.Items.Take(40))
+            {
+                var on = open.TryGetValue((l.Part, x.Path), out var view);
+                <div class="change" @key="(l.Part, x.Path)">
+                    <button type="button" class="change-head" aria-expanded="@(on ? "true" : "false")" title="@x.Path" @onclick="() => Toggle(l.Part, x.Path)">
+                        <span class="quiet">@x.Kind</span><span>@x.Title</span>
+                        <MudIcon Icon="@(on ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)" Size="Size.Small" />
+                    </button>
+                    @if (on && view is null) { <p class="quiet">Looking…</p> }
+                    else if (on) { @Details(l.Part, view!) }
+                </div>
+            }
+            @if (l.Items.Count > 40 && !whole.Contains(l.Part)) { <button type="button" class="link" @onclick="() => whole.Add(l.Part)">Show @(l.Items.Count - 40) more</button> }
+        </MudPaper>
+    }</text>;
+
+    private RenderFragment Details(SyncPart part, SyncView v) => @<div class="change-body">
+        <ChangeView Campaign="Campaign" View="v" Pictures="part != SyncPart.Incoming" />
+        @if (part != SyncPart.Incoming)
+        {
+            @if (v.UsedBy.Count > 0 && v.Fixed is null)
+            {
+                <p class="warn">Undoing this removes it, and @(v.UsedBy.Count == 1 ? "something else mentions" : $"{v.UsedBy.Count} others mention") it: @string.Join(", ", v.UsedBy.Take(4))@(v.UsedBy.Count > 4 ? "…" : "")</p>
+            }
+            @if (v.Fixed is not null) { <p class="quiet">@v.Fixed</p> }
+            else { <div class="choices"><Btn Disabled="Busy" aria-label="@($"{UndoLabel(v)}: {v.Title}")" OnClick="() => Undo(part, v)">@UndoLabel(v)</Btn></div> }
+        }
+    </div>;
+
+    private static string UndoLabel(SyncView v) => v.Kind switch { "New" => "Undo and remove it", "Removed" => "Undo and put it back", _ => "Undo this change" };
+
+    private async Task Toggle(SyncPart part, string path)
+    {
+        if (open.Remove((part, path))) return;
+        open[(part, path)] = null;
+        await Look(part, path);
+    }
+
+    private async Task Look(SyncPart part, string path)
+    {
+        var view = await Task.Run(() => Saves.View(Campaign, part, path));
+        // The GM may have closed it in the meantime.
+        if (!open.ContainsKey((part, path))) return;
+        if (view is null) open.Remove((part, path)); else open[(part, path)] = view;
+    }
+
+    private Task Undo(SyncPart part, SyncView v) => Change(c => Saves.Undo(c, part, v.Path, v.Seen), $"Undone: {v.Title}");
+    private Task BringBack(SyncUndone x) => Change(c => Saves.BringBack(c, x), $"Brought back: {x.Title}");
+
+    protected override void OnInitialized() => Saves.Changed += Show;
+    public void Dispose() => Saves.Changed -= Show;
+
+    private void Show() => _ = InvokeAsync(async () =>
+    {
+        StateHasChanged();
+        // Whatever is open has to show the files as they are now, because that is what an undo would change.
+        foreach (var (part, path) in open.Keys.ToList()) await Look(part, path);
+        StateHasChanged();
+    });
+}

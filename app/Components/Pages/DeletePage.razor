@@ -1,8 +1,7 @@
 @page "/delete/{Slug}"
 @inherits CampaignPage
 @inject NewCampaigns Campaigns
-@inject GitHubAccount Account
-@inject Sync Sync
+@inject Saves Saves
 
 <PageTitle>Delete from this PC</PageTitle>
 <main class="page plain">
@@ -17,13 +16,13 @@
     {
         <h1>Delete @campaign.Name from this PC?</h1>
         @if (!Campaigns.Available) { <p>This is a throwaway copy. It is deleted when you stop the app.</p> }
-        else if (copy is null) { <p class="quiet" role="status">Checking that everything is on GitHub…</p> }
+        else if (copy is null) { <p class="quiet" role="status">Checking whether there is another copy…</p> }
         else
         {
             @if (copy.Safe)
             {
                 <p>Everything in it is on GitHub@(copy.Repository is null ? "" : $", in {copy.Repository}"). That copy stays, and you can get the campaign back with <strong>Import from GitHub</strong>.</p>
-                @if (!copy.UsesAccount && Account.Available) { <p class="quiet">To import it, <a href="@Account.InstallPage" target="_blank" rel="noopener">let Campaign Loom use its repository</a> if it can't yet.</p> }
+                <CascadingValue Value="copy"><Slot At="Place.Deleting" Campaign="campaign" /></CascadingValue>
             }
             else
             {
@@ -39,7 +38,7 @@
             <p>@(copy.Chats switch { 0 => "Any backups the app made are", 1 => "Its chat and backups are", var n => $"Its {n} chats and its backups are" }) only on this PC, so they are deleted too. Nothing on GitHub changes.</p>
             @if (!copy.Safe)
             {
-                <div class="choices">@if (campaign.Closed is null) { <MainBtn Href="@Urls.SyncUrl(campaign)" Disabled="busy">@(copy.OnlyHere ? "Put it on GitHub first" : "Sync it first")</MainBtn> }<Btn Disabled="busy" OnClick="Check">Check again</Btn></div>
+                <div class="choices">@if (!busy) { <CascadingValue Value="copy"><Slot At="Place.Deleting" Campaign="campaign" /></CascadingValue> }<Btn Disabled="busy" OnClick="Check">Check again</Btn></div>
                 <SaveCopy Campaign="campaign" />
                 <p>To delete it anyway, type its name: <strong>@campaign.Name</strong></p>
                 <TextBox Class="field" Label="Campaign name" Immediate="true" Disabled="busy" @bind-Value="typed" />
@@ -70,7 +69,7 @@
         if (campaign is not { } c) return;
         (copy, problem, typed) = (null, null, null);
         StateHasChanged();
-        copy = await Task.Run(() => Sync.Weigh(c));
+        copy = await Task.Run(() => Saves.Weigh(c));
         StateHasChanged();
     }
 

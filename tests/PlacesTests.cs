@@ -36,7 +36,7 @@ public sealed class PlacesTests : IDisposable
         return text;
     }
 
-    /// <summary>A campaign with a snapshot, a change that isn't in one, a chat and a sync setting.</summary>
+    /// <summary>A campaign with a snapshot, a change that isn't in one, a chat and a saves setting.</summary>
     private string Campaign(string name, string? library = null)
     {
         var folder = Path.Combine(library ?? Old, name);
@@ -242,13 +242,13 @@ public sealed class PlacesTests : IDisposable
     {
         var folder = Campaign("one", Usual);
         using var store = new CampaignStore(Usual);
-        var sync = new Sync(store);
-        var maker = new NewCampaigns(store, sync, Usual, "nowhere");
-        sync.Look(store.Load("one")!, false);
+        var saves = new Saves(store);
+        var maker = new NewCampaigns(store, saves, Usual, "nowhere");
+        saves.Look(store.Load("one")!, false);
         var before = Git(folder, "rev-parse", "HEAD");
         maker.Close();
-        sync.Close();
-        Assert.Contains("start over", sync.Snapshot(store.Load("one")!, "Late"));
+        saves.Close();
+        Assert.Contains("start over", saves.Snapshot(store.Load("one")!, "Late"));
         Assert.NotNull(maker.Create("Late", false).Problem);
         Assert.Equal(before, Git(folder, "rev-parse", "HEAD"));
         Assert.Equal(["one"], In(Usual));

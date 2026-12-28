@@ -69,7 +69,6 @@ public static class Urls
     public static string NewBrainstormUrl(Campaign c, IPage? from = null) => $"/b/{Uri.EscapeDataString(c.Slug)}/new{(from is null ? "" : $"?from={Uri.EscapeDataString(from.Key)}")}";
     /// <summary>Where a brainstorm or a journal entry is put in its place.</summary>
     public static string OrganizeUrl(Campaign c, IPage from) => $"/organize/{Uri.EscapeDataString(c.Slug)}?from={Uri.EscapeDataString(from.Key)}";
-    public static string SyncUrl(Campaign c) => $"{c.Url()}/sync";
     public static string HistoryUrl(Campaign c) => $"{c.Url()}/history";
     public static string DeleteUrl(Campaign c) => $"/delete/{Uri.EscapeDataString(c.Slug)}";
     public static string KindUrl(Campaign c, string type) => $"/r/{Uri.EscapeDataString(c.Slug)}/{type}";

@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using CampaignLoom.Campaigns;
+using CampaignLoom.Modules.GitHub;
+using CampaignLoom.Tests.Modules.GitHub;
 using CampaignLoom.Chat;
 using Xunit;
 
@@ -11,6 +13,7 @@ public sealed class CopyTests : IDisposable
 {
     private readonly string root = Directory.CreateTempSubdirectory("gmcopy").FullName;
     private readonly CampaignStore store;
+    private readonly Saves saves;
     private readonly Sync sync;
     private readonly NewCampaigns campaigns;
     private string Library => Path.Combine(root, "library");
@@ -20,15 +23,15 @@ public sealed class CopyTests : IDisposable
     public CopyTests()
     {
         store = new CampaignStore(Library);
-        sync = new Sync(store);
-        campaigns = new NewCampaigns(store, sync, Library, "nowhere");
+        (saves, sync) = Together.With(store);
+        campaigns = new NewCampaigns(store, saves, Library, "nowhere");
         Assert.Null(campaigns.Create("Marsh", false).Problem);
         Write("threads/a.md", "---\ntitle: Aldo\n---\none\n");
         Write("entries/e.md", "---\ntype: entry\non: [threads/a]\n---\nHe owes the ferryman.\n");
-        Assert.Null(sync.Snapshot(C, "Before session 1"));
+        Assert.Null(saves.Snapshot(C, "Before session 1"));
         Write("threads/a.md", "---\ntitle: Aldo\n---\none\ntwo\n");
         Write("threads/é b.md", "---\ntitle: Bea\n---\n");
-        Assert.Null(sync.Snapshot(C, null));
+        Assert.Null(saves.Snapshot(C, null));
     }
 
     public void Dispose()
@@ -57,7 +60,7 @@ public sealed class CopyTests : IDisposable
 
     private string Make()
     {
-        var made = new Copies(store, sync).Make(C);
+        var made = new Copies(store, saves).Make(C);
         Assert.Null(made.Problem);
         var file = Path.Combine(root, "copy.zip");
         File.Move(made.File!, file, true);
@@ -67,68 +70,68 @@ public sealed class CopyTests : IDisposable
     [Fact]
     public void The_history_lists_every_save_with_what_changed_in_it()
     {
-        var (saves, problem) = sync.History(C, 50);
+        var (past, problem) = saves.History(C, 50);
         Assert.Null(problem);
-        Assert.Equal([Sync.NoNote, "Before session 1", "Start the campaign"], saves.Select(s => s.Note));
-        Assert.All(saves, s => Assert.False(s.Waiting));
-        Assert.Equal("2 pages", Sync.Summary(saves[0].Files));
-        Assert.Equal("1 entry and 1 page", Sync.Summary(saves[1].Files));
-        Assert.Equal([("Changed", "Aldo"), ("New", "Bea")], sync.Changes(C, saves[0]).Select(x => (x.Kind, x.Title)));
-        Assert.Contains(saves[2].Files, f => f.Path == "campaign.md");
-        Assert.Single(sync.History(C, 1).Saves);
+        Assert.Equal([Saves.NoNote, "Before session 1", "Start the campaign"], past.Select(s => s.Note));
+        Assert.All(past, s => Assert.False(s.Waiting));
+        Assert.Equal("2 pages", Saves.Summary(past[0].Files));
+        Assert.Equal("1 entry and 1 page", Saves.Summary(past[1].Files));
+        Assert.Equal([("Changed", "Aldo"), ("New", "Bea")], saves.Changes(C, past[0]).Select(x => (x.Kind, x.Title)));
+        Assert.Contains(past[2].Files, f => f.Path == "campaign.md");
+        Assert.Single(saves.History(C, 1).Saves);
 
-        var view = sync.Past(C, saves[0].Id, "threads/a.md")!;
+        var view = saves.Past(C, past[0].Id, "threads/a.md")!;
         Assert.Equal(("one", "one\ntwo"), (view.Before!.Split("---\n")[^1].Trim(), view.After!.Split("---\n")[^1].Trim()));
-        Assert.NotNull(sync.Past(C, saves[2].Id, "campaign.md"));
-        Assert.Null(sync.Past(C, saves[0].Id, "entries/e.md"));
-        Assert.Null(sync.Past(C, "HEAD", "threads/a.md"));
-        Assert.Null(sync.Past(C, "--all", "threads/a.md"));
+        Assert.NotNull(saves.Past(C, past[2].Id, "campaign.md"));
+        Assert.Null(saves.Past(C, past[0].Id, "entries/e.md"));
+        Assert.Null(saves.Past(C, "HEAD", "threads/a.md"));
+        Assert.Null(saves.Past(C, "--all", "threads/a.md"));
     }
 
     [Fact]
     public void Going_back_changes_one_file_and_keeps_every_version_in_the_history()
     {
-        var saves = sync.History(C, 50).Saves;
+        var past = saves.History(C, 50).Saves;
         Write("threads/a.md", "---\ntitle: Aldo\n---\nnot saved\n");
         Write("threads/é b.md", "---\ntitle: Bea\n---\nnot saved either\n");
-        var way = sync.Ways(C, saves[0].Id, "threads/a.md")!;
+        var way = saves.Ways(C, past[0].Id, "threads/a.md")!;
         Assert.True(way.Before && way.After);
-        Assert.Null(sync.GoBack(C, saves[0].Id, "threads/a.md", true, way.Now));
+        Assert.Null(saves.GoBack(C, past[0].Id, "threads/a.md", true, way.Now));
         Assert.EndsWith("---\none\n", File.ReadAllText(Path.Combine(Here, "threads", "a.md")));
-        Assert.Equal(["Go back: Aldo", "Before going back: Aldo"], sync.History(C, 2).Saves.Select(s => s.Note));
+        Assert.Equal(["Go back: Aldo", "Before going back: Aldo"], saves.History(C, 2).Saves.Select(s => s.Note));
         // Anything else that isn't saved stays that way.
-        Assert.Equal(["threads/é b.md"], sync.Last(C)!.Unsaved.Select(x => x.Path));
+        Assert.Equal(["threads/é b.md"], saves.Last(C)!.Unsaved.Select(x => x.Path));
 
         // Forward again.
-        var latest = sync.History(C, 1).Saves[0];
-        way = sync.Ways(C, latest.Id, "threads/a.md")!;
+        var latest = saves.History(C, 1).Saves[0];
+        way = saves.Ways(C, latest.Id, "threads/a.md")!;
         Assert.False(way.After);
-        Assert.Null(sync.GoBack(C, latest.Id, "threads/a.md", true, way.Now));
+        Assert.Null(saves.GoBack(C, latest.Id, "threads/a.md", true, way.Now));
         Assert.Contains("not saved", File.ReadAllText(Path.Combine(Here, "threads", "a.md")));
     }
 
     [Fact]
     public void Going_back_needs_the_file_as_the_gm_saw_it_and_never_leaves_an_entry_without_its_page()
     {
-        var saves = sync.History(C, 50).Saves;
-        var way = sync.Ways(C, saves[0].Id, "threads/a.md")!;
+        var past = saves.History(C, 50).Saves;
+        var way = saves.Ways(C, past[0].Id, "threads/a.md")!;
         Write("threads/a.md", "---\ntitle: Aldo\n---\nnewer\n");
-        Assert.Contains("changed since", sync.GoBack(C, saves[0].Id, "threads/a.md", true, way.Now));
+        Assert.Contains("changed since", saves.GoBack(C, past[0].Id, "threads/a.md", true, way.Now));
         Assert.Contains("newer", File.ReadAllText(Path.Combine(Here, "threads", "a.md")));
         // The campaign as a whole can't go back.
-        Assert.Null(sync.Ways(C, saves[2].Id, "campaign.md"));
+        Assert.Null(saves.Ways(C, past[2].Id, "campaign.md"));
 
         // The entry's page is gone, so the entry can only come back after it.
         File.Delete(Path.Combine(Here, "threads", "a.md"));
         File.Delete(Path.Combine(Here, "entries", "e.md"));
-        Assert.Null(sync.Snapshot(C, "Clear out"));
-        var gone = sync.History(C, 1).Saves[0];
-        Assert.Contains("Nothing was changed", sync.GoBack(C, gone.Id, "entries/e.md", true, null));
+        Assert.Null(saves.Snapshot(C, "Clear out"));
+        var gone = saves.History(C, 1).Saves[0];
+        Assert.Contains("Nothing was changed", saves.GoBack(C, gone.Id, "entries/e.md", true, null));
         Assert.False(File.Exists(Path.Combine(Here, "entries", "e.md")));
-        Assert.Equal(gone.Id, sync.History(C, 1).Saves[0].Id);
-        Assert.Empty(sync.Last(C)!.Unsaved);
-        Assert.Null(sync.GoBack(C, gone.Id, "threads/a.md", true, null));
-        Assert.Null(sync.GoBack(C, gone.Id, "entries/e.md", true, null));
+        Assert.Equal(gone.Id, saves.History(C, 1).Saves[0].Id);
+        Assert.Empty(saves.Last(C)!.Unsaved);
+        Assert.Null(saves.GoBack(C, gone.Id, "threads/a.md", true, null));
+        Assert.Null(saves.GoBack(C, gone.Id, "entries/e.md", true, null));
         Assert.Single(C.Pages.SelectMany(p => p.Entries));
     }
 
@@ -137,11 +140,11 @@ public sealed class CopyTests : IDisposable
     {
         const string entry = "---\ntype: entry\non: [threads/a]\nstate: {0}\n---\nHe owes the ferryman.\n";
         Write("entries/e.md", string.Format(entry, "prepped"));
-        Assert.Null(sync.Snapshot(C, "Prep"));
-        var prep = sync.History(C, 1).Saves[0];
+        Assert.Null(saves.Snapshot(C, "Prep"));
+        var prep = saves.History(C, 1).Saves[0];
         Write("entries/e.md", string.Format(entry, "canon"));
-        Assert.Null(sync.Snapshot(C, "Debrief"));
-        var way = sync.Ways(C, prep.Id, "entries/e.md")!;
+        Assert.Null(saves.Snapshot(C, "Debrief"));
+        var way = saves.Ways(C, prep.Id, "entries/e.md")!;
         Assert.Equal(("Canon", "Entry", "Prep"), (way.State, way.StateBefore, way.StateAfter));
     }
 
@@ -163,12 +166,12 @@ public sealed class CopyTests : IDisposable
         Write("threads/a.md", "---\ntitle: Aldo\n---\nthree\n");
         Assert.Null(sync.Run(C, "Mine").Problem);
         Write("threads/a.md", "---\ntitle: Aldo\n---\nfour\n");
-        Assert.Null(sync.Snapshot(C, "Later"));
+        Assert.Null(saves.Snapshot(C, "Later"));
 
-        var saves = sync.History(C, 50).Saves;
-        Assert.Equal(["Later", "Bring in changes from GitHub", "Mine"], saves.Take(3).Select(s => s.Note));
-        Assert.Equal([true, false, false], saves.Take(3).Select(s => s.Waiting));
-        Assert.Equal(["threads/x.md", "threads/y.md"], saves[1].Files.Select(f => f.Path));
+        var past = saves.History(C, 50).Saves;
+        Assert.Equal(["Later", "Bring in changes from GitHub", "Mine"], past.Take(3).Select(s => s.Note));
+        Assert.Equal([true, false, false], past.Take(3).Select(s => s.Waiting));
+        Assert.Equal(["threads/x.md", "threads/y.md"], past[1].Files.Select(f => f.Path));
     }
 
     [Fact]
@@ -192,9 +195,9 @@ public sealed class CopyTests : IDisposable
         Assert.Equal(Git(Here, "rev-parse", "HEAD"), Git(copy.Folder, "rev-parse", "HEAD"));
         Assert.Equal("", Git(copy.Folder, "remote"));
         Assert.False(File.Exists(Path.Combine(copy.Folder, ".studio", "history.bundle")));
-        sync.Look(copy, false);
+        saves.Look(copy, false);
         // The new name is a change too.
-        Assert.Equal(["campaign.md", "p.png", "threads/a.md"], sync.Last(copy)!.Unsaved.Select(x => x.Path).Order());
+        Assert.Equal(["campaign.md", "p.png", "threads/a.md"], saves.Last(copy)!.Unsaved.Select(x => x.Path).Order());
         // Both would otherwise go on in the same conversation.
         var chat = ChatLog.Load(copy.Folder, "thread-a");
         Assert.Equal((null, "Hello"), (chat.SessionId, chat.Messages[0].Text));
@@ -203,7 +206,7 @@ public sealed class CopyTests : IDisposable
         // On another PC it has its own name. A copy of a copy works too.
         Assert.Equal("Marsh (copy 2)", store.Load(campaigns.Open(file, "copy.zip").Slug!)!.Name);
         using var elsewhere = new CampaignStore(Path.Combine(root, "elsewhere"));
-        var there = new NewCampaigns(elsewhere, new Sync(elsewhere), Path.Combine(root, "elsewhere"), "nowhere").Open(file, "copy.zip");
+        var there = new NewCampaigns(elsewhere, new Saves(elsewhere), Path.Combine(root, "elsewhere"), "nowhere").Open(file, "copy.zip");
         Assert.Equal("Marsh", elsewhere.Load(there.Slug!)!.Name);
     }
 
@@ -216,7 +219,7 @@ public sealed class CopyTests : IDisposable
         var made = campaigns.Open(Make(), "My marsh.zip");
         Assert.Equal((null, null), (made.Problem, made.Note));
         Assert.Equal("My marsh", store.Load(made.Slug!)!.Name);
-        Assert.Equal("Open a copy", Assert.Single(sync.History(store.Load(made.Slug!)!, 9).Saves).Note);
+        Assert.Equal("Open a copy", Assert.Single(saves.History(store.Load(made.Slug!)!, 9).Saves).Note);
     }
 
     [Theory]

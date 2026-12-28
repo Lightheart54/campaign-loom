@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using CampaignLoom.Campaigns;
+using CampaignLoom.Tests.Modules.GitHub;
+using CampaignLoom.Modules.GitHub;
 using Xunit;
 
 namespace CampaignLoom.Tests;
@@ -9,6 +11,7 @@ public sealed class NewCampaignTests : IDisposable
 {
     private readonly string root = Directory.CreateTempSubdirectory("gmnew").FullName;
     private readonly CampaignStore store;
+    private readonly Saves saves;
     private readonly Sync sync;
     private string Library => Path.Combine(root, "library");
     private string Example => Path.Combine(root, "example");
@@ -23,7 +26,7 @@ public sealed class NewCampaignTests : IDisposable
         Run(Example, "add", "-A");
         Run(Example, "-c", "user.name=E", "-c", "user.email=e@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "The example's own history");
         store = new CampaignStore(Library);
-        sync = new Sync(store);
+        (saves, sync) = Together.With(store);
     }
 
     public void Dispose()
@@ -34,7 +37,7 @@ public sealed class NewCampaignTests : IDisposable
     }
 
     private NewCampaigns Maker(string? example = null, bool available = true, string? app = null) =>
-        new(store, sync, Library, example ?? new Uri(Example).AbsoluteUri, available, app is null ? null : Version.Parse(app));
+        new(store, saves, Library, example ?? new Uri(Example).AbsoluteUri, available, app is null ? null : Version.Parse(app));
     private string[] InLibrary() => Directory.GetFileSystemEntries(Library).Select(p => Path.GetFileName(p)).Order().ToArray();
 
     private static string Run(string folder, params string[] args)
@@ -59,8 +62,8 @@ public sealed class NewCampaignTests : IDisposable
         Assert.Equal("The Gran's Vale", c.Name);
         Assert.Equal("---\nformat: 3\n---\n# The Gran's Vale\n", File.ReadAllText(Path.Combine(c.Folder, "campaign.md")));
         Assert.Empty(c.Errors);
-        sync.Look(c, false);
-        var state = sync.Last(c)!;
+        saves.Look(c, false);
+        var state = saves.Last(c)!;
         Assert.Null(state.Blocked);
         Assert.True(state.OnlyHere);
         Assert.Contains(".studio/", File.ReadAllText(Path.Combine(c.Folder, ".gitignore")));
@@ -97,7 +100,7 @@ public sealed class NewCampaignTests : IDisposable
         Assert.Equal("Practice", c.Name);
         Assert.Equal("Cass", Assert.Single(c.Threads).Title);
         Assert.Equal("---\nformat: 3\n---\n# Practice\n\nWords below the name.\n", File.ReadAllText(Path.Combine(c.Folder, "campaign.md")));
-        // Nothing leads back to the example, so a sync can never try to send to it.
+        // Nothing leads back to the example, so a saves can never try to send to it.
         Assert.Equal("", Run(c.Folder, "remote"));
         Assert.DoesNotContain("own history", Run(c.Folder, "log", "--all", "--format=%s"));
         Assert.Equal("# The Empty Ferry", File.ReadLines(Path.Combine(Example, "campaign.md")).First());
@@ -175,6 +178,16 @@ public sealed class NewCampaignTests : IDisposable
     public void A_name_is_needed(string name) => Assert.NotNull(Maker().Create(name, false).Problem);
 
     /// <summary>A campaign that is completely in a repository on disk, which stands in for GitHub.</summary>
+    [Fact]
+    public void What_is_on_github_is_not_taken_for_granted_while_github_is_turned_off()
+    {
+        var c = Synced();
+        Assert.True(saves.Weigh(c).Safe);
+        var alone = new Saves(store).Weigh(c);
+        Assert.False(alone.Safe);
+        Assert.Contains("turned off", alone.Unsure);
+    }
+
     private Campaign Synced()
     {
         var c = store.Load(Maker().Create("Winter Vale", false).Slug!)!;
@@ -192,7 +205,7 @@ public sealed class NewCampaignTests : IDisposable
         var c = Synced();
         new Chat.ChatLog().Save(c.Folder, "one");
         var there = Run(Path.Combine(root, "online.git"), "rev-parse", "main");
-        var copy = sync.Weigh(c);
+        var copy = saves.Weigh(c);
         Assert.Equal((true, 1), (copy.Safe, copy.Chats));
         var told = 0;
         store.Changed += () => told++;
@@ -227,7 +240,7 @@ public sealed class NewCampaignTests : IDisposable
         {
             case "edit": Edit(); break;
             case "new": File.WriteAllText(Path.Combine(c.Folder, "extra.txt"), "x"); break;
-            case "snapshot": Edit(); Assert.Null(sync.Snapshot(c, null)); break;
+            case "snapshot": Edit(); Assert.Null(saves.Snapshot(c, null)); break;
             case "branch": Run(c.Folder, "checkout", "-q", "-b", "side"); Edit(); Run(c.Folder, "commit", "-qam", "Side"); Run(c.Folder, "checkout", "-q", "main"); break;
             case "stash": Edit(); Run(c.Folder, "stash", "-q"); break;
             case "ignored": File.AppendAllText(Path.Combine(c.Folder, ".gitignore"), "private/\n"); Assert.Null(sync.Run(c).Problem);
@@ -237,7 +250,7 @@ public sealed class NewCampaignTests : IDisposable
             case "merge": File.WriteAllText(Path.Combine(c.Folder, ".git", "MERGE_HEAD"), ""); break;
             default: Directory.Move(Path.Combine(c.Folder, ".git"), Path.Combine(root, "git-aside")); break;
         }
-        var copy = sync.Weigh(c);
+        var copy = saves.Weigh(c);
         Assert.False(copy.Safe);
         // The GM can still decide to delete it.
         Assert.Equal(new(null), Maker().Delete(c, copy));
@@ -248,7 +261,7 @@ public sealed class NewCampaignTests : IDisposable
     public void A_campaign_that_changed_after_the_check_is_kept()
     {
         var c = Synced();
-        var copy = sync.Weigh(c);
+        var copy = saves.Weigh(c);
         File.WriteAllText(Path.Combine(c.Folder, "extra.txt"), "x");
         Assert.Contains("nothing was deleted", Maker().Delete(c, copy).Problem);
         File.Delete(Path.Combine(c.Folder, "extra.txt"));
@@ -267,11 +280,11 @@ public sealed class NewCampaignTests : IDisposable
         try { Directory.CreateSymbolicLink(Path.Combine(c.Folder, "link"), outside); }
         // Windows allows this only in developer mode.
         catch (IOException) { return; }
-        Assert.Equal(new(null), Maker().Delete(c, sync.Weigh(c)));
+        Assert.Equal(new(null), Maker().Delete(c, saves.Weigh(c)));
         Assert.True(File.Exists(Path.Combine(outside, "mine.txt")));
         Directory.CreateSymbolicLink(Path.Combine(Library, "linked"), outside);
         var linked = store.Load("linked")!;
-        Assert.Contains("is a link", Maker().Delete(linked, sync.Weigh(linked)).Problem);
+        Assert.Contains("is a link", Maker().Delete(linked, saves.Weigh(linked)).Problem);
         Directory.Delete(Path.Combine(Library, "linked"));
         Assert.True(File.Exists(Path.Combine(outside, "mine.txt")));
     }

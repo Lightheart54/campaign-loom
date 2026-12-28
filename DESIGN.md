@@ -437,6 +437,11 @@ Built on 2026-12-28. Two tabs, a sync, Obsidian or another program can change a 
 
 Asked for by the GM on 2026-12-26. The top bar shows how many changes aren't on GitHub yet, and opens the Sync page.
 
+Since 2026-12-28 it is in two parts. **Saving on this PC** is the core and always on: snapshots, looking at changes, undoing them, the history and copies.
+The code is `Campaigns/Saves.cs`. **GitHub** is a module that sends those saves somewhere, in `Modules/GitHub/`. While it is off, the top bar counts what isn't in a
+snapshot and opens the save history, which then has what is needed to save, undo and make a copy. The core knows the module only as `IElsewhere`. Deleting a campaign
+doesn't trust what is on GitHub while the module is off, because it can't ask.
+
 - A *snapshot* is a Git commit of the whole campaign folder on this PC. The GM can save one at any time, and codifying a
   debrief saves one. *Sync* saves a snapshot, brings in what's new on GitHub, then sends what's new here.
 - Files changed on only one side are taken in without asking. A file changed on both sides stops the sync before anything
@@ -455,7 +460,7 @@ Asked for by the GM on 2026-12-26. The top bar shows how many changes aren't on 
   - Undoing a new file removes it. The page says what else mentions it. If that would leave another file unreadable, such as an entry
     without its page, nothing is changed and the page says which file to undo first.
 - **Save history** was asked for by the GM on 2026-12-27. It is linked from the Sync page and lists every snapshot by day, with its note, what kinds of pages
-  changed and whether it is on GitHub yet. Opening one shows its files, and what changed in each. The code is `Campaigns/Sync.History.cs`.
+  changed and whether it is on GitHub yet. Opening one shows its files, and what changed in each. The code is `Campaigns/Saves.History.cs`.
   - What a sync brought in at once is one save in the list, because it changed this campaign at once.
   - The GM can go back to an earlier version of one page, entry, session or picture, decided on 2026-12-27. The whole campaign can't go back, because
     that would also take back canon from later debriefs.
@@ -465,7 +470,8 @@ Asked for by the GM on 2026-12-26. The top bar shows how many changes aren't on 
   - If an entry has another status now, such as canon, the page says what it would become.
 - `.studio/` (chats and backups) is never saved, whatever the ignore list says. A campaign folder that isn't its own
   repository is refused, so a campaign can't end up in the app's repository.
-- It uses the PC's own Git, with Git's saved GitHub sign-in or the app's own: see "Connecting GitHub". The app never asks for a password. The code is `Campaigns/Sync.cs`.
+- It uses the PC's own Git, with Git's saved GitHub sign-in or the app's own: see "Connecting GitHub". The app never asks for a password. The code that runs Git is in
+  `Campaigns/Saves.cs`, and what talks to GitHub is in `Modules/GitHub/Sync.cs`.
 
 ## Where things are kept
 
@@ -562,7 +568,7 @@ Decided by the GM on 2026-12-27: the app brings its own Git, so a GM never has t
 ### Connecting GitHub
 
 The app has a GitHub App. The GM chose that because they want to host Campaign Loom or hand it out as an installable app one day, and one GitHub App can
-serve both. It reaches only the repositories each GM picks and the ones it makes. The code is `GitHub/GitHubAccount.cs`.
+serve both. It reaches only the repositories each GM picks and the ones it makes. The code is `Modules/GitHub/GitHubAccount.cs`.
 
 - On a PC, the GM signs in by entering a code on GitHub, which needs no secret in the public code. A hosted version would keep a secret on its server.
 - Its permissions are Contents and Repository creation, both read and write. Tested on 2026-12-27 with a personal account: that is enough to make a private
@@ -932,7 +938,10 @@ Decided by the GM on 2026-12-28: the app is one program made of modules, with a 
 
 - **A module is a folder** in `app/Modules/`, with one class that names it: see `Module.cs`. Everything in its namespace belongs to it, pages too. It is listed in `Module.All`.
 - **What isn't a module is the core**: pages, entries, how certain something is, links, saving, and the screens that hold it together. It is always on.
-- **The core doesn't know its modules.** A screen has a `Slot`, and each module that is on adds its own component there. Add a `Place` when a module needs a new one. Modules don't use each other.
+- **The core doesn't know its modules.** A screen has a `Slot`, and each module that is on adds its own component there. Add a `Place` when a module needs a new one. What is inside a `Slot`
+  shows when no module fills it. Modules don't use each other.
+- **Services** that a module needs are registered in its `Register`. They are there while it is off too, so it can be turned on without a restart.
+- **Tests** of one module are in `tests/Modules/<its folder>/`, so they can run on their own: `dotnet test tests --filter Modules.GitHub`.
 - **`ModuleTests` keeps this true.** It lists the few places where the core still uses a module. The list may only get shorter.
 - The file format stays in the core, with the kinds of pages in it. So a campaign reads and syncs the same whatever is turned off.
 - It stays one project. Folders and the test do the job, and a project for each module would slow down every build and change.
@@ -942,12 +951,13 @@ Decided by the GM on 2026-12-28: the app is one program made of modules, with a 
 - Choices are in `features.json` with the app's own settings, for every campaign on this PC. Only what differs from the usual is in it.
 - Turning a module off hides it: its buttons, its lists and its pages. Nothing is deleted. A link to one of its pages says that it is turned off.
 - **Something new can be merged before it is finished.** With `Trial`, it is off until the GM turns it on. Take `Trial` away once it is ready for everyone.
-- `Features:brainstorming=false` in the settings or on the command line decides it instead, such as to try something out.
+- `Features:brainstorming=false` in the settings or on the command line decides it instead, such as to try something out. `OnlyFeatures=github` turns on only
+  the ones it names, and `OnlyFeatures=none` leaves just the core.
 
 | Part | State |
 |:--|:--|
 | Brainstorming, with Organize | A module. The core still uses it in four places, mostly to tell Claude about it |
-| Saving to GitHub and history | Next. It is already mostly on its own |
+| GitHub: syncing, importing and the sign-in | A module. Saving on this PC and its history are the core |
 | Claude | Has its own switch. It becomes a module once all screens reach it in one way: see "Where the chat runs" |
 | Planning, At the table and the debrief | Later. They share the session file and depend on each other the most |
 | Making, importing and copying campaigns | Later |
@@ -986,6 +996,8 @@ Lightheart54/campaign-loom-example, and nothing in it comes from a real campaign
 - **By hand:** `dotnet run --project app --launch-profile example` starts the app at localhost:5211 on a throwaway copy, beside
   the real one at 5210. The copy sits in a temporary library, so the real campaigns and the saved colors are out of reach. It has
   no Git history, so it can't be synced. Every start makes a new copy, and stopping the app with Ctrl+C deletes it.
+- **At a certain point:** the profiles `example-planning`, `example-table` and `example-debrief` start with the newest session there, with something to do. They set
+  `TryAt`, which works only on a throwaway copy. `example-core` starts with every module off.
 - **Any other campaign:** set `TryCopyOf` to its folder, such as `../library/my-campaign`. It is only read.
 - **In tests:** `new Throwaway(folder)` makes the same kind of copy. Mark a test that needs the example with `[ExampleFact]`. It is
   skipped, with the reason, if the example isn't there. `CAMPAIGN_LOOM_EXAMPLE` can name another folder.

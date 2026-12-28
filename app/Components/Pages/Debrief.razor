@@ -1,6 +1,6 @@
 @page "/c/{Slug}/{SessionId}/debrief"
 @inherits SessionPage
-@inject Sync Sync
+@inject Saves Saves
 
 @if (campaign is null || session is null)
 {
@@ -171,7 +171,7 @@
         // All of it or nothing, so an item is never marked as done without its canon.
         if (!Saver.Save(campaign!, [.. result.Threads, session])) return;
         var c = campaign!;
-        var saved = await Task.Run(() => Sync.Snapshot(c, $"Debrief: {session.Title}"));
+        var saved = await Task.Run(() => Saves.Snapshot(c, $"Debrief: {session.Title}"));
         notice = $"Codified {result.Applied}.{(saved is null ? " A snapshot was saved on this PC." : "")}"
             + (result.Flagged.Count > 0 ? $" {result.Flagged.Count} related facts need a second look. They are listed below." : "");
     }

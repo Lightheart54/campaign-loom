@@ -1,0 +1,8 @@
+@inject Saves Saves
+@* On the save history: the way to the Sync page, which has the changes that aren't saved yet. *@
+<p><a href="@GitHubUrls.Sync(Campaign)">← Sync</a></p>
+@if (Saves.Last(Campaign) is { Unsaved.Count: > 0 and var unsaved }) { <p class="quiet">@(unsaved == 1 ? "1 change isn't" : $"{unsaved} changes aren't") in a save yet. <a href="@GitHubUrls.Sync(Campaign)">Look at @(unsaved == 1 ? "it" : "them")</a></p> }
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter] public IPage? Page { get; set; }
+}

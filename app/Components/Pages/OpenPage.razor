@@ -16,7 +16,7 @@
     else
     {
         <p>Choose a file that you made with <strong>Save a copy</strong>. It becomes a campaign of its own on this PC, with its pages, pictures, chats and save history as they were. A campaign you already have is never replaced.</p>
-        <p class="quiet">It isn't connected to GitHub, even if the original is. You can put it there afterwards, from its Sync page.</p>
+        <p class="quiet">It isn't connected to GitHub, even if the original is. You can put it there afterwards.</p>
         @if (busy) { <p role="status">@(percent < 100 ? $"Reading the file… {percent}%" : "Opening the campaign…")</p> }
         else { <label class="pick">The file with the copy <InputFile accept=".zip" OnChange="Open" /></label> }
         @if (problem is not null) { <Problem>@problem</Problem> }

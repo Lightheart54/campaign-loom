@@ -1,11 +1,14 @@
-@* What the modules that are on add to this place. The screen it is on doesn't know which ones there are. *@
+@* What the modules that are on add to this place, or what is inside if none does. The screen it is on doesn't know which ones there are. *@
 @inject Features Features
-@foreach (var m in Features.Modules.Where(m => m.Adds.ContainsKey(At) && Features.On(m)))
-{
-    <DynamicComponent @key="m" Type="m.Adds[At]" Parameters="@(new Dictionary<string, object?> { ["Campaign"] = Campaign, ["Page"] = Page })" />
-}
+@{ var here = Features.Modules.Where(m => m.Adds.ContainsKey(At) && Features.On(m)).ToList(); }
+@if (here.Count == 0) { @ChildContent }
+@foreach (var m in here) { <DynamicComponent @key="m" Type="m.Adds[At]" Parameters="Given" /> }
 @code {
     [Parameter, EditorRequired] public Place At { get; set; }
-    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    /// <summary>Null on a screen that isn't about one campaign.</summary>
+    [Parameter] public Campaign? Campaign { get; set; }
     [Parameter] public IPage? Page { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    private Dictionary<string, object?> Given => Campaign is null ? [] : new() { ["Campaign"] = Campaign, ["Page"] = Page };
 }
