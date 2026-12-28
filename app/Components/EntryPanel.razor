@@ -1,3 +1,4 @@
+@inject NavigationManager Nav
 @* One idea, prep or canon, or a stat block and such, opened where it stands in the journal: what it says, how settled it is, who knows it and where it came from. *@
 <section class="@($"own-card {Entry.State}{(Entry.Kind is null ? "" : " kinded")}")" aria-label="@(Entry.Title ?? FactState.Label(Entry.State))">
     <div class="own-head">
@@ -57,6 +58,33 @@
     }
     @if (Editor is null) { <KindRow Campaign="Campaign" Entry="Entry" /> }
     @if (Editor is null) { <ShownOn Campaign="Campaign" Page="Page" Entry="Entry" OnSave="OnSave" OnGone="OnGone" /> }
+    @if (Editor is null && (Versions.CanReplace(Entry) || Versions.CanFork(Entry)))
+    {
+        <div class="own-row" role="group" aria-label="Another version">
+            <span class="quiet">Versions</span>
+            <div class="choices">
+                @if (Versions.CanReplace(Entry)) { <button type="button" class="link" aria-expanded="@(replacing ? "true" : "false")" @onclick="() => (replacing, text) = (!replacing, null)">Replace it</button> }
+                @if (Versions.CanFork(Entry)) { <button type="button" class="link" title="This one stays as it is" @onclick="Fork">Copy it to try another version</button> }
+                @if (Original is { } old && Entry.State is not (null or FactState.Retired) && Versions.CanReplace(old)) { <Btn OnClick="UseInstead">Use this instead of the original</Btn> }
+            </div>
+        </div>
+        @if (replacing)
+        {
+            <div class="replace-with">
+                <TextArea Lines="2" Immediate="true" AutoFocus="true" Label="What is true instead?" @bind-Value="text" />
+                <p class="quiet">The old one is dropped but kept, and each links to the other. Anything built on it is marked to check. The new one starts as known to the GM only.</p>
+                <div class="choices"><MainBtn Disabled="@string.IsNullOrWhiteSpace(text)" OnClick="Replace">Replace it</MainBtn><Btn OnClick="() => replacing = false">Cancel</Btn></div>
+            </div>
+        }
+    }
+    @foreach (var (label, other) in Others())
+    {
+        <div class="came-from" @key="@($"{label} {other.Id}")">
+            <strong>@label</strong>
+            <p><StateChip State="@other.State" /> @if (other.State == FactState.Retired) { <del>@Links.Said(other.Text)</del> } else { @Links.Said(other.Title ?? other.Text) }</p>
+            <a href="@Urls.EntryUrl(Campaign, other, Page)">Open it</a>
+        </div>
+    }
     @if (ShowFrom && From is { } from)
     {
         <div class="came-from">
@@ -89,6 +117,41 @@
     private List<string> before = [];
 
     private bool Chosen => Entry.KnownBy.Count > 0 && !Knowledge.IsPublic(Entry);
+
+    private bool replacing;
+    private string? text;
+    private Entry? Original => Versions.Original(Campaign, Entry);
+
+    /// <summary>What it took over from, what took over from it, and the versions beside it.</summary>
+    private IEnumerable<(string Label, Entry Other)> Others()
+    {
+        if (Campaign.Entries.FirstOrDefault(e => e.Id == Entry.Replaces) is { } old) yield return ("Replaced", old);
+        foreach (var e in Campaign.Entries.Where(e => e.Replaces == Entry.Id)) yield return ("Replaced by", e);
+        if (Original is { } from && from.Id != Entry.Replaces) yield return ("Another version of", from);
+        foreach (var e in Campaign.Entries.Where(e => e.ForkOf == Entry.Id && e.State != FactState.Retired && e.Replaces != Entry.Id)) yield return ("Also has another version", e);
+    }
+
+    private void Replace()
+    {
+        var (made, change) = Versions.Write(Campaign, Entry, text);
+        if (made is null) return;
+        replacing = false;
+        Changed(made, change);
+    }
+
+    private void Fork()
+    {
+        if (Versions.Fork(Campaign, Entry) is not { } made) return;
+        Changed(made, new([EntryPages.Home(Campaign, made)!], []));
+    }
+
+    private void UseInstead() => Changed(Entry, Versions.UseInstead(Campaign, Entry));
+
+    private void Changed(Entry open, ThreadChange change)
+    {
+        OnSave([.. change.Threads, .. change.Sessions]);
+        Nav.NavigateTo(Urls.EntryUrl(Campaign, open, Page));
+    }
 
     private Entry? From => Entry.From is null ? null : Campaign.Entries.FirstOrDefault(e => e.Id == Entry.From);
 

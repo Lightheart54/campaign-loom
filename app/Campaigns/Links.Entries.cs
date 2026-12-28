@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Markdig.Renderers;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
@@ -70,6 +71,51 @@ public static partial class Links
         PointOut(c, doc, url, style, from);
         return Write(doc, true, false);
     }
+
+    /// <summary>A passage to point out in an entry, with the number to show after it.</summary>
+    public record Mark(int Start, int End, int Number);
+
+    /// <summary>Points out passages in what <see cref="JournalHtml"/> made. Every piece keeps its place in the file, so text can still be selected.</summary>
+    public static string Marked(string html, IReadOnlyList<Mark> marks)
+    {
+        if (marks.Count == 0) return html;
+        var pieces = PlacedPiece().Matches(html).Select(m =>
+        {
+            var at = int.Parse(m.Groups["at"].Value);
+            var text = System.Net.WebUtility.HtmlDecode(m.Groups["text"].Value);
+            // A link is pointed out whole, because what it shows isn't what the file says.
+            var length = m.Groups["len"].Success ? int.Parse(m.Groups["len"].Value) : text.Length;
+            return (Match: m, At: at, Text: text, End: at + length, Whole: m.Groups["len"].Success);
+        }).ToList();
+        var last = marks.ToDictionary(m => m, m => pieces.FindLastIndex(p => p.At < m.End && p.End > m.Start));
+        var b = new System.Text.StringBuilder();
+        var from = 0;
+        foreach (var (p, n) in pieces.Select((p, n) => (p, n)))
+        {
+            b.Append(html, from, p.Match.Index - from);
+            from = p.Match.Index + p.Match.Length;
+            var here = marks.Where(m => p.At < m.End && p.End > m.Start).OrderBy(m => m.Start).ToList();
+            if (here.Count == 0) { b.Append(p.Match.Value); continue; }
+            if (p.Whole) { b.Append(Open(here[0])).Append(p.Match.Value).Append("</mark>"); continue; }
+            var at = p.At;
+            foreach (var m in here)
+            {
+                var (start, end) = (Math.Max(m.Start, at), Math.Min(m.End, p.End));
+                if (end <= start) continue;
+                if (start > at) b.Append(Piece(at, start));
+                b.Append(Open(m)).Append(Piece(start, end)).Append("</mark>");
+                at = end;
+            }
+            if (at < p.End) b.Append(Piece(at, p.End));
+
+            string Piece(int s, int e) => p.Match.Groups["before"].Value + s + p.Match.Groups["after"].Value + System.Net.WebUtility.HtmlEncode(p.Text[(s - p.At)..(e - p.At)]) + p.Match.Groups["close"].Value;
+            string Open(Mark m) => last[m] == n ? $"<mark class=\"placing\" data-n=\"{m.Number}\">" : "<mark class=\"placing\">";
+        }
+        return b.Append(html, from, html.Length - from).ToString();
+    }
+
+    [GeneratedRegex("""(?<before><(?<tag>span|a)\b[^<>]*?\bdata-at=")(?<at>\d+)(?<after>"(?: data-len="(?<len>\d+)")?[^<>]*>)(?<text>[^<]*)(?<close></\k<tag>>)""")]
+    private static partial Regex PlacedPiece();
 
     private sealed class PlaceRenderer : HtmlObjectRenderer<LiteralInline>
     {

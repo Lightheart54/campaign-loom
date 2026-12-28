@@ -1,4 +1,5 @@
 using System.Text;
+using CampaignLoom.Chat;
 
 namespace CampaignLoom.Campaigns;
 
@@ -135,6 +136,42 @@ public static class Brief
         foreach (var t in others) b.Append($"- {t.Title} [{ThreadType.Label(t.Type).ToLowerInvariant()}]\n");
         if (others.Count == 0) b.Append("- none\n");
         return Links.Plain(b.ToString());
+    }
+
+    /// <summary>
+    /// A brainstorm or journal entry whose ideas are being put in their place: everything live on the pages it names, each with an id to name it by,
+    /// and the names of all other pages. The parts come last, word for word, so that Claude can quote them.
+    /// </summary>
+    public static string Organize(Campaign c, IPage from, IReadOnlyList<Entry> parts, Organizing plan, ChatPicks? picks = null)
+    {
+        var b = new StringBuilder($"Campaign: {c.Name}\n{WhoKnows}");
+        var pages = Organizing.PagesFor(c, from, parts, picks);
+        b.Append("\nPAGES IT IS ABOUT\n");
+        foreach (var t in pages) b.Append($"- {t.Key}: {Describe(t)} ({t.Status})\n");
+        if (pages.Count == 0) b.Append("- none yet\n");
+        b.Append("\nWHAT THOSE PAGES SAY: each with its id, and how certain it is.\n");
+        var said = pages.SelectMany(t => EntryPages.On(c, t)).Where(e => e.State is not null and not FactState.Retired).Distinct().ToList();
+        foreach (var e in said)
+            b.Append($"- {e.Id} [{(e.Settled ? "canon, happened in play" : e.Early ? "canon, not in play yet" : FactState.Label(e.State).ToLowerInvariant())}] {(e.Kind is null ? "" : $"{Named(e)}: ")}{Lines(e.Text)} ({string.Join(" and ", EntryPages.Of(c, e).Select(p => p.Key))})\n");
+        if (said.Count == 0) b.Append("- nothing yet\n");
+        b.Append("\nEVERY OTHER PAGE IN THE CAMPAIGN: names only.\n");
+        var others = c.Threads.Where(t => t.Type != ThreadType.Taste && !pages.Contains(t)).ToList();
+        foreach (var t in others) b.Append($"- {t.Key}: {t.Title} [{ThreadType.Label(t.Type).ToLowerInvariant()}]\n");
+        if (others.Count == 0) b.Append("- none\n");
+        Undecided(b, ChatContext.Undecided(c));
+
+        var listed = plan.Things.Where(t => !t.Skipped).Select(t => t.Text).ToList();
+        if (listed.Count > 0) b.Append("\nALREADY ON THE LIST: do not suggest these again.\n");
+        foreach (var text in listed) b.Append($"- {Lines(text)}\n");
+        var skipped = plan.Things.Where(t => t.Skipped).Select(t => t.Text).ToList();
+        if (skipped.Count > 0) b.Append("\nSKIPPED BY THE GM: do not suggest these again.\n");
+        foreach (var text in skipped) b.Append($"- {Lines(text)}\n");
+
+        var brief = new StringBuilder(Links.Plain(b.ToString()));
+        brief.Append("\nWHAT TO PUT IN PLACE: the parts, numbered. What was already taken from them is left out.\n");
+        foreach (var (e, n) in parts.Select((e, n) => (e, n + 1)))
+            if (Links.Remaining(e.Text) is { Length: > 0 } text) brief.Append($"\n[part {n}, written by {(e.Source == "claude" ? "Claude" : "the GM")}]\n{text}\n");
+        return brief.ToString();
     }
 
     /// <summary>Step 4: the plan so far, and what could be a secret in it, each with the id to name it by.</summary>
@@ -348,6 +385,8 @@ public static class Brief
             b.Append($"- {(f.Kind is null ? "" : $"{Named(f)}: ")}{Lines(f.Text)} ({string.Join(" and ", EntryPages.Of(c, f).Select(p => p.Key))}");
             if (f.Session is not null) b.Append($", {f.Session}");
             b.Append($", {Knowledge.ForClaude(c, f)}");
+            if (f.ForkOf is { } original && c.Entries.FirstOrDefault(e => e.Id == original && e.State != FactState.Retired) is { } other)
+                b.Append($", another version of \"{ChatLog.ShortTitle(Links.Said(other.Title ?? other.Text), 60)}\", and only one of the two can be true");
             if (f.Shelved) b.Append(", on the shelf: prepared but not used yet");
             if (f.Review) b.Append(", needs review: something it was built on changed");
             b.Append(")\n");

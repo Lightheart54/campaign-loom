@@ -33,7 +33,7 @@ public static class ThreadEditor
     public static bool CanSetState(Campaign c, Entry f, string state) =>
         !f.Settled && f.State != state && !EntryPages.OnlyWords(EntryPages.Home(c, f)) && (f.State is not null || Journal.CanPromoteAll(f))
         && state is (FactState.Idea or FactState.Prepped or FactState.Working or FactState.Canon or FactState.Retired)
-        && (f.State != FactState.Retired || !c.Entries.Any(o => o.Replaces == f.Id));
+        && (f.State != FactState.Retired || !c.Entries.Any(o => o.Replaces == f.Id && o.State != FactState.Retired));
 
     public static ThreadChange SetState(Campaign c, IPage t, Entry f, string state)
     {
