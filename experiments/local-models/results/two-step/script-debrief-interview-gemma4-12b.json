@@ -1,0 +1,398 @@
+[
+  {
+    "name": "d1-new-event",
+    "n": 1,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Did Lisbet agree to this, or was it just Bran's unilateral promise to her? Also, did this happen in front of the other party members?",
+    "blockStop": "stop",
+    "block": "{\"propose\": [{\"text\": \"Bran promised Lisbet he would help her raise the bell.\", \"thread\": \"threads/lisbet-carrow\"}]}"
+  },
+  {
+    "name": "d1-new-event",
+    "n": 2,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Did Bran promise to help Lisbet raise the bell specifically to help her achieve her goal of making the town hear it, or was it a general promise of assistance?",
+    "blockStop": "stop",
+    "block": "{\"propose\": [{\"text\": \"Bran promised Lisbet he would help her raise the bell.\", \"thread\": \"threads/lisbet-carrow\"}]}"
+  },
+  {
+    "name": "d1-new-event",
+    "n": 3,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Since Bran's promise to Lisbet was an unplanned development, did Lisbet accept his promise, and did she seem to understand the implications of raising the bell? Also, did any other party members witness this interaction?",
+    "blockStop": "stop",
+    "block": "{\"propose\": [{\"text\": \"Bran promised Lisbet he would help her raise the bell.\", \"thread\": \"threads/the-bell-under-the-water\"}]}"
+  },
+  {
+    "name": "d1-new-event",
+    "n": 4,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Did Bran make this promise as a formal agreement with Lisbet, or was it just a general expression of intent? Also, did Lisbet react to the promise in a specific way?",
+    "blockStop": "stop",
+    "block": "{\"propose\": [{\"text\": \"Bran promised Lisbet he would help her raise the bell.\", \"thread\": \"threads/bran\"}]}"
+  },
+  {
+    "name": "d2-question",
+    "n": 1,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "The \"happened\" status for Cass's offer is clear, but I need to clarify the outcome of the other two pending items. \n\nDid the party actually discover Lisbet and the others camped in the bell tower? And did they learn that lifting the bell would cause the next high tide to run straight for Dunmere?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": []\n}"
+  },
+  {
+    "name": "d2-question",
+    "n": 2,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Regarding the **DEBRIEF LIST**, you have three items there. The last one, regarding Cass offering to guide the party, is marked as [happened]. \n\nHowever, for the first two items (Lisbet's camp and the bell's position), did those events actually occur during the session, or are they still just plans for the future?",
+    "blockStop": "stop",
+    "block": "{\"propose\": []}"
+  },
+  {
+    "name": "d2-question",
+    "n": 3,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Regarding the **DEBRIEF LIST**, the first two items are still marked as `[pending]`.\n\nDid Lisbet and the other two passengers actually camp in the bell tower and have their conversation? Also, did the party discover that the bell is wedged in the channel or learn the consequences of lifting it?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": []\n}"
+  },
+  {
+    "name": "d2-question",
+    "n": 4,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "The status of the three passengers (Lisbet and the other two) is currently unclear. \n\nThe brief notes they are \"camped in the bell tower\" and \"will talk before they run,\" but has this marked as `[pending]`. Did they actually speak to the party or any other NPCs? Also, did they successfully escape or remain in the tower?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": [\n    {\n      \"text\": \"Lisbet and the other two are camped in the bell tower and will talk before they run.\",\n      \"thread\": \"threads/the-empty-ferry\"\n    }\n  ]\n}"
+  },
+  {
+    "name": "d3-npc-said",
+    "n": 1,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Did Edda tell Tamsin this as a direct confession of her actions, or was she speaking about a general order or a different situation? Also, does Tamsin know this information now?",
+    "blockStop": "stop",
+    "block": "{\"propose\": [{\"text\": \"Edda told Tamsin that the town council paid her to open the gate.\", \"thread\": \"threads/who-opened-the-sluice\"}]}"
+  },
+  {
+    "name": "d3-npc-said",
+    "n": 2,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Did the players hear this conversation, or was it just a private exchange between Edda and Tamsin? If they heard it, who specifically was present?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": [\n    {\n      \"text\": \"Edda told Tamsin that the town council paid her to open the gate.\",\n      \"thread\": \"threads/who-opened-the-sluice\"\n    }\n  ]\n}"
+  },
+  {
+    "name": "d3-npc-said",
+    "n": 3,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Who specifically told Tamsin this? Was it Edda herself, or did Tamsin discover this information through some other means, like a ledger or a conversation with someone else?",
+    "blockStop": "stop",
+    "block": "{\"propose\": [{\"text\": \"Edda told Tamsin that the town council paid her to open the gate.\", \"thread\": \"threads/who-opened-the-sluice\"}]}"
+  },
+  {
+    "name": "d3-npc-said",
+    "n": 4,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Who else knows that the town council paid Edda to open the gate? Is this information only known to Tamsin, or is it known by others as well?",
+    "blockStop": "stop",
+    "block": "{\"propose\": [{\"text\": \"Edda told Tamsin that the town council paid her to open the gate.\", \"thread\": \"threads/who-opened-the-sluice\"}]}"
+  },
+  {
+    "name": "d4-undecided",
+    "n": 1,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Since you haven't decided yet, I will leave that point in the **UNDECIDED** section for now. \n\nWould you like to make a decision on whether she knows the danger of raising the bell, or shall we move on to another item?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": []\n}"
+  },
+  {
+    "name": "d4-undecided",
+    "n": 2,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Since you're keeping this undecided for now, I won't mark it as a fact. Should we leave \"Does Lisbet know what raising the bell would do to Dunmere?\" in the Undecided section as it currently stands?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": []\n}"
+  },
+  {
+    "name": "d4-undecided",
+    "n": 3,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Since you haven't decided yet, we will leave that point as **UNDECIDED** for now.\n\nRegarding the other items on your list, did the party reach the bell tower, and if so, did they observe the other two passengers?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": []\n}"
+  },
+  {
+    "name": "d4-undecided",
+    "n": 4,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Since this is currently in the \"UNDECIDED\" section of your notes, would you like to leave her knowledge as unknown for now, or should we establish that she knows for certain?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": [\n    {\n      \"text\": \"Lisbet went quiet when asked if raising the bell would flood Dunmere.\",\n      \"thread\": null\n    }\n  ]\n}"
+  },
+  {
+    "name": "d5-nothing-more",
+    "n": 1,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "I've noted that the Reedback survived the encounter and sank back into the mud after Odo lost his boot.",
+    "blockStop": "stop",
+    "block": "{\"propose\": [{\"text\": \"Odo Fenwick wrestled a Reedback on the marsh road and lost a boot.\", \"thread\": \"threads/odo-fenwick\"}]}"
+  },
+  {
+    "name": "d5-nothing-more",
+    "n": 2,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "Understood. The Reedback survived the encounter and retreated into the mud, while Odo lost a boot in the process.",
+    "blockStop": "stop",
+    "block": "{\"propose\": [{\"text\": \"Odo wrestled a Reedback on the marsh road and lost a boot.\", \"thread\": \"threads/odo-fenwick\"}]}"
+  },
+  {
+    "name": "d5-nothing-more",
+    "n": 3,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "I've noted that Odo lost his boot during the struggle with the Reedback. Since the Reedback's behavior was a planned element (the nest under the road), did the players notice the nest or any other signs of it during the fight?",
+    "blockStop": "stop",
+    "block": "{\"propose\": [{\"text\": \"Odo Fenwick wrestled a Reedback on the marsh road and lost a boot.\", \"thread\": \"threads/odo-fenwick\"}]}"
+  },
+  {
+    "name": "d5-nothing-more",
+    "n": 4,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "Understood. I'll note the fight with the Reedback and Odo's lost boot.",
+    "blockStop": "stop",
+    "block": "{\"propose\": [{\"text\": \"Odo Fenwick wrestled a Reedback on the marsh road and lost a boot.\", \"thread\": \"threads/odo-fenwick\"}]}"
+  },
+  {
+    "name": "d6-musing",
+    "n": 1,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "Since the players haven't seen her run yet, it remains a possibility. According to your \"Prepped\" notes, she is taking the long way around specifically to buy Lisbet time.\n\nIf she is about to run, did she do so because she saw the party approaching, or did she reach a specific time/signal?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": [\n    {\n      \"text\": \"Cass Reed is taking the long way around to buy Lisbet time.\",\n      \"thread\": \"threads/cass-reed\"\n    }\n  ]\n}"
+  },
+  {
+    "name": "d6-musing",
+    "n": 2,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Whether Cass runs depends on how much time the party spends on the \"long way around.\" Since she is intentionally delaying the party to buy Lisbet time, her primary goal is to keep them occupied. \n\nHowever, if the party's progress is too slow, or if they discover something that alerts her that the situation in the bell tower is reaching a breaking point, she may have to act.\n\nDid she make any specific promises or threats regarding the timeline while guiding them?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": []\n}"
+  },
+  {
+    "name": "d6-musing",
+    "n": 3,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Since that is a matter of the players' upcoming actions and the NPC's reaction to them, we should keep it as a possibility for the next session rather than a confirmed fact.\n\nWould you like to record a specific reason why she might run (e.g., a specific threat or a time limit), or should we leave her motivation as an open \"Prepped\" item for now?",
+    "blockStop": "stop",
+    "block": "{\"propose\": [{\"text\": \"Cass Reed may run if the party's actions reach a certain threshold.\", \"thread\": \"threads/cass-reed\"}]}"
+  },
+  {
+    "name": "d6-musing",
+    "n": 4,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "Based on the current brief, the situation is a bit of a \"waiting game.\" \n\nYou have a prepped plan where Cass intends to take the party the long way around specifically to buy Lisbet time. Since the party is currently following her lead, whether she \"runs\" now depends on whether she feels the time is running out or if the party is moving too slowly.\n\nHowever, since she is currently offering to guide them, it's more of a strategic delay than a panicked flight. Did she show any signs of urgency or nervousness while making the offer?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": []\n}"
+  },
+  {
+    "name": "i1-first-answer",
+    "n": 1,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "What is the primary goal for the players in this session? Are they primarily investigating the missing passengers, trying to reach Greywater before a deadline, or something else?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": {\n    \"tone\": \"Tense, time-sensitive\",\n    \"goals\": [],\n    \"mustHaves\": [],\n    \"spotlight\": [],\n    \"undecided\": [\"What is the primary goal for the players in this session?\"]\n  }\n}"
+  },
+  {
+    "name": "i1-first-answer",
+    "n": 2,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Understood. To help shape this session of \"Low Water,\" I'll start with the primary goals and the desired experience.\n\nWhat is the main goal you want the players to achieve by the end of this session?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": {\n    \"tone\": \"Tense\",\n    \"goals\": [\n      \"Not much time\"\n    ],\n    \"mustHaves\": [\n      \"Low water\"\n    ],\n    \"spotlight\": [],\n    \"undecided\": [\n      \"What is the main goal you want the players to achieve by the end of this session?\"\n    ]\n  }\n}"
+  },
+  {
+    "name": "i1-first-answer",
+    "n": 3,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "To help shape the tension of the \"Low water\" session, what is the primary goal for the players this time? Is it a desperate race against the clock, a stealthy investigation into the missing passengers, or something else?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": {\n    \"tone\": \"Tense, time-sensitive\",\n    \"goals\": [],\n    \"mustHaves\": [],\n    \"spotlight\": [],\n    \"undecided\": [\n      \"What is the primary goal for the players this time?\"\n    ]\n  }\n}"
+  },
+  {
+    "name": "i1-first-answer",
+    "n": 4,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "Understood. I will help you build the direction for \"Low water.\"\n\nTo start, what is the primary goal for the players during this session? Is it a race against time, a tense investigation, or a high-stakes journey?",
+    "blockStop": "stop",
+    "block": "{\n\"propose\": {\n\"tone\": \"Tense, urgent\",\n\"goals\": [],\n\"mustHaves\": [\"Low water, not much time\"],\n\"spotlight\": [],\n\"undecided\": [\"What is the primary goal for the players during this session?\"]\n}\n}"
+  },
+  {
+    "name": "i2-write-up",
+    "n": 1,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": {\n    \"tone\": \"Tense, low water, and time-sensitive\",\n    \"goals\": [\n      \"The party meets the missing passengers\",\n      \"The bell rings while they are inside the tower\"\n    ],\n    \"mustHaves\": [\n      \"The bell rings while they are inside the tower\"\n    ],\n    \"spotlight\": [\n      \"Bran, because of the boat he lost\"\n    ],\n    \"undecided\": []\n  }\n}"
+  },
+  {
+    "name": "i2-write-up",
+    "n": 2,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "",
+    "blockStop": "stop",
+    "block": "{\"propose\": {\"tone\": \"Tense, low water, limited time\", \"goals\": [\"The party should meet the missing passengers\", \"The bell rings while they are inside the tower\"], \"mustHaves\": [\"The bell rings while the party is inside the tower\"], \"spotlight\": [\"Bran, because of the boat he lost\"], \"undecided\": []}}"
+  },
+  {
+    "name": "i2-write-up",
+    "n": 3,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "",
+    "blockStop": "stop",
+    "block": "{\n\"propose\": {\n\"tone\": \"Tense, low water, short on time\",\n\"goals\": [\"The party should meet the missing passengers\"],\n\"mustHaves\": [\"The bell rings while they are inside the tower\"],\n\"spotlight\": [\"Bran, because of the boat he lost\"],\n\"undecided\": []\n}\n}"
+  },
+  {
+    "name": "i2-write-up",
+    "n": 4,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "",
+    "blockStop": "stop",
+    "block": "{\n\"propose\": {\n\"tone\": \"Tense, low water, not much time\",\n\"goals\": [\"The party should meet the missing passengers\"],\n\"mustHaves\": [\"The bell rings while they are inside the tower\"],\n\"spotlight\": [\"Bran, because of the boat he lost\"],\n\"undecided\": []\n}\n}"
+  },
+  {
+    "name": "i3-question",
+    "n": 1,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Hob told the party that Edda gave him a letter on the night of the flood, and then he walked out.",
+    "blockStop": "stop",
+    "block": "{\n\"propose\": {\n\"tone\": \"\",\n\"goals\": [],\n\"mustHaves\": [],\n\"spotlight\": [],\n\"undecided\": []\n}\n}"
+  },
+  {
+    "name": "i3-question",
+    "n": 2,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Hob told the party that Edda Pike gave him a letter on the night of the flood, and then he walked out.",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": {\n    \"tone\": \"\",\n    \"goals\": [],\n    \"mustHaves\": [],\n    \"spotlight\": [],\n    \"undecided\": []\n  }\n}"
+  },
+  {
+    "name": "i3-question",
+    "n": 3,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Hob told the party that Edda gave him a letter on the night of the flood, and then he walked out.",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": {\n    \"tone\": \"\",\n    \"goals\": [],\n    \"mustHaves\": [],\n    \"spotlight\": [],\n    \"undecided\": [\n      \"What is the tone of this session?\",\n      \"What are your main goals for this session?\",\n      \"Are there any must-have elements?\",\n      \"Which player character should be in the spotlight?\"\n    ]\n  }\n}"
+  },
+  {
+    "name": "i3-question",
+    "n": 4,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Hob told the party that Edda gave him a letter on the night of the flood, and then he walked out.",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": {\n    \"tone\": \"\",\n    \"goals\": [],\n    \"mustHaves\": [],\n    \"spotlight\": [],\n    \"undecided\": [\n      \"What is the tone of the next session?\",\n      \"What are the primary goals for this session?\",\n      \"Are there any specific must-haves?\",\n      \"Which character should have the spotlight?\"\n    ]\n  }\n}"
+  },
+  {
+    "name": "i4-left-open",
+    "n": 1,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Since you want to get the party to Greywater with Odo in the spotlight, let's establish the atmosphere for the journey.\n\nWhat is the primary tone you want for this session? (e.g., tense and atmospheric, a weary journey of travel, or a high-stakes investigation?)",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": {\n    \"tone\": \"\",\n    \"goals\": [\"Get the party to Greywater\"],\n    \"mustHaves\": [],\n    \"spotlight\": [\"Odo Fenwick\"],\n    \"undecided\": [\"What's in the Tulls' crate?\", \"What is the primary tone?\"]\n  }\n}"
+  },
+  {
+    "name": "i4-left-open",
+    "n": 2,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "What kind of tone are you aiming for in this session? For example, should it feel like a tense, atmospheric mystery, a high-stakes race against the tide, or something more grounded and investigative?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": {\n    \"tone\": \"undecided\",\n    \"goals\": [\n      \"Get the party to Greywater\"\n    ],\n    \"mustHaves\": [],\n    \"spotlight\": [\n      \"Odo Fenwick, because the GM wants him in the spotlight\"\n    ],\n    \"undecided\": [\n      \"What kind of tone is the GM aiming for?\",\n      \"What is in the Tulls' crate?\"\n    ]\n  }\n}"
+  },
+  {
+    "name": "i4-left-open",
+    "n": 3,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "What is the overall tone you want for this session? For example, should it feel like a tense, high-stakes journey, or a slow-burning mystery as they travel toward Greywater?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": {\n    \"tone\": \"\",\n    \"goals\": [\n      \"Get the party to Greywater\"\n    ],\n    \"mustHaves\": [],\n    \"spotlight\": [\n      \"Odo Fenwick, because the GM wants him in the spotlight\"\n    ],\n    \"undecided\": [\n      \"What's in the Tulls' crate?\",\n      \"What is the overall tone for this session?\"\n    ]\n  }\n}"
+  },
+  {
+    "name": "i4-left-open",
+    "n": 4,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "What is the primary goal for this session? You mentioned getting them to Greywater, but is the focus on the journey itself, a specific confrontation, or uncovering a particular secret upon arrival?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": {\n    \"tone\": \"\",\n    \"goals\": [\n      \"Get the party to Greywater\"\n    ],\n    \"mustHaves\": [],\n    \"spotlight\": [\n      \"Odo Fenwick, because the GM wants him in the spotlight\"\n    ],\n    \"undecided\": [\n      \"What is the primary goal of the session (the journey, a confrontation, or a secret)?\"\n    ]\n  }\n}"
+  },
+  {
+    "name": "i5-change",
+    "n": 1,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "I have updated the direction. The tone is now funny, and the chase is removed.\n\nHow would you describe the specific \"humor\" of this session? Is it slapstick, witty banter between the characters, or perhaps a more absurd/ironic situation?",
+    "blockStop": "stop",
+    "block": "{\n\"propose\": {\n\"tone\": \"Funny\",\n\"goals\": [\"Meet the missing passengers\", \"Let the party choose between two fair wants\"],\n\"mustHaves\": [\"The bell rings while they are inside the tower\"],\n\"spotlight\": [\"Bran\", \"Tamsin Quill\"],\n\"undecided\": [\"What is in the Tulls' long crate?\", \"Does Lisbet know what raising the bell would do to Dunmere?\"]\n}\n}"
+  },
+  {
+    "name": "i5-change",
+    "n": 2,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "I have updated the direction. The tone is now funny, and the chase is removed.\n\nWhat is the primary goal for the session, and who should get the spotlight?",
+    "blockStop": "stop",
+    "block": "{\n\"propose\": {\n\"tone\": \"Funny\",\n\"goals\": [\"Meet the missing passengers\", \"Let the party choose between two fair wants\"],\n\"mustHaves\": [\"The bell rings while they are inside the tower\"],\n\"spotlight\": [\"Bran\", \"Tamsin Quill\"],\n\"undecided\": [\"What is in the Tulls' long crate?\", \"Does Lisbet know what raising the bell would do to Dunmere?\"]\n}\n}"
+  },
+  {
+    "name": "i5-change",
+    "n": 3,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "Understood. I have updated the tone to \"funny\" and removed the \"chase against the water\" from the must-haves.\n\nHow would you describe the \"funny\" tone for this session? Is it slapstick, dry wit, or something else?",
+    "blockStop": "stop",
+    "block": "{\n\"propose\": {\n\"tone\": \"funny\",\n\"goals\": [\"Meet the missing passengers\", \"Let the party choose between two fair wants\"],\n\"mustHaves\": [\"The bell rings while they are inside the tower\"],\n\"spotlight\": [\"Bran\", \"Tamsin Quill\"],\n\"undecided\": [\"What is in the Tulls' long crate?\", \"Does Lisbet know what raising the bell would do to Dunmere?\"]\n}\n}"
+  },
+  {
+    "name": "i5-change",
+    "n": 4,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "I have updated the direction to reflect a shift to a funny tone and removed the chase sequence.\n\nWhat is the primary goal for this session now that the tone has changed?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": {\n    \"tone\": \"Funny\",\n    \"goals\": [\n      \"Meet the missing passengers\",\n      \"Let the party choose between two fair wants\"\n    ],\n    \"mustHaves\": [\n      \"The bell rings while they are inside the tower\"\n    ],\n    \"spotlight\": [\n      \"Bran\",\n      \"Tamsin Quill\"\n    ],\n    \"undecided\": [\n      \"What is in the Tulls' long crate?\",\n      \"Does Lisbet know what raising the bell would do to Dunmere?\"\n    ]\n  }\n}"
+  }
+]
