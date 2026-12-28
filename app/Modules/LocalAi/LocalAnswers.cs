@@ -111,8 +111,8 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IOtherAi
         if (wordless) reply = Wordless;
         if (form is not null)
         {
-            messages.Add(Message("assistant", reply));
-            messages.Add(Message("user", NowBlock(q.Step)));
+            messages.Add(Conversation.Message("assistant", reply));
+            messages.Add(Conversation.Message("user", NowBlock(q.Step)));
             // The GM has read the reply by now, so it stays, whatever comes of this.
             var (block, _) = await Whole(server, model, messages, form, cancel);
             if (cancel.IsCancellationRequested) yield break;
@@ -203,20 +203,9 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IOtherAi
         }
     }
 
-    /// <summary>The instructions, as much of the conversation as fits, and the question with its brief. The oldest messages go first.</summary>
-    public static JsonArray Messages(ChatQuestion q, int room)
-    {
-        var instructions = q.Instructions + (q.Form is null ? "" : q.OnlyBlock ? OnlyBlock : Later);
-        var last = q.Brief.Length == 0 ? q.Text : $"<campaign_brief>\n{q.Brief}</campaign_brief>\n\n{q.Text}";
-        // The block comes after the reply, so both have to fit. A token is about four characters of English. Three leaves room for names and other languages.
-        var left = (room - 2 * LocalServer.Longest) * 3 - instructions.Length - last.Length;
-        var said = q.Before.Reverse().TakeWhile(m => (left -= m.Text.Length) >= 0).Reverse()
-            // A conversation starts with the GM.
-            .SkipWhile(m => m.Role != "gm");
-        return [Message("system", instructions), .. said.Select(m => Message(m.Role == "gm" ? "user" : "assistant", m.Text)), Message("user", last)];
-    }
-
-    private static JsonObject Message(string role, string text) => new() { ["role"] = role, ["content"] = text };
+    /// <summary>The whole conversation. The block comes after the reply, so both have to fit.</summary>
+    public static JsonArray Messages(ChatQuestion q, int room) =>
+        Conversation.Messages(q, q.Instructions + (q.Form is null ? "" : q.OnlyBlock ? OnlyBlock : Later), room - 2 * LocalServer.Longest);
 
     private static string Plainly(string error, LocalServer server, string model)
     {
