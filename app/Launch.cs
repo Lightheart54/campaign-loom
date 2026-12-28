@@ -86,12 +86,16 @@ public sealed partial class Launch(bool desktop)
         // Another website can send the browser here, but only the button makes it stop the app.
         if (!quitting) return Results.Redirect("/");
         context.Response.OnCompleted(() => { host.StopApplication(); return Task.CompletedTask; });
-        return Results.Content("""
+        // The icon is part of the page, because the app may be gone before the browser could ask for it.
+        var icon = app.Environment.WebRootFileProvider.GetFileInfo("icon.svg");
+        var picture = "";
+        if (icon.Exists) { using var reader = new StreamReader(icon.CreateReadStream()); picture = reader.ReadToEnd(); }
+        return Results.Content($$"""
             <!DOCTYPE html>
             <html lang="en">
             <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Campaign Loom has stopped</title>
-            <style>body { margin: 15vh auto; max-width: 480px; padding: 0 20px; background: #101516; color: #e3e9e8; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; } h1 { font-size: 24px; }</style></head>
-            <body><h1>Campaign Loom has stopped</h1><p>You can close this tab. To start again, open Campaign Loom from its icon.</p></body>
+            <style>body { margin: 15vh auto; max-width: 480px; padding: 0 20px; background: #101516; color: #e3e9e8; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; } h1 { font-size: 24px; } svg { width: 56px; height: 56px; }</style></head>
+            <body>{{picture}}<h1>Campaign Loom has stopped</h1><p>You can close this tab. To start again, open Campaign Loom from its icon.</p></body>
             </html>
             """, "text/html");
     });

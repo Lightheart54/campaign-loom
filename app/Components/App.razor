@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="app.css" />
     @* For the first moment, before the page is connected. After that Shell.razor keeps it current. *@
     <style>@((MarkupString)Tints.Current.Css)</style>
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <HeadOutlet @rendermode="new InteractiveServerRenderMode(prerender: false)" />
 </head>
 <body>
