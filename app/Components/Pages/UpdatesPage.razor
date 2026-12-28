@@ -32,7 +32,7 @@
                 }
                 else if (Updates.Ready)
                 {
-                    <p role="status">It is downloaded. Campaign Loom has to restart to use it, which takes about a minute. Your campaigns and settings stay.</p>
+                    <p role="status">It is downloaded. Campaign Loom has to restart to use it, which usually takes less than a minute. Your campaigns and settings stay.</p>
                     @if (OperatingSystem.IsMacOS()) { <p>The first time, your Mac asks for permission and your password, because the installer put the app in Applications.</p> }
                     <p class="quiet">First save what you are writing in other tabs.</p>
                     @if (busy) { <p class="warn" role="alert">The AI is still answering in another tab. If you restart now, that answer is lost.</p> }

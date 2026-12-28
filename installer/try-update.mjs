@@ -23,7 +23,7 @@ try {
     await page.getByRole('heading', { name: 'Updating Campaign Loom' }).waitFor();
     await shot('updating');
     // The same tab has to come back by itself, in the new version.
-    await page.getByText(`Campaign Loom was updated to version ${version}.`).waitFor({ timeout: 180000 });
+    await page.getByText(`Campaign Loom was updated to version ${version}.`).waitFor({ timeout: 360000 });
     console.log(`Updated to ${version} in ${Math.round((Date.now() - from) / 1000)} seconds.`);
     await page.waitForLoadState('networkidle');
     await shot('updated');

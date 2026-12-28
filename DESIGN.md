@@ -593,6 +593,7 @@ Asked for by the GM on 2026-12-28: the app updates from inside. The code is `app
 - **On a Mac, the first update asks for an administrator's password**, because the installer made the app belong to the system. After that it belongs to the GM, so later ones shouldn't ask.
   GitHub's Macs can't answer that window, so the try there starts with an app that belongs to the user.
 - The downloads are checked against the list on GitHub, but nothing is signed yet. Windows' Smart App Control can block an unsigned update as it can block the installer.
+- In the rehearsal of 2026-12-28 the restart took 3 to 8 seconds on Windows and an Apple chip, and 157 on GitHub's Intel Mac, where Velopack needed over two minutes before it began to unpack. The cause isn't known.
 - **To try it**, a release and a rehearsal build the same app twice, the second time as 99.0.0 (`TRY_UPDATE_TO`). `installer/try-update.mjs` then updates the installed app in a browser. `--Updates=FOLDER` makes the
   app look in a folder and not on GitHub.
 

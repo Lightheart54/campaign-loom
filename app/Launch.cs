@@ -128,8 +128,8 @@ public sealed partial class Launch(bool desktop)
     {
         app.MapGet("/stopped", (HttpContext context) => quitting ? Last(app, context, "Campaign Loom has stopped", "<p>You can close this tab. To start again, open Campaign Loom from its icon.</p>") : Results.Redirect("/"));
         app.MapGet("/updating", (HttpContext context) => updating ? Last(app, context, "Updating Campaign Loom", $$"""
-            <p>This takes about a minute. Then Campaign Loom opens here by itself. If a window asks for permission, allow it.</p>
-            <p>If nothing has happened after a few minutes, open Campaign Loom from its icon.</p>
+            <p>This usually takes less than a minute, and can take a few on an older computer. Then Campaign Loom opens here by itself. If a window asks for permission, allow it.</p>
+            <p>If nothing has happened after five minutes, open Campaign Loom from its icon.</p>
             <script>
                 (async () => {
                     for (;;) {
