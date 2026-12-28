@@ -8,7 +8,8 @@ It is made for 64-bit Windows 10 and 11, and needs no admin rights.
 
 ## Install it on a Mac
 
-1. Choose **About This Mac** in the Apple menu. If it says **Chip**, download **CampaignLoom-osx-arm64-Setup.pkg** below. If it says **Processor**, download **CampaignLoom-osx-x64-Setup.pkg**.
+<!-- with-apple-chip -->1. Choose **About This Mac** in the Apple menu. If it says **Chip**, download **CampaignLoom-osx-arm64-Setup.pkg** below. If it says **Processor**, download **CampaignLoom-osx-x64-Setup.pkg**.
+<!-- without-apple-chip -->1. Choose **About This Mac** in the Apple menu. If it says **Processor**, download **CampaignLoom-osx-x64-Setup.pkg** below. If it says **Chip**, the installer for your Mac isn't ready yet. It will be added here, so please look again later.
 2. Open it. The installer isn't signed yet, so macOS blocks it. Choose **Done**, not **Move to Trash**.
 3. If you trust this page, open **System Settings > Privacy & Security**, scroll down to **Security** and choose **Open Anyway**. The button is there for about an hour. Confirm with your password.
 4. Go through the installer. Campaign Loom opens in your browser. After that, start it from **Applications**. It has no icon in the Dock.

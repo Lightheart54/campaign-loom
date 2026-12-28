@@ -1,5 +1,8 @@
 using CampaignLoom.Campaigns;
 using CampaignLoom.Chat;
+using CampaignLoom.Modules.Sessions;
+using CampaignLoom.Modules.Sessions.Debriefing;
+using CampaignLoom.Modules.Sessions.Planning;
 using Xunit;
 
 namespace CampaignLoom.Tests;
@@ -62,16 +65,16 @@ public class ThreadTests
         var (c, pc, _, _) = Setup();
         var s = c.Sessions[0];
         Planner.Choose(s, "threads/story", PickState.Picked);
-        foreach (var brief in new[] { Brief.Interview(c, s), Brief.Threads(c, s), Brief.Concept(c, s), Brief.Build(c, s) })
+        foreach (var brief in new[] { SessionBrief.Interview(c, s), SessionBrief.Threads(c, s), SessionBrief.Concept(c, s), SessionBrief.Debrief(c, s) })
         {
             Assert.Contains("Bran [player character; played by Sam]. GM's description: A quiet smith", brief);
             Assert.Contains("- PC CANON", brief);
             Assert.DoesNotContain("PC IDEA", brief);
         }
         // Plans for a character are only used when the GM picks that character's thread.
-        Assert.DoesNotContain("PC PREP", Brief.Concept(c, s));
+        Assert.DoesNotContain("PC PREP", SessionBrief.Concept(c, s));
         pc.Status = "resolved";
-        Assert.DoesNotContain("A quiet smith", Brief.Concept(c, s));
+        Assert.DoesNotContain("A quiet smith", SessionBrief.Concept(c, s));
     }
 
     [Fact]
@@ -169,7 +172,7 @@ public class ThreadTests
         Assert.Contains(story, change.Threads);
         Assert.Contains(s, change.Sessions);
         Assert.True(story.Entries[^1].Review);
-        Assert.DoesNotContain("PLANNED", Brief.Concept(c, s));
+        Assert.DoesNotContain("PLANNED", SessionBrief.Concept(c, s));
         Planner.Approve(c, s);
         Assert.Equal(FactState.Retired, fact.State);
     }

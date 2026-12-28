@@ -1,5 +1,3 @@
-using CampaignLoom.Modules.Brainstorming;
-
 namespace CampaignLoom.Campaigns;
 
 /// <summary>What the GM changed about what one chat can see.</summary>
@@ -57,37 +55,13 @@ public static class ChatContext
         return found.Where(p => p.Fixed || !hidden.Contains(p.Key)).Concat(Added(c, picks)).DistinctBy(Same).ToList();
     }
 
-    /// <summary>
-    /// A brainstorm: the page it started on, the pages the GM names in it, and what already came out of it. What was said in it is sent as
-    /// the conversation itself.
-    /// </summary>
-    public static IReadOnlyList<Piece> For(Campaign c, Brainstorm storm, ChatPicks? picks = null)
-    {
-        var found = new List<Piece> { new(storm.Key, Storm, "What's in this brainstorm", storm, Fixed: true), new(Names, Names, "The names of all your pages", null, Fixed: true) };
-        if (Undecided(c).Count > 0) found.Add(new(Open, Open, "Questions you're leaving open", null, Fixed: true));
-
-        var hidden = picks?.Hidden ?? [];
-        bool Out(IPage? p) => p is not null && hidden.Contains(Whole + p.Key);
-        if (storm.StartedOn is { } from && !Out(c.Find(from))) found.AddRange(Added(c, new() { Added = [from], Hidden = hidden }));
-        foreach (var page in Brainstorms.Named(c, storm).Where(p => !Out(p)))
-        {
-            if (page is Entry e) found.AddRange(Of(e, EntryPages.Home(c, e)!));
-            if (page is not CampaignThread t) continue;
-            found.Add(Description(t));
-            // Its ideas and journal stay out, because naming a page isn't choosing everything that was ever thought about it.
-            found.AddRange(EntryPages.On(c, t).Where(x => x.State is FactState.Canon or FactState.Working or FactState.Prepped || x is { State: null, Kind: not null }).SelectMany(x => Of(x, t)));
-        }
-        found.AddRange(Brainstorms.CameOut(c, storm).Where(e => e.State != FactState.Retired).SelectMany(e => Of(e, EntryPages.Home(c, e)!)).Where(p => !Out(p.Page)));
-        return found.Where(p => p.Fixed || !hidden.Contains(p.Key)).Concat(Added(c, picks)).DistinctBy(Same).ToList();
-    }
-
     /// <summary>Marks a page that was taken out with everything on it, also what is written there later.</summary>
     private const string Whole = "all:";
 
-    /// <summary>True if the GM took the page out of a brainstorm.</summary>
+    /// <summary>True if the GM took the page out of a chat that goes from page to page.</summary>
     public static bool IsOut(ChatPicks? picks, IPage page) => picks?.Hidden.Contains(Whole + page.Key) == true;
 
-    /// <summary>Takes a page and everything on it out of a brainstorm.</summary>
+    /// <summary>Takes a page and everything on it out of a chat that goes from page to page.</summary>
     public static void RemovePage(ChatPicks picks, IPage page, IEnumerable<Piece> pieces)
     {
         foreach (var key in pieces.Select(p => p.Key).Append(page.Key)) picks.Added.Remove(key);
@@ -106,7 +80,7 @@ public static class ChatContext
                 if (t.Key == key) found.AddRange([Description(t), .. EntryPages.On(c, t).Where(e => e.State != FactState.Retired).SelectMany(e => Of(e, t)).Where(Kept), .. NotesOn(t).Where(Kept)]);
             }
             if (c.Brainstorms.FirstOrDefault(s => s.Key == key) is { } storm)
-                found.AddRange([new(storm.Key, Storm, $"The brainstorm {storm.Title}", storm), .. Brainstorms.Parts(storm).SelectMany(e => Of(e, storm)).Where(Kept)]);
+                found.AddRange([new(storm.Key, Storm, $"The brainstorm {storm.Title}", storm), .. storm.Parts().SelectMany(e => Of(e, storm)).Where(Kept)]);
             foreach (var p in c.Pages.Append(c.Unplaced)) found.AddRange(p.Entries.Where(e => e.Id == key).SelectMany(e => Of(e, p)));
             if (c.Sessions.FirstOrDefault(s => s.Key == key) is { } session)
                 found.AddRange([new(session.Key, Plan, $"The plan for {session.Title}", session), .. session.Entries.Where(e => e.State != FactState.Retired).SelectMany(e => Of(e, session)).Where(Kept), .. NotesOn(session).Where(Kept)]);
@@ -117,7 +91,7 @@ public static class ChatContext
     }
 
     /// <summary>An entry that shows on several pages is still one thing.</summary>
-    private static (string, IPage?) Same(Piece p) => (p.Key, p.Entry is null ? p.Page : null);
+    internal static (string, IPage?) Same(Piece p) => (p.Key, p.Entry is null ? p.Page : null);
 
     /// <summary>What the GM could add: everything that isn't already there.</summary>
     public static IEnumerable<PieceOption> Options(Campaign c, IReadOnlyCollection<Piece> shown, string search)
@@ -153,9 +127,9 @@ public static class ChatContext
     public static IReadOnlyList<string> Undecided(Campaign c) =>
         c.Sessions.Where(s => s.Direction is not null).MaxBy(s => s.Number)?.Direction?.Undecided ?? [];
 
-    private static Piece Description(CampaignThread t) => new(t.Key, About, $"What {t.Title} is", t);
+    internal static Piece Description(CampaignThread t) => new(t.Key, About, $"What {t.Title} is", t);
 
-    private static IEnumerable<Piece> Of(Entry e, IPage t)
+    internal static IEnumerable<Piece> Of(Entry e, IPage t)
     {
         // Words that became something else are left out, so a note that was used up has nothing to show.
         var text = e.State is null ? Links.Remaining(e.Text) : e.Text;

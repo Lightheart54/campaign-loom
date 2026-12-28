@@ -1,4 +1,7 @@
 using CampaignLoom.Campaigns;
+using CampaignLoom.Modules.Sessions;
+using CampaignLoom.Modules.Sessions.AtTheTable;
+using CampaignLoom.Modules.Sessions.Debriefing;
 using Xunit;
 
 namespace CampaignLoom.Tests;
@@ -66,7 +69,7 @@ public class KnowledgeTests
     public void Claude_is_told_who_knows_each_fact(string line, params string[] knownBy)
     {
         var (c, bran, _, _) = Setup(knownBy);
-        foreach (var brief in new[] { Brief.Build(c, c.Sessions[0]), Brief.Interview(c, c.Sessions[0]), Brief.Ideation(c, bran) })
+        foreach (var brief in new[] { SessionBrief.Debrief(c, c.Sessions[0]), SessionBrief.Interview(c, c.Sessions[0]), Brief.Ideation(c, bran) })
         {
             Assert.Contains(line, brief);
             Assert.Contains("uses only what all the players know", brief);

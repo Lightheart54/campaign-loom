@@ -1,0 +1,15 @@
+@* Switches between preparing a session and running it. *@
+@if (Current is { } s)
+{
+    <nav class="switch" aria-label="View">
+        <a class="on" aria-current="page">Workspace</a>
+        <a href="@s.StepUrl(Campaign, "table")">At the table</a>
+    </nav>
+}
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    /// <summary>The session being looked at. Otherwise it is the newest one.</summary>
+    [Parameter] public IPage? Page { get; set; }
+
+    private Session? Current => Page as Session ?? Campaign.Sessions.MaxBy(s => s.Number);
+}

@@ -96,7 +96,7 @@ public static class ThreadEditor
     {
         // It is saved with its home, whichever page the GM changed it on.
         var flagged = new HashSet<CampaignThread>();
-        if (flag) Codifier.Flag(c, f.Id, null, flagged, []);
+        if (flag) Reviews.Flag(c, f.Id, null, flagged, []);
         var threads = new HashSet<IPage>(flagged) { EntryPages.Home(c, f) ?? t };
 
         var sessions = new HashSet<Session>();

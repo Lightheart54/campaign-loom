@@ -58,7 +58,7 @@ async Task<NextFolder?> Start(NextFolder? change)
     var standIn = places.Missing ? Directory.CreateTempSubdirectory("campaign-loom-none-").FullName : null;
     var library = standIn ?? places.Library;
     using var store = new CampaignStore(library);
-    if (copy is not null && builder.Configuration["TryAt"] is { Length: > 0 } point && !Throwaway.StartAt(store, copy.Slug, point))
+    if (copy is not null && builder.Configuration["TryAt"] is { Length: > 0 } point && !Module.All.Any(m => m.StartAt(store, copy.Slug, point)))
         throw new ArgumentException($"TryAt can't be {point}. See \"Trying things out\" in DESIGN.md.");
     builder.Services.AddSingleton(places);
     builder.Services.AddSingleton(store);
@@ -66,7 +66,8 @@ async Task<NextFolder?> Start(NextFolder? change)
     builder.Services.AddSingleton(new ThemeStore(settings, old: library));
     builder.Services.AddSingleton(new Features(settings, builder.Configuration));
     builder.Services.AddSingleton(new ClaudeSetup(settings, builder.Configuration));
-    builder.Services.AddSingleton<ClaudeCode>();
+    builder.Services.AddSingleton<IChatProvider, ClaudeCode>();
+    builder.Services.AddSingleton<Assistant>();
     // On Windows only this account can decrypt the sign-in. On a Mac the key is a file that only this account can read.
     builder.Services.AddDataProtection().SetApplicationName("CampaignLoom");
     foreach (var m in Module.All) m.Register(builder.Services, new(settings, Throwaway: copy is not null, builder.Configuration));

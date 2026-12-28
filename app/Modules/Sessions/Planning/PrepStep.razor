@@ -7,7 +7,7 @@
     <main class="page"><p>That session wasn't found. <a href="/">Go to your campaigns</a></p></main>
     return;
 }
-<SessionSheet Campaign="campaign" Session="session" Current="prep" Entry="@Entry" Brief="() => Brief.Prep(campaign, session)"
+<SessionSheet Campaign="campaign" Session="session" Current="prep" Entry="@Entry" Brief="() => SessionBrief.Prep(campaign, session)"
     Intro="Claude can draft scenes from your concept. Each one waits here until you use it." StartLabel="Draft the scenes" StartPrompt="Draft the scenes for this session."
     Placeholder="Ask about a scene" Added="The scenes are drafted for you to check." OnProposal="AddDrafts">
     <p class="quiet">What you put here is what you see at the table. @(!Setup.On || session.Concept is { Approved: true } ? "" : "Claude drafts better once the concept is approved.")</p>
@@ -94,7 +94,7 @@
 
     private int AddDrafts(string block)
     {
-        var scenes = Proposals.Scenes(campaign!, block);
+        var scenes = PlanProposals.Scenes(campaign!, block);
         if (scenes.Count == 0) return 0;
         // The newest draft is the one being talked about, so it takes the place of the last one.
         return Change(() => session!.SuggestedScenes = scenes) ? scenes.Count : 0;

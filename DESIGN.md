@@ -198,7 +198,7 @@ archived: true                        # only once the GM has put it away
 - Session steps and other chats don't see a brainstorm unless the GM adds it.
 - **A chat can be made a brainstorm** with one button. It copies the chat, and the chat stays on the PC as it was.
 - The update to format 3 changes only the number. It is a new format because an older app would report every part as an entry without its page.
-- The code is `Modules/Brainstorming/`. What Claude is told to do is in `Steps/brainstorm.md`.
+- The code is `Modules/Brainstorming/`. What Claude can see is in its `StormBrief.cs`, and what it is told to do is in `Steps/brainstorm.md`.
 
 ### Organize
 
@@ -429,7 +429,7 @@ Built on 2026-12-28. Two tabs, a sync, Obsidian or another program can change a 
   written, every open page reads the files again, and the GM is told to make the change again.
 - A change to several files is checked as a whole first. So a debrief is never saved by halves because one file was newer.
 - Only what was changed on the page is written. A newer version of anything else doesn't stand in the way.
-- What the GM types or taps during a session is applied to the session as it is in the files at that moment (`SessionPage.Change`), so it is hardly ever refused.
+- What the GM types or taps during a session is applied to the session as it is in the files at that moment (`Change` in `Modules/Sessions/SessionPage.cs`), so it is hardly ever refused.
 - Screens save with `Saver`, which shows a problem at the top of the page, or with `CampaignStore` if they have a better place to say it. Notes keep their own way: see "Links and notes".
 - It isn't a lock. Another program that writes in the same instant can still win.
 
@@ -541,13 +541,20 @@ Asked for by the GM on 2026-12-27: a GitHub action makes the release, `.github/w
 
 - **The GM starts it by hand, and it goes all the way**: tests on three systems, the installers, a try of each one, the release and the landing page. It isn't started by a merge,
   because a release can't be taken back once testers have it.
-- **Every installer is installed and used before it is published**, on a clean Windows PC and Macs of both kinds, with no other Git in reach. `installer/try.mjs` makes the example campaign in a
+- **Every installer is installed and used before it is published**, on a clean Windows PC or a Mac of its own kind, with no other Git in reach. `installer/try.mjs` makes the example campaign in a
   browser. The run also starts the app twice, quits it and starts it again.
 - What no run can try: the warnings about an unsigned installer, and signing in to Claude or GitHub.
 - The notes are `installer/notes/<version>.md` and then `every-release.md`, so they are reviewed in a pull request. It publishes a pre-release while this is an early test.
 - **It releases the example with the same version, just before the app**, also when the example hasn't changed. The GM asked for the two to stay in sync. If the example already has that version, it is left alone.
 - The access GitHub gives each run doesn't reach the example's repository. So there is one secret, `EXAMPLE_TOKEN`, which can only write to that one. Without it, the run stops before it builds anything.
-- A pull request does the same without publishing, so a change that breaks a release shows before it is merged.
+- **Pull requests build no installers**, only a release does. The GM asked for that on 2026-12-27. The cost is that a change that breaks an installer can go unnoticed until a release. A rehearsal, on any branch, finds it earlier.
+- **A release doesn't wait for the Apple-chip installer** (`apple-chip.yml`), also asked for that day. GitHub cancels a job that has waited 15 minutes or more for a free Mac, and that happened to
+  3 of the first 7 of those jobs, while Intel Macs were always free. It is a run of its own after the release, so it can be repeated alone, and a build that is really broken shows as failed.
+- So a release can lack that installer for a while. `installer/notes/write.sh` and `site.yml` leave out its download until the release has the file. Lines for the one case or the other start with
+  `<!-- with-apple-chip -->` or `<!-- without-apple-chip -->`.
+- The Mac tests run on an Intel Mac for the same reason. The Apple-chip app itself is only tried by its installer's run.
+- **The Mac tests take 6 to 7 minutes**, against 3 on Windows and 1 on Linux. Measured on 2026-12-28: that Mac does plain computing 4 times slower than the Linux one, and takes 20 to 35 ms to start
+  Git, against 1 to 2 ms. The tests start Git a lot. Turning Spotlight off hardly helped the whole run. The log names each test as it ends, and a test that takes over 3 minutes is stopped and named.
 
 ### The landing page
 
@@ -698,7 +705,11 @@ using the GM's own sign-in.
   write, it could create canon. The app sends it a brief and takes back proposals the GM confirms.
 - Each person who runs the app uses the Claude Code on their own PC, unmodified, with their own sign-in. The app never
   asks for, stores or passes on a sign-in. Anthropic doesn't let an app offer claude.ai login itself or send other people's
-  requests through one person's plan, so a hosted version would need API keys. Only `app/Chat/ClaudeCode.cs` would change.
+  requests through one person's plan, so a hosted version would need API keys. Only what is behind
+  `IChatProvider` would change.
+- **Every screen asks in one way**, since 2026-12-28: `Assistant` in `app/Chat/Assistant.cs`. It names the step, gives the brief, what was said before and the new message, each apart, and
+  doesn't know which AI answers. `ClaudeCode` is the only `IChatProvider` so far. Another one, such as a self-hosted model, goes behind the same interface.
+- What an AI needs to go on with a chat is saved with the name of that AI. Another one ignores it and starts from the messages, so a chat survives a change of AI.
 - The app has no sign-in, so it answers only requests addressed to this PC: `AllowedHosts` in `app/appsettings.json`. Without
   that, a website could point its own address at this PC and read a campaign through the GM's browser.
 
@@ -974,9 +985,16 @@ Decided by the GM on 2026-12-28: the app is one program made of modules, with a 
   shows when no module fills it. Modules don't use each other.
 - **Services** that a module needs are registered in its `Register`. They are there while it is off too, so it can be turned on without a restart.
 - **Tests** of one module are in `tests/Modules/<its folder>/`, so they can run on their own: `dotnet test tests --filter Modules.GitHub`.
-- **`ModuleTests` keeps this true.** It lists the few places where the core still uses a module. The list may only get shorter.
+- **`ModuleTests` keeps this true.** The core uses no module, and no module uses another.
 - The file format stays in the core, with the kinds of pages in it. So a campaign reads and syncs the same whatever is turned off.
 - It stays one project. Folders and the test do the job, and a project for each module would slow down every build and change.
+
+**Sessions** is one module with a folder for each part: `Planning`, `AtTheTable` and `Debriefing`. Decided by the GM on 2026-12-28.
+
+- What Claude is told in each step is in `SessionBrief.cs`.
+- Every link to a session goes to one address, and the module opens the step it is on.
+- With Sessions off, a campaign opens on a page with its name. Entries still say which session they are from, and a concept still follows the entries it uses.
+- Only the debrief confirms that something happened in play. Without it, the GM can still mark an entry canon before play.
 
 **Switches** are on the page Features, which the first page links to.
 
@@ -988,10 +1006,10 @@ Decided by the GM on 2026-12-28: the app is one program made of modules, with a 
 
 | Part | State |
 |:--|:--|
-| Brainstorming, with Organize | A module. The core still uses it in four places, mostly to tell Claude about it |
+| Brainstorming, with Organize | A module, with what Claude is told in it. The kind of page itself is in the core, because it is in the file format |
 | GitHub: syncing, importing and the sign-in | A module. Saving on this PC and its history are the core |
-| Claude | Has its own switch. It becomes a module once all screens reach it in one way: see "Where the chat runs" |
-| Planning, At the table and the debrief | Later. They share the session file and depend on each other the most |
+| Claude | Part of the core, with its own switch on the page Claude. All screens reach it in one way: see "Where the chat runs" |
+| Sessions: planning, At the table and the debrief | A module with one switch, because each works on what the one before it left in the session's file. The file itself is in the core |
 | Making, importing and copying campaigns | Later |
 
 ## Technology

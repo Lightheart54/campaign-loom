@@ -1,4 +1,7 @@
-namespace CampaignLoom.Campaigns;
+using CampaignLoom.Campaigns;
+using CampaignLoom.Modules.Sessions.Debriefing;
+
+namespace CampaignLoom.Modules.Sessions.Planning;
 
 /// <summary>The rules for planning a session: steps 1 to 3. Nothing here creates canon.</summary>
 public static class Planner
@@ -32,9 +35,6 @@ public static class Planner
     public static bool CanPickThreads(Session s) => s.Direction is { Confirmed: true };
     public static bool CanDraftConcept(Session s) => CanPickThreads(s) && s.Picks.Any(p => p.State == PickState.Picked);
 
-    public static IEnumerable<CampaignThread> PickedThreads(Campaign c, Session s) =>
-        c.Threads.Where(t => s.Picks.Any(p => p.Thread == t.Key && p.State == PickState.Picked));
-
     /// <summary>Adds a suggestion. One the GM already answered keeps the GM's answer.</summary>
     public static bool Suggest(Campaign c, Session s, string? thread, string? reason)
     {
@@ -62,7 +62,7 @@ public static class Planner
         if (string.IsNullOrWhiteSpace(text)) return false;
         var pieces = (s.Concept ??= new()).Pieces;
         if (pieces.Any(p => p.Text.Equals(text.Trim(), StringComparison.OrdinalIgnoreCase))) return false;
-        if (!PickedThreads(c, s).Any(t => t.Key == thread)) thread = null;
+        if (!s.PickedThreads(c).Any(t => t.Key == thread)) thread = null;
         s.Concept.Approved = false;
 
         if (pieces.FirstOrDefault(p => p.Id == replaces && p.Decision == Decision.Pending) is { } old)
@@ -120,7 +120,7 @@ public static class Planner
                 piece.Entry = fact.Id;
             }
             else if ((fact.State == state || state == FactState.Prepped && fact.State is FactState.Working or FactState.Canon) && fact.Text == piece.Text) continue;
-            else Codifier.Flag(c, fact.Id, null, touched, flagged);
+            else Reviews.Flag(c, fact.Id, null, touched, flagged);
 
             // Using it in a session doesn't make it less settled than the GM already said it is.
             if (state != FactState.Prepped || fact.State is not (FactState.Working or FactState.Canon)) (fact.State, fact.Early) = (state, false);

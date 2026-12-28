@@ -62,7 +62,7 @@ public sealed class BrainstormTests : IDisposable
         Assert.Empty(c.Errors);
         var read = Assert.Single(c.Brainstorms);
         Assert.Equal((b.Key, "What if Cass cut the rope herself?", "threads/ferry"), (read.Key, read.Title, read.StartedOn));
-        Assert.Equal([("What if **Cass** cut the rope herself?", "gm"), ("Then who paid her?", "claude"), ("Wren did.", "gm")], Brainstorms.Parts(read).Select(e => (e.Text, e.Source!)));
+        Assert.Equal([("What if **Cass** cut the rope herself?", "gm"), ("Then who paid her?", "claude"), ("Wren did.", "gm")], read.Parts().Select(e => (e.Text, e.Source!)));
         Assert.Equal([read], Links.Resolve(c, "What if Cass cut the rope herself?"));
         // The name the GM gave it stays.
         read.Title = "The rope";
@@ -87,7 +87,7 @@ public sealed class BrainstormTests : IDisposable
         Storm("threads/ferry", "Hm.", "claude:Wren took the oil. Nobody saw.");
         var c = Load();
         var b = c.Brainstorms[0];
-        var part = Brainstorms.Parts(b)[1];
+        var part = b.Parts()[1];
         var made = Journal.Promote(c, c.Threads.Single(t => t.Name == "wren"), part, 0, 18, FactState.Prepped).Made!;
         store.Save(c, b);
         store.Save(c, c.Threads.Single(t => t.Name == "wren"));
@@ -98,7 +98,7 @@ public sealed class BrainstormTests : IDisposable
         Assert.Equal(("Wren took the oil.", "claude", FactState.Prepped, "threads/wren"), (made.Text, made.Source, made.State, made.On[0]));
         // Claude is told the new version instead of the words, and only once.
         Assert.Equal("Nobody saw.", Brainstorms.Said(c.Brainstorms[0])[1].Text);
-        Assert.Single(ChatContext.For(c, c.Brainstorms[0]), p => p.Entry == made);
+        Assert.Single(StormBrief.For(c, c.Brainstorms[0]), p => p.Entry == made);
     }
 
     [Fact]
@@ -119,7 +119,7 @@ public sealed class BrainstormTests : IDisposable
         Storm("threads/ferry", "Cass did it.", "claude:Or Wren Tull did.");
         var c = Load();
         var b = c.Brainstorms[0];
-        var texts = ChatContext.For(c, b).Select(p => p.Text).ToList();
+        var texts = StormBrief.For(c, b).Select(p => p.Text).ToList();
         Assert.Contains("The rope was cut.", texts);
         Assert.Contains("Your notes on The empty ferry", texts);
         Assert.Contains("Cass was seen at dusk.", texts);
@@ -127,7 +127,7 @@ public sealed class BrainstormTests : IDisposable
         Assert.DoesNotContain("Cass has a twin.", texts);
         Assert.DoesNotContain("What Wren Tull is", texts);
 
-        var brief = Brief.Storm(c, b);
+        var brief = StormBrief.Storm(c, b);
         Assert.Contains("threads/cass: Cass Reed", brief);
         Assert.Contains("- Wren Tull [npc]", brief);
         Assert.DoesNotContain("Cass has a twin.", brief);
@@ -141,12 +141,12 @@ public sealed class BrainstormTests : IDisposable
         Storm("threads/ferry", "Cass did it.");
         var c = Load();
         var (b, cass, picks) = (c.Brainstorms[0], c.Threads.Single(t => t.Name == "cass"), new ChatPicks());
-        List<string> On(IPage p) => ChatContext.For(c, b, picks).Where(x => !x.Fixed && x.Page == p).Select(x => x.Text).ToList();
+        List<string> On(IPage p) => StormBrief.For(c, b, picks).Where(x => !x.Fixed && x.Page == p).Select(x => x.Text).ToList();
 
-        ChatContext.RemovePage(picks, cass, ChatContext.For(c, b, picks).Where(p => p.Page == cass));
+        ChatContext.RemovePage(picks, cass, StormBrief.For(c, b, picks).Where(p => p.Page == cass));
         Entry.New(c, cass, "Cass owes money.", "gm", FactState.Prepped);
         Assert.Empty(On(cass));
-        Assert.Contains("- Cass Reed [npc]", Brief.Storm(c, b, picks));
+        Assert.Contains("- Cass Reed [npc]", StormBrief.Storm(c, b, picks));
         ChatContext.RemovePage(picks, c.Threads.Single(t => t.Name == "ferry"), []);
         Assert.Empty(On(c.Threads.Single(t => t.Name == "ferry")));
 
@@ -188,7 +188,7 @@ public sealed class BrainstormTests : IDisposable
         b = c.Brainstorms[0];
         Assert.True(b.Archived);
         Assert.Equal([b], Links.Resolve(c, "Wren did it."));
-        Assert.Single(Brainstorms.Parts(b));
+        Assert.Single(b.Parts());
         Brainstorms.Say(c, b, "Or not.", "gm");
         store.Save(c, b);
         Assert.Equal(before, File.ReadAllText(file));
@@ -202,8 +202,8 @@ public sealed class BrainstormTests : IDisposable
         store.Save(c, Brainstorms.From(c, chat, "threads/cass"));
         var b = Assert.Single(Load().Brainstorms);
         Assert.Equal(("A chat about Cass Reed", "threads/cass"), (b.Title, b.StartedOn));
-        Assert.Equal(["Does it fit?", "**Fits with an explanation.** Only if she had help.", "Good."], Brainstorms.Parts(b).Select(e => e.Text));
-        Assert.Equal(["gm", "claude", "gm"], Brainstorms.Parts(b).Select(e => e.Source));
+        Assert.Equal(["Does it fit?", "**Fits with an explanation.** Only if she had help.", "Good."], b.Parts().Select(e => e.Text));
+        Assert.Equal(["gm", "claude", "gm"], b.Parts().Select(e => e.Source));
         Assert.Equal(3, chat.Messages.Count);
     }
 
@@ -220,8 +220,8 @@ public sealed class BrainstormTests : IDisposable
         part = c.Brainstorms[0].Entries[0];
         Assert.Contains(part, EntryPages.On(c, c.Threads.Single(t => t.Name == "wren")));
         Assert.True(ThreadEditor.ChangeNote(c.Brainstorms[0], part, part.Text, true));
-        Assert.Empty(Brainstorms.Parts(c.Brainstorms[0]));
+        Assert.Empty(c.Brainstorms[0].Parts());
         Assert.True(ThreadEditor.ChangeNote(c.Brainstorms[0], part, part.Text));
-        Assert.Single(Brainstorms.Parts(c.Brainstorms[0]));
+        Assert.Single(c.Brainstorms[0].Parts());
     }
 }

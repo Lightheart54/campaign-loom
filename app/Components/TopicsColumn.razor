@@ -18,22 +18,7 @@
     }
     @if (problem is not null) { <p class="warn" role="alert">@problem</p> }
 
-    @if (Newest is { } s)
-    {
-        @Group($"Session {s.Number}", true, @<text>
-            @Leaf(s, "Session prep as a whole")
-            @Plan()
-        </text>)
-    }
-    else { @Group("Sessions", true, @<text>@Plan()</text>) }
-    @if (Campaign.Sessions.Count > 1)
-    {
-        @Group("Earlier sessions", false, @<text>
-            @foreach (var old in Campaign.Sessions.Where(x => x != Newest).OrderByDescending(x => x.Number)) { @Leaf(old, old.Title == $"Session {old.Number}" ? old.Title : $"{old.Number}. {old.Title}") }
-        </text>)
-    }
-
-    <CascadingValue Value="this" IsFixed="true"><Slot At="Place.Topics" Campaign="Campaign" Page="Page" /></CascadingValue>
+    <CascadingValue Value="this" IsFixed="true"><Slot At="Place.FirstTopics" Campaign="Campaign" Page="Page" /><Slot At="Place.Topics" Campaign="Campaign" Page="Page" /></CascadingValue>
 
     @foreach (var g in Topics.Own(Campaign))
     {
@@ -105,8 +90,6 @@
     private string name = "", type = ThreadType.Story;
     private string? problem, renaming, over, dragged, folder;
 
-    private Session? Newest => Campaign.Sessions.MaxBy(s => s.Number);
-
     protected override void OnInitialized() => flipped = Remembered.Flipped(Campaign);
 
     private bool IsOpen(string group, bool usual) => flipped.Contains(group) != usual;
@@ -121,10 +104,6 @@
     public RenderFragment Leaf(IPage p, string text, string? inFolder = null) =>
         @<a class="@($"leaf {Tints.Class(p)}")" style="@Tints.Style(p)" @key="p.Key" href="@p.Url(Campaign)" title="@text" aria-current="@(p.Key == Page?.Key ? "page" : null)" draggable="@(p is CampaignThread or Entry ? "true" : "false")"
             @ondragstart="() => (dragged, folder) = (p.Key, null)" @ondragend="Done" @ondrop="() => Drop(inFolder, p.Key)" @ondrop:stopPropagation="true" @ondragover:preventDefault="true">@text</a>;
-
-    private RenderFragment Plan() => @<text>
-        @if (Planner.Next(Campaign) is { } next) { <button type="button" class="leaf new" @onclick="() => Start(next)">+ Plan Session @next.Number</button> }
-    </text>;
 
     private void Flip(string group)
     {
@@ -142,9 +121,8 @@
         if (Save()) adding = null;
     }
 
-    private void Start(Session s) => Make(s);
-
-    private void Make(IPage page)
+    /// <summary>Saves a new page and opens it.</summary>
+    public void Make(IPage page)
     {
         if (string.IsNullOrWhiteSpace(page.Title)) return;
         if (!Store.Create(Campaign, page)) { problem = $"{page.Key}.md already exists but couldn't be read. Fix or move that file, then try again."; return; }
