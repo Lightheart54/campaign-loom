@@ -67,6 +67,7 @@ public sealed class PageTests : IDisposable
 
         var html = await Render(page, new() { ["Slug"] = "my game", ["SessionId"] = "s1" });
         Assert.Contains("href=\"/\"", html);
+        Assert.Contains("class=\"home-icon\"", html);
         Assert.Contains("At the table", html);
         Assert.DoesNotContain("wasn't found", html);
     }
@@ -178,6 +179,7 @@ public sealed class PageTests : IDisposable
         foreach (var state in FactState.All) Assert.Equal(state != FactState.Retired, html.Contains($"A {state} fact"));
         Assert.Contains("Show 1 dropped", html);
         Assert.Contains("href=\"/\"", html);
+        Assert.Contains("class=\"home-icon\"", html);
         Assert.Contains("href=\"/t/my%20game/a\"", html);
         Assert.Equal(type == ThreadType.Pc, html.Contains("<dt>Player<"));
         Assert.Contains("wasn&#x27;t found", (await Render(typeof(ThreadPage), new() { ["Slug"] = "my game", ["Name"] = "nobody" })).Replace("wasn't", "wasn&#x27;t"));

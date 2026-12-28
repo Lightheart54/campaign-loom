@@ -360,6 +360,10 @@ records what happened in play.
 
 The mockups in `docs/mockups/` are the reference for both screens.
 
+**The app's name and icon**, asked for by the GM on 2026-12-28, are at the top of the first page. The icon is also at the right end of a campaign's
+top bar and At the table, where it goes back to the first page, and on the browser tab and the page that says the app has stopped. It keeps its own colors in every theme. `app/wwwroot/icon.svg`
+is a copy of `installer/campaign-loom.svg`, and so is `site/icon.svg`, so change all three together.
+
 **The workspace** has four parts. Threads and sessions use the same layout. A brainstorm has no chat beside it, because Claude answers in it. What Claude can see is there instead.
 
 - *Topics*, on the left. The GM makes and names folders, and drags pages into them. A page sits in one folder. Anything

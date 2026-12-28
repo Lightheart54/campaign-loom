@@ -28,6 +28,7 @@
     <a class="sync" href="@Urls.ColorsUrl(Nav)" title="Colors" aria-label="Colors"><MudIcon Icon="@Icons.Material.Outlined.Palette" Size="Size.Small" /></a>
     <a class="sync" href="@Urls.GuideUrl(Nav)" title="Guide" aria-label="Guide"><MudIcon Icon="@Icons.Material.Outlined.HelpOutline" Size="Size.Small" /></a>
     @if (Current is { } now) { <a class="now" href="@now.Url(Campaign)">@Doing(now)</a> }
+    <HomeIcon />
 </header>
 
 @code {
