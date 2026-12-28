@@ -1,0 +1,88 @@
+@font-face{font-family:Alegreya;src:url(fonts/alegreya-latin-wght-normal.woff2) format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:"Alegreya Sans";src:url(fonts/alegreya-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Alegreya Sans";src:url(fonts/alegreya-sans-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{color-scheme:dark;--bg:#101516;--panel:#182022;--line:#334043;--ink:#e3e9e8;--quiet:#a9b9b9;--teal:#4dd5d5;--dark:#062324}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.5 "Alegreya Sans","Segoe UI",system-ui,sans-serif;font-variant-numeric:lining-nums;overflow-x:clip}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0}
+h1,h2,h3{font-family:Alegreya,Palatino,Georgia,serif;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(40px,5.2vw,64px);font-weight:700}
+h2{font-size:clamp(32px,3.6vw,46px);font-weight:700}
+h3{font-size:26px;font-weight:700}
+a{color:var(--teal);text-underline-offset:3px}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px;border-radius:4px}
+img{display:block;max-width:100%;height:auto}
+.band{padding:clamp(56px,7vw,104px) max(5vw,20px)}
+.in{max-width:1200px;margin:auto}
+.lead{color:var(--quiet);max-width:62ch;margin-top:16px}
+header{position:absolute;inset:0 0 auto;padding:22px max(5vw,20px);z-index:1}
+header .in{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px}
+header a{color:var(--ink);text-decoration:none;padding:6px 0}
+header a:hover{text-decoration:underline}
+.brand{display:flex;align-items:center;gap:10px;font:700 24px Alegreya,Georgia,serif;margin-right:auto}
+.brand img{width:34px}
+.hero{padding-block:0;overflow:clip}
+.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:4vw;align-items:center;height:max(640px,min(100vh,860px))}
+.hero p{margin-top:22px;max-width:46ch;font-size:21px}
+.hero figure{align-self:start;padding-top:84px}
+.hero svg{display:block;width:100%;height:auto;overflow:visible}
+.names text{font:700 19px "Alegreya Sans","Segoe UI",sans-serif}
+.get{display:inline-block;margin-top:30px;padding:14px 26px;border-radius:10px;background:var(--teal);color:var(--dark);font-weight:700;font-size:20px;text-decoration:none}
+.get:hover{background:#7be3e3}
+.hero .small,.small{font-size:17px;color:var(--quiet);margin-top:14px}
+#how{background:var(--panel)}
+.states{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));color:#12191a}
+.states li{padding:34px clamp(18px,2.4vw,40px) 40px;display:grid;grid-template-rows:auto auto 1fr;gap:10px}
+.states,.steps,.plain{list-style:none;padding:0}
+.states q{quotes:none;font:500 21px/1.35 Alegreya,Georgia,serif;margin-top:18px;align-self:end}
+.idea{background:#c3a6ff}.prep{background:#f0c078}.working{background:#8fe0a8}.canon{background:#4dd5d5}
+.row{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,80px);align-items:center;margin-top:clamp(56px,7vw,96px)}
+.row.flip{grid-template-columns:minmax(0,6fr) minmax(0,5fr)}.row.flip>.shot{order:-1}
+.row p,.wide p{margin-top:14px;max-width:56ch}
+.shot{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.wide{margin-top:clamp(56px,7vw,96px)}.wide .shot{margin-top:28px}
+.ai{background:#e9efee;color:#12191a}
+.ai .lead,.ai .small{color:#44524f}
+.ai a{color:#0d5c61}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,5vw,72px);margin-top:44px}
+.plain{margin-top:14px}
+.plain li{padding:11px 0;border-top:1px solid #b9c6c4}
+.pledge{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,72px);align-items:center;margin-top:56px}
+.pledge p+p{margin-top:14px}
+.draft{border-radius:3%/5%}
+.down{background:var(--teal);color:var(--dark)}
+.down a:not(.get){color:var(--dark)}
+.down .get{background:var(--dark);color:#fff}.down .get:hover{background:#0f3d3f}
+.down .small{color:var(--dark)}
+.down .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,72px)}
+.steps{counter-reset:s}
+.steps li{counter-increment:s;position:relative;padding:0 0 26px 58px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:-7px;font:700 40px/1 Alegreya,Georgia,serif}
+.steps b{display:block;font-size:21px}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px clamp(28px,5vw,72px);margin-top:40px}
+dt{font:700 23px/1.2 Alegreya,Georgia,serif}dd{margin-top:8px;color:var(--quiet);max-width:58ch}
+footer{border-top:1px solid var(--line);padding:32px max(5vw,20px);color:var(--quiet);font-size:17px}
+footer nav{display:flex;flex-wrap:wrap;gap:4px 26px;margin-bottom:14px}footer nav a{padding:6px 0}
+@media(max-width:900px){
+.hero .in{height:auto;grid-template-columns:minmax(0,1fr);padding-top:112px;gap:0}
+.hero figure{padding-top:20px;margin-bottom:-40px;max-width:560px}
+.states{grid-template-columns:repeat(2,minmax(0,1fr))}
+.row,.row.flip,.two,.pledge,.down .in,dl{grid-template-columns:minmax(0,1fr)}
+.row.flip>.shot{order:0}
+}
+@media(max-width:560px){.states{grid-template-columns:minmax(0,1fr)}.states li{padding-block:24px 28px}header a:not(.brand){display:none}}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px clamp(28px,4vw,56px);margin-top:44px}
+.cols p{margin-top:10px}
+.more{display:inline-block;margin-top:36px;font-weight:700;font-size:21px}
+.top{padding-top:140px;padding-bottom:clamp(40px,5vw,64px)}
+.jump{display:flex;flex-wrap:wrap;gap:10px;margin-top:32px}
+.jump a{padding:9px 18px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);text-decoration:none}
+.jump a:hover{border-color:var(--teal)}
+.part{padding-block:clamp(48px,6vw,84px)}
+.part:nth-of-type(even){background:var(--panel)}.part:nth-of-type(even) .shot{background:var(--bg)}
+.part .row,.part .wide{margin-top:0}
+.part h2{font-size:clamp(30px,3.2vw,40px)}
+.part ul:not(.plain){margin-top:14px;padding-left:22px}.part li+li{margin-top:6px}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){header a.keep{display:inline!important}}
