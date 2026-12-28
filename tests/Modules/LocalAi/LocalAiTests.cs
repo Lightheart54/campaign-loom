@@ -105,6 +105,18 @@ public sealed class LocalAiTests : IDisposable
         Assert.Equal("Two ideas.", (string?)server.Asked[1].Body["messages"]![2]!["content"]);
     }
 
+    [Theory]
+    [InlineData("[{\"text\":\"It rang.\",\"thread\":null}]", "Here is my suggestion.")]
+    [InlineData("[]", null), InlineData("null", null)]
+    public async Task A_model_that_writes_only_the_block_still_says_something(string block, string? shown)
+    {
+        Says(Line("```propose\n[]\n```"));
+        Says(Line($"{{\"propose\":{block}}}"));
+        var last = (await Send(new("Help.", "", "Write it up.") { Form = Form }))[^1];
+        if (shown is null) Assert.Contains("without an answer", Assert.IsType<ChatFailed>(last).Message);
+        else Assert.Equal(shown, Proposals.Split(Assert.IsType<ChatDone>(last).Text).Text);
+    }
+
     [Fact]
     public async Task When_only_the_block_is_used_it_is_the_only_question()
     {

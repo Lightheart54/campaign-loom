@@ -773,6 +773,7 @@ Asked for by the GM on 2026-12-28, for version 0.3: a GM can use a model on thei
   after the app has loaded the model with enough room, because LM Studio by itself gives it half.
 - **In a chat, a local model is asked twice**: for the reply, and then for the block that belongs to it, held to the form. Asked for both at once, Gemma's replies often broke off in the middle, and
   ideas were often in the reply but not in the block. Without a form, the block itself was wrong in 1 to 5 of 14 answers. A screen that uses only the block asks only for that.
+  A model that writes only the block in its reply gets a short sentence in its place, because an empty message would look like nothing happened.
 - The choice is in `local-ai.json` with the app's own settings, and the page is `/local-ai`.
 - **Screens and saved ideas say which AI it was**, by a short name such as Gemma 4. A new screen uses `ChosenAi.Name` for the one that answers now, and `Entry.Writer` or `Session.WriterOf` for what was written earlier.
 - What another AI wrote has `source: claude`, like Claude's, and its name in `ai`. An older app reads any other source as the GM's own words, so it couldn't be there. In a session, `ai` is a list at the top
