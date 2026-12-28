@@ -19,7 +19,7 @@
                 else
                 {
                     var (fit, text) = Proposals.Fit(m.Text);
-                    @if (fit is not null) { <p><span class="@($"fit {fit}")">@(fit switch { "fits" => "Fits", "explain" => "Fits with an explanation", _ => "Breaks something" })</span></p> }
+                    @if (fit is not null) { <p><span class="@($"fit {fit}")">@Proposals.FitLabel(fit)</span></p> }
                     <Rich Small="true" Campaign="Campaign" Text="@text" />
                 }
                 @if (m.Proposed > 0) { <p class="quiet">@string.Format(Added, m.Proposed)</p> }
@@ -56,6 +56,10 @@
             </section>
         }
         @if (error is not null) { <Problem>@error</Problem> }
+        @if (OnBrainstorm.HasDelegate && chat.Messages.Count > 0 && !busy)
+        {
+            <p class="quiet"><button type="button" class="link" title="Copies this chat to a new brainstorm, which is saved with the campaign" @onclick="() => OnBrainstorm.InvokeAsync(chat)">Make this chat a brainstorm</button></p>
+        }
     </div>
     @if (Used.Count > 0)
     {
@@ -81,6 +85,8 @@
     [Parameter] public CampaignThread? Thread { get; set; }
     /// <summary>The chat got its name from its first message.</summary>
     [Parameter] public EventCallback OnNamed { get; set; }
+    /// <summary>The GM wants to keep this chat, as a brainstorm.</summary>
+    [Parameter] public EventCallback<ChatLog> OnBrainstorm { get; set; }
     /// <summary>Shown above the chat.</summary>
     [Parameter] public RenderFragment? Top { get; set; }
     [Parameter, EditorRequired] public string Intro { get; set; } = "";

@@ -18,6 +18,8 @@ public static class Updates
         _ => { },
         // Format 2 made stat blocks, maps, handouts and rules kinds of entry.
         f => { KindsOfEntry.FreeNames(f); KindsOfEntry.Convert(f); },
+        // Format 3 added brainstorms. An older campaign has none, so only the number changes.
+        _ => { },
     ];
 
     /// <summary>

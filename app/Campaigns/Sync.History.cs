@@ -78,9 +78,9 @@ public sealed partial class Sync
     }
 
     /// <summary>
-    /// Only pages, entries, sessions and pictures. Going back in campaign.md or the folder list would change the campaign as a whole.
+    /// Only pages, entries, sessions, brainstorms and pictures. Going back in campaign.md or the folder list would change the campaign as a whole.
     /// </summary>
-    private static bool CanGoBack(string path) => path.StartsWith("images/") || path.EndsWith(".md") && new[] { "threads/", "entries/", "sessions/" }.Any(path.StartsWith);
+    private static bool CanGoBack(string path) => path.StartsWith("images/") || path.EndsWith(".md") && CampaignStore.Kinds.Any(k => path.StartsWith(k + "/"));
 
     /// <summary>What the GM can go back to in one file: how it was before a save, and after it. Null if there is nothing to go back to.</summary>
     public WayBack? Ways(Campaign c, string save, string path)
@@ -152,11 +152,11 @@ public sealed partial class Sync
     {
         static string Count(int n, string one, string many) => $"{n} {(n == 1 ? one : many)}";
         var parts = files.GroupBy(f => f.Path.Split('/') is [var folder, _, ..] ? folder : "").Select(g => (g.Key, N: g.Count()))
-            .GroupBy(g => g.Key switch { "entries" => 0, "threads" => 1, "sessions" => 2, "images" => 3, _ => 4 }, g => g.N).OrderBy(g => g.Key)
+            .GroupBy(g => g.Key switch { "entries" => 0, "threads" => 1, "sessions" => 2, "brainstorms" => 3, "images" => 4, _ => 5 }, g => g.N).OrderBy(g => g.Key)
             .Select(g => (g.Key, N: g.Sum())).Select(g => g.Key switch
             {
                 0 => Count(g.N, "entry", "entries"), 1 => Count(g.N, "page", "pages"), 2 => Count(g.N, "session", "sessions"),
-                3 => Count(g.N, "picture", "pictures"), _ => Count(g.N, "other file", "other files"),
+                3 => Count(g.N, "brainstorm", "brainstorms"), 4 => Count(g.N, "picture", "pictures"), _ => Count(g.N, "other file", "other files"),
             }).ToList();
         return parts.Count switch { 0 => "Nothing changed", 1 => parts[0], _ => $"{string.Join(", ", parts.SkipLast(1))} and {parts[^1]}" };
     }

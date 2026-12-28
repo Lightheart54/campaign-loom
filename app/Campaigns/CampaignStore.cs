@@ -12,7 +12,10 @@ public sealed class CampaignStore : IDisposable
     /// The version of the file format this app reads and writes. A campaign says which one it has in campaign.md. Raise it only when an
     /// older app would misread or damage the files, and add the step that updates older campaigns to <see cref="Updates"/>: see "The format number" in DESIGN.md.
     /// </summary>
-    public const int Format = 2;
+    public const int Format = 3;
+
+    /// <summary>The folders that hold the markdown files of a campaign.</summary>
+    public static readonly string[] Kinds = ["threads", "sessions", "brainstorms", "entries"];
 
     /// <summary>What to tell the GM about a campaign that is in a format this app doesn't know.</summary>
     public const string Newer = "It was saved by a newer version of Campaign Loom. Update Campaign Loom on this PC to open it.";
@@ -98,6 +101,12 @@ public sealed class CampaignStore : IDisposable
                 (s.Key, s.Body) = (key, body);
                 campaign.Sessions.Add(s);
             });
+            Read<Brainstorm>(campaign, "brainstorms", (b, key, body) =>
+            {
+                if (b.Type != "brainstorm") throw new InvalidDataException($"unknown brainstorm type '{b.Type}'");
+                (b.Key, b.Body) = (key, body);
+                campaign.Brainstorms.Add(b);
+            });
             ReadTopics(campaign);
             var entries = new List<Entry>();
             Read<Entry>(campaign, "entries", (e, key, body) =>
@@ -130,7 +139,7 @@ public sealed class CampaignStore : IDisposable
             home = now;
         }
         if (home is null) return $"its page '{first}' wasn't found";
-        if (home is Campaigns.Session && e.State is not null and not FactState.Retired) return "an idea, prep or canon has to be on a thread, not on a session";
+        if (EntryPages.OnlyWords(home) && e.State is not null and not FactState.Retired) return $"an idea, prep or canon has to be on a thread, not on a {Links.Label(home).ToLowerInvariant()}";
         home.Entries.Add(e);
         return null;
     }
@@ -148,6 +157,7 @@ public sealed class CampaignStore : IDisposable
             if (page is Entry entry) page = EntryPages.Home(c, entry) ?? throw new IOException($"{entry.Id} isn't in this campaign anymore.");
             foreach (var e in page.Entries) SaveEntry(c, page, e);
             if (page is Unplaced) return;
+            Directory.CreateDirectory(Path.GetDirectoryName(PathFor(c, page.Key))!);
             // The notes may have been saved since this page was loaded, so the file has the latest.
             var path = PathFor(c, page.Key);
             var body = File.Exists(path) ? Split(File.ReadAllText(path)).Body : page.Body;
@@ -262,13 +272,13 @@ public sealed class CampaignStore : IDisposable
         catch (Exception e) when (e is InvalidDataException or YamlDotNet.Core.YamlException) { return false; }
     }
 
-    /// <summary>Copies threads, sessions and entries aside so a codify or an approval can be undone by hand.</summary>
+    /// <summary>Copies every page and entry aside so a codify or an approval can be undone by hand.</summary>
     public string Backup(Campaign c)
     {
         lock (gate)
         {
             var target = Path.Combine(c.Folder, ".studio", "backups", DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
-            foreach (var kind in new[] { "threads", "sessions", "entries" })
+            foreach (var kind in Kinds)
             {
                 var from = Path.Combine(c.Folder, kind);
                 if (!Directory.Exists(from)) continue;

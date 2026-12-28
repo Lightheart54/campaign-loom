@@ -74,7 +74,7 @@ public sealed class Copies(CampaignStore store, Sync sync)
     /// <summary>The text of the campaign.md in a copy, or null if it has none. Throws if this isn't a copy of a campaign.</summary>
     internal static string? About(ZipArchive zip)
     {
-        if (!zip.Entries.Any(e => e.FullName == "campaign.md" || new[] { "threads/", "sessions/", "entries/" }.Any(e.FullName.StartsWith)))
+        if (!zip.Entries.Any(e => e.FullName == "campaign.md" || CampaignStore.Kinds.Any(k => e.FullName.StartsWith(k + "/"))))
             throw new Sync.GitException("This isn't a copy of a campaign.");
         if (zip.GetEntry("campaign.md") is not { } about) return null;
         if (about.Length > 1_000_000) throw new Sync.GitException("This isn't a copy of a campaign.");

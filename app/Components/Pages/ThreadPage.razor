@@ -25,7 +25,7 @@
         <ConnectedColumn @key="thread.Key" Campaign="campaign" Page="thread" OnChat="Include" InChat="@(key => chats?.Has(key) == true)" />
     </Side>
     <Chat>
-        <Chats @ref="chats" @key="thread.Key" Campaign="campaign" Thread="thread" First="@($"thread-{thread.Name}")" Main="@(thread.IsLiving ? "This thread" : "This page")" Step="ideate"
+        <Chats @ref="chats" @key="thread.Key" Campaign="campaign" Thread="thread" Page="thread" First="@($"thread-{thread.Name}")" Main="@(thread.IsLiving ? "This thread" : "This page")" Step="ideate"
             Intro="Think out loud with Claude about this. The list above is all it sees, and you can change it."
             StartLabel="Explore this" StartPrompt="Help me explore this. What possibilities do you see?"
             Placeholder="@(thread.IsLiving ? "Ask about this thread" : "Ask about this page")" Added="{0} to consider below." OnKeep="Keep" />

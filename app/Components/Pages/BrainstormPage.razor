@@ -1,0 +1,170 @@
+@page "/b/{Slug}/{Name}"
+@inherits CampaignPage
+@inject ClaudeCode Claude
+@inject IWebHostEnvironment Env
+@inject IJSRuntime Js
+
+@if (campaign is null || storm is null)
+{
+    <main class="page"><p>That brainstorm wasn't found. <a href="@(campaign?.Url() ?? "/")">Go back</a></p></main>
+    return;
+}
+<PageTitle>@storm.Title</PageTitle>
+<Workspace Campaign="campaign" Page="storm" @key="campaign.Slug">
+    <Sheet>
+        <div @key="storm.Key" class="stack">
+            <div class="storm-head">
+                <h1>@storm.Title</h1>
+                @if (storm.Archived) { <span class="quiet">Archived</span> }
+                @if (storm != unsaved) { <Btn Disabled="@(cancel is not null)" OnClick="Archive">@(storm.Archived ? "Bring back" : "Archive")</Btn> }
+            </div>
+            @if (problem is not null) { <Problem>@problem</Problem> }
+            @if (storm != unsaved) { <PageDetails Campaign="campaign" Page="storm" /> }
+            else { <p class="quiet">@(campaign.Find(storm.StartedOn) is { } from ? $"Started on {from.Title}, but it can go anywhere." : "Write whatever comes up.") You put things in their place afterwards. It is saved once you add something.</p> }
+            <JournalPanel Campaign="campaign" Page="storm" Open="@Entry" OnAsk="Ask" Asking="@(cancel is not null)" OnAdded="Settle">
+                <Below>
+                    @if (cancel is not null)
+                    {
+                        <MudPaper Elevation="0" Class="card entry claudes" role="status">
+                            <div class="entry-head"><h3>Claude</h3><button type="button" class="link" @onclick="() => cancel.Cancel()">Stop</button></div>
+                            @if (partial.Length == 0) { <span class="quiet">Thinking…</span> } else { <Rich Small="true" Campaign="campaign" Text="@partial" /> }
+                        </MudPaper>
+                    }
+                    @if (error is not null) { <Problem>@error Your words are saved here, so you can ask again.</Problem> }
+                    <div class="stream-end" @ref="end"></div>
+                </Below>
+            </JournalPanel>
+        </div>
+    </Sheet>
+    <Side>
+        <ContextList @key="storm.Key" Campaign="campaign" Storm="storm" Picks="picks" Busy="@(cancel is not null)" Started="@storm.Entries.Any(e => e.Source == "claude")" OnChange="SavePicks" />
+        <p class="quiet">Pages join as you name them. Claude sees nothing until you ask, and you can brainstorm without it.</p>
+        <h2>Came out of this</h2>
+        @foreach (var e in Brainstorms.CameOut(campaign, storm))
+        {
+            <MudPaper Elevation="0" Class="conn" @key="e.Id">
+                <div class="conn-head"><StateChip State="@e.State" /><a href="@Urls.EntryUrl(campaign, e)">Open</a></div>
+                <p>@Links.Said(e.Text)</p>
+                <p class="quiet">On @string.Join(", ", EntryPages.Of(campaign, e).Select(p => p.Title).DefaultIfEmpty("no page yet"))</p>
+            </MudPaper>
+        }
+        @if (Brainstorms.CameOut(campaign, storm).Count == 0) { <p class="quiet">Nothing yet. Select any words to make them an idea, prep or canon.</p> }
+    </Side>
+</Workspace>
+
+@code {
+    /// <summary>The file name, or "new" for one that has no file yet.</summary>
+    [Parameter] public string Name { get; set; } = "";
+    /// <summary>The page a new one starts from.</summary>
+    [SupplyParameterFromQuery(Name = "from")] public string? FromKey { get; set; }
+    /// <summary>The file name of the part to show.</summary>
+    [SupplyParameterFromQuery(Name = "entry")] public string? Entry { get; set; }
+
+    private Brainstorm? storm, unsaved;
+    private ChatPicks picks = new();
+    private string? startedFrom, picksOf, seen, error, problem;
+    private string partial = "";
+    private CancellationTokenSource? cancel;
+    private ElementReference end;
+
+    protected override void Reload()
+    {
+        base.Reload();
+        if (campaign is null) { storm = null; return; }
+        if (Name == "new")
+        {
+            if (unsaved is null || startedFrom != FromKey) (unsaved, startedFrom) = (Brainstorms.New(campaign, FromKey), FromKey);
+            storm = campaign.Brainstorms.FirstOrDefault(b => b.Key == unsaved.Key);
+            if (storm is null) campaign.Brainstorms.Add(storm = unsaved);
+        }
+        else (storm, unsaved) = (campaign.Brainstorms.FirstOrDefault(b => b.Name.Equals(Name, StringComparison.OrdinalIgnoreCase)), null);
+        if (storm is null || storm.Key == picksOf) return;
+        // Another brainstorm was opened, so an answer to the one before has no place here.
+        cancel?.Cancel();
+        (picksOf, error, problem, partial) = (storm.Key, null, null, "");
+        picks = ChatLog.Load(campaign.Folder, Brainstorms.Log(storm)).Picks;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (storm is null || seen == storm.Key) return;
+        seen = storm.Key;
+        // It opens where the GM left off, unless they came for one part of it.
+        if (Entry is null && storm.Entries.Count > 0) await Js.InvokeVoidAsync("studio.follow", end, true);
+    }
+
+    /// <summary>Gives a new one its own address, once it has a file.</summary>
+    private void Settle()
+    {
+        if (Name == "new") Nav.NavigateTo(storm!.Url(campaign!), replace: true);
+    }
+
+    /// <summary>Puts it away, or takes it out again. Nothing in it changes.</summary>
+    private void Archive()
+    {
+        problem = null;
+        storm!.Archived = !storm.Archived;
+        try { Store.Save(campaign!, storm); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            storm.Archived = !storm.Archived;
+            problem = $"Not saved: {e.Message}";
+        }
+    }
+
+    private void SavePicks() => new ChatLog { Picks = picks }.Save(campaign!.Folder, Brainstorms.Log(storm!));
+
+    private async Task Ask()
+    {
+        if (cancel is not null || storm is null) return;
+        var (asked, mine) = (storm.Key, new CancellationTokenSource());
+        (cancel, error, partial) = (mine, null, "");
+        // Everything is sent again each time, so Claude always works from the parts as they are now, also after the GM changed or dropped one.
+        var said = Brainstorms.Said(storm);
+        var text = said is [.., { Role: "gm" } last] ? last.Text : "Keep going. What else do you see in this?";
+        if (said is [.., { Role: "gm" }]) said.RemoveAt(said.Count - 1);
+        var prompt = ClaudeCode.Again(Brief.Storm(campaign!, storm, picks), said, text);
+        try
+        {
+            var instructions = await File.ReadAllTextAsync(Path.Combine(Env.ContentRootPath, "Steps", "brainstorm.md"));
+            await foreach (var e in Claude.Send(prompt, instructions, campaign!.Folder, null, mine.Token))
+            {
+                // The GM may have left while this was on its way.
+                if (mine.IsCancellationRequested) break;
+                switch (e)
+                {
+                    case ChatText t: partial += t.Text; break;
+                    case ChatFailed f: error = f.Message; break;
+                    case ChatDone d: Add(asked, d.Text); break;
+                }
+                StateHasChanged();
+                await Js.InvokeVoidAsync("studio.follow", end);
+            }
+        }
+        catch (JSDisconnectedException) { }
+        finally
+        {
+            if (cancel == mine) (cancel, partial) = (null, "");
+        }
+    }
+
+    private void Add(string asked, string reply)
+    {
+        // The files may have changed since the question, so this starts from what is there now.
+        var c = Store.Load(Slug);
+        if (c?.Brainstorms.FirstOrDefault(b => b.Key == asked) is not { } b) { error = "This brainstorm's file is gone, so the answer wasn't saved."; return; }
+        try
+        {
+            if (Brainstorms.Say(c, b, Proposals.Cut(reply).Text, "claude") is null) { error = "Claude's answer was empty."; return; }
+            Store.Save(c, b);
+            Reload();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { error = $"Claude's answer wasn't saved. {e.Message}"; }
+    }
+
+    public override void Dispose()
+    {
+        cancel?.Cancel();
+        base.Dispose();
+    }
+}

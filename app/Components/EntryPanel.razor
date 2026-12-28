@@ -17,7 +17,7 @@
         @if (Entry.Review) { <p class="warn">Something this was built on changed. <button type="button" class="link" @onclick="StillTrue">Still true</button></p> }
         <div class="own-row" role="group" aria-label="Status">
             <span class="quiet">Status</span>
-            @if (EntryPages.Home(Campaign, Entry) is Session) { <span class="quiet">Put it on a thread, character or place first.</span> }
+            @if (EntryPages.OnlyWords(EntryPages.Home(Campaign, Entry))) { <span class="quiet">Put it on a thread, character or place first.</span> }
             else if (Entry.Settled) { <span class="quiet">Established in play, so only a debrief can change it.</span> }
             else
             {

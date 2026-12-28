@@ -71,7 +71,7 @@ and the player recap had to leave it out. So there are two exports: a GM brief a
 library/<campaign>/     its own private Git repository
   campaign.md
   topics.md             the folders in the left column
-  sessions/   threads/   entries/   images/
+  sessions/   threads/   brainstorms/   entries/   images/
 ```
 
 `library/` stands for the campaigns folder, wherever it is: see "Where things are kept". Each campaign in it is its own
@@ -165,13 +165,47 @@ was: threads/reedback   # only if it was a page before format 2
 - Undoing only a removed page on the Sync page brings the page back beside its entry. Nothing is lost.
 - Fields the GM had made up that now have a meaning (`kind`, `title`, `aliases`, `color`, `was` on an entry) become `my_kind` and so on.
 
+### Brainstorms
+
+Built on 2026-12-27, as step 3 of "Draft: brainstorm first, organize after". The GM writes whatever comes up, asks Claude or doesn't, and puts things in their place later.
+
+`brainstorms/2026-12-27-2012.md`:
+
+```markdown
+---
+type: brainstorm
+title: Who cut the rope?
+started: 2026-12-27T20:12:05
+started_on: threads/the-empty-ferry   # where the GM was. It decides nothing
+archived: true                        # only once the GM has put it away
+---
+```
+
+- **Each part is an entry**, `on` the brainstorm, with `source: gm` or `source: claude`. So everything an entry can do works here too: take some of its words, link,
+  draw, make it a stat block, drop it. Two people adding to one brainstorm don't change the same file. Later `source` can hold a person's name.
+- Like a session, it holds words only: an idea, prep or canon has to be on a thread (`EntryPages.OnlyWords`). Selected words go to a thread the GM picks, and the one it
+  started from is filled in. The idea keeps who said it.
+- It reads from top to bottom. A new one has no file until something is written in it, and is named after its first words until the GM names it.
+- **Active or archived**, asked for by the GM on 2026-12-27: once everything is in its place, a brainstorm shouldn't be in the way. **Archive** takes it out of the left column
+  and the list beside its page, where "Show archived" brings the list back. It can still be found and linked, and nothing in it changes. Adding to it makes it active again.
+- Claude's words can't be edited there, because the page shows who said what. The GM can take any of them and change them after that.
+- **What Claude can see** is listed beside it, page by page: everything on the page it started from, what is canon, working canon, prep or at hand on the pages the GM
+  names, what already came out of the brainstorm, and the names of all other pages. Names are found by comparing words. A page Claude names doesn't join. The GM can take
+  a page out or add anything.
+- Everything is sent again with each question, so Claude always works from the parts as they are now. No Claude conversation has to be kept, and it goes on on another PC.
+  Very long ones lose their beginning, as chats do.
+- Session steps and other chats don't see a brainstorm unless the GM adds it.
+- **A chat can be made a brainstorm** with one button. It copies the chat, and the chat stays on the PC as it was.
+- The update to format 3 changes only the number. It is a new format because an older app would report every part as an entry without its page.
+- The code is `Campaigns/Brainstorms.cs` and `Components/Pages/BrainstormPage.razor`. What Claude is told to do is in `Steps/brainstorm.md`.
+
 ### The format number
 
 `campaign.md` says which version of the file format the campaign has, so a later app can tell what it is opening:
 
 ```markdown
 ---
-format: 2
+format: 3
 ---
 # Winter Vale
 ```
@@ -295,10 +329,11 @@ records what happened in play.
 
 The mockups in `docs/mockups/` are the reference for both screens.
 
-**The workspace** has four parts. Threads and sessions use the same layout.
+**The workspace** has four parts. Threads and sessions use the same layout. A brainstorm has no chat beside it, because Claude answers in it. What Claude can see is there instead.
 
 - *Topics*, on the left. The GM makes and names folders, and drags pages into them. A page sits in one folder. Anything
   not in a folder is listed below, by kind. Folders are saved in `topics.md`; which ones are open is not.
+  Sessions are always on top, then the active brainstorms. The top bar has **New Brainstorm** on every page. The GM asked for both on 2026-12-27.
 - *The sheet*, in the middle: details, summary, then the journal. A session's sheet has its steps above the journal.
   Claude can draft a summary. It never replaces the GM's words until the GM says so. An idea, prep or canon opens where it stands in
   the journal, with its words, status, who knows it and the text it came from. The GM asked for this on 2026-12-27. The mockup
@@ -793,7 +828,7 @@ Proposed by Claude:
 
 ## Draft: brainstorm first, organize after
 
-Approved by the GM on 2026-12-27. Steps 1 and 2 are built, and the rest is planned.
+Approved by the GM on 2026-12-27. Steps 1 to 3 are built, and step 4 is planned.
 
 The GM said: nobody jumps between threads to put each thing in its place while thinking. They brainstorm, to prepare or just because, and organize afterwards. Any
 thread can be where a brainstorm starts, but what comes up in it has to be related out. Picking, promoting and superseding stay key.

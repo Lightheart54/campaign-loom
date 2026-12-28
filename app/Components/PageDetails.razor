@@ -60,6 +60,10 @@
             ("Threads", Planner.PickedThreads(Campaign, s).Count() is > 0 and var n ? $"{n} picked" : "None picked yet"),
             ("Concept", s.Concept is { Approved: true } ? "Approved" : s.Concept?.Pieces.Count > 0 ? "Draft" : ""),
         }.Where(f => f.Item2.Length > 0),
+        Brainstorm b => new[]
+        {
+            ("Type", "Brainstorm"), ("Started", b.Started is null ? "" : Journal.Day(b.Started, DateTime.Now)), ("Started on", Campaign.Find(b.StartedOn)?.Title ?? ""),
+        }.Where(f => f.Item2.Length > 0),
         _ => [],
     };
 

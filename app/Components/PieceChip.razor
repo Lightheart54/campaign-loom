@@ -1,5 +1,5 @@
 <StateChip State="@Label" Label="@(FactState.All.Contains(Label) ? null : Label switch
 {
-    ChatContext.Note => "Journal", ChatContext.Notes => "Notes", ChatContext.Plan => "Plan", ChatContext.Open => "Open", ChatContext.AtHand => "At hand", _ => "Page",
+    ChatContext.Note => "Journal", ChatContext.Notes => "Notes", ChatContext.Plan => "Plan", ChatContext.Open => "Open", ChatContext.AtHand => "At hand", ChatContext.Storm => "Brainstorm", ChatContext.Names => "Names", _ => "Page",
 })" />
 @code { [Parameter, EditorRequired] public string Label { get; set; } = ""; }
