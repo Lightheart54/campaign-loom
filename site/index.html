@@ -56,7 +56,7 @@ header a:hover{text-decoration:underline}
 .states q{quotes:none;font:500 21px/1.35 Alegreya,Georgia,serif;margin-top:18px;align-self:end}
 .idea{background:#c3a6ff}.prep{background:#f0c078}.working{background:#8fe0a8}.canon{background:#4dd5d5}
 .row{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,80px);align-items:center;margin-top:clamp(56px,7vw,96px)}
-.row.flip>div{order:2}
+.row.flip{grid-template-columns:minmax(0,6fr) minmax(0,5fr)}.row.flip>.shot{order:-1}
 .row p,.wide p{margin-top:14px;max-width:56ch}
 .shot{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
 .wide{margin-top:clamp(56px,7vw,96px)}.wide .shot{margin-top:28px}
@@ -86,8 +86,8 @@ footer nav{display:flex;flex-wrap:wrap;gap:4px 26px;margin-bottom:14px}footer na
 .hero .in{height:auto;grid-template-columns:minmax(0,1fr);padding-top:112px;gap:0}
 .hero figure{padding-top:20px;margin-bottom:-40px;max-width:560px}
 .states{grid-template-columns:repeat(2,minmax(0,1fr))}
-.row,.two,.pledge,.down .in,dl{grid-template-columns:minmax(0,1fr)}
-.row.flip>div{order:0}
+.row,.row.flip,.two,.pledge,.down .in,dl{grid-template-columns:minmax(0,1fr)}
+.row.flip>.shot{order:0}
 }
 @media(max-width:560px){.states{grid-template-columns:minmax(0,1fr)}.states li{padding-block:24px 28px}header a:not(.brand){display:none}}
 </style>
@@ -152,13 +152,12 @@ footer nav{display:flex;flex-wrap:wrap;gap:4px 26px;margin-bottom:14px}footer na
 
 <section class="band"><div class="in">
 <h2>Before, during and after each session</h2>
-<div class="row" style="margin-top:44px">
-<div><h3>Brainstorm first, organize later</h3>
-<p>Write down whatever comes up, all in one place, without deciding where it belongs.</p>
-<p>Later, pick out what’s worth keeping and put it on the right pages, as an idea, prep or canon. If something is close to what you already have, you see both and choose: it’s the same thing, replace the old one, or keep both.</p></div>
-<div class="shot"><img src="images/organize.webp" width="1100" height="1200" loading="lazy" alt="ALT"></div>
+<div class="wide" style="margin-top:44px">
+<h3>Brainstorm first, organize later</h3>
+<p>Write down whatever comes up, all in one place, without deciding where it belongs. Later, pick out what’s worth keeping and put it on the right pages. If you already have something close, you choose: it’s the same thing, replace the old one, or keep both.</p>
+<div class="shot"><picture><source media="(max-width:600px)" srcset="images/organize-small.webp" width="1200" height="1300"><img src="images/organize.webp" width="2000" height="1290" loading="lazy" alt="A brainstorm on the left, with two passages highlighted. On the right they are listed as things to place. One is close to an idea the campaign already has, with three choices: It's the same thing, Replace it, and Keep both for now."></picture></div>
 </div>
-<div class="row flip">
+<div class="row">
 <div><h3>Gather your threads</h3>
 <p>Every story, character and place has a page with a dated journal. Write down what you’re thinking, link pages together, and add maps, tables and stat blocks.</p>
 <p>When it’s time to prepare, choose a direction and the threads to use, then write your scenes. You can mark who knows each secret, down to a single character.</p></div>
@@ -169,7 +168,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:4px 26px;margin-bottom:14px}footer na
 <p>You see one scene at a time: what to read aloud, what might happen, who is there and which secrets are in play. Tap what comes up, and jot down the rest.</p>
 <div class="shot"><picture><source media="(max-width:600px)" srcset="images/at-the-table-small.webp" width="1200" height="1300"><img src="images/at-the-table.webp" width="2000" height="1226" loading="lazy" alt="The At the table screen for a scene called Fog on the landing, with text to read aloud, three things that might happen, the secrets in play, and what is known about Cass Reed."></picture></div>
 </div>
-<div class="row">
+<div class="row flip">
 <div><h3>Settle it while it’s fresh</h3>
 <p>Afterwards, go through what you planned and say what became of it: it happened, it happened differently, not yet, or dropped. What happened becomes canon. What didn’t come up waits for another night.</p></div>
 <div class="shot"><img src="images/debrief.webp" width="1100" height="1260" loading="lazy" alt="A debrief that lists what happened for each thread. Most lines are marked canon, one is dropped and one is not yet."></div>
