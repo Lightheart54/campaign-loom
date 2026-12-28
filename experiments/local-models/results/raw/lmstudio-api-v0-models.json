@@ -1,0 +1,44 @@
+{
+  "data": [
+    {
+      "id": "qwen3.5-9b",
+      "object": "model",
+      "type": "vlm",
+      "publisher": "lmstudio-community",
+      "arch": "qwen35",
+      "compatibility_type": "gguf",
+      "quantization": "Q4_K_M",
+      "state": "loaded",
+      "max_context_length": 262144,
+      "loaded_context_length": 16384,
+      "capabilities": [
+        "tool_use"
+      ]
+    },
+    {
+      "id": "gemma4-12b",
+      "object": "model",
+      "type": "llm",
+      "publisher": "ollama-shared",
+      "arch": "gemma4",
+      "compatibility_type": "gguf",
+      "state": "not-loaded",
+      "max_context_length": 262144,
+      "capabilities": [
+        "tool_use"
+      ]
+    },
+    {
+      "id": "text-embedding-nomic-embed-text-v1.5",
+      "object": "model",
+      "type": "embeddings",
+      "publisher": "nomic-ai",
+      "arch": "nomic-bert",
+      "compatibility_type": "gguf",
+      "quantization": "Q4_K_M",
+      "state": "not-loaded",
+      "max_context_length": 2048
+    }
+  ],
+  "object": "list"
+}

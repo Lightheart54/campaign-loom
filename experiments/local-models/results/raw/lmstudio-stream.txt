@@ -1,0 +1,3 @@
+event: error
+data: {"error":{"message":"Engine protocol predict stream returned an error: {\"code\":500,\"message\":\"Compute error.\",\"type\":\"server_error\"}"},"message":"Engine protocol predict stream returned an error: {\"code\":500,\"message\":\"Compute error.\",\"type\":\"server_error\"}"}
+

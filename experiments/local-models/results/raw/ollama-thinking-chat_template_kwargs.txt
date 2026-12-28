@@ -1,0 +1,4 @@
+request: chat_template_kwargs.enable_thinking=false
+HTTP 200
+{"id":"chatcmpl-T5GEIXFMRJ6Y4SKTRECRCBTE3F","object":"chat.completion","created":1798438778,"model":"qwen3.5:9b","system_fingerprint":"fp_ollama","choices":[{"index":0,"message":{"role":"assistant","content":"","reasoning":"Thinking Process:\n\n1.  **Analyze the Request:**\n    *   The user wants me to say \"ready\" in one word.\n    *   Constraint: \"in one word\".\n    *   Content: \"Ready\" (or a synonym indicating readiness, but usually \"ready\" is what's expected).\n\n2.  **Determine the Output:**\n    *"},"finish_reason":"length"}],"usage":{"prompt_tokens":17,"prompt_tokens_details":{"cached_tokens":15},"completion_tokens":80,"total_tokens":97}}
+

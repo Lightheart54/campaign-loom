@@ -1,0 +1,4 @@
+request: reasoning_effort=none
+HTTP 200
+{"id":"chatcmpl-YFS6BURGVMYYGREDZMK5NAX4V6","object":"chat.completion","created":1798438775,"model":"qwen3.5:9b","system_fingerprint":"fp_ollama","choices":[{"index":0,"message":{"role":"assistant","content":"Ready"},"finish_reason":"stop"}],"usage":{"prompt_tokens":19,"prompt_tokens_details":{"cached_tokens":13},"completion_tokens":2,"total_tokens":21}}
+

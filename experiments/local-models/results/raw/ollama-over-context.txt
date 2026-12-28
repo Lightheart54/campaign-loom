@@ -1,0 +1,4 @@
+request: the code word HERON, then the same sentence 4500 times, then a question about the code word
+HTTP 200
+{"id":"chatcmpl-ZKKVYGRFQLPCYFGTIHVLUJ7ARI","object":"chat.completion","created":1798438785,"model":"qwen3.5:9b","system_fingerprint":"fp_ollama","choices":[{"index":0,"message":{"role":"assistant","content":"The code word given at the very start is **The**.\n\nIt appears as the first word of your input text (along with a period immediately following it: \"The.\")."},"finish_reason":"stop"}],"usage":{"prompt_tokens":2050,"prompt_tokens_details":{"cached_tokens":0},"completion_tokens":36,"total_tokens":2086}}
+
