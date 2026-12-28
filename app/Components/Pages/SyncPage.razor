@@ -60,6 +60,12 @@
             @* Stays in sight, because an undo can be far down the page. *@
             <div class="@(problem is null && notice is null ? null : "said")">
                 @if (problem is not null) { <Problem>@problem</Problem> }
+                @if (problem?.EndsWith(Sync.NotLetIn) == true && Account.Available)
+                {
+                    <p>You can use the GitHub account that is connected to Campaign Loom instead.</p>
+                    <ConnectGitHub />
+                    @if (Account.Login is not null) { <div class="choices"><MainBtn Disabled="busy" OnClick="UseAccount">Use that account</MainBtn></div> }
+                }
                 <p role="status">@notice</p>
             </div>
             @if (state is null) { <p class="quiet">Looking for changes…</p> }
@@ -146,6 +152,12 @@
         // The GM may have closed it in the meantime.
         if (!open.ContainsKey((part, path))) return;
         if (view is null) open.Remove((part, path)); else open[(part, path)] = view;
+    }
+
+    private async Task UseAccount()
+    {
+        if (campaign is not { } c) return;
+        await Change(c => Sync.UseAccount(c) ? Sync.Look(c, true) : "This campaign's address on GitHub can't be used that way.", "This campaign now syncs with your GitHub account.");
     }
 
     private Task Undo(SyncPart part, SyncView v) => Change(c => Sync.Undo(c, part, v.Path, v.Seen), $"Undone: {v.Title}");

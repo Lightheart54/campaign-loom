@@ -4,7 +4,7 @@
 
 <PageTitle>Colors</PageTitle>
 <main class="page colors">
-    <a href="@Home">← Back</a>
+    <a href="@Urls.Back(Back)">← Back</a>
     <h1>Colors</h1>
     <p class="quiet">These are for the whole app, in every campaign on this PC. To give a character or thread its own color, open its page and choose Edit.</p>
     <div class="choices" role="group" aria-label="Ready-made themes">
@@ -48,9 +48,6 @@
 
     private IReadOnlyDictionary<string, string>? before;
     private string? problem;
-
-    // Only a place in this app.
-    private string Home => Back is { Length: > 1 } b && b[0] == '/' && b[1] is not ('/' or '\\') ? b : "/";
 
     protected override void OnInitialized() => Tints.Changed += Refresh;
     private void Refresh() => _ = InvokeAsync(StateHasChanged);

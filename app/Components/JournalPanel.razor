@@ -2,6 +2,7 @@
 @implements IAsyncDisposable
 @inject CampaignStore Store
 @inject IJSRuntime Js
+@inject ClaudeSetup Setup
 @inject ThemeStore Tints
 @inject NavigationManager Nav
 
@@ -26,7 +27,7 @@
                 <h3>@if (item.Note is { Title: not null } named) { <Named Page="named" /> } else { @item.Title }</h3><span class="quiet">@item.By</span>
                 @if (item.Note is { } n && editing != n.Id && n != Opened)
                 {
-                    @if (OnTalk.HasDelegate) { <TalkButton Label="@($"Talk about the entry from {item.Title}")" OnClick="() => OnTalk.InvokeAsync(n)" /> }
+                    @if (OnTalk.HasDelegate) { <TalkButton Label="@($"Talk with Claude about the entry from {item.Title}")" OnClick="() => OnTalk.InvokeAsync(n)" /> }
                     <MudMenu Icon="@Icons.Material.Filled.MoreHoriz" Dense="true" Size="Size.Small" Class="dots" AriaLabel="@($"Options for the entry from {item.Title}")">
                         @* A brainstorm shows who said what, so there Claude's words stay Claude's. The GM can still take any of them. *@
                         @if (Storm is null || n.Source != "claude") { <MudMenuItem OnClick="() => Edit(n)">Edit</MudMenuItem> }
@@ -100,7 +101,7 @@
                     @* What play established is listed under its session too, and that one is opened. *@
                     <div class="@($"became-card {e.State}")" id="@(e.State is null || e.Settled ? null : e.Name)" @key="e.Id">
                         <div><StateChip State="@e.State" Solid="true" /><Rich Small="true" Class="became-text" Campaign="Campaign" Text="@e.Text" From="Page" /></div>
-                        <div><span>@(e.State == FactState.Retired ? "Dropped since. Claude sees neither version." : e.Early ? "Replaces the crossed-out text. It hasn't come up in play yet." : "Replaces the crossed-out text. Claude uses this version only.")</span>
+                        <div><span>@(e.State == FactState.Retired ? Setup.On ? "Dropped since. Claude sees neither version." : "Dropped since." : e.Early ? "Replaces the crossed-out text. It hasn't come up in play yet." : Setup.On ? "Replaces the crossed-out text. Claude uses this version only." : "Replaces the crossed-out text.")</span>
                             <MudButton Href="@Urls.EntryUrl(Campaign, e, Page)" Variant="Variant.Filled" DropShadow="false" Class="open">Open @Short(e.State)</MudButton></div>
                     </div>
                 }
@@ -133,7 +134,7 @@
             <div>
                 <button type="button" class="link" data-draw="true">Draw</button>
                 <Btn ButtonType="ButtonType.Submit">Add as a note</Btn>
-                <MainBtn Disabled="@Asking" OnClick="Ask">✦ Ask Claude</MainBtn>
+                @if (Setup.On) { <MainBtn Disabled="@Asking" OnClick="Ask">✦ Ask Claude</MainBtn> }
             </div>
         </form>
     }

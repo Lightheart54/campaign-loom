@@ -1,5 +1,6 @@
 @* The one layout every page inside a campaign uses: topics, the sheet, what is connected to it, and chat. *@
-<div class="@($"work {(topics ? "topics-open" : "")} {(Side is null ? "no-side" : "")} {(Chat is null ? "no-chat" : "")}")">
+@inject ClaudeSetup Setup
+<div class="@($"work {(topics ? "topics-open" : "")} {(Side is null ? "no-side" : "")} {(Chat is null || !Setup.On ? "no-chat" : "")}")">
     <TopBar Campaign="Campaign" Session="Page as Session" OnTopics="() => topics = !topics" />
     <TopicsColumn Campaign="Campaign" Page="Page" Kind="@Kind" />
     <div class="center">
@@ -9,7 +10,7 @@
         </main>
         @if (Side is not null) { <aside class="side" aria-label="Connected">@Side</aside> }
     </div>
-    @if (Chat is not null)
+    @if (Chat is not null && Setup.On)
     {
         @* Hiding is done by the browser (notes.js), so the chat stays as it is: a reply keeps coming, and a draft isn't lost. *@
         <div class="chat-side">

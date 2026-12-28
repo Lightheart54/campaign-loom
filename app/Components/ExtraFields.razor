@@ -1,7 +1,8 @@
 @inject CampaignStore Store
+@inject ClaudeSetup Setup
 
 <h2>Your own fields</h2>
-<p class="quiet">Anything you want to track, such as pronouns, home or voice. Claude doesn't see these.</p>
+<p class="quiet">Anything you want to track, such as pronouns, home or voice.@(Setup.On ? " Claude doesn't see these." : null)</p>
 @foreach (var f in Page.Extra)
 {
     <div class="pair" @key="f.Name">

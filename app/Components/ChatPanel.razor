@@ -55,7 +55,7 @@
                 }
             </section>
         }
-        @if (error is not null) { <Problem>@error</Problem> }
+        @if (error is not null) { <ClaudeProblem>@error</ClaudeProblem> }
         @if (OnBrainstorm.HasDelegate && chat.Messages.Count > 0 && !busy)
         {
             <p class="quiet"><button type="button" class="link" title="Copies this chat to a new brainstorm, which is saved with the campaign" @onclick="() => OnBrainstorm.InvokeAsync(chat)">Make this chat a brainstorm</button></p>

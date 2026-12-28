@@ -2,6 +2,7 @@
 @inherits CampaignPage
 @implements IAsyncDisposable
 @inject ClaudeCode Claude
+@inject ClaudeSetup Setup
 @inject IWebHostEnvironment Env
 @inject IJSRuntime Js
 
@@ -51,17 +52,17 @@
         <div class="organize-head">
             <h1>@(waiting.Count switch { 0 => "Nothing on the list", 1 => "1 thing to place", var n => $"{n} things to place" })</h1>
             @if (cancel is not null) { <span class="quiet" role="status">Claude is reading…</span><Btn OnClick="() => cancel.Cancel()">Stop</Btn> }
-            else { <Btn OnClick="Ask">✦ Ask Claude@(plan.Things.Any(t => t.Suggested) ? " again" : "")</Btn> }
+            else if (Setup.On) { <Btn OnClick="Ask">✦ Ask Claude@(plan.Things.Any(t => t.Suggested) ? " again" : "")</Btn> }
             @if (waiting.Count > 1) { <Btn Disabled="@(cancel is not null)" OnClick="AcceptAll">Accept all as shown</Btn> }
         </div>
         <p class="quiet">Nothing is saved in your campaign until you accept it.</p>
-        <div class="by-hand"><strong>Place something yourself:</strong> select words on the left. The pages they name are filled in for you, without Claude.</div>
-        @if (waiting.Count == 0 || cancel is not null)
+        <div class="by-hand"><strong>Place something yourself:</strong> select words on the left. The pages they name are filled in for you@(Setup.On ? ", without Claude" : "").</div>
+        @if (Setup.On && (waiting.Count == 0 || cancel is not null))
         {
             <p class="quiet">✦ Ask Claude goes through all of it and fills the list. It gets what was said on the left, what you have on @Seen, and the names of your other pages.@(cancel is not null ? " Stay here until it's done." : "")</p>
         }
         @if (note is not null) { <p role="status">@note</p> }
-        @if (error is not null) { <Problem>@error</Problem> }
+        @if (error is not null) { <ClaudeProblem>@error</ClaudeProblem> }
 
         @foreach (var t in waiting)
         {
@@ -155,7 +156,7 @@
 
         @if (skipped.Count > 0)
         {
-            <p><button type="button" class="link" @onclick="() => showSkipped = !showSkipped">@(showSkipped ? "Hide" : "Show") @skipped.Count skipped</button> <span class="quiet">They stay in the @(source is Brainstorm ? "brainstorm" : "entry"), and Claude won't suggest them again.</span></p>
+            <p><button type="button" class="link" @onclick="() => showSkipped = !showSkipped">@(showSkipped ? "Hide" : "Show") @skipped.Count skipped</button> <span class="quiet">They stay in the @(source is Brainstorm ? "brainstorm" : "entry")@(Setup.On ? ", and Claude won't suggest them again" : "").</span></p>
             @if (showSkipped)
             {
                 @foreach (var t in skipped) { <div class="skipped" @key="t.Number"><span>@Links.Said(t.Text)</span><button type="button" class="link" @onclick="() => Change(() => t.Skipped = false)">Put back on the list</button></div> }
