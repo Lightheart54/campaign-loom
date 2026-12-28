@@ -3,8 +3,8 @@ using System.Text.Json.Nodes;
 
 namespace CampaignLoom.Modules.LocalAi;
 
-/// <summary>A model on this PC. Context is how much it can read and write at once, in tokens, if the server says.</summary>
-public sealed record LocalModel(string Name, long? Size = null, int? Context = null);
+/// <summary>A model on this PC. Context is how much it can read and write at once, in tokens, if the server says. Loaded is false if it has to be loaded first.</summary>
+public sealed record LocalModel(string Name, long? Size = null, int? Context = null, bool Loaded = true);
 
 /// <summary>One line of an answer: some of its words, and why it stopped or what went wrong once it has.</summary>
 public sealed record LocalPiece(string? Text = null, string? Stop = null, string? Error = null);
@@ -26,6 +26,9 @@ public abstract class LocalServer
     public abstract string List { get; }
     /// <summary>The models it can answer with on this PC.</summary>
     public abstract IReadOnlyList<LocalModel> Models(JsonNode list);
+
+    /// <summary>How to load a model with enough room, for a server that would give it too little by itself. Null if it loads as it should when it is asked.</summary>
+    public virtual (string Address, JsonObject Body)? Load(LocalModel model) => null;
 
     /// <summary>Where to send a question.</summary>
     public abstract string Ask { get; }
@@ -96,11 +99,15 @@ public sealed class LmStudio : LocalServer
 
     public override IReadOnlyList<LocalModel> Models(JsonNode list) => (list["data"]?.AsArray() ?? [])
         .Where(m => (string?)m!["type"] is null or "llm" or "vlm")
-        .Select(m => new LocalModel((string)m!["id"]!, null, (int?)m["loaded_context_length"])).ToList();
+        .Select(m => new LocalModel((string)m!["id"]!, null, (int?)m["loaded_context_length"], (string?)m["state"] != "not-loaded")).ToList();
+
+    /// <summary>By itself it gives a model half of this. Loading one that is loaded already would put a second copy in memory.</summary>
+    public override (string Address, JsonObject Body)? Load(LocalModel model) =>
+        model.Loaded ? null : ("api/v1/models/load", new() { ["model"] = model.Name, ["context_length"] = Tokens });
 
     public override JsonObject Question(string model, JsonArray messages, JsonNode? form, bool brieflyThink)
     {
-        var q = new JsonObject { ["model"] = model, ["messages"] = messages, ["stream"] = true, ["max_tokens"] = Longest };
+        var q = new JsonObject { ["model"] = model, ["messages"] = messages, ["stream"] = true, ["max_tokens"] = Longest, ["reasoning_effort"] = brieflyThink ? "low" : "none" };
         if (form is not null)
             q["response_format"] = new JsonObject { ["type"] = "json_schema", ["json_schema"] = new JsonObject { ["name"] = "answer", ["strict"] = true, ["schema"] = form } };
         return q;

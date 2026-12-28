@@ -16,6 +16,8 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IOtherAi
     /// <summary>Goes straight to this PC. A proxy or a redirect would take the question somewhere else.</summary>
     public static HttpClient Direct() => new(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
 
+    private readonly SemaphoreSlim loading = new(1);
+
     public bool Chosen => setup.Ready;
     public string Name => LocalAiSetup.Short(setup.Model ?? "Local AI");
     public string Settings => LocalAiPage.Address;
@@ -38,17 +40,29 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IOtherAi
     public async IAsyncEnumerable<ChatEvent> Send(ChatQuestion q, [EnumeratorCancellation] CancellationToken cancel)
     {
         if (setup is not { Ready: true, Server: { } server, Model: { } name }) { yield return new ChatFailed("No model on this PC is chosen."); yield break; }
-        // Asked every time, so a question only goes to a model that is on this PC now.
         IReadOnlyList<LocalModel>? models = null;
-        try { models = await Models(server, cancel); }
+        string? error = null;
+        try
+        {
+            // One at a time, so two questions don't load the model twice.
+            await loading.WaitAsync(cancel);
+            try
+            {
+                // Asked every time, so a question only goes to a model that is on this PC now.
+                models = await Models(server, cancel);
+                if (models?.FirstOrDefault(m => m.Name == name) is { } found) error = await Load(server, found, cancel);
+            }
+            finally { loading.Release(); }
+        }
         catch (OperationCanceledException) { }
         if (cancel.IsCancellationRequested) yield break;
         if (models is null) { yield return new ChatFailed($"{server.Name} isn't running on this PC. {server.Start} Then try again."); yield break; }
         if (models.FirstOrDefault(m => m.Name == name) is not { } model) { yield return new ChatFailed($"{server.Name} doesn't have {name} any more. Choose another model."); yield break; }
+        if (error is not null) { yield return new ChatFailed(Plainly(error, server, name)); yield break; }
 
         var form = q.Form is null ? null : new FormReader();
         var text = new StringBuilder();
-        string? stop = null, error = null;
+        string? stop = null;
         await foreach (var piece in Pieces(server, model, q, cancel))
         {
             if (piece.Error is not null) { error = piece.Error; break; }
@@ -63,6 +77,21 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IOtherAi
         if (stop == "length") { yield return new ChatFailed("The answer got too long for this model and was cut off. Ask for less at once, or start a new chat."); yield break; }
         if (stop is null || text.Length == 0) { yield return new ChatFailed($"{name} stopped without an answer. Try again."); yield break; }
         yield return (form is null ? text.ToString().Trim() : form.Answer()) is { } whole ? new ChatDone(whole, By: LocalAiSetup.Short(name)) : new ChatFailed($"{name}'s answer couldn't be read. Try again.");
+    }
+
+    /// <summary>Loads the model first if its server needs that. Returns what went wrong, if something did.</summary>
+    private async Task<string?> Load(LocalServer server, LocalModel model, CancellationToken cancel)
+    {
+        if (server.Load(model) is not { } load) return null;
+        using var body = new StringContent(load.Body.ToJsonString(), Encoding.UTF8, "application/json");
+        try
+        {
+            using var answer = await http.PostAsync(new Uri(setup.Address(server), load.Address), body, cancel);
+            // An older version doesn't know this, and loads the model in its own way when it is asked.
+            if (answer.IsSuccessStatusCode || answer.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
+            return await answer.Content.ReadAsStringAsync(cancel) is { Length: > 0 } why ? why : $"error {(int)answer.StatusCode} while loading {model.Name}.";
+        }
+        catch (Exception e) when (e is HttpRequestException or IOException) { return e.Message; }
     }
 
     private async IAsyncEnumerable<LocalPiece> Pieces(LocalServer server, LocalModel model, ChatQuestion q, [EnumeratorCancellation] CancellationToken cancel)
@@ -85,7 +114,7 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IOtherAi
             catch (OperationCanceledException) { yield break; }
             catch (Exception e) when (e is HttpRequestException or IOException) { error = e.Message; }
             response?.Dispose();
-            if (!error.Contains("think", StringComparison.OrdinalIgnoreCase)) break;
+            if (!error.Contains("think", StringComparison.OrdinalIgnoreCase) && !error.Contains("reasoning", StringComparison.OrdinalIgnoreCase)) break;
         }
         if (error is not null) { yield return new(Error: error); yield break; }
         using (response)

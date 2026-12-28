@@ -742,7 +742,8 @@ Asked for by the GM on 2026-12-28, for version 0.3: a GM can use a model on thei
 - **Nothing leaves the PC.** Only an address on this PC is accepted, without a proxy or redirects. Ollama also lists models that run on its makers' computers. Those are left out, and
   the list is read again before every question.
 - **The model gets the whole conversation each time**, because a local server keeps none. The oldest messages are left out when it gets too long. A brief that is too long is never cut: the GM is told.
-- **Ollama is asked in its own way**, `/api/chat`. The shared way can't set how much a model reads at once, and Ollama's usual amount is too small for a brief. LM Studio is asked in the shared way.
+- **Ollama is asked in its own way**, `/api/chat`. The shared way can't set how much a model reads at once, and Ollama's usual amount is too small for a brief. LM Studio is asked in the shared way,
+  after the app has loaded the model with enough room, because LM Studio by itself gives it half.
 - **The form matters.** Without it, the models we tried got the block wrong in 1 to 5 of 14 answers. With it, Gemma 4 12B and Qwen 3.5 9B got none wrong. What is in the block is checked as before.
 - The choice is in `local-ai.json` with the app's own settings, and the page is `/local-ai`.
 - **Screens and saved ideas say which AI it was**, by a short name such as Gemma 4. A new screen uses `ChosenAi.Name` for the one that answers now, and `Entry.Writer` or `Session.WriterOf` for what was written earlier.

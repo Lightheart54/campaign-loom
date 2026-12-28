@@ -11,7 +11,7 @@ namespace CampaignLoom.Tests.Modules.LocalAi;
 public sealed class LocalAiTests : IDisposable
 {
     private const string OllamaList = """{"models":[{"name":"gemma4:12b","size":8000000000},{"name":"big:latest","size":1,"remote_host":"https://ollama.com:443"},{"name":"other:120b-cloud","size":1}]}""";
-    private const string StudioList = """{"data":[{"id":"gemma","type":"llm","loaded_context_length":8192},{"id":"embed","type":"embeddings"}]}""";
+    private const string StudioList = """{"data":[{"id":"gemma","type":"llm","state":"loaded","loaded_context_length":8192},{"id":"embed","type":"embeddings"}]}""";
     private const string Form = """{"type":"object"}""";
 
     /// <summary>Answers for both servers, and keeps what it was asked.</summary>
@@ -95,6 +95,31 @@ public sealed class LocalAiTests : IDisposable
         Assert.Equal("http://127.0.0.1:1234/v1/chat/completions", address.ToString());
         Assert.Equal("object", (string?)body["response_format"]!["json_schema"]!["schema"]!["type"]);
         Assert.Contains("one JSON object", (string?)body["messages"]![0]!["content"]);
+    }
+
+    [Fact]
+    public async Task LM_Studio_loads_a_model_with_enough_room_but_never_twice()
+    {
+        setup.Choose(Studio, "gemma");
+        const string answer = "data: {\"choices\":[{\"delta\":{\"content\":\"Yes.\"},\"finish_reason\":\"stop\"}]}";
+        server.List = StudioList;
+        Says(answer);
+        await Send(new("", "", "Well?"));
+        Assert.Equal("none", (string?)Assert.Single(server.Asked).Body["reasoning_effort"]);
+
+        server.List = """{"data":[{"id":"gemma","type":"llm","state":"not-loaded"}]}""";
+        Says("""{"status":"loaded"}""");
+        Says(answer);
+        Assert.IsType<ChatDone>((await Send(new("", "", "Well?")))[^1]);
+        Assert.Equal(["/v1/chat/completions", "/api/v1/models/load", "/v1/chat/completions"], server.Asked.Select(a => a.Address.AbsolutePath));
+        Assert.Equal(("gemma", 16384), ((string?)server.Asked[1].Body["model"], (int)server.Asked[1].Body["context_length"]!));
+
+        // A version from before that address loads it by itself.
+        Says("", HttpStatusCode.NotFound);
+        Says(answer);
+        Assert.IsType<ChatDone>((await Send(new("", "", "Well?")))[^1]);
+        Says("""{"error":{"message":"Not enough memory"}}""", HttpStatusCode.InternalServerError);
+        Assert.Contains("Not enough memory", Assert.IsType<ChatFailed>(Assert.Single(await Send(new("", "", "Well?")))).Message);
     }
 
     [Fact]
