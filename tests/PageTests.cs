@@ -357,6 +357,21 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public async Task A_step_says_what_is_missing_when_the_gm_has_nothing_to_choose_from()
+    {
+        var c = store.Load("my game")!;
+        Directory.CreateDirectory(Path.Combine(c.Folder, "sessions"));
+        var session = new Session { Key = "sessions/s90", Id = "s90", Title = "Session 90", Direction = new() { Tone = "Slow", Confirmed = true }, Step = "debrief" };
+        session.Items.Add(new() { Id = "i1", Text = "They bribed the clerk", Outcome = Outcome.Happened });
+        store.Save(c, session);
+        Dictionary<string, object?> at = new() { ["Slug"] = c.Slug, ["SessionId"] = "s90" };
+        Assert.Contains("0 still to review, 1 without a thread", await Render(typeof(Debrief), at));
+        Assert.DoesNotContain("+ Page</strong> under Topics", await Render(typeof(ThreadsStep), at));
+        File.Delete(Path.Combine(c.Folder, "threads", "a.md"));
+        Assert.Contains("+ Page</strong> under Topics", await Render(typeof(ThreadsStep), at));
+    }
+
+    [Fact]
     public async Task The_guide_and_the_claude_page_open_with_and_without_claude()
     {
         foreach (var on in new[] { true, false })

@@ -24,7 +24,7 @@ button.link:not(.mud-button-root), .link { color: var(--accent); font-size: 13px
 .mud-chip.chip.solid { height: 22px; border-radius: 11px; color: var(--on); background: var(--mark) !important; }
 .chip, .became, .became-card, .own-card, .to { --mark: var(--quiet); --on: var(--on-quiet); } .idea { --mark: var(--idea) !important; --on: var(--on-idea) !important; } .prepped { --mark: var(--prepped) !important; --on: var(--on-prepped) !important; } .working { --mark: var(--working) !important; --on: var(--on-working) !important; } .canon { --mark: var(--canon) !important; --on: var(--on-canon) !important; } .chip.retired { --mark: var(--retired) !important; --on: var(--on-retired) !important; }
 .mud-input-control { margin: 0 !important; } .mud-input-helper-text { font-size: 12px; } .mud-input-control.field { margin-top: 14px !important; } .mud-input-control + .mud-input-control { margin-top: 14px !important; } .two .mud-input-control + .mud-input-control { margin-top: 0 !important; }
-.mud-alert.problem { overflow-wrap: anywhere; }
+.choices + .mud-select { margin-top: 16px; } .mud-alert.problem { overflow-wrap: anywhere; }
 .choices { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
 
 /* A page's own color: a dot and its name, or the top edge of its card. Labels for ideas, prep and canon are pills with a word in them. */

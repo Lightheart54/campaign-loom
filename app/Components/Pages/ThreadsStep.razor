@@ -18,6 +18,7 @@
     else
     {
             <p class="quiet">Pick the threads this session will use. The concept is built only from the ones you pick.</p>
+            @if (!campaign.Threads.Any(t => t.IsLive)) { <p>There are no storylines or characters to pick yet. Add one with <strong>+ Page</strong> under Topics, and it shows up here.</p> }
             @foreach (var t in campaign.Threads.Where(t => t.IsLive).OrderBy(t => PickOf(t) is null))
             {
                 var pick = PickOf(t);

@@ -80,7 +80,7 @@
             <Btn ButtonType="ButtonType.Submit" Disabled="@string.IsNullOrWhiteSpace(newItem)">Add</Btn>
         </form>
         <footer>
-            <span role="status">@(notice ?? $"{Pending} still to review")</span>
+            <span role="status">@(notice ?? $"{Pending} still to review{(Homeless > 0 ? $", {Homeless} without a thread" : "")}")</span>
             <MainBtn Disabled="@(Ready == 0)" OnClick="Codify">Codify @Ready @(Ready == 1 ? "item" : "items")</MainBtn>
         </footer>
 </SessionSheet>
@@ -127,6 +127,8 @@
     }
 
     private int Ready => session!.Items.Count(i => Codifier.IsReady(campaign!, i));
+    /// <summary>Answered, but they can't be codified before the GM says where they go.</summary>
+    private int Homeless => session!.Items.Count(i => !i.Codified && i.Outcome is (Outcome.Happened or Outcome.Changed) && ThreadTitle(i.Thread) is null);
     private int Pending => session!.Items.Count(i => i.Outcome == Outcome.Pending);
 
     private static string SourceText(string? source) => source switch
