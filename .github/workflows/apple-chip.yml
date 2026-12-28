@@ -64,7 +64,7 @@ jobs:
     steps:
       - id: ask
         env:
-          said: ${{ needs.first.result }}, cancelled ${{ cancelled() }}
+          said: ${{ needs.first.result }}
         run: |
           started=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" --jq '[.jobs[] | select(.name | contains("First try")) | .steps | length] | add // 0')
           echo "GitHub says: $said. Steps that ran: $started."
