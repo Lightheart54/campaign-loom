@@ -1,5 +1,6 @@
 @page "/guide"
 @inject ClaudeSetup Setup
+@inject NavigationManager Nav
 @* The words the app uses, on one page. *@
 
 <PageTitle>Guide</PageTitle>
@@ -49,6 +50,9 @@
 
     <h2>What uses AI</h2>
     <p>Only the chat, and what has ✦ or Claude's name on it. Claude is @(Setup.On ? "on" : "off") at the moment, and the rest works the same either way. <a href="/claude?back=/guide">Claude settings</a></p>
+
+    <h2>Something wrong, or an idea?</h2>
+    <p><a href="@Urls.FeedbackUrl(Nav)">Send feedback</a> to report a problem or ask for something new.</p>
 </main>
 
 @code {

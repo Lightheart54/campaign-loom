@@ -59,6 +59,7 @@ public static class Urls
     public static string ColorsUrl(NavigationManager nav) => $"/colors?back={Here(nav)}";
     public static string ClaudeUrl(NavigationManager nav) => $"/claude?back={Here(nav)}";
     public static string GuideUrl(NavigationManager nav) => $"/guide?back={Here(nav)}";
+    public static string FeedbackUrl(NavigationManager nav) => $"/feedback?back={Here(nav)}";
     private static string Here(NavigationManager nav) => Uri.EscapeDataString("/" + nav.ToBaseRelativePath(nav.Uri));
 
     /// <summary>The page to go back to. Only a place in this app, because anyone can write a link.</summary>

@@ -1,0 +1,41 @@
+@page "/feedback"
+@inject IConfiguration Settings
+@* A bug or an idea for whoever makes the app. GitHub's own page sends it, so the GM sees all of it first. *@
+
+<PageTitle>Send feedback</PageTitle>
+<main class="page plain">
+    <a href="@Urls.Back(Back)">← Back</a>
+    <h1>Send feedback</h1>
+    @if (string.IsNullOrWhiteSpace(List)) { <p>This copy of Campaign Loom has no place to send feedback to.</p> }
+    else
+    {
+        <p>Tell us what went wrong, or what would make Campaign Loom better. It becomes an entry in the app's <a href="@List" target="_blank" rel="noopener">list on GitHub</a>, where you can see the answers. You need a GitHub account, which is free.</p>
+        <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Class="problem"><strong>Anyone can read it, including your players.</strong> Leave out your campaign's secrets. Your GitHub name is shown with it.</MudAlert>
+        <div class="choices" role="group" aria-label="What it is">
+            <Choice On="@(kind == FeedbackKind.Bug)" OnClick="() => kind = FeedbackKind.Bug">Something is wrong</Choice>
+            <Choice On="@(kind == FeedbackKind.Idea)" OnClick="() => kind = FeedbackKind.Idea">I have an idea</Choice>
+        </div>
+        <TextBox Class="field" Label="In a few words" Immediate="true" MaxLength="120" @bind-Value="title" />
+        <TextArea Class="field" Label="@(kind == FeedbackKind.Bug ? "What happened, and what did you expect?" : "What would you like to do, and why?")" Lines="4" Immediate="true" @bind-Value="text" />
+        @if (kind == FeedbackKind.Bug)
+        {
+            <TextArea Class="field" Label="What did you do before it happened? (optional)" Lines="2" Immediate="true" @bind-Value="steps" />
+            <p class="quiet">This is added, to help find the cause: @Feedback.About. Nothing is taken from your campaigns.</p>
+        }
+        @if (feedback.Ready && url is null) { <Problem>That is too long to hand over to GitHub. Shorten it here. You can add the rest on GitHub afterwards.</Problem> }
+        <div class="choices"><MainBtn Href="@(feedback.Ready ? url : null)" Disabled="@(!feedback.Ready || url is null)" Target="_blank" rel="noopener">Continue on GitHub</MainBtn></div>
+        <p class="quiet">GitHub opens in a new tab with this filled in, and asks you to sign in if you aren't yet. Nothing is sent until you create the issue there. Pictures can be added there too.</p>
+    }
+</main>
+
+@code {
+    /// <summary>The page the GM came from.</summary>
+    [SupplyParameterFromQuery(Name = "back")] public string? Back { get; set; }
+
+    private FeedbackKind kind;
+    private string? title, text, steps;
+
+    private string? List => Settings["Feedback"];
+    private Feedback feedback => new(kind, title, text, steps);
+    private string? url => feedback.Url(List!);
+}
