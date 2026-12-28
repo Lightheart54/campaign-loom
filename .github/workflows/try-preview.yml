@@ -1,0 +1,17 @@
+# Temporary: tries the Windows installer as a preview, from this branch. It is removed before the pull request is merged.
+name: Try a preview
+on:
+  push:
+    branches: [claude/project-thread-x4taru]
+permissions:
+  contents: read
+jobs:
+  windows:
+    uses: ./.github/workflows/windows-installer.yml
+    with:
+      ref: ${{ github.sha }}
+      version: 0.2.3-preview.1
+      notes: |
+        What was merged since 0.2.2, newest first:
+
+        - Let a model on the GM's own PC answer ([#56](https://github.com/Lightheart54/campaign-loom/pull/56))
