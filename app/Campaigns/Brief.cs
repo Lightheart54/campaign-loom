@@ -1,10 +1,10 @@
 using System.Text;
 using CampaignLoom.Chat;
-using CampaignLoom.Modules.Brainstorming;
 
 namespace CampaignLoom.Campaigns;
 
-/// <summary>Decides what Claude is told. Session steps leave out ideas, journals and retired facts, unless the GM adds them to the chat.</summary>
+/// <summary>Decides what Claude is told. Session steps leave out ideas, journals and retired facts, unless the GM adds them to the chat.
+/// A module writes its own brief with the parts here that aren't private, so Claude is told how certain something is in the same words everywhere.</summary>
 public static class Brief
 {
     /// <summary>Step 6: the whole campaign and the list being reviewed.</summary>
@@ -117,64 +117,6 @@ public static class Brief
         return Links.Plain(b.ToString());
     }
 
-    /// <summary>A brainstorm: what it can draw on. What was said so far is sent apart, as the conversation. See <see cref="ChatContext"/>.</summary>
-    public static string Storm(Campaign c, Brainstorm storm, ChatPicks? picks = null)
-    {
-        var pieces = ChatContext.For(c, storm, picks);
-        var entries = pieces.Select(p => p.Entry).OfType<Entry>().ToHashSet();
-        var b = new StringBuilder($"Campaign: {c.Name}\n{WhoKnows}\nTHIS BRAINSTORM\n{storm.Title}{(c.Find(storm.StartedOn) is { } from ? $", started from {from.Key}: {from.Title}" : "")}\n");
-        b.Append("\nPAGES IT IS ABOUT SO FAR\n");
-        var pages = pieces.Where(p => p.Label == ChatContext.About).Select(p => p.Page).OfType<CampaignThread>().ToList();
-        foreach (var t in pages) b.Append($"- {t.Key}: {Describe(t)} ({t.Status})\n");
-        if (pages.Count == 0) b.Append("- none yet\n");
-        Undecided(b, ChatContext.Undecided(c));
-        Canon(b, c, c.Threads, entries.Contains);
-        Section(b, c, c.Threads, "PREPPED: the GM's current plan. Not established, may change.", (_, f) => f.State == FactState.Prepped && entries.Contains(f));
-        Section(b, c, c.Threads, "IDEAS: only possibilities. They may contradict each other.", (_, f) => f.State == FactState.Idea && entries.Contains(f));
-        Loose(b, c, pieces);
-        b.Append("\nEVERY OTHER PAGE IN THE CAMPAIGN: names only. If one matters, say that you can't see it, and the GM can add it.\n");
-        var others = c.Threads.Where(t => t.Type != ThreadType.Taste && !pages.Contains(t)).ToList();
-        foreach (var t in others) b.Append($"- {t.Title} [{ThreadType.Label(t.Type).ToLowerInvariant()}]\n");
-        if (others.Count == 0) b.Append("- none\n");
-        return Links.Plain(b.ToString());
-    }
-
-    /// <summary>
-    /// A brainstorm or journal entry whose ideas are being put in their place: everything live on the pages it names, each with an id to name it by,
-    /// and the names of all other pages. The parts come last, word for word, so that Claude can quote them.
-    /// </summary>
-    public static string Organize(Campaign c, IPage from, IReadOnlyList<Entry> parts, Organizing plan, ChatPicks? picks = null)
-    {
-        var b = new StringBuilder($"Campaign: {c.Name}\n{WhoKnows}");
-        var pages = Organizing.PagesFor(c, from, parts, picks);
-        b.Append("\nPAGES IT IS ABOUT\n");
-        foreach (var t in pages) b.Append($"- {t.Key}: {Describe(t)} ({t.Status})\n");
-        if (pages.Count == 0) b.Append("- none yet\n");
-        b.Append("\nWHAT THOSE PAGES SAY: each with its id, and how certain it is.\n");
-        var said = pages.SelectMany(t => EntryPages.On(c, t)).Where(e => e.State is not null and not FactState.Retired).Distinct().ToList();
-        foreach (var e in said)
-            b.Append($"- {e.Id} [{(e.Settled ? "canon, happened in play" : e.Early ? "canon, not in play yet" : FactState.Label(e.State).ToLowerInvariant())}] {(e.Kind is null ? "" : $"{Named(e)}: ")}{Lines(e.Text)} ({string.Join(" and ", EntryPages.Of(c, e).Select(p => p.Key))})\n");
-        if (said.Count == 0) b.Append("- nothing yet\n");
-        b.Append("\nEVERY OTHER PAGE IN THE CAMPAIGN: names only.\n");
-        var others = c.Threads.Where(t => t.Type != ThreadType.Taste && !pages.Contains(t)).ToList();
-        foreach (var t in others) b.Append($"- {t.Key}: {t.Title} [{ThreadType.Label(t.Type).ToLowerInvariant()}]\n");
-        if (others.Count == 0) b.Append("- none\n");
-        Undecided(b, ChatContext.Undecided(c));
-
-        var listed = plan.Things.Where(t => !t.Skipped).Select(t => t.Text).ToList();
-        if (listed.Count > 0) b.Append("\nALREADY ON THE LIST: do not suggest these again.\n");
-        foreach (var text in listed) b.Append($"- {Lines(text)}\n");
-        var skipped = plan.Things.Where(t => t.Skipped).Select(t => t.Text).ToList();
-        if (skipped.Count > 0) b.Append("\nSKIPPED BY THE GM: do not suggest these again.\n");
-        foreach (var text in skipped) b.Append($"- {Lines(text)}\n");
-
-        var brief = new StringBuilder(Links.Plain(b.ToString()));
-        brief.Append("\nWHAT TO PUT IN PLACE: the parts, numbered. What was already taken from them is left out.\n");
-        foreach (var (e, n) in parts.Select((e, n) => (e, n + 1)))
-            if (Links.Remaining(e.Text) is { Length: > 0 } text) brief.Append($"\n[part {n}, written by {(e.Source == "claude" ? "Claude" : "the GM")}]\n{text}\n");
-        return brief.ToString();
-    }
-
     /// <summary>Step 4: the plan so far, and what could be a secret in it, each with the id to name it by.</summary>
     public static string Prep(Campaign c, Session session)
     {
@@ -272,7 +214,7 @@ public static class Brief
     }
 
     /// <summary>Everything that is neither a fact nor a plan for certain: journals, notes, session plans and dropped facts.</summary>
-    private static void Loose(StringBuilder b, Campaign c, IReadOnlyList<Piece> pieces)
+    internal static void Loose(StringBuilder b, Campaign c, IReadOnlyList<Piece> pieces)
     {
         var journal = pieces.Where(p => p.Label == ChatContext.Note).OrderByDescending(p => p.Entry!.Written, StringComparer.Ordinal).ToList();
         if (journal.Count > 0) b.Append("\nGM'S JOURNAL: unconfirmed thinking, newest first. Not canon and not a plan. What the GM already took from it is listed as an idea, prep or canon instead.\n");
@@ -307,11 +249,11 @@ public static class Brief
     }
 
     /// <summary>A fact on one line, unless it is a table or HTML, which can't be read that way.</summary>
-    private static string Lines(string text) => Links.HasLayout(text) ? $"\n    {text.ReplaceLineEndings("\n    ")}\n " : text.ReplaceLineEndings(" ");
+    internal static string Lines(string text) => Links.HasLayout(text) ? $"\n    {text.ReplaceLineEndings("\n    ")}\n " : text.ReplaceLineEndings(" ");
 
-    private static string Named(Entry e) => $"{e.Title} [{EntryKind.Label(e.Kind).ToLowerInvariant()}]";
+    internal static string Named(Entry e) => $"{e.Title} [{EntryKind.Label(e.Kind).ToLowerInvariant()}]";
 
-    private static string Describe(CampaignThread t)
+    internal static string Describe(CampaignThread t)
     {
         var about = new List<string> { ThreadType.Label(t.Type).ToLowerInvariant() };
         if (t.Type == ThreadType.Pc && !string.IsNullOrWhiteSpace(t.Player)) about.Add($"played by {t.Player}");
@@ -321,7 +263,7 @@ public static class Brief
         return $"{t.Title} [{string.Join("; ", about)}].{summary}";
     }
 
-    private const string WhoKnows =
+    internal const string WhoKnows =
         "Each fact says who knows it. That is separate from how certain it is. What only some characters know is still a secret from the other players. "
         + "A recap, or anything else meant for the players, uses only what all the players know.\n";
 
@@ -329,7 +271,7 @@ public static class Brief
         new($"Campaign: {c.Name}\nSession: {s.Id}, {s.Title}\n{WhoKnows}");
 
     /// <summary>What is true: established in play first, then what is only true because the GM says so.</summary>
-    private static void Canon(StringBuilder b, Campaign c, IEnumerable<CampaignThread> threads, Func<Entry, bool>? only = null)
+    internal static void Canon(StringBuilder b, Campaign c, IEnumerable<CampaignThread> threads, Func<Entry, bool>? only = null)
     {
         var from = threads.ToList();
         bool Has(Entry f, bool match) => match && (only is null || only(f));
@@ -356,7 +298,7 @@ public static class Brief
 
     private static void Undecided(StringBuilder b, Session session) => Undecided(b, session.Direction?.Undecided ?? []);
 
-    private static void Undecided(StringBuilder b, IReadOnlyList<string> questions)
+    internal static void Undecided(StringBuilder b, IReadOnlyList<string> questions)
     {
         if (questions.Count == 0) return;
         b.Append("\nUNDECIDED: the GM is leaving these open on purpose. Do not answer them or build on one answer.\n");
@@ -372,7 +314,7 @@ public static class Brief
             if (lines.Count > 0) b.Append($"{name}: {string.Join("; ", lines)}\n");
     }
 
-    private static void Section(StringBuilder b, Campaign c, IEnumerable<CampaignThread> threads, string title, Func<CampaignThread, Entry, bool> include, bool quiet = false)
+    internal static void Section(StringBuilder b, Campaign c, IEnumerable<CampaignThread> threads, string title, Func<CampaignThread, Entry, bool> include, bool quiet = false)
     {
         threads = threads.ToList();
         if (quiet && !threads.Any(t => EntryPages.On(c, t).Any(f => include(t, f)))) return;

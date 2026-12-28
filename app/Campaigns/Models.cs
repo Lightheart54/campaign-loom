@@ -408,6 +408,10 @@ public class Brainstorm : IPage
     [YamlIgnore] public string Name => Key[(Key.IndexOf('/') + 1)..];
     [YamlIgnore] public string Key { get; set; } = "";
     [YamlIgnore] public string Body { get; set; } = "";
+    /// <summary>Its parts in the order they were said, without what was dropped.</summary>
+    public IReadOnlyList<Entry> Parts() => Entries.Where(e => e.State != FactState.Retired)
+        .OrderBy(e => e.Written, StringComparer.Ordinal).ThenBy(e => e.Id, StringComparer.Ordinal).ToList();
+
     /// <summary>Its parts. Anything that becomes an idea, prep or canon goes to a thread instead.</summary>
     [YamlIgnore] public List<Entry> Entries { get; set; } = [];
     [YamlIgnore] public List<ExtraField> Extra { get; set; } = [];

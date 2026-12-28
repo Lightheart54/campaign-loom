@@ -55,10 +55,7 @@
             </section>
         }
         @if (error is not null) { <ClaudeProblem>@error</ClaudeProblem> }
-        @if (OnBrainstorm.HasDelegate && chat.Messages.Count > 0 && !busy)
-        {
-            <p class="quiet"><button type="button" class="link" title="Copies this chat to a new brainstorm, which is saved with the campaign" @onclick="() => OnBrainstorm.InvokeAsync(chat)">Make this chat a brainstorm</button></p>
-        }
+        @if (Page is not null && chat.Messages.Count > 0 && !busy) { <CascadingValue Value="chat"><Slot At="Place.Chat" Campaign="Campaign" Page="Page" /></CascadingValue> }
     </div>
     @if (Used.Count > 0)
     {
@@ -84,8 +81,8 @@
     [Parameter] public CampaignThread? Thread { get; set; }
     /// <summary>The chat got its name from its first message.</summary>
     [Parameter] public EventCallback OnNamed { get; set; }
-    /// <summary>The GM wants to keep this chat, as a brainstorm.</summary>
-    [Parameter] public EventCallback<ChatLog> OnBrainstorm { get; set; }
+    /// <summary>The page the chat is beside.</summary>
+    [Parameter] public IPage? Page { get; set; }
     /// <summary>Shown above the chat.</summary>
     [Parameter] public RenderFragment? Top { get; set; }
     [Parameter, EditorRequired] public string Intro { get; set; } = "";

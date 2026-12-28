@@ -101,7 +101,7 @@ public partial class Organizing
     /// <summary>Only words can be put in place. What already has a status has one, and notes on what the table enjoys stay apart.</summary>
     public static bool CanOrganize(Campaign c, Entry e) => e.State is null && e.Kind is null && EntryPages.Home(c, e) is not (null or Unplaced or CampaignThread { Type: ThreadType.Taste });
 
-    public static IReadOnlyList<Entry> Parts(IPage from) => from switch { Brainstorm b => Brainstorms.Parts(b), Entry e => [e], _ => [] };
+    public static IReadOnlyList<Entry> Parts(IPage from) => from switch { Brainstorm b => b.Parts(), Entry e => [e], _ => [] };
 
     /// <summary>What came out of it so far.</summary>
     public static IReadOnlyList<Entry> CameOut(Campaign c, IPage from) => Parts(from).SelectMany(e => Journal.Became(c, e)).Distinct().ToList();

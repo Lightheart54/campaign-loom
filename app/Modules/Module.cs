@@ -11,6 +11,10 @@ public enum Place
     Topics,
     /// <summary>The column of what is connected to a page.</summary>
     Connected,
+    /// <summary>The menu of a journal entry. It cascades the Entry.</summary>
+    EntryMenu,
+    /// <summary>Below a chat beside a page, once something was said. It cascades the ChatLog.</summary>
+    Chat,
     /// <summary>The top of the save history. Without a module there, it has what is needed to save on this PC.</summary>
     History,
     /// <summary>The page that deletes a campaign from this PC. It cascades the LocalCopy it shows.</summary>

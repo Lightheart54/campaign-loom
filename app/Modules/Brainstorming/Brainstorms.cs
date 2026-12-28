@@ -21,10 +21,6 @@ public static class Brainstorms
         return new() { Key = free, Title = title ?? Brainstorm.Unnamed, Started = now.ToString(Stamp, CultureInfo.InvariantCulture), StartedOn = c.Find(startedOn)?.Key };
     }
 
-    /// <summary>Its parts in the order they were said, without what was dropped.</summary>
-    public static IReadOnlyList<Entry> Parts(Brainstorm b) => b.Entries.Where(e => e.State != FactState.Retired)
-        .OrderBy(e => e.Written, StringComparer.Ordinal).ThenBy(e => e.Id, StringComparer.Ordinal).ToList();
-
     /// <summary>Adds a part, and names the brainstorm after its first one. Null if there is nothing to add.</summary>
     public static Entry? Say(Campaign c, Brainstorm b, string? text, string source)
     {
@@ -57,11 +53,11 @@ public static class Brainstorms
     }
 
     /// <summary>What was said so far, for Claude. Words that became something else are left out, because that is listed on its own.</summary>
-    public static List<ChatMessage> Said(Brainstorm b) => Parts(b)
+    public static List<ChatMessage> Said(Brainstorm b) => b.Parts()
         .Select(e => new ChatMessage(e.Source == "claude" ? "claude" : "gm", (e.Title is null ? "" : $"{e.Title}: ") + Links.Plain(Links.Remaining(e.Text)))).Where(m => m.Text.Length > 0).ToList();
 
     /// <summary>The pages the GM links to or names in it, in that order. It compares names only.</summary>
-    public static IReadOnlyList<IPage> Named(Campaign c, Brainstorm b) => NamedIn(c, Parts(b).Where(e => e.Source != "claude")).Where(p => p != b).ToList();
+    public static IReadOnlyList<IPage> Named(Campaign c, Brainstorm b) => NamedIn(c, b.Parts().Where(e => e.Source != "claude")).Where(p => p != b).ToList();
 
     /// <summary>The pages these parts link to or name, in that order.</summary>
     public static IEnumerable<IPage> NamedIn(Campaign c, IEnumerable<Entry> parts) => parts.SelectMany(e =>
@@ -71,5 +67,5 @@ public static class Brainstorms
     }).Distinct();
 
     /// <summary>What its parts became, in order.</summary>
-    public static IReadOnlyList<Entry> CameOut(Campaign c, Brainstorm b) => Parts(b).SelectMany(e => Journal.Became(c, e)).Distinct().ToList();
+    public static IReadOnlyList<Entry> CameOut(Campaign c, Brainstorm b) => b.Parts().SelectMany(e => Journal.Became(c, e)).Distinct().ToList();
 }

@@ -333,7 +333,7 @@
         (cancel, error, note) = (mine, null, null);
         try
         {
-            var (answer, failed) = await Assistant.Ask("organize", campaign!, Brief.Organize(campaign!, source, asked, plan, Picks), "Suggest where these go.", mine.Token);
+            var (answer, failed) = await Assistant.Ask("organize", campaign!, StormBrief.Organize(campaign!, source, asked, plan, Picks), "Suggest where these go.", mine.Token);
             // The GM may have stopped it, or gone to another one.
             if (mine.IsCancellationRequested || source?.Key != key) return;
             if (answer is null) { error = failed ?? "Claude stopped without an answer."; return; }

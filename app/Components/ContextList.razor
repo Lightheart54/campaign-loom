@@ -2,12 +2,12 @@
 @inject ThemeStore Tints
 <section class="context" aria-label="What Claude can see">
     <button type="button" class="context-head" aria-expanded="@(open ? "true" : "false")" @onclick="() => open = !open">
-        <strong>@(Storm is null ? "" : "✦ ")Claude can see</strong><span class="quiet">@Count</span><span class="quiet" aria-hidden="true">@(open ? "Hide" : "Show")</span>
+        <strong>@(See is null ? "" : "✦ ")Claude can see</strong><span class="quiet">@Count</span><span class="quiet" aria-hidden="true">@(open ? "Hide" : "Show")</span>
     </button>
     @if (open)
     {
         <ul>
-            @if (Thread is null && Storm is null) { <li><span>What this step always gets</span></li> }
+            @if (Thread is null && See is null) { <li><span>What this step always gets</span></li> }
             @foreach (var g in Groups)
             {
                 <li @key="g.Key">
@@ -50,7 +50,7 @@
                 @if (Options.Count == 0) { <li class="quiet">Nothing else matches.</li> }
             </ul>
         }
-        @if (tookOut) { <p class="warn" role="status">@(Storm is null ? "Claude may remember that from earlier in this chat. To leave it behind, start a new chat." : "What was already said here still counts, so Claude can still read about it above.")</p> }
+        @if (tookOut) { <p class="warn" role="status">@(See is null ? "Claude may remember that from earlier in this chat. To leave it behind, start a new chat." : "What was already said here still counts, so Claude can still read about it above.")</p> }
     }
 </section>
 
@@ -58,8 +58,8 @@
     [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
     /// <summary>The thread the chat belongs to. Without one it is a session step, which has its own fixed brief.</summary>
     [Parameter] public CampaignThread? Thread { get; set; }
-    /// <summary>The brainstorm it belongs to, instead of a thread.</summary>
-    [Parameter] public Brainstorm? Storm { get; set; }
+    /// <summary>What a chat that goes from page to page can see, instead of a thread's own. There each page is one thing to take out.</summary>
+    [Parameter] public Func<ChatPicks, IReadOnlyList<Piece>>? See { get; set; }
     [Parameter, EditorRequired] public ChatPicks Picks { get; set; } = null!;
     [Parameter] public bool Busy { get; set; }
     /// <summary>Claude has already answered in this chat.</summary>
@@ -73,16 +73,15 @@
     private string search = "";
     private IReadOnlyList<Piece> pieces = [];
 
-    protected override void OnParametersSet() => pieces = Storm is not null ? ChatContext.For(Campaign, Storm, Picks) : Thread is null ? ChatContext.Added(Campaign, Picks) : ChatContext.For(Campaign, Thread, Picks);
+    protected override void OnParametersSet() => pieces = See is not null ? See(Picks) : Thread is null ? ChatContext.Added(Campaign, Picks) : ChatContext.For(Campaign, Thread, Picks);
 
-    private string Count => Thread is null && Storm is null ? pieces.Count == 0 ? "" : $"and {pieces.Count} added" : $"{pieces.Count} things";
+    private string Count => Thread is null && See is null ? pieces.Count == 0 ? "" : $"and {pieces.Count} added" : $"{pieces.Count} things";
     private int Hidden => Picks.Hidden.Count;
     private int RetiredOut => (Thread is null ? [] : EntryPages.On(Campaign, Thread)).Count(e => e.State == FactState.Retired && pieces.All(p => p.Entry != e));
     private List<PieceOption> Options => ChatContext.Options(Campaign, pieces, search).Take(8).ToList();
 
-    private IEnumerable<Group> Groups => Storm is null ? ByKind : ByPage;
+    private IEnumerable<Group> Groups => See is null ? ByKind : ByPage;
 
-    /// <summary>A brainstorm goes from page to page, so there each page is one thing to take out.</summary>
     private IEnumerable<Group> ByPage => pieces.GroupBy(p => p.Fixed ? p.Key : p.Page?.Key ?? p.Key).OrderBy(g => g.First().Fixed ? 1 : 0).Select(g =>
     {
         var list = g.ToList();
@@ -127,7 +126,7 @@
 
     private Task RemoveGroup(Group g)
     {
-        if (Storm is null || g.About is null or Unplaced) return Remove(g.Pieces);
+        if (See is null || g.About is null or Unplaced) return Remove(g.Pieces);
         ChatContext.RemovePage(Picks, g.About, g.Pieces);
         tookOut |= Started;
         return Changed();

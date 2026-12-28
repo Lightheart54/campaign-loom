@@ -1,4 +1,4 @@
-<a class="brainstorm" href="@Urls.NewBrainstormUrl(Campaign)" title="Start a new brainstorm" aria-label="New Brainstorm"><MudIcon Icon="@Icons.Material.Outlined.Lightbulb" Size="Size.Small" /><span>New Brainstorm</span></a>
+<a class="brainstorm" href="@StormUrls.New(Campaign)" title="Start a new brainstorm" aria-label="New Brainstorm"><MudIcon Icon="@Icons.Material.Outlined.Lightbulb" Size="Size.Small" /><span>New Brainstorm</span></a>
 @code {
     [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
     [Parameter] public IPage? Page { get; set; }

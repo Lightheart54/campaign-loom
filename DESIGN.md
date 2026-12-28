@@ -198,7 +198,7 @@ archived: true                        # only once the GM has put it away
 - Session steps and other chats don't see a brainstorm unless the GM adds it.
 - **A chat can be made a brainstorm** with one button. It copies the chat, and the chat stays on the PC as it was.
 - The update to format 3 changes only the number. It is a new format because an older app would report every part as an entry without its page.
-- The code is `Modules/Brainstorming/`. What Claude is told to do is in `Steps/brainstorm.md`.
+- The code is `Modules/Brainstorming/`. What Claude can see is in its `StormBrief.cs`, and what it is told to do is in `Steps/brainstorm.md`.
 
 ### Organize
 
@@ -978,7 +978,7 @@ Decided by the GM on 2026-12-28: the app is one program made of modules, with a 
   shows when no module fills it. Modules don't use each other.
 - **Services** that a module needs are registered in its `Register`. They are there while it is off too, so it can be turned on without a restart.
 - **Tests** of one module are in `tests/Modules/<its folder>/`, so they can run on their own: `dotnet test tests --filter Modules.GitHub`.
-- **`ModuleTests` keeps this true.** It lists the few places where the core still uses a module. The list may only get shorter.
+- **`ModuleTests` keeps this true.** The core uses no module, and no module uses another.
 - The file format stays in the core, with the kinds of pages in it. So a campaign reads and syncs the same whatever is turned off.
 - It stays one project. Folders and the test do the job, and a project for each module would slow down every build and change.
 
@@ -992,7 +992,7 @@ Decided by the GM on 2026-12-28: the app is one program made of modules, with a 
 
 | Part | State |
 |:--|:--|
-| Brainstorming, with Organize | A module. The core still uses it in four places, mostly to tell Claude about it |
+| Brainstorming, with Organize | A module, with what Claude is told in it. The kind of page itself is in the core, because it is in the file format |
 | GitHub: syncing, importing and the sign-in | A module. Saving on this PC and its history are the core |
 | Claude | Part of the core, with its own switch on the page Claude. All screens reach it in one way: see "Where the chat runs" |
 | Planning, At the table and the debrief | Later. They share the session file and depend on each other the most |
