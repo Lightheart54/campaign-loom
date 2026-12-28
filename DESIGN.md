@@ -560,7 +560,10 @@ Asked for by the GM on 2026-12-27: a GitHub action makes the release, `.github/w
 
 Asked for by the GM on 2026-12-27: campaignloom.net is where a GM who isn't a developer finds the app. It is plain HTML in `site/`, on GitHub Pages.
 
-- **It says what uses AI and what doesn't**, side by side, and that the app works without it. Keep both lists true when a feature is added.
+- **There are two pages.** Asked for by the GM on 2026-12-28, so the front page isn't one long scroll. `index.html` says what the app is for, and has the downloads. `features.html` shows
+  each feature with a picture. Say something new there first, and on the front page only if it changes what the app is for. Both use `style.css`.
+- **Downloads and version numbers are only in `index.html`**, because that is the only file the workflow fills in. `features.html` links to its `#download`.
+- **`features.html` says what uses AI and what doesn't**, side by side, and both pages say that the app works without it. Keep both lists true when a feature is added.
 - It warns about the unsigned installer before the download, and says this is an early test. Search engines are asked to leave it out until the public release.
 - Its pictures and names are only from the example campaign, never from a real one.
 - It loads nothing from other sites, and has no scripts, cookies or visitor counting. The fonts are in `site/fonts`.

@@ -15,87 +15,12 @@
 <meta property="og:description" content="Keep track of what really happened at your table. A free Windows and Mac app for game masters.">
 <meta property="og:image" content="https://campaignloom.net/images/share.png">
 <meta name="twitter:card" content="summary_large_image">
-<style>
-@font-face{font-family:Alegreya;src:url(fonts/alegreya-latin-wght-normal.woff2) format("woff2");font-weight:400 900;font-display:swap}
-@font-face{font-family:"Alegreya Sans";src:url(fonts/alegreya-sans-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"Alegreya Sans";src:url(fonts/alegreya-sans-latin-700-normal.woff2) format("woff2");font-weight:700;font-display:swap}
-:root{color-scheme:dark;--bg:#101516;--panel:#182022;--line:#334043;--ink:#e3e9e8;--quiet:#a9b9b9;--teal:#4dd5d5;--dark:#062324}
-*{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:16px}
-body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.5 "Alegreya Sans","Segoe UI",system-ui,sans-serif;font-variant-numeric:lining-nums;overflow-x:clip}
-h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0}
-h1,h2,h3{font-family:Alegreya,Palatino,Georgia,serif;line-height:1.08;text-wrap:balance}
-h1{font-size:clamp(40px,5.2vw,64px);font-weight:700}
-h2{font-size:clamp(32px,3.6vw,46px);font-weight:700}
-h3{font-size:26px;font-weight:700}
-a{color:var(--teal);text-underline-offset:3px}
-:focus-visible{outline:3px solid currentColor;outline-offset:3px;border-radius:4px}
-img{display:block;max-width:100%;height:auto}
-.band{padding:clamp(56px,7vw,104px) max(5vw,20px)}
-.in{max-width:1200px;margin:auto}
-.lead{color:var(--quiet);max-width:62ch;margin-top:16px}
-header{position:absolute;inset:0 0 auto;padding:22px max(5vw,20px);z-index:1}
-header .in{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px}
-header a{color:var(--ink);text-decoration:none;padding:6px 0}
-header a:hover{text-decoration:underline}
-.brand{display:flex;align-items:center;gap:10px;font:700 24px Alegreya,Georgia,serif;margin-right:auto}
-.brand img{width:34px}
-.hero{padding-block:0;overflow:clip}
-.hero .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:4vw;align-items:center;height:max(640px,min(100vh,860px))}
-.hero p{margin-top:22px;max-width:46ch;font-size:21px}
-.hero figure{align-self:start;padding-top:84px}
-.hero svg{display:block;width:100%;height:auto;overflow:visible}
-.names text{font:700 19px "Alegreya Sans","Segoe UI",sans-serif}
-.get{display:inline-block;margin-top:30px;padding:14px 26px;border-radius:10px;background:var(--teal);color:var(--dark);font-weight:700;font-size:20px;text-decoration:none}
-.get:hover{background:#7be3e3}
-.hero .small,.small{font-size:17px;color:var(--quiet);margin-top:14px}
-#how{background:var(--panel)}
-.states{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));color:#12191a}
-.states li{padding:34px clamp(18px,2.4vw,40px) 40px;display:grid;grid-template-rows:auto auto 1fr;gap:10px}
-.states,.steps,.plain{list-style:none;padding:0}
-.states q{quotes:none;font:500 21px/1.35 Alegreya,Georgia,serif;margin-top:18px;align-self:end}
-.idea{background:#c3a6ff}.prep{background:#f0c078}.working{background:#8fe0a8}.canon{background:#4dd5d5}
-.row{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,80px);align-items:center;margin-top:clamp(56px,7vw,96px)}
-.row.flip{grid-template-columns:minmax(0,6fr) minmax(0,5fr)}.row.flip>.shot{order:-1}
-.row p,.wide p{margin-top:14px;max-width:56ch}
-.shot{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
-.wide{margin-top:clamp(56px,7vw,96px)}.wide .shot{margin-top:28px}
-.ai{background:#e9efee;color:#12191a}
-.ai .lead,.ai .small{color:#44524f}
-.ai a{color:#0d5c61}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,5vw,72px);margin-top:44px}
-.plain{margin-top:14px}
-.plain li{padding:11px 0;border-top:1px solid #b9c6c4}
-.pledge{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,72px);align-items:center;margin-top:56px}
-.pledge p+p{margin-top:14px}
-.draft{border-radius:3%/5%}
-.down{background:var(--teal);color:var(--dark)}
-.down a:not(.get){color:var(--dark)}
-.down .get{background:var(--dark);color:#fff}.down .get:hover{background:#0f3d3f}
-.down .small{color:var(--dark)}
-.down .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,72px)}
-.steps{counter-reset:s}
-.steps li{counter-increment:s;position:relative;padding:0 0 26px 58px}
-.steps li::before{content:counter(s);position:absolute;left:0;top:-7px;font:700 40px/1 Alegreya,Georgia,serif}
-.steps b{display:block;font-size:21px}
-dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px clamp(28px,5vw,72px);margin-top:40px}
-dt{font:700 23px/1.2 Alegreya,Georgia,serif}dd{margin-top:8px;color:var(--quiet);max-width:58ch}
-footer{border-top:1px solid var(--line);padding:32px max(5vw,20px);color:var(--quiet);font-size:17px}
-footer nav{display:flex;flex-wrap:wrap;gap:4px 26px;margin-bottom:14px}footer nav a{padding:6px 0}
-@media(max-width:900px){
-.hero .in{height:auto;grid-template-columns:minmax(0,1fr);padding-top:112px;gap:0}
-.hero figure{padding-top:20px;margin-bottom:-40px;max-width:560px}
-.states{grid-template-columns:repeat(2,minmax(0,1fr))}
-.row,.row.flip,.two,.pledge,.down .in,dl{grid-template-columns:minmax(0,1fr)}
-.row.flip>.shot{order:0}
-}
-@media(max-width:560px){.states{grid-template-columns:minmax(0,1fr)}.states li{padding-block:24px 28px}header a:not(.brand){display:none}}
-</style>
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header><div class="in">
 <a class="brand" href="#top"><img src="icon.svg" alt="">Campaign Loom</a>
-<a href="#how">How it works</a><a href="#ai">What uses AI</a><a href="#download">Download</a>
+<a class="keep" href="features.html">Features</a><a href="#ai">What uses AI</a><a href="#download">Download</a>
 </div></header>
 
 <main id="top">
@@ -152,81 +77,40 @@ footer nav{display:flex;flex-wrap:wrap;gap:4px 26px;margin-bottom:14px}footer na
 
 <section class="band"><div class="in">
 <h2>Before, during and after each session</h2>
-<div class="wide" style="margin-top:44px">
-<h3>Brainstorm first, organize later</h3>
-<p>Write down whatever comes up, all in one place, without deciding where it belongs. Later, pick out what’s worth keeping and put it on the right pages. If you already have something close, you choose: it’s the same thing, replace the old one, or keep both.</p>
-<div class="shot"><picture><source media="(max-width:600px)" srcset="images/organize-small.webp" width="1200" height="1300"><img src="images/organize.webp" width="2000" height="1290" loading="lazy" alt="A brainstorm on the left, with two passages highlighted. On the right they are listed as things to place. One is close to an idea the campaign already has, with three choices: It's the same thing, Replace it, and Keep both for now."></picture></div>
+<div class="cols">
+<div><h3>Before</h3><p>Brainstorm in one place and sort it out later. Then pick the threads for the session and write your scenes.</p></div>
+<div><h3>During</h3><p>See one scene at a time, with what to read aloud, who is there and which secrets are in play.</p></div>
+<div><h3>After</h3><p>Go through what you planned and say what really happened. That becomes canon, and the rest waits.</p></div>
 </div>
-<div class="row">
-<div><h3>Gather your threads</h3>
-<p>Every story, character and place has a page with a dated journal. Write down what you’re thinking, link pages together, and add maps, tables and stat blocks.</p>
-<p>When it’s time to prepare, choose a direction and the threads to use, then write your scenes. You can mark who knows each secret, down to a single character.</p></div>
-<div class="shot"><img src="images/journal.webp" width="1100" height="1520" loading="lazy" alt="A journal entry with a sentence crossed out and marked as now prep, above a hand-drawn map of a river and a marsh."></div>
-</div>
-<div class="wide">
-<h3>Run the session from one screen</h3>
-<p>You see one scene at a time: what to read aloud, what might happen, who is there and which secrets are in play. Tap what comes up, and jot down the rest.</p>
-<div class="shot"><picture><source media="(max-width:600px)" srcset="images/at-the-table-small.webp" width="1200" height="1300"><img src="images/at-the-table.webp" width="2000" height="1226" loading="lazy" alt="The At the table screen for a scene called Fog on the landing, with text to read aloud, three things that might happen, the secrets in play, and what is known about Cass Reed."></picture></div>
-</div>
-<div class="row flip">
-<div><h3>Settle it while it’s fresh</h3>
-<p>Afterwards, go through what you planned and say what became of it: it happened, it happened differently, not yet, or dropped. What happened becomes canon. What didn’t come up waits for another night.</p></div>
-<div class="shot"><img src="images/debrief.webp" width="1100" height="1260" loading="lazy" alt="A debrief that lists what happened for each thread. Most lines are marked canon, one is dropped and one is not yet."></div>
-</div>
+<div class="wide" style="margin-top:44px"><div class="shot"><picture><source media="(max-width:600px)" srcset="images/at-the-table-small.webp" width="1200" height="1300"><img src="images/at-the-table.webp" width="2000" height="1226" loading="lazy" alt="The At the table screen for a scene called Fog on the landing, with text to read aloud, three things that might happen, the secrets in play, and what is known about Cass Reed."></picture></div></div>
+<a class="more" href="features.html">See everything it does</a>
 </div></section>
 
 <section class="band ai" id="ai"><div class="in">
-<h2>AI is optional, and you can see where it’s used</h2>
-<p class="lead">Campaign Loom can work with Claude, an AI made by Anthropic. You can prepare, run and debrief a whole session without it. If you turn Claude off, its chat and buttons disappear.</p>
-<div class="two">
-<div><h3>Works without AI</h3><ul class="plain">
-<li>Brainstorms, and putting your ideas on the right pages</li>
-<li>Pages, journals, links, maps and stat blocks</li>
-<li>Choosing threads and writing scenes</li>
-<li>Everything on the table screen except Ask Claude</li>
-<li>The debrief, and deciding what is canon</li>
-<li>Search, save history and backups</li></ul></div>
-<div><h3>Uses Claude, when you ask</h3><ul class="plain">
-<li>Talking an idea through, and whether it fits your story</li>
-<li>Sorting a brainstorm, and pointing out what clashes</li>
-<li>Suggesting threads for a session</li>
-<li>Drafting a concept, scenes or a summary</li>
-<li>Quick questions while you play</li>
-<li>Asking you about the session during the debrief</li></ul></div>
-</div>
-<div class="pledge">
-<div><h3>Claude drafts, and you decide</h3>
-<p style="margin-top:14px">Everything that uses it has ✦ or Claude’s name on it. Its suggestions wait until you accept them. It can’t make anything canon, and it can’t open or change your files.</p>
-<p>The chat lists what Claude can see. That goes to Anthropic through your own Claude account when you ask something. It runs through Anthropic’s Claude Code, which needs a paid Claude plan or API credit.</p></div>
+<div class="pledge" style="margin-top:0">
+<div><h2>AI is optional</h2>
+<p style="margin-top:16px">You can prepare, run and debrief a whole session without it. If you want help, Campaign Loom can work with Claude, an AI made by Anthropic.</p>
+<p>Whatever uses it has ✦ or Claude’s name on it, and runs only when you ask. Its suggestions wait until you accept them, and only you can make something canon.</p>
+<a class="more" style="margin-top:20px" href="features.html#ai">What works without AI, and what uses it</a></div>
 <img class="draft" src="images/claude-draft.webp" width="966" height="564" loading="lazy" alt="A scene labeled Claude's draft, with two buttons: Use this scene, and Dismiss.">
 </div>
 </div></section>
 
-<section class="band"><div class="in">
-<h2>Your campaign stays yours</h2>
-<dl>
-<div><dt>It’s kept on your PC</dt><dd>Each campaign is a folder of plain text files that you can open without the app. You don’t need an account.</dd></div>
-<div><dt>You can go back</dt><dd>Each snapshot you save is kept in the history. You can see what changed, and bring back an earlier version of a page.</dd></div>
-<div><dt>Backups are your choice</dt><dd>Save a whole campaign as one file, or connect a free GitHub account to keep a private copy online.</dd></div>
-<div><dt>It fits the game you run</dt><dd>It isn’t tied to one rules system. Stat blocks, items and tables are text that you write your own way.</dd></div>
-</dl>
-</div></section>
-
 <section class="band down" id="download"><div class="in">
 <div><h2>Try the early test</h2>
-<p style="margin-top:16px">This is an early version, and only a few game masters have it. Expect rough edges, and keep a backup of anything you’d hate to lose.</p>
+<p style="margin-top:16px">This is an early version, and only a few game masters have it. Expect rough edges, and keep a backup of anything you’d hate to lose. To tell us what went wrong or what you miss, choose Send feedback on the app’s first page.</p>
 <a class="get" href="https://github.com/Lightheart54/campaign-loom/releases/download/v0.2.1/CampaignLoom-win-x64-Setup.exe">Download for Windows</a>
 <p class="small">Version 0.2.1, about 115 MB. For 64-bit Windows 10 and 11.</p>
 <!-- with-apple-chip --><p style="margin-top:22px"><b>For a Mac:</b> <a href="https://github.com/Lightheart54/campaign-loom/releases/download/v0.2.1/CampaignLoom-osx-arm64-Setup.pkg">Apple chip</a> or <a href="https://github.com/Lightheart54/campaign-loom/releases/download/v0.2.1/CampaignLoom-osx-x64-Setup.pkg">Intel processor</a></p>
 <!-- without-apple-chip --><p hidden style="margin-top:22px"><b>For a Mac:</b> <a href="https://github.com/Lightheart54/campaign-loom/releases/download/v0.2.1/CampaignLoom-osx-x64-Setup.pkg">Intel processor</a>. The installer for Apple chips isn’t ready yet. Please look here again later.</p>
 <p class="small">For macOS 14 or later. To see which one you have, choose About This Mac in the Apple menu. It says Chip or Processor.</p>
-<p class="small">Updating from 0.1.0? Quit Campaign Loom, then install this over it. Do it on every PC you use, because 0.1.0 can’t open an updated campaign. <a href="https://github.com/Lightheart54/campaign-loom/releases/tag/v0.2.1">See what’s new</a>.</p>
+<p class="small">Updating? Quit Campaign Loom, then install this over it. Your campaigns stay. If you have 0.1.0, do it on every computer you use, because 0.1.0 can’t open an updated campaign. <a href="https://github.com/Lightheart54/campaign-loom/releases/tag/v0.2.1">See what’s new</a>.</p>
 </div>
 <ol class="steps">
 <li><b>Open the file you downloaded</b>On Windows it installs just for you, and doesn’t need administrator rights. A Mac may ask for your password.</li>
 <li><b>Windows will probably warn you</b>The installer isn’t signed yet, so Windows doesn’t recognize it. If you’re happy to trust it, choose More info, then Run anyway.</li>
 <li><b>A Mac will block it at first</b>Choose Done, not Move to Trash. If you’re happy to trust it, open System Settings, then Privacy &amp; Security, scroll down and choose Open Anyway. You have about an hour to do that.</li>
-<li><b>Try the example</b>Campaign Loom opens in your browser, but runs on your PC. Choose Try the example to look around a small finished campaign. The Guide explains the words the app uses.</li>
+<li><b>Try the example</b>Campaign Loom opens in your browser, but runs on your computer. Choose Try the example to look around a small finished campaign. The Guide explains the words the app uses.</li>
 <li style="padding-bottom:0"><b>Add Claude if you want it</b>Choose Set up Claude on the first page. The app helps you install Claude Code and sign in to it. You can also turn Claude off there.</li>
 </ol>
 </div></section>
