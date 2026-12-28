@@ -548,7 +548,7 @@ Asked for by the GM on 2026-12-27: a GitHub action makes the release, `.github/w
 - **It releases the example with the same version, just before the app**, also when the example hasn't changed. The GM asked for the two to stay in sync. If the example already has that version, it is left alone.
 - The access GitHub gives each run doesn't reach the example's repository. So there is one secret, `EXAMPLE_TOKEN`, which can only write to that one. Without it, the run stops before it builds anything.
 - **Pull requests build no installers**, only a release does. The GM asked for that on 2026-12-27. The cost is that a change that breaks an installer can go unnoticed until a release. A rehearsal, on any branch, finds it earlier.
-- **A release doesn't wait for the Apple-chip installer** (`apple-chip.yml`), also asked for that day. GitHub cancels a job that has waited 15 minutes for a free Mac, and that happened to
+- **A release doesn't wait for the Apple-chip installer** (`apple-chip.yml`), also asked for that day. GitHub cancels a job that has waited 15 minutes or more for a free Mac, and that happened to
   3 of the first 7 of those jobs, while Intel Macs were always free. It is a run of its own after the release, so it can be repeated alone, and a build that is really broken shows as failed.
 - So a release can lack that installer for a while. `installer/notes/write.sh` and `site.yml` leave out its download until the release has the file. Lines for the one case or the other start with
   `<!-- with-apple-chip -->` or `<!-- without-apple-chip -->`.
