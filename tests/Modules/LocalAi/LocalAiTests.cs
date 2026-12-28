@@ -132,9 +132,9 @@ public sealed class LocalAiTests : IDisposable
     }
 
     [Theory]
-    [InlineData("""{"error":"prompt exceeds the available context size"}""", HttpStatusCode.BadRequest, "more than gemma4:12b can read")]
+    [InlineData("""{"error":"prompt exceeds the available context size"}""", HttpStatusCode.BadRequest, "more than Gemma 4 can read")]
     [InlineData("""{"error":{"message":"No memory left"}}""", HttpStatusCode.InternalServerError, "couldn't answer: No memory left")]
-    [InlineData("""{"error":"Engine protocol predict request returned 400: {\"error\":{\"message\":\"request (36031 tokens) exceeds the available context size\"}}"}""", HttpStatusCode.BadRequest, "more than gemma4:12b can read")]
+    [InlineData("""{"error":"Engine protocol predict request returned 400: {\"error\":{\"message\":\"request (36031 tokens) exceeds the available context size\"}}"}""", HttpStatusCode.BadRequest, "more than Gemma 4 can read")]
     [InlineData("""{"error":"Engine protocol predict stream returned an error: {\"code\":500,\"message\":\"Compute error.\"}"}""", HttpStatusCode.BadRequest, "turn off the older one")]
     [InlineData("""{"error":"It broke"}""", HttpStatusCode.OK, "couldn't answer: It broke")]
     [InlineData("""{"message":{"content":"And then"},"done":true,"done_reason":"length"}""", HttpStatusCode.OK, "cut off")]

@@ -58,7 +58,7 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IOtherAi
         if (cancel.IsCancellationRequested) yield break;
         if (models is null) { yield return new ChatFailed($"{server.Name} isn't running on this PC. {server.Start} Then try again."); yield break; }
         if (models.FirstOrDefault(m => m.Name == name) is not { } model) { yield return new ChatFailed($"{server.Name} doesn't have {name} any more. Choose another model."); yield break; }
-        if (error is not null) { yield return new ChatFailed(Plainly(error, server, name)); yield break; }
+        if (error is not null) { yield return new ChatFailed(Plainly(error, server, Name)); yield break; }
 
         var form = q.Form is null ? null : new FormReader();
         var text = new StringBuilder();
@@ -73,10 +73,10 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IOtherAi
             if (words.Length > 0) yield return new ChatText(words);
         }
         if (cancel.IsCancellationRequested) yield break;
-        if (error is not null) { yield return new ChatFailed(Plainly(error, server, name)); yield break; }
+        if (error is not null) { yield return new ChatFailed(Plainly(error, server, Name)); yield break; }
         if (stop == "length") { yield return new ChatFailed("The answer got too long for this model and was cut off. Ask for less at once, or start a new chat."); yield break; }
-        if (stop is null || text.Length == 0) { yield return new ChatFailed($"{name} stopped without an answer. Try again."); yield break; }
-        yield return (form is null ? text.ToString().Trim() : form.Answer()) is { } whole ? new ChatDone(whole, By: LocalAiSetup.Short(name)) : new ChatFailed($"{name}'s answer couldn't be read. Try again.");
+        if (stop is null || text.Length == 0) { yield return new ChatFailed($"{Name} stopped without an answer. Try again."); yield break; }
+        yield return (form is null ? text.ToString().Trim() : form.Answer()) is { } whole ? new ChatDone(whole, By: LocalAiSetup.Short(name)) : new ChatFailed($"{Name}'s answer couldn't be read. Try again.");
     }
 
     /// <summary>Loads the model first if its server needs that. Returns what went wrong, if something did.</summary>
