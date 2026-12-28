@@ -74,6 +74,24 @@ public sealed class ExampleTests : IDisposable
     }
 
     [ExampleFact]
+    public void One_brainstorm_is_finished_and_the_other_has_things_to_organize()
+    {
+        var c = Load();
+        Assert.Equal(c.Brainstorms.Count(b => b.Archived), c.Brainstorms.Count(b => !b.Archived));
+        Assert.All(c.Brainstorms, b => Assert.Equal(["claude", "gm"], b.Entries.Select(e => e.Source).Distinct().Order()));
+        Assert.All(c.Brainstorms, b => Assert.NotEmpty(Brainstorms.CameOut(c, b)));
+
+        // By hand, it has a new character and an idea that is close to one that is already there.
+        var plan = new Organizing();
+        var part = c.Brainstorms.Single(b => !b.Archived).Entries.Single(e => e.Text.Contains("Wren"));
+        const string words = "Maybe Wren took the oil, not Lisbet, and needs light to work at night.";
+        var at = part.Text.IndexOf(words, StringComparison.Ordinal);
+        Assert.Null(plan.Add(c, part, at, at + words.Length));
+        Assert.Equal(FactState.Idea, Organizing.ExistingFor(c, plan.Things[0])?.State);
+        Assert.Contains("threads/lisbet-carrow", plan.Things[0].On);
+    }
+
+    [ExampleFact]
     public void Its_next_session_can_be_run_and_debriefed()
     {
         var c = Load();
