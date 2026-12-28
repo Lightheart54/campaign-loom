@@ -225,7 +225,7 @@ It has no icon in the Dock while it runs, because its window is your browser. To
 
 ## Build the Mac installers
 
-GitHub builds them for every pull request that changes the app, so you don't need a Mac. They are under **Artifacts** on the page of each [Release](https://github.com/Lightheart54/campaign-loom/actions/workflows/release.yml) run.
+GitHub builds them for a release, so you don't need a Mac. To get them without a release, see "Rehearse a release" below.
 
 On a Mac with .NET 10, this makes the one for Apple chips. Use `x64` for Intel:
 
@@ -238,11 +238,19 @@ installer/build-mac.sh arm64
 1. Raise `Version` in `app/CampaignLoom.csproj`, say what is new in `installer/notes/`, in a file named after the version, such as `0.2.1.md`, and merge that.
 2. Open [Release](https://github.com/Lightheart54/campaign-loom/actions/workflows/release.yml) on GitHub, choose **Run workflow** and then the green button, with the branch `main`.
 
-GitHub then runs all the tests, builds the installers for Windows and Mac, and installs and tries each one. If all of that works, it releases the example campaign with the same version, publishes the app as a pre-release with your notes, and updates the landing page. If a test or a build fails, nothing is published, and you can run it again. It also stops if that version is already released or its notes are missing.
+GitHub then runs all the tests, builds the installers for Windows and Intel Macs, and installs and tries each one. If all of that works, it releases the example campaign with the same version, publishes the app as a pre-release with your notes, and updates the landing page. If a test or a build fails, nothing is published, and you can run it again. It also stops if that version is already released or its notes are missing.
 
 **Once, so it can release the example:** [make an access token](https://github.com/settings/personal-access-tokens/new?name=Campaign+Loom+releases&description=Lets+the+release+action+release+the+example&target_name=Lightheart54&expires_in=365&contents=write) for only the repository `campaign-loom-example`, with **Contents** as **Read and write**. Copy it into a [new secret](https://github.com/Lightheart54/campaign-loom/settings/secrets/actions/new) named `EXAMPLE_TOKEN`. When it ends, the action stops at the start and says so.
 
-A pull request that changes the app does all of this except publishing. The page of its run shows the notes and files a release would have.
+### The installer for Apple chips
+
+GitHub often has no free Mac with an Apple chip, so a release doesn't wait for that installer. Once the release is out, [Apple chip installer](https://github.com/Lightheart54/campaign-loom/actions/workflows/apple-chip.yml) starts by itself. It builds and tries the installer, adds it to the release, and only then offers it in the notes and on the landing page. Until then both say that it isn't ready yet.
+
+GitHub cancels a job after 15 minutes without a free Mac, and the action then asks once more. **If it still ends as cancelled**, open its page later and choose **Run workflow**. That adds the installer to the newest release. **If it ends as failed**, the installer was built but something is wrong with it, so look at what failed first.
+
+### Rehearse a release
+
+Pull requests run the tests, but build no installers. After a change to the installers or to how the app starts, choose **Run workflow** on [Release](https://github.com/Lightheart54/campaign-loom/actions/workflows/release.yml) with your branch, and tick **Only try it**. It builds and tries every installer and publishes nothing. The page of the run shows the notes, and has the installers under **Artifacts**.
 
 ## Change the landing page
 

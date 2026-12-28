@@ -541,13 +541,18 @@ Asked for by the GM on 2026-12-27: a GitHub action makes the release, `.github/w
 
 - **The GM starts it by hand, and it goes all the way**: tests on three systems, the installers, a try of each one, the release and the landing page. It isn't started by a merge,
   because a release can't be taken back once testers have it.
-- **Every installer is installed and used before it is published**, on a clean Windows PC and Macs of both kinds, with no other Git in reach. `installer/try.mjs` makes the example campaign in a
+- **Every installer is installed and used before it is published**, on a clean Windows PC or a Mac of its own kind, with no other Git in reach. `installer/try.mjs` makes the example campaign in a
   browser. The run also starts the app twice, quits it and starts it again.
 - What no run can try: the warnings about an unsigned installer, and signing in to Claude or GitHub.
 - The notes are `installer/notes/<version>.md` and then `every-release.md`, so they are reviewed in a pull request. It publishes a pre-release while this is an early test.
 - **It releases the example with the same version, just before the app**, also when the example hasn't changed. The GM asked for the two to stay in sync. If the example already has that version, it is left alone.
 - The access GitHub gives each run doesn't reach the example's repository. So there is one secret, `EXAMPLE_TOKEN`, which can only write to that one. Without it, the run stops before it builds anything.
-- A pull request does the same without publishing, so a change that breaks a release shows before it is merged.
+- **Pull requests build no installers**, only a release does. The GM asked for that on 2026-12-27. The cost is that a change that breaks an installer can go unnoticed until a release. A rehearsal, on any branch, finds it earlier.
+- **A release doesn't wait for the Apple-chip installer** (`apple-chip.yml`), also asked for that day. GitHub cancels a job that has waited 15 minutes for a free Mac, and that happened to
+  3 of the first 7 of those jobs, while Intel Macs were always free. It is a run of its own after the release, so it can be repeated alone, and a build that is really broken shows as failed.
+- So a release can lack that installer for a while. `installer/notes/write.sh` and `site.yml` leave out its download until the release has the file. Lines for the one case or the other start with
+  `<!-- with-apple-chip -->` or `<!-- without-apple-chip -->`.
+- The Mac tests run on an Intel Mac for the same reason. The Apple-chip app itself is only tried by its installer's run.
 
 ### The landing page
 

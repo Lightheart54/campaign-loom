@@ -24,7 +24,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        # Not macos-latest: GitHub often has none of those Macs free, and cancels the job after 15 minutes.
+        os: [windows-latest, ubuntu-latest, macos-26-intel]
     steps:
       - uses: actions/checkout@v7
       # Without the example campaign, the tests that use it are skipped.

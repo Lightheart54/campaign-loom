@@ -1,0 +1,88 @@
+# Adds the installer for Macs with an Apple chip to the newest release: builds it from that release's code, installs and tries it,
+# and then offers it in the release notes and on the landing page. Every release starts this by itself.
+#
+# GitHub cancels a job that has waited 15 minutes for a free Mac, and that happens often with this kind. So this asks twice. If
+# there was no Mac both times, choose "Run workflow" later. It never changes a release that already has the installer.
+name: Apple chip installer
+
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      rehearsal: { type: boolean, required: true, description: Only build and try this commit }
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apple-chip-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  find:
+    name: Find the release
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.find.outputs.tag }}
+      ref: ${{ steps.find.outputs.ref }}
+    steps:
+      - id: find
+        env:
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if [ "${{ inputs.rehearsal }}" = true ]; then echo "ref=$GITHUB_SHA" >> "$GITHUB_OUTPUT"; exit 0; fi
+          tag=$(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName')
+          if gh release view "$tag" --json assets --jq '.assets[].name' | grep -qx CampaignLoom-osx-arm64-Setup.pkg; then
+            echo "::notice::$tag already has the installer for Apple chips."
+            exit 0
+          fi
+          { echo "tag=$tag"; echo "ref=refs/tags/$tag"; } >> "$GITHUB_OUTPUT"
+
+  first:
+    name: First try
+    needs: find
+    if: needs.find.outputs.ref != ''
+    uses: ./.github/workflows/mac-installer.yml
+    with:
+      chip: arm64
+      mac: macos-26
+      ref: ${{ needs.find.outputs.ref }}
+
+  second:
+    name: Second try
+    needs: [find, first]
+    # Only if there was no Mac. A build that failed would fail again.
+    if: ${{ !cancelled() && needs.first.result == 'cancelled' }}
+    uses: ./.github/workflows/mac-installer.yml
+    with:
+      chip: arm64
+      mac: macos-26
+      ref: ${{ needs.find.outputs.ref }}
+
+  add:
+    name: Add it to the release
+    needs: [find, first, second]
+    if: ${{ !cancelled() && needs.find.outputs.tag != '' && (needs.first.result == 'success' || needs.second.result == 'success') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    env:
+      tag: ${{ needs.find.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: installer-osx-arm64
+          path: built
+      - name: Add the files, then offer them
+        run: |
+          installer/notes/write.sh "${tag#v}" with-apple-chip > notes.md
+          # The installer goes last, because a release that has it counts as complete.
+          gh release upload "$tag" built/*-full.nupkg built/releases.osx-arm64.json --clobber
+          gh release upload "$tag" built/CampaignLoom-osx-arm64-Setup.pkg --clobber
+          gh release edit "$tag" --notes-file notes.md
+          gh workflow run site.yml --ref main
