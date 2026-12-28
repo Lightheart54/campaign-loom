@@ -550,7 +550,9 @@ Asked for by the GM on 2026-12-27: a GitHub action makes the release, `.github/w
 - **Pull requests build no installers**, only a release does. The GM asked for that on 2026-12-27. The cost is that a change that breaks an installer can go unnoticed until a release. A rehearsal, on any branch, finds it earlier.
 - **A release doesn't wait for the Apple-chip installer** (`apple-chip.yml`), also asked for that day. GitHub cancels a job that has waited 15 minutes or more for a free Mac, and that happened to
   3 of the first 7 of those jobs, while Intel Macs were always free. It is a run of its own after the release, so it can be repeated alone, and a build that is really broken shows as failed.
-- So a release can lack that installer for a while. `installer/notes/write.sh` and `site.yml` leave out its download until the release has the file. Lines for the one case or the other start with
+- **The Apple-chip installer has a release of its own**, such as `v0.2.2-apple-chip`, at the same commit. The repository has immutable releases, so that nobody can swap a file that testers
+  download, and that also means that none can be added later. 0.2.2 was the first to run into that. Its list of versions for updates, `releases.osx-arm64.json`, is there too.
+- So that installer can be missing for a while. `installer/notes/write.sh` and `site.yml` leave out its download until its release is there. Lines for the one case or the other start with
   `<!-- with-apple-chip -->` or `<!-- without-apple-chip -->`.
 - The Mac tests run on an Intel Mac for the same reason. The Apple-chip app itself is only tried by its installer's run.
 - **The Mac tests take 6 to 7 minutes**, against 3 on Windows and 1 on Linux. Measured on 2026-12-28: that Mac does plain computing 4 times slower than the Linux one, and takes 20 to 35 ms to start
