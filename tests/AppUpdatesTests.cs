@@ -142,7 +142,7 @@ public sealed class AppUpdatesTests : IDisposable
     {
         var github = new FakeGitHub(("v0.3.0", ["win-x64", "osx-x64"]), ("v0.2.9-apple-chip", ["osx-arm64"]), ("v0.2.9", ["win-x64", "osx-x64"]));
         const string page = "https://github.com/someone/app";
-        var updates = Installed(Settings, page, "0.2.8", new GithubSource(page, null, prerelease: true, github), channel);
+        var updates = Installed(Settings, page, "0.2.8", new GitHubReleases(page, () => false, github), channel);
         await updates.Look();
         Assert.Null(updates.Problem);
         Assert.Equal(expected, updates.Next!.Version);
@@ -152,12 +152,54 @@ public sealed class AppUpdatesTests : IDisposable
         Assert.Equal($"{page}/releases/tag/v{expected}", updates.NotesUrl(expected));
     }
 
+    /// <summary>There are more previews than Velopack's own source would read, and all of them are newer than the release.</summary>
+    [Theory]
+    [InlineData("0.2.9", false, "0.3.0"), InlineData("0.2.9", true, "0.3.1-preview.12"), InlineData("0.3.0", false, null), InlineData("0.3.1-preview.12", false, null)]
+    public async Task Previews_are_only_offered_to_who_wants_them(string installed, bool wanted, string? expected)
+    {
+        var previews = Enumerable.Range(1, 12).Reverse().Select(n => ($"v0.3.1-preview.{n}", new[] { "win-x64" }));
+        const string page = "https://github.com/someone/app";
+        AppUpdates updates = null!;
+        updates = Installed(Settings, page, installed, new GitHubReleases(page, () => updates.Previews, new FakeGitHub([.. previews, ("v0.3.0", ["win-x64"])])));
+        await updates.OfferPreviews(wanted);
+        Assert.Null(updates.Problem);
+        Assert.Equal(expected, updates.Next?.Version);
+    }
+
+    [Fact]
+    public async Task A_preview_leads_to_its_release_and_goes_on_offering_previews_until_that_is_turned_off()
+    {
+        const string page = "https://github.com/someone/app";
+        AppUpdates updates = null!;
+        updates = Installed(Settings, page, "0.3.0-preview.9", new GitHubReleases(page, () => updates.Previews, new FakeGitHub(("v0.3.0-preview.10", ["win-x64"]))));
+        Assert.True(updates.Previews);
+        await updates.Look();
+        Assert.Equal("0.3.0-preview.10", updates.Next!.Version);
+        await updates.Download();
+        Assert.True(updates.Ready);
+        await updates.OfferPreviews(false);
+        Assert.Equal((null, false), (updates.Next, updates.Ready));
+
+        updates = Installed(Settings, page, "0.3.0-preview.10", new GitHubReleases(page, () => updates.Previews, new FakeGitHub(("v0.3.0", ["win-x64"]), ("v0.3.0-preview.10", ["win-x64"]))));
+        Assert.False(updates.Previews);
+        await updates.Look();
+        Assert.Equal("0.3.0", updates.Next!.Version);
+    }
+
+    [Fact]
+    public void Previews_are_only_for_computers_they_are_made_for()
+    {
+        Assert.False(Installed(Settings, Releases, "0.3.0").Previews);
+        Assert.True(Installed(Settings, Releases, "0.3.0").HasPreviews);
+        Assert.False(Installed(Settings, Releases, "0.3.0-preview.1", channel: "osx-x64").Previews);
+    }
+
     private sealed class FakeGitHub(params (string Tag, string[] Channels)[] releases) : IFileDownloader
     {
         private static readonly byte[] Package = [1, 2, 3];
         public string? Downloaded { get; private set; }
 
-        private static string Number(string tag) => tag[1..].Split('-')[0];
+        private static string Number(string tag) => tag[1..].Replace("-apple-chip", "");
 
         public Task<string> DownloadString(string url, IDictionary<string, string>? headers = null, double timeout = 30) => Task.FromResult(JsonSerializer.Serialize(releases.Select((r, i) => new
         {

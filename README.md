@@ -35,6 +35,8 @@ If the first page has an **Updates** link, Campaign Loom can update itself. It t
 
 Version 0.2.2 and older don't have that link. For those, quit Campaign Loom on its first page, then install the new version over the old one.
 
+**To get previews on Windows**, turn on **Offer previews too** on the same page. A preview is made each time the app changes, so it can be broken or unfinished. You can also install one from the bottom of [campaignloom.net](https://campaignloom.net/#preview).
+
 Either way, your campaigns and settings stay. If you use a campaign on more than one computer, update all of them.
 
 ## Use only what you need
@@ -275,6 +277,10 @@ installer/build-mac.sh arm64
 GitHub then runs all the tests, builds the installers for Windows and Intel Macs, and installs and tries each one. If all of that works, it releases the example campaign with the same version, publishes the app as a pre-release with your notes, and updates the landing page. If a test or a build fails, nothing is published, and you can run it again. It also stops if that version is already released or its notes are missing.
 
 **Once, so it can release the example:** [make an access token](https://github.com/settings/personal-access-tokens/new?name=Campaign+Loom+releases&description=Lets+the+release+action+release+the+example&target_name=Lightheart54&expires_in=365&contents=write) for only the repository `campaign-loom-example`, with **Contents** as **Read and write**. Copy it into a [new secret](https://github.com/Lightheart54/campaign-loom/settings/secrets/actions/new) named `EXAMPLE_TOKEN`. When it ends, the action stops at the start and says so.
+
+### Previews
+
+You don't have to do anything for these. When a merge changes the app and its tests pass, [Preview](https://github.com/Lightheart54/campaign-loom/actions/workflows/preview.yml) builds and tries a Windows installer, and publishes it with a version such as `0.2.3-preview.4`. Only those who turned previews on are offered it. To make one anyway, choose **Run workflow** there.
 
 ### The installer for Apple chips
 

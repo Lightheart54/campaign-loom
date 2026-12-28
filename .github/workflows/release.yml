@@ -74,78 +74,9 @@ jobs:
   windows:
     name: Windows installer
     needs: check
-    runs-on: windows-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: 10.0.x
-      - run: installer/build.ps1
-        env:
-          TRY_UPDATE_TO: 99.0.0
-      - uses: actions/upload-artifact@v7
-        with:
-          name: installer-win-x64
-          path: installer/output
-          if-no-files-found: error
-      - name: Get a browser to try it with
-        run: |
-          New-Item -ItemType Directory "$env:RUNNER_TEMP/try" | Out-Null
-          Copy-Item installer/try.mjs, installer/try-update.mjs "$env:RUNNER_TEMP/try"
-          Set-Location "$env:RUNNER_TEMP/try"
-          npm install --silent playwright
-          npx playwright install chromium
-          if ($LASTEXITCODE) { throw 'There is no browser.' }
-      - name: Install it and try it
-        timeout-minutes: 10
-        run: |
-          function Answers {
-              foreach ($i in 1..60) { try { return Invoke-RestMethod http://localhost:5210/run -TimeoutSec 5 } catch { Start-Sleep 1 } }
-              throw 'The app does not answer.'
-          }
-          function Copies { @(Get-Process CampaignLoom -ErrorAction Ignore).Count }
-          $setup = Start-Process installer/output/CampaignLoom-win-x64-Setup.exe --silent -PassThru
-          if (-not $setup.WaitForExit(180000)) { throw 'The installer did not finish.' }
-          if ($setup.ExitCode) { throw "The installer failed with $($setup.ExitCode)." }
-          $app = "$env:LOCALAPPDATA\CampaignLoom\current\CampaignLoom.exe"
-          # Like a PC without Git, so the app has to use its own.
-          $path = $env:PATH
-          $env:PATH = ($path -split ';' | Where-Object { $_ -and -not (Test-Path (Join-Path $_ 'git.exe')) }) -join ';'
-          if (Get-Command git -ErrorAction Ignore) { throw 'There is still another Git, so the included one would not be tried.' }
-          Start-Process $app
-          $first = Answers
-          Start-Process $app
-          Start-Sleep 8
-          $second = Answers
-          "$first / $second, $(Copies) running"
-          if ($first -ne $second -or (Copies) -ne 1) { throw 'The second start did not show the first copy.' }
-          New-Item -ItemType Directory pictures | Out-Null
-          node "$env:RUNNER_TEMP/try/try.mjs" chromium "$PWD/pictures"
-          if ($LASTEXITCODE) { throw 'Trying the app failed.' }
-          Start-Sleep 5
-          if (Copies) { throw 'The app still runs after it was quit.' }
-          Start-Process $app
-          Answers
-          if (-not (Test-Path "$HOME/Campaign Loom/*/campaign.md")) { throw 'The campaign is gone.' }
-          Stop-Process -Name CampaignLoom
-      - name: Update it from inside the app
-        timeout-minutes: 10
-        run: |
-          Start-Process "$env:LOCALAPPDATA\CampaignLoom\current\CampaignLoom.exe" "--Updates=$PWD\installer\next"
-          foreach ($i in 1..60) { try { Invoke-RestMethod http://localhost:5210/run -TimeoutSec 5; break } catch { Start-Sleep 1 } }
-          node "$env:RUNNER_TEMP/try/try-update.mjs" chromium "$PWD/pictures" 99.0.0
-          $failed = $LASTEXITCODE
-          Get-ChildItem "$env:LOCALAPPDATA\CampaignLoom" -Filter *.log | ForEach-Object { "== $($_.Name)"; Get-Content $_ -Tail 80 }
-          if ($failed) { throw 'Updating the app failed.' }
-          if (@(Get-Process CampaignLoom).Count -ne 1) { throw 'There should be one copy running after the update.' }
-          if (-not (Test-Path "$HOME/Campaign Loom/*/campaign.md")) { throw 'The campaign is gone.' }
-          Stop-Process -Name CampaignLoom
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: pictures-win-x64
-          path: pictures
+    uses: ./.github/workflows/windows-installer.yml
+    with:
+      ref: ${{ github.sha }}
 
   mac:
     name: Intel Mac installer

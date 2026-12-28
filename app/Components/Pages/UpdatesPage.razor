@@ -45,6 +45,11 @@
         <div class="choices"><Btn OnClick="() => Updates.Look()" Disabled="@(Updates.Looking || Updates.Progress is not null)">@(Updates.Looking ? "Looking…" : "Look for a new version")</Btn></div>
         <MudSwitch T="bool" Color="Color.Primary" Value="Updates.Automatic" ValueChanged="ByItself" Label="Look for new versions by itself" />
         <p class="quiet">Campaign Loom then asks GitHub when you open the first page, twice a day at most. It sends nothing about you or your campaigns. It never downloads or installs anything until you say so.</p>
+        @if (Updates.HasPreviews)
+        {
+            <MudSwitch T="bool" Color="Color.Primary" Value="Updates.Previews" ValueChanged="Preview" Disabled="@(Updates.Looking || Updates.Progress is not null)" Label="Offer previews too" />
+            <p class="quiet">A preview is made each time the app changes, long before the next release, so it can be broken or unfinished. If you turn this off again, you keep the version you have until a newer release is out.</p>
+        }
     }
 </main>
 
@@ -58,6 +63,13 @@
     {
         problem = null;
         try { Updates.LookByItself(on); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"Not saved: {e.Message}"; }
+    }
+
+    private async Task Preview(bool on)
+    {
+        problem = null;
+        try { await Updates.OfferPreviews(on); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"Not saved: {e.Message}"; }
     }
 

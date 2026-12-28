@@ -1,0 +1,94 @@
+# Makes a preview of what is on main: a Windows installer with a version such as 0.2.3-preview.4. It starts by itself when the tests
+# have passed after a merge, if the app has changed. The installer is installed and tried first, as for a release. The landing page
+# then offers it apart from the release, and an installed app only finds it if the GM turned previews on: see "Previews" in DESIGN.md.
+name: Preview
+
+on:
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time, so two can't take the same number. Of those that wait, GitHub keeps only the newest.
+concurrency:
+  group: preview
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  plan:
+    name: Is there something new?
+    # The tests also run for pull requests, and those aren't on main yet.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.plan.outputs.commit }}
+      version: ${{ steps.plan.outputs.version }}
+      notes: ${{ steps.plan.outputs.notes }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - id: plan
+        env:
+          tested: ${{ github.event.workflow_run.head_sha }}
+        run: installer/preview.sh "$tested" >> "$GITHUB_OUTPUT"
+
+  windows:
+    name: Windows installer
+    needs: plan
+    if: needs.plan.outputs.version != ''
+    uses: ./.github/workflows/windows-installer.yml
+    with:
+      ref: ${{ needs.plan.outputs.commit }}
+      version: ${{ needs.plan.outputs.version }}
+      notes: ${{ needs.plan.outputs.notes }}
+
+  publish:
+    name: Publish
+    needs: [plan, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    # Shows it under "Deployments" on the repository's page too.
+    environment:
+      name: preview
+      url: https://campaignloom.net/#preview
+    env:
+      GH_REPO: ${{ github.repository }}
+      commit: ${{ needs.plan.outputs.commit }}
+      version: ${{ needs.plan.outputs.version }}
+      notes: ${{ needs.plan.outputs.notes }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: installer-win-x64
+          path: built
+      - name: Gather the files and the notes
+        run: |
+          mkdir files
+          mv built/*-Setup.exe built/*-full.nupkg built/releases.*.json files/
+          [ "$(ls files | wc -l)" = 3 ] || { ls files built; echo '::error::There should be 3 files.'; exit 1; }
+          {
+            printf '%s\n\n' "$notes"
+            echo "**This is a preview for Windows.** It was made automatically and may be broken or unfinished. If you just want to use Campaign Loom, get the release from [campaignloom.net](https://campaignloom.net)."
+            echo
+            echo "To install it, quit Campaign Loom and open **CampaignLoom-win-x64-Setup.exe** below. Your campaigns and settings stay. It then finds newer previews by itself, until you turn that off under **Updates**."
+            echo
+            echo "Its source is the code at tag \`v$version\`. The licenses are the same as for [the releases](https://github.com/$GITHUB_REPOSITORY/blob/$commit/installer/notes/every-release.md#licenses-and-source)."
+            echo; echo '### Files'; echo '```'; (cd files && sha256sum *); echo '```'
+          } | tee notes.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish it as a preview
+        run: gh release create "v$version" files/* --target "$commit" --title "Preview $version" --notes-file notes.md --prerelease
+      - name: Update the landing page
+        run: gh workflow run site.yml --ref main

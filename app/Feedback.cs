@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Runtime.InteropServices;
 
 namespace CampaignLoom;
@@ -14,7 +15,10 @@ public sealed record Feedback(FeedbackKind Kind, string? Title, string? Text, st
     // GitHub refuses an address of about 8,000 characters.
     private const int Longest = 7500;
 
-    public static string About => $"Campaign Loom {typeof(Feedback).Assembly.GetName().Version!.ToString(3)}, {RuntimeInformation.OSDescription.Trim()}";
+    /// <summary>With "-preview.4" and the like. .NET adds the commit after a plus sign.</summary>
+    private static string Version => typeof(Feedback).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
+
+    public static string About => $"Campaign Loom {Version}, {RuntimeInformation.OSDescription.Trim()}";
 
     public bool Ready => !string.IsNullOrWhiteSpace(Title) && !string.IsNullOrWhiteSpace(Text);
 
