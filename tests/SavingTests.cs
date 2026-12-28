@@ -1,5 +1,7 @@
 using CampaignLoom.Campaigns;
 using CampaignLoom.Components;
+using CampaignLoom.Modules.Sessions.AtTheTable;
+using CampaignLoom.Modules.Sessions.Debriefing;
 using Xunit;
 
 namespace CampaignLoom.Tests;

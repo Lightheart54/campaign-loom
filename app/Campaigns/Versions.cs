@@ -27,9 +27,9 @@ public static class Versions
         if (!CanReplace(old) || old == next) return new([], []);
         next.Replaces = old.Id;
         foreach (var id in old.DependsOn.Where(id => id != next.Id && !next.DependsOn.Contains(id))) next.DependsOn.Add(id);
-        Codifier.Retire(old);
+        Reviews.Retire(old);
         var flagged = new HashSet<CampaignThread>();
-        Codifier.Flag(c, old.Id, next.Id, flagged, []);
+        Reviews.Flag(c, old.Id, next.Id, flagged, []);
 
         var sessions = new HashSet<Session>();
         foreach (var s in c.Sessions)

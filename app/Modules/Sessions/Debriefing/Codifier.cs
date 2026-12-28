@@ -1,4 +1,6 @@
-namespace CampaignLoom.Campaigns;
+using CampaignLoom.Campaigns;
+
+namespace CampaignLoom.Modules.Sessions.Debriefing;
 
 public record CodifyResult(IReadOnlyCollection<CampaignThread> Threads, int Applied, IReadOnlyList<Entry> Flagged);
 
@@ -41,18 +43,18 @@ public static class Codifier
                     if (fact.On.Count > 0) actual.On = [.. fact.On];
                     (actual.Replaces, actual.DependsOn) = (fact.Id, [.. fact.DependsOn]);
                     MakeCanon(actual, item, session);
-                    Retire(fact);
+                    Reviews.Retire(fact);
                     fact.Debriefed = true;
-                    Flag(c, fact.Id, actual.Id, touched, flagged);
+                    Reviews.Flag(c, fact.Id, actual.Id, touched, flagged);
                     item.Entry = actual.Id;
                     break;
                 case Outcome.NotYet:
                     fact.Shelved = true;
                     break;
                 case Outcome.Dropped:
-                    Retire(fact);
+                    Reviews.Retire(fact);
                     fact.Debriefed = true;
-                    Flag(c, fact.Id, null, touched, flagged);
+                    Reviews.Flag(c, fact.Id, null, touched, flagged);
                     break;
             }
 
@@ -80,28 +82,5 @@ public static class Codifier
         f.Review = false;
         // The characters who already knew a secret still do.
         if (item.Secret) Knowledge.HideFromParty(f); else Knowledge.TellEveryone(f);
-    }
-
-    internal static void Retire(Entry f)
-    {
-        f.State = FactState.Retired;
-        f.Early = false;
-        f.Shelved = false;
-        f.Review = false;
-    }
-
-    /// <summary>Marks every live entry built on a changed one, and points it at the replacement.</summary>
-    internal static void Flag(Campaign c, string oldId, string? newId, HashSet<CampaignThread> touched, List<Entry> flagged)
-    {
-        foreach (var thread in c.Threads)
-        foreach (var fact in thread.Entries.Where(f => f.State != FactState.Retired))
-        for (var n = 0; n < fact.DependsOn.Count; n++)
-        {
-            if (fact.DependsOn[n] != oldId) continue;
-            if (newId is not null) fact.DependsOn[n] = newId;
-            fact.Review = true;
-            flagged.Add(fact);
-            touched.Add(thread);
-        }
     }
 }

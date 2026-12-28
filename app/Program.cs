@@ -58,7 +58,7 @@ async Task<NextFolder?> Start(NextFolder? change)
     var standIn = places.Missing ? Directory.CreateTempSubdirectory("campaign-loom-none-").FullName : null;
     var library = standIn ?? places.Library;
     using var store = new CampaignStore(library);
-    if (copy is not null && builder.Configuration["TryAt"] is { Length: > 0 } point && !Throwaway.StartAt(store, copy.Slug, point))
+    if (copy is not null && builder.Configuration["TryAt"] is { Length: > 0 } point && !Module.All.Any(m => m.StartAt(store, copy.Slug, point)))
         throw new ArgumentException($"TryAt can't be {point}. See \"Trying things out\" in DESIGN.md.");
     builder.Services.AddSingleton(places);
     builder.Services.AddSingleton(store);

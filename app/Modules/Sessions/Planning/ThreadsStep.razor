@@ -7,7 +7,7 @@
     return;
 }
 <SessionSheet Campaign="campaign" Session="session" Current="threads" Entry="@Entry"
-    Brief="() => Brief.Threads(campaign, session)"
+    Brief="() => SessionBrief.Threads(campaign, session)"
     Intro="Claude can suggest threads that fit your direction and say why. You choose which ones to use." StartLabel="Suggest threads" StartPrompt="Suggest the threads that fit this direction." Placeholder="Ask about a thread" Added="Suggestions are in your list." OnProposal="AddSuggestions" >
 
     @if (!Planner.CanPickThreads(session))
@@ -40,7 +40,7 @@
 </SessionSheet>
 
 @code {
-    private int Picked => Planner.PickedThreads(campaign!, session!).Count();
+    private int Picked => session!.PickedThreads(campaign!).Count();
     private ThreadPick? PickOf(CampaignThread t) => session!.Picks.FirstOrDefault(p => p.Thread == t.Key);
     private static bool Pressed(ThreadPick? pick, string state) => pick?.State == state;
 

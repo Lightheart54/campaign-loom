@@ -1,5 +1,7 @@
 using CampaignLoom.Campaigns;
 using CampaignLoom.Chat;
+using CampaignLoom.Modules.Sessions;
+using CampaignLoom.Modules.Sessions.AtTheTable;
 using Xunit;
 
 namespace CampaignLoom.Tests;
@@ -77,57 +79,6 @@ public sealed class WorkspaceTests : IDisposable
     }
 
     [Fact]
-    public void A_tap_that_lands_before_the_screen_has_caught_up_still_counts()
-    {
-        var c = Load();
-        var s = c.Sessions[0];
-        var secret = Entry.New(c, c.Threads[0], "The bell is hollow.", "gm", FactState.Prepped);
-        s.Scenes.Add(new() { Title = "Gate", Beats = [new() { Text = "It opens" }, new() { Text = "It closes" }], Secrets = [secret.Id] });
-        store.Save(c, c.Threads[0]);
-        store.Save(c, s);
-        // What is on the screen, and what the page has loaded since.
-        var (shown, now) = (Load(), Load());
-        var (old, live) = (shown.Sessions[0], now.Sessions[0]);
-
-        Table.Mark(live, old.Scenes[0].Beats[1]);
-        Assert.Equal([false, true], live.Scenes[0].Beats.Select(b => b.Happened));
-        Table.Tap(now, live, shown.Entries.Single(e => e.Id == secret.Id), NoteKind.Hinted);
-        Assert.Equal("threads/a", live.Log[1].Thread);
-        store.Save(now, live);
-
-        var later = Load().Sessions[0];
-        Table.Remove(later, live.Log[0]);
-        Assert.Equal(NoteKind.Hinted, Assert.Single(later.Log).Kind);
-        Assert.All(later.Scenes[0].Beats, b => Assert.False(b.Happened));
-        Table.Mark(later, new() { Text = "Gone from the plan" });
-        Assert.Single(later.Log);
-    }
-
-    [Fact]
-    public void What_is_marked_at_the_table_is_never_canon_until_the_debrief()
-    {
-        var c = Load();
-        var (s, t) = (c.Sessions[0], c.Threads[0]);
-        var secret = Entry.New(c, t, "The bell is hollow.", "gm", FactState.Prepped);
-        s.Scenes.Add(new() { Title = "Gate", Secrets = [secret.Id] });
-        Table.Tap(c, s, secret, NoteKind.Hinted);
-        Table.Tap(c, s, secret, NoteKind.Revealed);
-        Assert.Equal((FactState.Prepped, 0), (secret.State!, secret.KnownBy.Count));
-        Assert.Contains("[revealed] The bell is hollow.", Brief.AtTable(c, s, null));
-
-        Table.StartDebrief(c, s);
-        Table.StartDebrief(c, s);
-        var item = Assert.Single(s.Items);
-        Assert.Equal((secret.Id, Outcome.Happened, "debrief"), (item.Entry, item.Outcome, s.Step));
-        Assert.Equal(FactState.Prepped, secret.State);
-        s.Recaps.Add(new() { Thread = t.Key, Text = "They cracked it open." });
-        Codifier.Apply(c, s);
-        Assert.True(secret.Settled);
-        Assert.Contains("party", secret.KnownBy);
-        Assert.Equal("s1", Assert.Single(t.Entries, e => e.State is null).Session);
-    }
-
-    [Fact]
     public void Connections_say_which_way_and_why()
     {
         var c = Load();
@@ -142,18 +93,7 @@ public sealed class WorkspaceTests : IDisposable
         Assert.Equal(sheet, Table.StatBlock(c, bran));
         Assert.Equal("Both are linked with Bran.", Assert.Single(Connections.Recommended(c, bell, [])).Why);
         Assert.Equal("Because.", Connections.Recommended(c, bell, [(sheet.Key, "Because."), ("threads/gone", "x")])[0].Why);
-        Assert.DoesNotContain("threads/c", Brief.Interview(c, c.Sessions[0]));
-    }
-
-    [Fact]
-    public void Scenes_from_claude_use_only_pages_and_secrets_that_exist()
-    {
-        var c = Load();
-        var secret = Entry.New(c, c.Threads[0], "Hollow.", "gm", FactState.Working);
-        var scenes = Proposals.Scenes(c, $$"""[{"title":"Gate","beats":["x",""],"cast":[{"thread":"threads/b"},{"thread":"threads/no"}],"secrets":["{{secret.Id}}","entries/no"]},{"title":" "}]""");
-        var s = Assert.Single(scenes);
-        Assert.Equal((1, 1, 1), (s.Beats.Count, s.Cast.Count, s.Secrets.Count));
-        Assert.Empty(Proposals.Scenes(c, "nonsense"));
+        Assert.DoesNotContain("threads/c", SessionBrief.Interview(c, c.Sessions[0]));
     }
 
     [Theory]

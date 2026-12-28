@@ -8,7 +8,7 @@
     return;
 }
 <SessionSheet Campaign="campaign" Session="session" Current="interview" Entry="@Entry"
-    Brief="() => Brief.Interview(campaign, session)"
+    Brief="() => SessionBrief.Interview(campaign, session)"
     Intro="Claude can interview you about the next session. It sees canon and your current prep. Old and rejected ideas stay out unless you add them." StartLabel="Interview me" StartPrompt="Start the interview. Ask me your first question." Placeholder="What do you want from this session?" Added="Claude drafted a direction for you to check." OnProposal="AddDraft" >
         <p class="quiet">Decide where this session should go. @(Setup.On ? "Let Claude interview you, or fill this in yourself." : "Write down what you know, and leave the rest empty.")</p>
 

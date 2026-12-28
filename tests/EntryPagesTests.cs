@@ -1,4 +1,7 @@
 using CampaignLoom.Campaigns;
+using CampaignLoom.Modules.Sessions;
+using CampaignLoom.Modules.Sessions.AtTheTable;
+using CampaignLoom.Modules.Sessions.Debriefing;
 using Xunit;
 
 namespace CampaignLoom.Tests;
@@ -129,7 +132,7 @@ public sealed class EntryPagesTests : IDisposable
         s.Direction = new() { Tone = "Tense", Confirmed = true };
         s.Picks.Add(new() { Thread = "threads/edda", State = PickState.Picked });
         Assert.Equal([Debt(c)], Table.Secrets(c, s));
-        Assert.Contains("keeping quiet", Brief.Concept(c, s));
+        Assert.Contains("keeping quiet", SessionBrief.Concept(c, s));
     }
 
     [Fact]

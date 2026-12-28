@@ -1,4 +1,6 @@
 using CampaignLoom.Campaigns;
+using CampaignLoom.Modules.Sessions;
+using CampaignLoom.Modules.Sessions.Planning;
 using Xunit;
 
 namespace CampaignLoom.Tests;
@@ -54,7 +56,7 @@ public class JournalTests
         var s = new Session { Id = "s1", Key = "sessions/s1", Direction = new() { Tone = "T", Confirmed = true } };
         c.Sessions.Add(s);
         Planner.Choose(s, "threads/a", PickState.Picked);
-        foreach (var brief in new[] { Brief.Interview(c, s), Brief.Threads(c, s), Brief.Concept(c, s), Brief.Build(c, s) })
+        foreach (var brief in new[] { SessionBrief.Interview(c, s), SessionBrief.Threads(c, s), SessionBrief.Concept(c, s), SessionBrief.Debrief(c, s) })
             Assert.DoesNotContain("SECRET NOTE", brief);
     }
 

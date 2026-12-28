@@ -376,6 +376,10 @@ public class Session : IPage
     /// <summary>The number in the id, so s10 sorts after s9.</summary>
     [YamlIgnore] public int Number => int.TryParse(Id.TrimStart('s'), out var n) ? n : 0;
 
+    /// <summary>The threads the GM chose for it.</summary>
+    public IEnumerable<CampaignThread> PickedThreads(Campaign c) =>
+        c.Threads.Where(t => Picks.Any(p => p.Thread == t.Key && p.State == PickState.Picked));
+
     [YamlIgnore] public string Key { get; set; } = "";
     [YamlIgnore] public string Body { get; set; } = "";
     /// <summary>Its journal. Anything that becomes an idea, prep or canon goes to a thread instead.</summary>

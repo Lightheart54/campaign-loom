@@ -13,6 +13,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.JSInterop;
 using MudBlazor.Services;
+using CampaignLoom.Modules.Sessions.AtTheTable;
+using CampaignLoom.Modules.Sessions.Debriefing;
+using CampaignLoom.Modules.Sessions.Planning;
+using CampaignLoom.Modules.Sessions;
 using Xunit;
 
 namespace CampaignLoom.Tests;
@@ -419,6 +423,25 @@ public sealed class PageTests : IDisposable
         Assert.DoesNotContain("+ Page</strong> under Topics", await Render(typeof(ThreadsStep), at));
         File.Delete(Path.Combine(c.Folder, "threads", "a.md"));
         Assert.Contains("+ Page</strong> under Topics", await Render(typeof(ThreadsStep), at));
+    }
+
+    [Fact]
+    public async Task Without_sessions_a_campaign_opens_on_its_name_and_shows_none()
+    {
+        var at = new Dictionary<string, object?> { ["Slug"] = "my game" };
+        Directory.CreateDirectory(Path.Combine(root, "my game", "sessions"));
+        File.WriteAllText(Path.Combine(root, "my game", "sessions", "s1.md"), "---\ntype: session\nid: s1\ntitle: Session 1\nstep: prep\n---\n");
+        var link = "href=\"/c/my%20game/s1";
+        // With them, the newest session opens instead, so there is nothing to see here.
+        Assert.DoesNotContain("Choose a page", await Render(typeof(CampaignHome), at));
+        Assert.Contains("At the table", await Render(typeof(ThreadPage), new(at) { ["Name"] = "a" }));
+        features = new(root, new ConfigurationBuilder().Build());
+        features.Use(features.Modules.Single(m => m is SessionsModule), false);
+        Assert.Contains("Choose a page", await Render(typeof(CampaignHome), at));
+        var page = await Render(typeof(ThreadPage), new(at) { ["Name"] = "a" });
+        Assert.DoesNotContain("At the table", page);
+        Assert.DoesNotContain("Plan Session", page);
+        Assert.DoesNotContain(link, page);
     }
 
     [Fact]
