@@ -190,8 +190,7 @@ format: 2
 - A folder without a `campaign.md` is left as it is.
 - **An older app leaves a newer campaign alone.** The first page lists it and says to update the app. It can still be deleted from the PC. It isn't
   imported, and a sync doesn't bring in a newer format from GitHub: the snapshot is saved on this PC, and the GM can go on working.
-- **The example campaign on GitHub stays in the oldest format that an installed version needs.** "Try the example" downloads its newest files, and version 0.1.0 refuses
-  one in format 2. A newer app updates its copy by itself, so the example needs no change for a new format. It can use new optional fields, because older apps keep those.
+- **The example campaign can move to a new format together with the app.** Each installed version downloads the example that was tagged for it: see "Releases".
 
 ### What an entry can hold
 
