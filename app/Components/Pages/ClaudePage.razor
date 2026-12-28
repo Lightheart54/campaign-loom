@@ -1,0 +1,165 @@
+@page "/claude"
+@inject ClaudeSetup Setup
+@implements IDisposable
+@* Whether to use Claude at all, and everything it takes to get it working. The app only opens Anthropic's own installer and sign-in. *@
+
+<PageTitle>Claude</PageTitle>
+<main class="page plain">
+    <a href="@Urls.Back(Back)">← Back</a>
+    <h1>Claude</h1>
+    <p>Claude is an AI made by Anthropic. In Campaign Loom it can talk through your ideas, suggest threads, draft scenes and summaries, and answer questions at the table. What it suggests stays out of your pages until you accept it, and only you make something canon.</p>
+    <p>You don't need it. You can write pages and entries, prepare a session, run it, debrief it and save it all without AI. Only the chat, and what has ✦ or Claude's name on it, uses it.</p>
+    <div class="choices" role="group" aria-label="Use Claude">
+        <Choice On="Setup.On" OnClick="() => Use(true)">Use Claude</Choice>
+        <Choice On="@(!Setup.On)" OnClick="() => Use(false)">Don't use it</Choice>
+    </div>
+    @if (problem is not null) { <Problem>@problem</Problem> }
+
+    @if (!Setup.On) { <p class="quiet">The chat and Claude's buttons are hidden. Chats you already have are kept, and come back if you turn it on.</p> }
+    else
+    {
+        <h2>On this PC</h2>
+        <MudPaper Elevation="0" Class="card" role="region" aria-label="Claude Code on this PC">
+            <div role="status">
+                @if (state is null) { <p>Looking for Claude Code…</p> }
+                else if (state == ClaudeState.Ready) { <p><strong>Claude is ready.</strong> Claude Code is installed and signed in.</p> }
+                else if (state == ClaudeState.Missing)
+                {
+                    <p><strong>Step 1 of 2: install Claude Code.</strong> It is Anthropic's own program, and Campaign Loom runs it in the background with your account.</p>
+                }
+                else if (state == ClaudeState.SignedOut)
+                {
+                    <p><strong>Step 2 of 2: sign in.</strong> Your browser opens on Anthropic's own page. Campaign Loom never sees your password.</p>
+                }
+                else if (state == ClaudeState.Old) { <p><strong>Claude Code is too old.</strong> The one on this PC has to be updated before Campaign Loom can use it. Your sign-in stays.</p> }
+                else { <p><strong>Claude Code didn't answer.</strong> Check again in a moment. If that doesn't help, installing it again may.</p> }
+            </div>
+            @if (state is ClaudeState.Missing or ClaudeState.Old or ClaudeState.Trouble)
+            {
+                @if (state == ClaudeState.Missing) { <p>It needs a <a href="https://claude.com/pricing" target="_blank" rel="noopener">paid Claude plan</a>, such as Pro, or an Anthropic Console account that pays for what it uses. The free plan doesn't include it.</p> }
+                @if (ClaudeSetup.HasWindows) { <div class="choices"><MainBtn OnClick="Install">@(state == ClaudeState.Old ? "Update Claude Code" : "Install Claude Code")</MainBtn></div> }
+                else { <p>Install it as <a href="https://code.claude.com/docs/en/setup" target="_blank" rel="noopener">Anthropic describes</a>, then come back here.</p> }
+            }
+            else if (state == ClaudeState.SignedOut)
+            {
+                @if (ClaudeSetup.HasWindows) { <div class="choices"><MainBtn OnClick="() => SignIn(false)">Sign in with a Claude plan</MainBtn><Btn OnClick="() => SignIn(true)">Sign in with a Console account</Btn></div> }
+                else { <p>Run this in a terminal:</p> <p class="command">claude auth login</p> }
+                <p class="quiet">If you sign in to Claude Code in another way, do that as usual and then check again.</p>
+            }
+            @if (waiting is not null) { <p class="quiet" role="status">@(installing ? "A window has opened to get it. That can take a few minutes. This page goes on by itself when it is done." : "A window and your browser have opened. This page goes on by itself once you've signed in.")</p> }
+            @if (state is not null) { <div class="choices"><Btn Variant="Variant.Text" Disabled="checking" OnClick="Again">@(checking ? "Checking…" : "Check again")</Btn></div> }
+        </MudPaper>
+
+        <h2>Settings</h2>
+        <Picker Class="field" Label="Model" HelperText="A bigger model can answer better, and uses up your plan or credit faster. Not every plan has all of them." Value="@(Setup.ChosenModel ?? "")" ValueChanged="@(m => Try(() => Setup.UseModel(m)))" ToStringFunc="@(m => ModelName(m))">
+            @foreach (var m in Models.Union([Setup.ChosenModel ?? ""])) { <MudSelectItem T="string" Value="@m" @key="m">@ModelName(m)</MudSelectItem> }
+        </Picker>
+        <TextBox Class="field" Label="Where Claude Code is" HelperText="Leave this empty unless the app can't find it." Placeholder="@(Setup.Chosen is null ? Setup.Program : null)" Value="@(path ?? Setup.Chosen)" ValueChanged="UsePath" />
+
+        <h2>What Claude sees</h2>
+        <p>Only what a chat lists under “Claude can see”, what a button is about, and what you write. That is sent to Anthropic under your account, and their terms apply to it. Claude can't open, change or delete files on this PC.</p>
+    }
+</main>
+
+@code {
+    /// <summary>The page the GM came from.</summary>
+    [SupplyParameterFromQuery(Name = "back")] public string? Back { get; set; }
+
+    // Names that Claude Code keeps pointing at its newest models.
+    private static readonly string[] Models = ["", "sonnet", "opus", "haiku", "fable"];
+
+    private readonly CancellationTokenSource gone = new();
+    private CancellationTokenSource? waiting;
+    private ClaudeState? state;
+    private string? problem, path;
+    private bool checking, installing;
+
+    private string ModelName(string? m) => string.IsNullOrEmpty(m) ? Setup.UsualModel is { } usual ? $"The usual one ({Capital(usual)})" : "The usual one" : Capital(m);
+    private static string Capital(string m) => char.ToUpperInvariant(m[0]) + m[1..];
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (first && Setup.On) await Again();
+    }
+
+    private bool Try(Action change)
+    {
+        try { change(); problem = null; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"Not saved: {e.Message}"; }
+        return problem is null;
+    }
+
+    private async Task Use(bool on)
+    {
+        if (!Try(() => Setup.Use(on))) return;
+        if (on) await Again(); else waiting?.Cancel();
+    }
+
+    private async Task UsePath(string? typed)
+    {
+        string? wrong = null;
+        path = typed;
+        if (!Try(() => wrong = Setup.UseProgram(typed))) return;
+        if (wrong is not null) { problem = wrong; return; }
+        path = null;
+        await Again();
+    }
+
+    private async Task Again()
+    {
+        if (checking) return;
+        checking = true;
+        StateHasChanged();
+        try { state = await Setup.Check(gone.Token); }
+        catch (OperationCanceledException) { return; }
+        finally { checking = false; }
+        StateHasChanged();
+    }
+
+    private Task Install()
+    {
+        var opened = ClaudeSetup.Install();
+        // The new one isn't where the GM said the old one was.
+        if (opened && Setup.Chosen is not null) Try(() => Setup.UseProgram(null));
+        return Wait(true, opened);
+    }
+
+    private Task SignIn(bool console) => Wait(false, Setup.SignIn(console));
+
+    /// <summary>Looks every few seconds whether the GM is done in the other window.</summary>
+    private async Task Wait(bool install, bool opened)
+    {
+        waiting?.Cancel();
+        if (!opened) { problem = "Windows couldn't open the window for that. Try again, or restart your PC first."; return; }
+        // Asking for it is choosing it, also once Claude Code is found.
+        Try(() => Setup.Use(true));
+        installing = install;
+        var stop = CancellationTokenSource.CreateLinkedTokenSource(gone.Token);
+        stop.CancelAfter(TimeSpan.FromMinutes(20));
+        waiting = stop;
+        var before = state;
+        StateHasChanged();
+        try
+        {
+            do
+            {
+                await Task.Delay(3000, stop.Token);
+                if (!checking) state = await Setup.Check(stop.Token);
+            }
+            while (state == before);
+        }
+        catch (OperationCanceledException) { }
+        finally
+        {
+            if (waiting == stop) waiting = null;
+            stop.Dispose();
+        }
+        if (!gone.IsCancellationRequested) StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        gone.Cancel();
+        gone.Dispose();
+    }
+}

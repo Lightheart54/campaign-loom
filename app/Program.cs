@@ -60,6 +60,7 @@ async Task<NextFolder?> Start(NextFolder? change)
     builder.Services.AddSingleton(places);
     builder.Services.AddSingleton(store);
     builder.Services.AddSingleton(new ThemeStore(settings, old: library));
+    builder.Services.AddSingleton(new ClaudeSetup(settings, builder.Configuration));
     builder.Services.AddSingleton<ClaudeCode>();
     // On Windows only this account can decrypt the sign-in.
     builder.Services.AddDataProtection().SetApplicationName("CampaignLoom");

@@ -1,6 +1,7 @@
 @page "/c/{Slug}/{SessionId}/table"
 @inherits SessionPage
 @inject ClaudeCode Claude
+@inject ClaudeSetup Setup
 @inject IWebHostEnvironment Env
 @inject IJSRuntime Js
 
@@ -48,7 +49,7 @@
                 else
                 {
                     <h1>No scenes yet</h1>
-                    <p>Quick notes, secrets and Claude work without them. <a href="@session.StepUrl(campaign, "prep")">Add scenes in the workspace</a></p>
+                    <p>@(Setup.On ? "Quick notes, secrets and Claude" : "Quick notes and secrets") work without them. <a href="@session.StepUrl(campaign, "prep")">Add scenes in the workspace</a></p>
                 }
             }
             else if (tab == "Secrets")
@@ -65,7 +66,7 @@
                 @foreach (var t in pages)
                 {
                     <MudPaper Elevation="0" Class="@($"card person {(shown == t.Key ? "on" : "")} {Tints.Class(t, "tinted-card")}")" Style="@Tints.Style(t)" id="@($"at-{t.Name}")" @key="t.Key">
-                        <div class="person-head"><h3><Named Page="t" /></h3><span class="quiet">@t.Role</span><a href="@t.Url(campaign)">Full page</a><TalkButton Label="@($"Ask about {t.Title}")" OnClick="() => About(t.Title)" /></div>
+                        <div class="person-head"><h3><Named Page="t" /></h3><span class="quiet">@t.Role</span><a href="@t.Url(campaign)">Full page</a><TalkButton Label="@($"Ask Claude about {t.Title}")" OnClick="() => About(t.Title)" /></div>
                         <PageBody Campaign="campaign" Thread="t" />
                     </MudPaper>
                 }
@@ -73,7 +74,7 @@
                 @foreach (var e in entries)
                 {
                     <MudPaper Elevation="0" Class="@($"card person {(shown == e.Id ? "on" : "")} {Tints.Class(e, "tinted-card")}")" Style="@Tints.Style(e)" id="@($"at-{e.Name}")" @key="e.Id">
-                        <div class="person-head"><h3><Named Page="e" /></h3><span class="quiet">@EntryKind.Label(e.Kind)@string.Concat(EntryPages.Of(campaign, e).Select(p => $" · {p.Title}"))</span><a href="@e.Url(campaign)">Open</a><TalkButton Label="@($"Ask about {e.Title}")" OnClick="() => About(e.Title!)" /></div>
+                        <div class="person-head"><h3><Named Page="e" /></h3><span class="quiet">@EntryKind.Label(e.Kind)@string.Concat(EntryPages.Of(campaign, e).Select(p => $" · {p.Title}"))</span><a href="@e.Url(campaign)">Open</a><TalkButton Label="@($"Ask Claude about {e.Title}")" OnClick="() => About(e.Title!)" /></div>
                         <Rich Campaign="campaign" Text="@(e.State is null ? Links.Remaining(e.Text) : e.Text)" From="e" />
                     </MudPaper>
                 }
@@ -92,7 +93,7 @@
                         <div class="person-head">
                             <button type="button" class="who" aria-expanded="@(open ? "true" : "false")" @onclick="@(() => person = open ? "" : who.Thread)"><Named Page="t!" /></button><span class="quiet">@who.Note</span>
                             @if (block is not null) { <button type="button" class="link" @onclick="() => ShowBlock(block)">Stat block</button> }
-                            <TalkButton Label="@($"Ask about {t!.Title}")" OnClick="() => About(t!.Title)" />
+                            <TalkButton Label="@($"Ask Claude about {t!.Title}")" OnClick="() => About(t!.Title)" />
                         </div>
                         @if (open && t is Entry it) { <Rich Small="true" Campaign="campaign" Text="@it.Text" Link="false" /> <a href="@it.Url(campaign)">Open</a> }
                         else if (open && t is CampaignThread)
@@ -119,13 +120,13 @@
             </MudPaper>
             @if (asking)
             {
-                <div class="title-row"><h2>@(about is null ? "Asking Claude" : $"Asking about {about}")</h2><button type="button" class="link" @onclick="CloseChat">Close</button></div>
+                <div class="title-row"><h2>@(about is null ? "Asking Claude" : $"Asking Claude about {about}")</h2><button type="button" class="link" @onclick="CloseChat">Close</button></div>
                 <MudPaper Elevation="0" Class="card answer" id="answer" aria-live="polite">
                     @if (question is not null) { <p class="mine"><Mentioned Campaign="campaign" Text="@question" Link="false" /></p> }
                     @if (busy && partial.Length == 0) { <p class="quiet">Thinking…</p> }
                     else if (Answer.Length > 0) { <Rich Campaign="campaign" Text="@Answer" Link="false" /> }
                     else if (question is null) { <p class="quiet">Ask below. Claude sees this scene, the threads it uses and tonight's notes.</p> }
-                    @if (error is not null) { <Problem>@error</Problem> }
+                    @if (error is not null) { <ClaudeProblem>@error</ClaudeProblem> }
                     @if (!busy && Answer.Length > 0)
                     {
                         <div class="choices"><Btn OnClick="Used" Disabled="used">@(used ? "Noted" : "I used this")</Btn><Btn OnClick="@(() => Ask("Shorter, please."))">Shorter</Btn><Btn OnClick="@(() => Ask("Give me another option."))">Another</Btn></div>
@@ -137,11 +138,14 @@
         </section>
     </main>
     <form class="table-bar" @onsubmit="Submit">
-        <div class="switch" role="group" aria-label="What the box is for">
-            <button type="button" class="@(ask ? "" : "on")" aria-pressed="@(ask ? "false" : "true")" @onclick="() => Mode(false)">Quick note</button>
-            <button type="button" class="@(ask ? "on" : "")" aria-pressed="@(ask ? "true" : "false")" @onclick="() => Mode(true)">Ask Claude</button>
-        </div>
-        <input @ref="box" value="@text" @oninput="e => text = e.Value?.ToString() ?? string.Empty" placeholder="@(ask ? about is null ? "Ask anything" : $"Ask about {about}" : "What just happened?")" aria-label="@(ask ? "Question for Claude" : "Quick note")" autocomplete="off" />
+        @if (Setup.On)
+        {
+            <div class="switch" role="group" aria-label="What the box is for">
+                <button type="button" class="@(ask ? "" : "on")" aria-pressed="@(ask ? "false" : "true")" @onclick="() => Mode(false)">Quick note</button>
+                <button type="button" class="@(ask ? "on" : "")" aria-pressed="@(ask ? "true" : "false")" @onclick="() => Mode(true)">✦ Ask Claude</button>
+            </div>
+        }
+        <input @ref="box" value="@text" @oninput="e => text = e.Value?.ToString() ?? string.Empty" placeholder="@(ask ? about is null ? "Ask Claude anything" : $"Ask Claude about {about}" : "What just happened?")" aria-label="@(ask ? "Question for Claude" : "Quick note")" autocomplete="off" />
         <MainBtn ButtonType="ButtonType.Submit" Disabled="@(ask && busy)">@(ask ? "Ask" : "Save")</MainBtn>
     </form>
 </div>
@@ -173,7 +177,7 @@
     private static string Clock(TableNote n) => DateTime.TryParse(n.At, out var at) ? at.ToString("h:mm") : "";
 
     private RenderFragment Secret(Entry e) => @<MudPaper Elevation="0" Class="card secret" @key="e.Id">
-        <div class="person-head"><StateChip State="@e.State" /><TalkButton Label="Ask about this secret" OnClick="@(() => About(Chat_(e)))" /></div>
+        <div class="person-head"><StateChip State="@e.State" /><TalkButton Label="Ask Claude about this secret" OnClick="@(() => About(Chat_(e)))" /></div>
         <Rich Small="true" Campaign="campaign" Text="@e.Text" Link="false" />
         <div class="secret-foot"><span class="quiet">@(Knowledge.IsPublic(e) ? "All the players know." : Table.Logged(session!, e, NoteKind.Revealed) ? "Revealed tonight. The debrief makes it official." : Table.Logged(session!, e, NoteKind.Hinted) ? "Hinted tonight." : e.KnownBy.Count > 0 ? $"Known to {Knowledge.Label(campaign!, e)}." : e.State == FactState.Working ? "True even if it never comes up." : "If the party learns this, tap Revealed.")</span>
             <button type="button" class="link" aria-pressed="@(Table.Logged(session!, e, NoteKind.Hinted) ? "true" : "false")" @onclick="() => Change(() => Table.Tap(campaign!, session!, e, NoteKind.Hinted))">Hinted</button>

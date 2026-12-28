@@ -270,7 +270,7 @@ public sealed class PlacesTests : IDisposable
             esac
             """);
         File.SetUnixFileMode(claude, UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.UserWrite);
-        var code = new ClaudeCode(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Claude:Path"] = claude }).Build());
+        var code = new ClaudeCode(new ClaudeSetup(root, new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Claude:Path"] = claude }).Build()));
         var chat = new ChatLog { SessionId = "old", LastBrief = "The brief", Messages = [new("gm", "Who rang the bell?"), new("claude", "Perhaps Cass.")] };
         var events = new List<ChatEvent>();
         await foreach (var e in code.Send("Why?", "The brief", chat, chat.Messages, "Be brief.", root, default)) events.Add(e);

@@ -1,5 +1,6 @@
 @page "/c/{Slug}/{SessionId}/interview"
 @inherits SessionPage
+@inject ClaudeSetup Setup
 
 @if (campaign is null || session is null)
 {
@@ -9,7 +10,7 @@
 <SessionSheet Campaign="campaign" Session="session" Current="interview" Entry="@Entry"
     Brief="() => Brief.Interview(campaign, session)"
     Intro="Claude can interview you about the next session. It sees canon and your current prep. Old and rejected ideas stay out unless you add them." StartLabel="Interview me" StartPrompt="Start the interview. Ask me your first question." Placeholder="What do you want from this session?" Added="Claude drafted a direction for you to check." OnProposal="AddDraft" >
-        <p class="quiet">Decide where this session should go. Let Claude interview you, or fill this in yourself.</p>
+        <p class="quiet">Decide where this session should go. @(Setup.On ? "Let Claude interview you, or fill this in yourself." : "Write down what you know, and leave the rest empty.")</p>
 
         @if (session.SuggestedDirection is { } s)
         {
@@ -35,7 +36,7 @@
         <TextArea Class="field" Label="Goals" HelperText="One per line" Lines="3" Value="@Join(D.Goals)" ValueChanged="e => Edit(d => d.Goals = Lines(e))" />
         <TextArea Class="field" Label="Must-haves" HelperText="One per line" Lines="3" Value="@Join(D.MustHaves)" ValueChanged="e => Edit(d => d.MustHaves = Lines(e))" />
         <TextArea Class="field" Label="Who needs the spotlight" HelperText="One per line" Lines="2" Value="@Join(D.Spotlight)" ValueChanged="e => Edit(d => d.Spotlight = Lines(e))" />
-        <TextArea Class="field" Label="Questions to leave open" HelperText="One per line. Claude won't settle these. They carry over to later sessions until you remove them." Lines="3" Value="@Join(D.Undecided)" ValueChanged="e => Edit(d => d.Undecided = Lines(e))" />
+        <TextArea Class="field" Label="Questions to leave open" HelperText="@($"One per line. {(Setup.On ? "Claude won't settle these. " : "")}They carry over to later sessions until you remove them.")" Lines="3" Value="@Join(D.Undecided)" ValueChanged="e => Edit(d => d.Undecided = Lines(e))" />
 
         <footer>
             <span role="status">@(D.Confirmed ? "Direction confirmed" : D.IsBlank ? "Nothing here yet" : "Not confirmed yet")</span>
