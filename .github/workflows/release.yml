@@ -198,7 +198,8 @@ jobs:
         run: gh workflow run site.yml --ref main
       - name: Start on the installer for Apple chips
         if: ${{ !inputs.rehearsal }}
-        run: gh workflow run apple-chip.yml --ref main
+        # At the release's own tag, because the steps on main can already expect files that this release doesn't have.
+        run: gh workflow run apple-chip.yml --ref "v$version"
 
   apple-chip:
     name: Apple chip
