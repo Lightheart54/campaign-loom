@@ -1,0 +1,61 @@
+namespace CampaignLoom.Chat;
+
+public abstract record ChatEvent;
+public record ChatText(string Text) : ChatEvent;
+/// <summary>The whole answer, and what it takes to go on from it.</summary>
+public record ChatDone(string Text, ChatKept? Kept = null) : ChatEvent;
+public record ChatFailed(string Message) : ChatEvent;
+
+/// <summary>
+/// What an AI needs to go on with a conversation. Only the one named in By understands the rest. Any other starts from the messages.
+/// </summary>
+public sealed record ChatKept(string By, string Id, string? Brief);
+
+/// <summary>
+/// One message to an AI. Its parts stay apart, because each AI has its own way to put them together.
+/// </summary>
+public sealed record ChatQuestion(string Instructions, string Brief, string Text)
+{
+    /// <summary>What it is for: the name of the file in Steps with the instructions, such as "table".</summary>
+    public string Step { get; init; } = "";
+    /// <summary>What was said before this, as the app kept it.</summary>
+    public IReadOnlyList<ChatMessage> Before { get; init; } = [];
+    public ChatKept? Kept { get; init; }
+    /// <summary>The campaign's folder.</summary>
+    public string Folder { get; init; } = "";
+}
+
+/// <summary>
+/// An AI that the app can ask. It answers with text as it comes, and then with one ChatDone or ChatFailed. What it says when it fails
+/// is shown to the GM as it is. It gets no tools, and nothing about the campaign but the question.
+/// </summary>
+public interface IChatProvider
+{
+    IAsyncEnumerable<ChatEvent> Send(ChatQuestion question, CancellationToken cancel);
+}
+
+/// <summary>
+/// The one way to ask an AI from a screen. It finds the instructions for what is asked, and doesn't know which AI answers.
+/// </summary>
+public sealed class Assistant(IChatProvider provider, IWebHostEnvironment env)
+{
+    /// <summary>Sends one message of a conversation. Without "kept", the answer starts from "before".</summary>
+    public async IAsyncEnumerable<ChatEvent> Send(string step, Campaigns.Campaign c, string brief, string text, IReadOnlyList<ChatMessage>? before = null,
+        ChatKept? kept = null, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancel = default)
+    {
+        var instructions = await File.ReadAllTextAsync(Path.Combine(env.ContentRootPath, "Steps", step + ".md"), cancel);
+        await foreach (var e in provider.Send(new(instructions, brief, text) { Step = step, Before = before ?? [], Kept = kept, Folder = c.Folder }, cancel)) yield return e;
+    }
+
+    /// <summary>One question outside any conversation. Gives the whole answer, or what went wrong. Both are null if it was stopped.</summary>
+    public async Task<(string? Text, string? Error)> Ask(string step, Campaigns.Campaign c, string brief, string text, CancellationToken cancel)
+    {
+        await foreach (var e in Send(step, c, brief, text, cancel: cancel))
+            switch (e)
+            {
+                case ChatDone d: return (d.Text, null);
+                case ChatFailed f: return (null, f.Message);
+            }
+        return (null, null);
+    }
+}

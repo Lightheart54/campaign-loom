@@ -66,7 +66,8 @@ async Task<NextFolder?> Start(NextFolder? change)
     builder.Services.AddSingleton(new ThemeStore(settings, old: library));
     builder.Services.AddSingleton(new Features(settings, builder.Configuration));
     builder.Services.AddSingleton(new ClaudeSetup(settings, builder.Configuration));
-    builder.Services.AddSingleton<ClaudeCode>();
+    builder.Services.AddSingleton<IChatProvider, ClaudeCode>();
+    builder.Services.AddSingleton<Assistant>();
     // On Windows only this account can decrypt the sign-in. On a Mac the key is a file that only this account can read.
     builder.Services.AddDataProtection().SetApplicationName("CampaignLoom");
     foreach (var m in Module.All) m.Register(builder.Services, new(settings, Throwaway: copy is not null, builder.Configuration));

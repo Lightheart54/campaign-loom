@@ -477,7 +477,7 @@ public sealed class PageTests : IDisposable
         var services = new ServiceCollection().AddLogging().AddMudServices()
             .AddSingleton(store).AddScoped<Saver>().AddSingleton(new ThemeStore(root))
             .AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(settings).Build())
-            .AddSingleton(Claude(claude)).AddSingleton<ClaudeCode>().AddSingleton<Sync>().AddSingleton<IElsewhere>(s => s.GetRequiredService<Sync>()).AddSingleton<Imports>().AddSingleton(s => new Saves(store, () => s.GetRequiredService<Features>().Using(s.GetServices<IElsewhere>()))).AddSingleton(places ?? Places.Fixed(root, root, root)).AddSingleton<Microsoft.Extensions.Hosting.IHostApplicationLifetime, FakeLife>().AddSingleton(account).AddSingleton(launch)
+            .AddSingleton(Claude(claude)).AddSingleton<IChatProvider, ClaudeCode>().AddSingleton<Assistant>().AddSingleton<Sync>().AddSingleton<IElsewhere>(s => s.GetRequiredService<Sync>()).AddSingleton<Imports>().AddSingleton(s => new Saves(store, () => s.GetRequiredService<Features>().Using(s.GetServices<IElsewhere>()))).AddSingleton(places ?? Places.Fixed(root, root, root)).AddSingleton<Microsoft.Extensions.Hosting.IHostApplicationLifetime, FakeLife>().AddSingleton(account).AddSingleton(launch)
             .AddSingleton(s => new NewCampaigns(store, s.GetRequiredService<Saves>(), root, "nowhere"))
             .AddSingleton<NavigationManager>(new FakeNavigation(url))
             .AddSupplyValueFromQueryProvider()

@@ -272,10 +272,17 @@ public sealed class PlacesTests : IDisposable
         var code = new ClaudeCode(new ClaudeSetup(root, new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Claude:Path"] = claude }).Build()));
         var chat = new ChatLog { SessionId = "old", LastBrief = "The brief", Messages = [new("gm", "Who rang the bell?"), new("claude", "Perhaps Cass.")] };
         var events = new List<ChatEvent>();
-        await foreach (var e in code.Send("Why?", "The brief", chat, chat.Messages, "Be brief.", root, default)) events.Add(e);
-        Assert.Equal(new ChatDone("new", "Hello again"), Assert.Single(events));
+        await foreach (var e in code.Send(new("Be brief.", "The brief", "Why?") { Before = chat.Messages, Kept = chat.Kept, Folder = root }, default)) events.Add(e);
+        Assert.Equal(new ChatDone("Hello again", new(ClaudeCode.Id, "new", "The brief")), Assert.Single(events));
         var prompt = File.ReadAllText(Path.Combine(root, "prompt"));
         foreach (var part in new[] { "The brief", "GM: Who rang the bell?", "You: Perhaps Cass." }) Assert.Contains(part, prompt);
         Assert.EndsWith("Why?", prompt);
+
+        // What another AI kept means nothing to this one, so it isn't asked to resume that.
+        chat.Kept = new("another", "old", "The brief");
+        events.Clear();
+        await foreach (var e in code.Send(new("Be brief.", "The brief", "Why?") { Before = chat.Messages, Kept = chat.Kept, Folder = root }, default)) events.Add(e);
+        Assert.IsType<ChatDone>(Assert.Single(events));
+        Assert.Contains("GM: Who rang the bell?", File.ReadAllText(Path.Combine(root, "prompt")));
     }
 }

@@ -1,9 +1,8 @@
 @page "/organize/{Slug}"
 @inherits CampaignPage
 @implements IAsyncDisposable
-@inject ClaudeCode Claude
+@inject Assistant Assistant
 @inject ClaudeSetup Setup
-@inject IWebHostEnvironment Env
 @inject IJSRuntime Js
 
 @if (campaign is null || source is null)
@@ -334,8 +333,7 @@
         (cancel, error, note) = (mine, null, null);
         try
         {
-            var instructions = await File.ReadAllTextAsync(Path.Combine(Env.ContentRootPath, "Steps", "organize.md"));
-            var (answer, failed) = await Claude.Ask(ClaudeCode.Prompt(Brief.Organize(campaign!, source, asked, plan, Picks), null, "Suggest where these go."), instructions, campaign!.Folder, mine.Token);
+            var (answer, failed) = await Assistant.Ask("organize", campaign!, Brief.Organize(campaign!, source, asked, plan, Picks), "Suggest where these go.", mine.Token);
             // The GM may have stopped it, or gone to another one.
             if (mine.IsCancellationRequested || source?.Key != key) return;
             if (answer is null) { error = failed ?? "Claude stopped without an answer."; return; }
