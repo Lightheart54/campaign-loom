@@ -16,13 +16,13 @@
             <div class="storm-head">
                 <h1>@storm.Title</h1>
                 @if (storm.Archived) { <span class="quiet">Archived</span> }
-                @if (Brainstorms.Parts(storm).Count > 0) { <Btn Color="Color.Primary" Href="@Urls.OrganizeUrl(campaign, storm)">Organize this</Btn> }
+                @if (storm.Parts().Count > 0) { <Btn Color="Color.Primary" Href="@StormUrls.Organize(campaign, storm)">Organize this</Btn> }
                 @if (storm != unsaved) { <Btn Disabled="@(cancel is not null)" OnClick="Archive">@(storm.Archived ? "Bring back" : "Archive")</Btn> }
             </div>
             @if (problem is not null) { <Problem>@problem</Problem> }
             @if (storm != unsaved) { <PageDetails Campaign="campaign" Page="storm" /> }
             else { <p class="quiet">@(campaign.Find(storm.StartedOn) is { } from ? $"Started on {from.Title}, but it can go anywhere." : "Write whatever comes up.") You put things in their place afterwards. It is saved once you add something.</p> }
-            <JournalPanel Campaign="campaign" Page="storm" Open="@Entry" OnAsk="Ask" Asking="@(cancel is not null)" OnAdded="Settle">
+            <JournalPanel Campaign="campaign" Page="storm" Open="@Entry" OnAsk="Ask" Asking="@(cancel is not null)" OnAdded="Settle" Write="@(text => Brainstorms.Say(campaign, storm, text, "gm"))">
                 <Below>
                     @if (cancel is not null)
                     {
@@ -40,7 +40,7 @@
     <Side>
         @if (Setup.On)
         {
-            <ContextList @key="storm.Key" Campaign="campaign" Storm="storm" Picks="picks" Busy="@(cancel is not null)" Started="@storm.Entries.Any(e => e.Source == "claude")" OnChange="SavePicks" />
+            <ContextList @key="storm.Key" Campaign="campaign" See="@(p => StormBrief.For(campaign, storm, p))" Picks="picks" Busy="@(cancel is not null)" Started="@storm.Entries.Any(e => e.Source == "claude")" OnChange="SavePicks" />
             <p class="quiet">Pages join as you name them. Claude sees nothing until you ask, and you can brainstorm without it.</p>
         }
         <h2>Came out of this</h2>
@@ -127,7 +127,7 @@
         var said = Brainstorms.Said(storm);
         var text = said is [.., { Role: "gm" } last] ? last.Text : "Keep going. What else do you see in this?";
         if (said is [.., { Role: "gm" }]) said.RemoveAt(said.Count - 1);
-        var brief = Brief.Storm(campaign!, storm, picks);
+        var brief = StormBrief.Storm(campaign!, storm, picks);
         try
         {
             await foreach (var e in Assistant.Send("brainstorm", campaign!, brief, text, said, cancel: mine.Token))

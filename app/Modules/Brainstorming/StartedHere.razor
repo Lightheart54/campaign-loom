@@ -2,7 +2,7 @@
 <h2>Brainstorms</h2>
 @foreach (var b in Started.Where(b => !b.Archived || archived)) { <p @key="b.Key"><Named Page="b" Href="@b.Url(Campaign)" /> <span class="quiet">@Journal.Day(b.Started, DateTime.Now)@(b.Archived ? ", archived" : "")</span></p> }
 @if (!archived && Started.Count(b => b.Archived) is > 0 and var put) { <p><button type="button" class="link" @onclick="() => archived = true">Show @put archived</button></p> }
-<p><a href="@Urls.NewBrainstormUrl(Campaign, Page)">+ Brainstorm from here</a></p>
+<p><a href="@StormUrls.New(Campaign, Page)">+ Brainstorm from here</a></p>
 @code {
     [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
     [Parameter, EditorRequired] public IPage Page { get; set; } = null!;

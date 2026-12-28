@@ -1,0 +1,19 @@
+@inject Saver Saver
+@inject NavigationManager Nav
+@* Below a chat. *@
+<p class="quiet"><button type="button" class="link" title="Copies this chat to a new brainstorm, which is saved with the campaign" @onclick="Keep">Make this chat a brainstorm</button></p>
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    /// <summary>The page the chat is beside. The brainstorm remembers it.</summary>
+    [Parameter] public IPage? Page { get; set; }
+    [CascadingParameter] public ChatLog Chat { get; set; } = null!;
+
+    private void Keep()
+    {
+        var made = Brainstorms.From(Campaign, Chat, Page?.Key);
+        if (!Saver.Save(Campaign, made)) return;
+        // It goes on seeing what this chat could see.
+        new ChatLog { Picks = Chat.Picks }.Save(Campaign.Folder, Brainstorms.Log(made));
+        Nav.NavigateTo(made.Url(Campaign));
+    }
+}

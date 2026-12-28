@@ -235,7 +235,7 @@ public sealed class OrganizeTests : IDisposable
         var c = Load();
         var b = Storm(c, "Cass lies. ~~Old words.~~ [[entries/took]]");
         var plan = new Organizing { Things = [new() { Text = "Skipped one.", Skipped = true }, new() { Text = "Listed one." }] };
-        var brief = Brief.Organize(c, b, Organizing.Parts(b), plan);
+        var brief = StormBrief.Organize(c, b, Organizing.Parts(b), plan);
         Assert.Contains("- entries/seen [canon, happened in play] Cass was seen at dusk.", brief);
         Assert.Contains("- entries/took [idea]", brief);
         Assert.DoesNotContain("The tower is lit", brief);
@@ -248,7 +248,7 @@ public sealed class OrganizeTests : IDisposable
         // A page the GM took out of the brainstorm stays out here.
         var picks = new ChatPicks();
         ChatContext.RemovePage(picks, c.Threads.Single(t => t.Key == "threads/cass"), []);
-        Assert.DoesNotContain("seen at dusk", Brief.Organize(c, b, Organizing.Parts(b), plan, picks));
+        Assert.DoesNotContain("seen at dusk", StormBrief.Organize(c, b, Organizing.Parts(b), plan, picks));
     }
 
     [Fact]

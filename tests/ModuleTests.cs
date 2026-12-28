@@ -10,11 +10,7 @@ namespace CampaignLoom.Tests;
 public sealed class ModuleTests : IDisposable
 {
     /// <summary>Where the core still uses a module. Don't add to this: give the module a place on the screen instead, or move the code into it.</summary>
-    private static readonly string[] Crossings =
-    [
-        "Campaigns/Brief.cs uses Brainstorming", "Campaigns/ChatContext.cs uses Brainstorming",
-        "Components/Chats.razor uses Brainstorming", "Components/JournalPanel.razor uses Brainstorming",
-    ];
+    private static readonly string[] Crossings = [];
 
     private sealed class Usual : Module { public override string Id => "usual"; public override string Name => "Usual"; public override string About => ""; }
     private sealed class New : Module { public override string Id => "new"; public override string Name => "New"; public override string About => ""; public override bool Trial => true; }
