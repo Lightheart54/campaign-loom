@@ -1,7 +1,8 @@
 using System.Globalization;
+using CampaignLoom.Campaigns;
 using CampaignLoom.Chat;
 
-namespace CampaignLoom.Campaigns;
+namespace CampaignLoom.Modules.Brainstorming;
 
 /// <summary>What happens in a brainstorm: starting one, adding to it, and what came out of it. None of this uses Claude.</summary>
 public static class Brainstorms

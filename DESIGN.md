@@ -198,12 +198,12 @@ archived: true                        # only once the GM has put it away
 - Session steps and other chats don't see a brainstorm unless the GM adds it.
 - **A chat can be made a brainstorm** with one button. It copies the chat, and the chat stays on the PC as it was.
 - The update to format 3 changes only the number. It is a new format because an older app would report every part as an entry without its page.
-- The code is `Campaigns/Brainstorms.cs` and `Components/Pages/BrainstormPage.razor`. What Claude is told to do is in `Steps/brainstorm.md`.
+- The code is `Modules/Brainstorming/`. What Claude is told to do is in `Steps/brainstorm.md`.
 
 ### Organize
 
 Built on 2026-12-27, as step 4 of "Draft: brainstorm first, organize after". It opens from a brainstorm or from the menu of a journal entry, and puts what was said beside a list of things
-to place. The code is `Campaigns/Organizing.cs` and `Components/Pages/OrganizePage.razor`. What Claude is told to do is in `Steps/organize.md`.
+to place. The code is `Organizing.cs` and `OrganizePage.razor` in `Modules/Brainstorming/`. What Claude is told to do is in `Steps/organize.md`.
 
 - **Nothing is in the campaign until the GM accepts it.** The list is in `.studio/organize/`, on this PC only, so leaving the page loses nothing.
 - Accepting makes an entry on every page it is about, with `from`, and crosses the words out where they were said. It keeps who said them. A new page is made with the first thing that needs it.
@@ -912,6 +912,32 @@ thread can be where a brainstorm starts, but what comes up in it has to be relat
 Existing campaigns are updated automatically.
 
 Build order: 1. entries on several pages, 2. stat blocks and the rest as entries, 3. brainstorms, 4. Organize, with replacing and forking.
+
+## Modules
+
+Decided by the GM on 2026-12-28: the app is one program made of modules, with a switch for each. This is for the GM's own workflow first. Modules made by other GMs come later.
+
+- **A module is a folder** in `app/Modules/`, with one class that names it: see `Module.cs`. Everything in its namespace belongs to it, pages too. It is listed in `Module.All`.
+- **What isn't a module is the core**: pages, entries, how certain something is, links, saving, and the screens that hold it together. It is always on.
+- **The core doesn't know its modules.** A screen has a `Slot`, and each module that is on adds its own component there. Add a `Place` when a module needs a new one. Modules don't use each other.
+- **`ModuleTests` keeps this true.** It lists the few places where the core still uses a module. The list may only get shorter.
+- The file format stays in the core, with the kinds of pages in it. So a campaign reads and syncs the same whatever is turned off.
+- It stays one project. Folders and the test do the job, and a project for each module would slow down every build and change.
+
+**Switches** are on the page Features, which the first page links to.
+
+- Choices are in `features.json` with the app's own settings, for every campaign on this PC. Only what differs from the usual is in it.
+- Turning a module off hides it: its buttons, its lists and its pages. Nothing is deleted. A link to one of its pages says that it is turned off.
+- **Something new can be merged before it is finished.** With `Trial`, it is off until the GM turns it on. Take `Trial` away once it is ready for everyone.
+- `Features:brainstorming=false` in the settings or on the command line decides it instead, such as to try something out.
+
+| Part | State |
+|:--|:--|
+| Brainstorming, with Organize | A module. The core still uses it in four places, mostly to tell Claude about it |
+| Saving to GitHub and history | Next. It is already mostly on its own |
+| Claude | Has its own switch. It becomes a module once all screens reach it in one way: see "Where the chat runs" |
+| Planning, At the table and the debrief | Later. They share the session file and depend on each other the most |
+| Making, importing and copying campaigns | Later |
 
 ## Technology
 

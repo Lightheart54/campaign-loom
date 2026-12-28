@@ -1,4 +1,6 @@
 using CampaignLoom.Campaigns;
+using CampaignLoom.Modules;
+using CampaignLoom.Modules.Brainstorming;
 using CampaignLoom.Chat;
 using CampaignLoom.Components;
 using CampaignLoom.Components.Pages;
@@ -91,6 +93,29 @@ public sealed class PageTests : IDisposable
         Assert.Contains("data-n=\"1\"", html);
         Assert.Contains("Accept", html);
         Assert.Contains("There is nothing to organize here", await Render(typeof(OrganizePage), at, "organize/my%20game?from=threads/a"));
+    }
+
+    [Fact]
+    public async Task A_module_that_is_off_adds_nothing_to_the_screens()
+    {
+        var c = store.Load("my game")!;
+        var b = Brainstorms.New(c, "threads/a", "The rope");
+        c.Brainstorms.Add(b);
+        Brainstorms.Say(c, b, "First thing.", "gm");
+        Journal.Write(c, c.Threads[0], "The bell rings.");
+        store.Save(c, b, c.Threads[0]);
+        Dictionary<string, object?> at = new() { ["Slug"] = "my game", ["Name"] = "a" };
+        var on = await Render(typeof(ThreadPage), at);
+        foreach (var part in new[] { "New Brainstorm", "Brainstorm from here", ">Brainstorms<", $"/{b.Name}\"" }) Assert.Contains(part, on);
+
+        features = new(root, new ConfigurationBuilder().Build());
+        features.Use(features.Modules.Single(m => m is BrainstormingModule), false);
+        var off = await Render(typeof(ThreadPage), at);
+        Assert.Contains("The bell rings.", off);
+        foreach (var part in new[] { "New Brainstorm", "Brainstorm from here", ">Brainstorms<", "Organize this" }) Assert.DoesNotContain(part, off);
+        Assert.Contains("Brainstorming", await Render(typeof(FeaturesPage), []));
+        // It is only hidden.
+        Assert.Single(store.Load("my game")!.Brainstorms);
     }
 
     [Fact]
@@ -398,6 +423,7 @@ public sealed class PageTests : IDisposable
     }
 
     private Places? places;
+    private Features? features;
     private sealed class FakeLife : Microsoft.Extensions.Hosting.IHostApplicationLifetime
     {
         public CancellationToken ApplicationStarted => default;
@@ -420,7 +446,7 @@ public sealed class PageTests : IDisposable
             .AddSingleton(s => new NewCampaigns(store, s.GetRequiredService<Sync>(), root, "nowhere"))
             .AddSingleton<NavigationManager>(new FakeNavigation(url))
             .AddSupplyValueFromQueryProvider()
-            .AddSingleton<IJSRuntime, FakeJs>()
+            .AddSingleton<IJSRuntime, FakeJs>().AddSingleton(features ?? new Features(root, new ConfigurationBuilder().Build()))
             .AddSingleton<IWebHostEnvironment, FakeHost>()
             .BuildServiceProvider();
         await using var renderer = new HtmlRenderer(services, services.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>());

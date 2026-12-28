@@ -1,3 +1,5 @@
+using CampaignLoom.Modules.Brainstorming;
+
 namespace CampaignLoom.Campaigns;
 
 /// <summary>What the GM changed about what one chat can see.</summary>

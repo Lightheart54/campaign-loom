@@ -1,4 +1,6 @@
 using CampaignLoom.Campaigns;
+using CampaignLoom.Modules;
+using CampaignLoom.Modules.Brainstorming;
 using CampaignLoom.Chat;
 using Xunit;
 

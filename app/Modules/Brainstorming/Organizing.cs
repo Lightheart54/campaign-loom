@@ -1,9 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using CampaignLoom.Campaigns;
 using CampaignLoom.Chat;
 
-namespace CampaignLoom.Campaigns;
+namespace CampaignLoom.Modules.Brainstorming;
 
 /// <summary>What to do about something the campaign already says.</summary>
 public static class Clash

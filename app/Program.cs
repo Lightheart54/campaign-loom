@@ -3,6 +3,7 @@ using CampaignLoom.Campaigns;
 using CampaignLoom.Chat;
 using CampaignLoom.Components;
 using CampaignLoom.GitHub;
+using CampaignLoom.Modules;
 using CampaignLoom.ServiceDefaults;
 using Microsoft.AspNetCore.DataProtection;
 using MudBlazor.Services;
@@ -61,6 +62,7 @@ async Task<NextFolder?> Start(NextFolder? change)
     builder.Services.AddSingleton(store);
     builder.Services.AddScoped<Saver>();
     builder.Services.AddSingleton(new ThemeStore(settings, old: library));
+    builder.Services.AddSingleton(new Features(settings, builder.Configuration));
     builder.Services.AddSingleton(new ClaudeSetup(settings, builder.Configuration));
     builder.Services.AddSingleton<ClaudeCode>();
     // On Windows only this account can decrypt the sign-in.

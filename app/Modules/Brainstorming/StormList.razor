@@ -1,0 +1,21 @@
+@* The brainstorms in the left column. The latest are first, and the ones that were put away are out of sight. *@
+@if (Campaign.Brainstorms.Count > 0)
+{
+    @Column.Group("Brainstorms", true, @<text>
+        @foreach (var b in Storms(false)) { @Column.Leaf(b, b.Title) }
+        @if (Storms(true).ToList() is { Count: > 0 } old)
+        {
+            <button type="button" class="leaf new" aria-expanded="@(archived ? "true" : "false")" @onclick="() => archived = !archived">@(archived ? "Hide archived" : $"Show {old.Count} archived")</button>
+            @if (archived) { @foreach (var b in old) { @Column.Leaf(b, b.Title) } }
+        }
+    </text>)
+}
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter] public IPage? Page { get; set; }
+    [CascadingParameter] public TopicsColumn Column { get; set; } = null!;
+
+    /// <summary>The GM asked to see the brainstorms that were put away. The app doesn't remember it.</summary>
+    private bool archived;
+    private IEnumerable<Brainstorm> Storms(bool put) => Campaign.Brainstorms.Where(b => b.Archived == put).OrderByDescending(b => b.Started, StringComparer.Ordinal);
+}
