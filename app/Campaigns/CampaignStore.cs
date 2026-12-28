@@ -5,6 +5,9 @@ using YamlDotNet.Serialization.NamingConventions;
 
 namespace CampaignLoom.Campaigns;
 
+/// <summary>A file has changed since it was read, so nothing was written over it. The message is for the GM.</summary>
+public sealed class ChangedElsewhereException(string message) : IOException(message);
+
 /// <summary>Reads and writes campaign folders: markdown files with YAML front matter.</summary>
 public sealed class CampaignStore : IDisposable
 {
@@ -115,7 +118,7 @@ public sealed class CampaignStore : IDisposable
                 if (e.State is not null && !FactState.All.Contains(e.State)) throw new InvalidDataException($"unknown state '{e.State}'");
                 if (e.Kind is not null && !EntryKind.All.Contains(e.Kind)) throw new InvalidDataException($"unknown kind '{e.Kind}'");
                 (e.Id, e.Text) = (key, body.Trim());
-                e.Saved = Contents(e);
+                e.WasSettled = e.Settled;
                 entries.Add(e);
             });
             foreach (var e in entries)
@@ -145,36 +148,65 @@ public sealed class CampaignStore : IDisposable
     }
 
     /// <summary>
-    /// Saves a page, and its entries that have changed. The notes are left as they are in the
-    /// file, because only <see cref="SaveNotes"/> writes them.
+    /// Saves pages, and their entries that have changed. The notes are left as they are in the file, because only
+    /// <see cref="SaveNotes"/> writes them. If a file has changed since it was read, nothing at all is written, and
+    /// every open page is told to read the files again.
     /// </summary>
-    public void Save(Campaign c, IPage page)
+    /// <exception cref="ChangedElsewhereException">A file has changed since it was read.</exception>
+    public void Save(Campaign c, params IPage[] pages)
     {
-        lock (gate)
+        try
         {
-            Check(c);
-            // An entry with a name can be linked to and renamed like a page, but it is saved with the page it is on.
-            if (page is Entry entry) page = EntryPages.Home(c, entry) ?? throw new IOException($"{entry.Id} isn't in this campaign anymore.");
-            foreach (var e in page.Entries) SaveEntry(c, page, e);
-            if (page is Unplaced) return;
-            Directory.CreateDirectory(Path.GetDirectoryName(PathFor(c, page.Key))!);
-            // The notes may have been saved since this page was loaded, so the file has the latest.
-            var path = PathFor(c, page.Key);
-            var body = File.Exists(path) ? Split(File.ReadAllText(path)).Body : page.Body;
-            Write(path, FrontMatter(page) + $"---\n{body}");
+            lock (gate)
+            {
+                Check(c);
+                // An entry with a name can be linked to and renamed like a page, but it is saved with the page it is on.
+                var homes = pages.Select(p => p is Entry e ? EntryPages.Home(c, e) ?? throw new IOException($"{e.Id} isn't in this campaign anymore.") : p).Distinct().ToList();
+                foreach (var page in homes.Where(p => p is not Unplaced))
+                foreach (var e in page.Entries.Where(e => e.On.Count == 0)) e.On.Add(page.Key);
+                var files = homes.SelectMany(p => p is Unplaced ? p.Entries : p.Entries.Append<ICampaignFile>(p)).Distinct().Where(f => f.Saved is null || Mine(f) != f.Saved).ToList();
+                // All of them are looked at first, so a change to several files isn't saved by halves.
+                foreach (var f in files) CheckFile(c, f);
+                foreach (var f in files) WriteFile(c, f);
+            }
+        }
+        catch (ChangedElsewhereException)
+        {
+            Changed?.Invoke();
+            throw;
         }
     }
 
-    private static void SaveEntry(Campaign c, IPage home, Entry e)
+    /// <summary>What the app writes for this: a whole entry, or the front matter of a page.</summary>
+    private static string Mine(ICampaignFile file) => file is Entry e ? Contents(e) : FrontMatter(file)[4..];
+
+    private static string Whole(string yaml, string body) => $"---\n{yaml}---\n{body}";
+
+    private static void CheckFile(Campaign c, ICampaignFile file)
     {
-        if (e.On.Count == 0 && home is not Unplaced) e.On.Add(home.Key);
-        var contents = Contents(e);
-        if (contents == e.Saved) return;
-        var path = PathFor(c, e.Id);
-        if (e.Saved is null && File.Exists(path)) throw new IOException($"{e.Id}.md already exists, so it was left alone.");
+        // The screens don't offer this. It is checked here too, so that nothing else in the app can do it by mistake.
+        if (file is Entry { Debriefed: false } e && e.Settled != e.WasSettled)
+            throw new InvalidDataException(e.Settled ? "Only a debrief can record that something happened in play." : "What play established can only be changed in a debrief.");
+        var path = PathFor(c, file.Key);
+        if (!File.Exists(path))
+        {
+            if (file.Seen is not null) throw new ChangedElsewhereException($"{file.Key}.md was removed or renamed somewhere else. Nothing was saved.");
+            return;
+        }
+        if (file.Seen is null) throw new IOException($"{file.Key}.md already exists, so it was left alone.");
+        var (yaml, body) = Split(File.ReadAllText(path));
+        var now = file is Entry ? Whole(yaml, body) : yaml;
+        if (now != file.Seen && now != Mine(file)) throw new ChangedElsewhereException($"{file.Key}.md was changed somewhere else since this page read it. Nothing was saved, and the page now shows the newer version. Make your change again.");
+    }
+
+    private static void WriteFile(Campaign c, ICampaignFile file)
+    {
+        var (path, mine) = (PathFor(c, file.Key), Mine(file));
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        Write(path, contents);
-        e.Saved = contents;
+        // The notes may have been saved since this page was loaded, so the file has the latest.
+        if (file is Entry e) (e.WasSettled, e.Debriefed) = (e.Settled, false);
+        Write(path, file is IPage and not Entry ? Whole(mine, File.Exists(path) ? Split(File.ReadAllText(path)).Body : ((IPage)file).Body) : mine);
+        (file.Saved, file.Seen) = (mine, mine);
     }
 
     private static string FrontMatter(ICampaignFile file) =>
@@ -237,23 +269,36 @@ public sealed class CampaignStore : IDisposable
     {
         var path = PathFor(c, "topics");
         if (!File.Exists(path)) return;
-        try { c.Topics = Reader.Deserialize<TopicsFile>(Split(File.ReadAllText(path)).Yaml)?.Folders ?? []; }
+        try
+        {
+            c.TopicsSeen = Split(File.ReadAllText(path)).Yaml;
+            c.Topics = Reader.Deserialize<TopicsFile>(c.TopicsSeen)?.Folders ?? [];
+        }
         catch (Exception e) { c.Errors.Add($"topics.md: {e.InnerException?.Message ?? e.Message}"); }
     }
 
     /// <summary>Saves the folders of the left column. False if their file couldn't be read, because saving would lose it.</summary>
+    /// <exception cref="ChangedElsewhereException">The folders have changed since they were read.</exception>
     public bool SaveTopics(Campaign c)
     {
+        bool newer;
         lock (gate)
         {
             Check(c);
             if (c.Errors.Any(e => e.StartsWith("topics.md:"))) return false;
             var yaml = Writer.Serialize(new TopicsFile { Folders = c.Topics }).Replace("\r\n", "\n");
-            Write(PathFor(c, "topics"), $"---\n{yaml}---\n");
+            var path = PathFor(c, "topics");
+            var now = File.Exists(path) ? Split(File.ReadAllText(path)).Yaml : null;
+            newer = now != c.TopicsSeen && now != yaml;
+            if (!newer)
+            {
+                Write(path, $"---\n{yaml}---\n");
+                c.TopicsSeen = yaml;
+            }
         }
         // Not left to the file watcher, so the column never lags behind the hand that moved something.
         Changed?.Invoke();
-        return true;
+        return newer ? throw new ChangedElsewhereException("Your folders were changed somewhere else since this page read them. Nothing was saved, and the page now shows the newer version. Make your change again.") : true;
     }
 
     /// <summary>Tells every open page that a whole campaign came or went. The file watcher doesn't notice a folder that is moved.</summary>
@@ -365,11 +410,13 @@ public sealed class CampaignStore : IDisposable
             try
             {
                 var (yaml, body) = Split(File.ReadAllText(file));
+                var seen = typeof(T) == typeof(Entry) ? Whole(yaml, body) : yaml;
                 (yaml, var extra) = TakeExtra(yaml, typeof(T));
                 var page = Reader.Deserialize<T>(yaml) ?? (extra.Count > 0 ? new T() : throw new InvalidDataException("empty front matter"));
                 page.Extra = extra;
                 if (page is IPage p and not Entry { Kind: null } && string.IsNullOrWhiteSpace(p.Title)) p.Title = Path.GetFileNameWithoutExtension(file);
                 add(page, key, body);
+                (page.Saved, page.Seen) = (Mine(page), seen);
             }
             catch (Exception e)
             {

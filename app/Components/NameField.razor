@@ -1,4 +1,5 @@
 @inject CampaignStore Store
+@inject Saver Saver
 
 <TextBox Class="field" Label="Name" Value="@(wanted ?? Page.Title)" ValueChanged="Change" />
 @if (wanted is not null)
@@ -39,7 +40,7 @@
         broken = Links.BrokenByRename(Campaign, Page, name);
         if (broken.Count > 0) { wanted = name; return; }
         Page.Title = name;
-        Store.Save(Campaign, Page);
+        Saver.Save(Campaign, Page);
     }
 
     private void KeepOld()
@@ -47,7 +48,7 @@
         ((Page as CampaignThread)?.Aliases ?? ((Entry)Page).Aliases).Add(Page.Title);
         Page.Title = wanted!;
         wanted = null;
-        Store.Save(Campaign, Page);
+        Saver.Save(Campaign, Page);
     }
 
     private void UpdateLinks()
@@ -58,10 +59,9 @@
         Store.Backup(c);
         var before = c.Pages.Append(c.Unplaced).ToDictionary(p => p, p => p.Body);
         var (notes, pages) = Links.Rename(c, page, wanted!);
-        Page.Title = page.Title;
         wanted = null;
-        Store.Save(c, page);
-        foreach (var p in pages.Where(p => p != page)) Store.Save(c, p);
+        if (!Saver.Save(c, [page, .. pages])) return;
+        Page.Title = page.Title;
         var missed = notes.Where(n => Store.SaveNotes(c, n.Page, n.Notes, before[n.Page]) is not null).Select(n => n.Page.Title).ToList();
         if (missed.Count > 0) problem = $"The notes changed while renaming, so these links still use the old name: {string.Join(", ", missed)}.";
     }

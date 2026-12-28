@@ -1,4 +1,4 @@
-@inject CampaignStore Store
+@inject Saver Saver
 @inject ClaudeCode Claude
 @inject ClaudeSetup Setup
 @inject IWebHostEnvironment Env
@@ -40,7 +40,8 @@
     private void Use(string? words)
     {
         Thread.Summary = words?.Trim() is { Length: > 0 } t ? t : null;
-        Store.Save(Campaign, Thread);
+        // The words stay on the page if they couldn't be saved.
+        if (!Saver.Save(Campaign, Thread)) { (editing, text, draft) = (true, words, null); return; }
         (editing, draft) = (false, null);
     }
 

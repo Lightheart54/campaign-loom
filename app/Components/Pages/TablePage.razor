@@ -187,12 +187,6 @@
 
     private static string Chat_(Entry e) => $"“{ChatLog.ShortTitle(Links.Said(e.Text), 48)}”";
 
-    private void Change(Action change)
-    {
-        change();
-        Save();
-    }
-
     private void Go(int by)
     {
         person = null;
@@ -234,7 +228,8 @@
         var said = text;
         text = "";
         if (ask) await Ask(said);
-        else Change(() => Table.Note(session!, said));
+        // The words stay in the box if they couldn't be saved.
+        else if (!Change(() => Table.Note(session!, said))) text = said;
     }
 
     private void Used()

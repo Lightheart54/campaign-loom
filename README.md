@@ -261,6 +261,8 @@ installer/build-mac.sh arm64
 dotnet test tests
 ```
 
+GitHub also runs them for every pull request, on Windows and Linux.
+
 Three of them use the example campaign, and are skipped when it isn't in `library/campaign-loom-example`.
 
 ## Safety

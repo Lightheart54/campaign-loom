@@ -30,6 +30,7 @@ Rules:
 1. Only the GM makes something canon. The debrief is where play is recorded, and it clears the early flag. Canon marked
    before play stays flagged and can be changed. Nothing Claude proposes becomes canon by itself.
 2. Changing canon that play established is a retcon: the old fact is retired and linked to its replacement.
+   Rules 1 and 2 are kept by the code that saves, not only by the screens: `CampaignStore.Save` refuses to make something canon that happened in play, or to take that back, unless a debrief decided it.
 3. Being said is different from being true. If an NPC lies, it is canon that they said it. Whether
    it is true is a separate fact with its own state.
 4. `known_by` records who knows a fact: only the GM, chosen characters, or all the players. A secret can be prepped, or canon and still
@@ -420,6 +421,18 @@ Asked for by the GM on 2026-12-27: control over the app's colors, and a color fo
   to at least 4.5 to 1. The color the GM picked is what is saved. If the backgrounds are so far apart that nothing can
   be read on all of them, the Colors page says so.
 
+## Saving a page
+
+Built on 2026-12-28. Two tabs, a sync, Obsidian or another program can change a file while a page is open.
+
+- **A save never overwrites a newer file.** The app remembers what each file said when it was read. If the file says something else by the time of saving, nothing is
+  written, every open page reads the files again, and the GM is told to make the change again.
+- A change to several files is checked as a whole first. So a debrief is never saved by halves because one file was newer.
+- Only what was changed on the page is written. A newer version of anything else doesn't stand in the way.
+- What the GM types or taps during a session is applied to the session as it is in the files at that moment (`SessionPage.Change`), so it is hardly ever refused.
+- Screens save with `Saver`, which shows a problem at the top of the page, or with `CampaignStore` if they have a better place to say it. Notes keep their own way: see "Links and notes".
+- It isn't a lock. Another program that writes in the same instant can still win.
+
 ## Saving and syncing
 
 Asked for by the GM on 2026-12-26. The top bar shows how many changes aren't on GitHub yet, and opens the Sync page.
@@ -538,6 +551,7 @@ Started from its icon, the app has no console window. The code is `app/Launch.cs
 - **A second start shows the copy that is running**, also one started from a terminal. It never starts a second one, even while the first is moving the campaigns
   and doesn't answer.
 - If it can't start, or another program uses port 5210, a small window says so. It doesn't take another port, because the browser keeps unsaved notes by address.
+- A page that can't reach the app says so in the app's own words and colors, and loads again by itself once the app is back.
 - `Desktop` in `app/appsettings.json` turns this on. `dotnet run` and Aspire use the development settings, where it is off and the terminal does these things.
 
 ## New campaigns

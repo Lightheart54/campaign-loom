@@ -1,5 +1,6 @@
 @implements IDisposable
 @inject CampaignStore Store
+@inject Saver Saver
 @inject NavigationManager Nav
 @inject IJSRuntime Js
 @inject ThemeStore Tints
@@ -81,7 +82,7 @@ else { <Rich Campaign="Campaign" Text="@Page.Body" From="Page" /> }
     {
         if (Journal.Write(Campaign, Page, Page.Body) is null) return;
         Store.Backup(Campaign);
-        Store.Save(Campaign, Page);
+        if (!Saver.Save(Campaign, Page)) return;
         if (Store.SaveNotes(Campaign, Page, "", Page.Body) is not null) status = "The notes just changed, so they were copied and not moved.";
     }
 
