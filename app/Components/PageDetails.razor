@@ -58,7 +58,7 @@
         Session s => new[]
         {
             ("Type", "Session"), ("Step", Capital(s.Step)), ("Date", s.Date ?? ""),
-            ("Threads", Planner.PickedThreads(Campaign, s).Count() is > 0 and var n ? $"{n} picked" : "None picked yet"),
+            ("Threads", s.PickedThreads(Campaign).Count() is > 0 and var n ? $"{n} picked" : "None picked yet"),
             ("Concept", s.Concept is { Approved: true } ? "Approved" : s.Concept?.Pieces.Count > 0 ? "Draft" : ""),
         }.Where(f => f.Item2.Length > 0),
         Brainstorm b => new[]

@@ -3,7 +3,7 @@
 @page "/c/{Slug}/{SessionId}/notes"
 @page "/c/{Slug}/{SessionId}/run"
 @inherits SessionPage
-@* Opens where the work is: the session asked for, or the newest one. *@
+@* Opens where the work is: the session asked for, or the newest one, on the step it is on. *@
 @if (campaign is null) { <main class="page"><p>That campaign wasn't found. <a href="/">Go to your campaigns</a></p></main> }
 else if (Target is null)
 {
@@ -21,6 +21,6 @@ else if (Target is null)
 
     protected override void OnAfterRender(bool first)
     {
-        if (campaign is not null && Target is { } s) Nav.NavigateTo(s.Url(campaign), replace: true);
+        if (campaign is not null && Target is { } s) Nav.NavigateTo(s.StepUrl(campaign, Urls.StepFor(s)) + new Uri(Nav.Uri).Query, replace: true);
     }
 }

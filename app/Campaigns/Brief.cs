@@ -55,7 +55,7 @@ public static class Brief
         Prepped(b, c, live);
         Board(b, live, session);
         b.Append("\nPICKED BY THE GM\n");
-        var picked = Planner.PickedThreads(c, session).ToList();
+        var picked = session.PickedThreads(c).ToList();
         foreach (var t in picked) b.Append($"- {t.Key}\n");
         if (picked.Count == 0) b.Append("- none yet\n");
         return Links.Plain(b.ToString());
@@ -66,7 +66,7 @@ public static class Brief
     {
         var b = Start(c, session);
         if (!Planner.CanDraftConcept(session)) return Links.Plain(b.ToString());
-        var picked = Planner.PickedThreads(c, session).ToList();
+        var picked = session.PickedThreads(c).ToList();
         var pieces = session.Concept?.Pieces ?? [];
         Direction(b, session, "DIRECTION: confirmed by the GM.");
         Undecided(b, session);
@@ -121,7 +121,7 @@ public static class Brief
     public static string Prep(Campaign c, Session session)
     {
         var b = Start(c, session);
-        var picked = Planner.PickedThreads(c, session).ToList();
+        var picked = session.PickedThreads(c).ToList();
         Direction(b, session, session.Direction is { Confirmed: true } ? "DIRECTION: confirmed by the GM." : "DIRECTION SO FAR: the GM can still change it.");
         Undecided(b, session);
         if (session.Concept is { } k)

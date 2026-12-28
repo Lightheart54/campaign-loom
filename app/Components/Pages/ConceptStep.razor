@@ -54,7 +54,7 @@
                         </div>
                         @if (p.Entry is null && p.Decision != Decision.Dropped)
                         {
-                            <ThreadPicker Value="@p.Thread" ValueChanged="@(v => Edit(_ => p.Thread = v))" Threads="Planner.PickedThreads(campaign, session)" />
+                            <ThreadPicker Value="@p.Thread" ValueChanged="@(v => Edit(_ => p.Thread = v))" Threads="session.PickedThreads(campaign)" />
                         }
                     }
                 </MudPaper>

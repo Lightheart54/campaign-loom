@@ -40,7 +40,7 @@
 </SessionSheet>
 
 @code {
-    private int Picked => Planner.PickedThreads(campaign!, session!).Count();
+    private int Picked => session!.PickedThreads(campaign!).Count();
     private ThreadPick? PickOf(CampaignThread t) => session!.Picks.FirstOrDefault(p => p.Thread == t.Key);
     private static bool Pressed(ThreadPick? pick, string state) => pick?.State == state;
 
