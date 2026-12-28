@@ -63,7 +63,10 @@ jobs:
           if xcode-select -p; then echo '::error::This Mac still has developer tools, so the included Git would not be tried.'; exit 1; fi
       - name: Install it
         run: |
+          # A browser marks what it downloads like this. The app that comes out of the installer must not have the mark, or macOS would block that too.
+          xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;" installer/output/*.pkg
           sudo installer -pkg installer/output/*.pkg -target /
+          if xattr -r "/Applications/Campaign Loom.app" | grep -q com.apple.quarantine; then echo '::error::The installed app is marked as a download.'; exit 1; fi
           ls -la /Applications | grep -i campaign
           du -sh "/Applications/Campaign Loom.app"
       - name: Try it

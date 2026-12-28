@@ -492,6 +492,24 @@ Asked for by the GM on 2026-12-27. A GM gets one file, `CampaignLoom-win-x64-Set
   colors and sign-in are elsewhere and stay: see "Where things are kept".
 - The installer isn't signed yet, so Windows warns about it. `--signParams` after the build command signs it, once there is a certificate.
 
+### On a Mac
+
+Asked for by the GM on 2026-12-28, for invited testers with Macs. It is the same app, and a campaign moves between a Mac and a PC through GitHub or a saved copy.
+
+- **There are two installers**, `CampaignLoom-osx-arm64-Setup.pkg` for Apple's chips and `CampaignLoom-osx-x64-Setup.pkg` for Intel. Velopack makes them with `installer/build-mac.sh`.
+  The channels `osx-arm64` and `osx-x64`, and `net.campaignloom.app` in `installer/Info.plist`, can't change once anyone has the app.
+- **GitHub's Macs build and try them** (`.github/workflows/mac.yml`), because an installer for Macs can only be made on one. The run installs the app on a Mac without Git
+  or .NET, starts it twice, makes the example campaign in WebKit, quits, and starts it again. It also runs all tests on a Mac.
+- **It is an installer and not a zip**, because macOS marks what was in a downloaded zip as untrusted, down to each file. What an installer puts in place isn't marked, so a GM allows one thing once.
+- The installers aren't signed. macOS blocks them until the GM chooses **Open Anyway** in System Settings. An Apple developer account would take that away: `--signAppIdentity`,
+  `--signInstallIdentity` and `--notaryProfile` after the build command.
+- **The program that the icon starts hands over to a second process and ends** (`Launch.Detach`). macOS sends a click on the icon of a running app to that app and starts nothing,
+  so without this a GM who closed the tab couldn't get it back from the icon. There is no icon in the Dock while the app runs.
+- The settings are in `~/Library/Application Support/CampaignLoom`. ASP.NET keeps the key to the GitHub sign-in in `~/.aspnet/DataProtection-Keys`, where only the GM's account can
+  read it. That is weaker than on Windows, where the account itself encrypts the key.
+- Claude Code's installer and sign-in open in the Terminal, from a small file that deletes itself.
+- The app warns about Documents and Desktop as a campaigns folder, because iCloud can sync them.
+
 ### Releases
 
 Asked for by the GM on 2026-12-27: the example is tagged for each release too, so **Try the example** gets a version that the app can open. The steps are under "Make a release" in `README.md`.
@@ -541,6 +559,8 @@ Decided by the GM on 2026-12-27: the app brings its own Git, so a GM never has t
 - The build for Windows, `dotnet publish app -c Release -r win-x64 --self-contained`, puts Git for Windows' minimal version in a `git` folder beside the app. It comes from the
   project's own package on NuGet, and its version is in `app/CampaignLoom.csproj`. Update it there when Git has a security fix. The credential manager is left out, which saves about 55 MB.
 - The PC's own Git comes first if it is version 2.31 or later, because campaigns that the GM cloned use the sign-in it keeps. An older one would ignore the app's sign-in.
+- The Mac installers bring the Git that GitHub Desktop uses, from [dugite-native](https://github.com/desktop/dugite-native). Its address and checksums are in `installer/build-mac.sh`. The Mac's
+  own Git comes first here too: Homebrew's, or Apple's if its developer tools are installed. Without them, Apple's `/usr/bin/git` only offers to install them, so the app doesn't touch it.
 - Running from the source code, with `dotnet run`, uses the PC's Git.
 - Git is under the GPL, version 2. Its license is in the `git` folder, and the notices for a release have to say where its source is.
 - Claude Code doesn't need Git either.

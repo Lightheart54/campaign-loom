@@ -212,6 +212,27 @@ The installer is `installer/output/CampaignLoom-win-x64-Setup.exe`. It isn't sig
 
 An installed Campaign Loom uses the same campaigns folder, colors and GitHub sign-in as one you start with `dotnet run`. Only one of them runs at a time. To stop the installed one, choose **Quit Campaign Loom** on the first page.
 
+## Install it on a Mac
+
+It needs macOS 14 or later. There is one installer for Macs with Apple's own chip, and one for Macs with an Intel processor. **Apple menu > About This Mac** says **Chip** or **Processor**.
+
+1. Download `CampaignLoom-osx-arm64-Setup.pkg` for an Apple chip, or `CampaignLoom-osx-x64-Setup.pkg` for Intel.
+2. Open it. It isn't signed yet, so macOS says it can't check it. Choose **Done**, not **Move to Trash**.
+3. Open **System Settings > Privacy & Security** and scroll down to **Security**. Choose **Open Anyway** beside the installer's name, and confirm with your password. The button is there for about an hour after step 2.
+4. Go through the installer. Campaign Loom then opens in your browser. After that, start it from **Applications**.
+
+It has no icon in the Dock while it runs, because its window is your browser. To stop it, choose **Quit Campaign Loom** on the first page. To remove it, quit it and drag it from Applications to the Trash. Your campaigns stay in the **Campaign Loom** folder in your home folder.
+
+## Build the Mac installers
+
+The [Mac installer](https://github.com/Lightheart54/campaign-loom/actions/workflows/mac.yml) workflow builds both on GitHub's Macs, installs them there and tries them, so you don't need a Mac. It runs for every pull request that changes the app, and with **Run workflow**. The installers are under **Artifacts** on the page of the run.
+
+On a Mac with .NET 10, this does the same for Apple chips. Use `x64` for Intel:
+
+```bash
+installer/build-mac.sh arm64
+```
+
 ## Make a release
 
 1. Raise `Version` in `app/CampaignLoom.csproj`, and merge that. The steps below use 0.2.0.
@@ -227,7 +248,7 @@ An installed Campaign Loom uses the same campaigns folder, colors and GitHub sig
    ```
 
 4. Build the installer, install it, and choose **Try the example**.
-5. On GitHub, [draft a new release](https://github.com/Lightheart54/campaign-loom/releases/new) with the tag `v0.2.0`, on the commit you built. Attach the Setup file, the `.nupkg` file and `releases.win-x64.json` from `installer/output`, and publish it.
+5. On GitHub, [draft a new release](https://github.com/Lightheart54/campaign-loom/releases/new) with the tag `v0.2.0`, on the commit you built. Attach the Setup file, the `.nupkg` file and `releases.win-x64.json` from `installer/output`. For Macs, choose **Run workflow** on the [Mac installer](https://github.com/Lightheart54/campaign-loom/actions/workflows/mac.yml) page for the same commit, unzip the two **CampaignLoom-mac** artifacts and attach the files in them. Then publish it.
 6. In `site/index.html`, change the version and the download links, and merge that. This puts the new version on the landing page.
 
 ## Change the landing page
@@ -246,7 +267,7 @@ Three of them use the example campaign, and are skipped when it isn't in `librar
 
 - The app has no sign-in. It answers only to this PC, so don't open its port to your network or the internet: a campaign holds GM secrets.
 - The chat runs the Claude Code on your PC with your own sign-in, and uses your own plan or API credit. It is given no tools, so it can't run commands or read and change files.
-- The GitHub sign-in is kept encrypted in your Windows account, outside the app's folder and your campaigns. It is sent only to GitHub, and Claude never sees it.
+- The GitHub sign-in is kept encrypted in your Windows account, outside the app's folder and your campaigns. On a Mac, the key to it is in a file that only your account can read. It is sent only to GitHub, and Claude never sees it.
 - Only run a copy of this app from someone you trust. A changed copy can do anything your account on this PC can.
 - Found a security problem? Use **Security > Report a vulnerability** on GitHub instead of an issue, so it can be fixed before others see it.
 
