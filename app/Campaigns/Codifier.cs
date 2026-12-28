@@ -42,6 +42,7 @@ public static class Codifier
                     (actual.Replaces, actual.DependsOn) = (fact.Id, [.. fact.DependsOn]);
                     MakeCanon(actual, item, session);
                     Retire(fact);
+                    fact.Debriefed = true;
                     Flag(c, fact.Id, actual.Id, touched, flagged);
                     item.Entry = actual.Id;
                     break;
@@ -50,6 +51,7 @@ public static class Codifier
                     break;
                 case Outcome.Dropped:
                     Retire(fact);
+                    fact.Debriefed = true;
                     Flag(c, fact.Id, null, touched, flagged);
                     break;
             }
@@ -72,6 +74,7 @@ public static class Codifier
         // Something already established keeps the session it comes from. The party may only just have learned it.
         if (!f.Settled) f.Session = session.Id;
         f.State = FactState.Canon;
+        f.Debriefed = true;
         f.Early = false;
         f.Shelved = false;
         f.Review = false;

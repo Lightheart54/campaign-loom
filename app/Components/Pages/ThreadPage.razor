@@ -55,9 +55,11 @@
 
     private void Keep(Proposal p)
     {
+        Reload();
+        if (thread is null) return;
         // The chat says which thread an idea is for when it isn't this one.
         var target = campaign!.Threads.FirstOrDefault(t => t.Key == p.Thread) ?? thread!;
-        if (ThreadEditor.AddIdea(campaign!, target, p.Text, "claude")) Store.Save(campaign!, target);
+        if (ThreadEditor.AddIdea(campaign!, target, p.Text, "claude")) Saver.Save(campaign!, target);
         StateHasChanged();
     }
 }

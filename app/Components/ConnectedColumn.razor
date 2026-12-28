@@ -1,4 +1,4 @@
-@inject CampaignStore Store
+@inject Saver Saver
 @inject ClaudeCode Claude
 @inject ClaudeSetup Setup
 @inject IWebHostEnvironment Env
@@ -98,12 +98,12 @@ else { <p class="quiet">Notes about the table stay on their own.</p> }
     private void Link(CampaignThread t, IPage other)
     {
         ThreadEditor.Link(t, other.Key);
-        Store.Save(Campaign, t);
+        Saver.Save(Campaign, t);
     }
 
     private void Unlink(CampaignThread other)
     {
-        foreach (var t in ThreadEditor.Unlink((CampaignThread)Page, other)) Store.Save(Campaign, t);
+        Saver.Save(Campaign, [.. ThreadEditor.Unlink((CampaignThread)Page, other)]);
     }
 
     private async Task Ask(CampaignThread t)

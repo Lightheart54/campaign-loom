@@ -94,14 +94,14 @@
 
     private void AddOwn()
     {
-        if (Planner.AddPiece(campaign!, session!, newPiece, null, "gm")) C.Pieces[^1].Decision = Decision.Accepted;
-        newPiece = "";
-        Save();
+        if (Change(() => { if (Planner.AddPiece(campaign!, session!, newPiece, null, "gm")) C.Pieces[^1].Decision = Decision.Accepted; })) newPiece = "";
     }
 
     private int AddDraft(string block)
     {
         if (Proposals.Read<ConceptProposal>(block) is not { } p) return 0;
+        Reload();
+        if (session is null) return 0;
         var changes = (p.Pieces ?? []).Count(i => i is not null
             && Planner.AddPiece(campaign!, session!, i.Text, i.Thread, "claude", i.Replaces));
         if (!string.IsNullOrWhiteSpace(p.Summary) || !string.IsNullOrWhiteSpace(p.Title))
@@ -109,8 +109,7 @@
             C.Suggested = new() { Title = p.Title?.Trim(), Summary = p.Summary?.Trim() };
             changes++;
         }
-        if (changes > 0) Save();
-        return changes;
+        return changes > 0 && Save() ? changes : 0;
     }
 
     private void UseDraft() => Edit(c =>
@@ -126,9 +125,7 @@
         Reload();
         Store.Backup(campaign!);
         var result = Planner.Approve(campaign!, session!);
-        foreach (var t in result.Threads) Store.Save(campaign!, t);
-        Save();
-        if (result.Flagged.Count > 0)
+        if (Saver.Save(campaign!, [.. result.Threads, session!]) && result.Flagged.Count > 0)
             notice = $"Approved. {result.Flagged.Count} related facts need a second look. They are listed below.";
     }
 }
