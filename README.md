@@ -22,7 +22,7 @@ Closing the browser tab leaves it running. To stop it, choose **Quit Campaign Lo
 
 It needs macOS 14 or later. There is one installer for Macs with Apple's own chip, and one for Macs with an Intel processor. **Apple menu > About This Mac** says **Chip** or **Processor**.
 
-1. Download **CampaignLoom-osx-arm64-Setup.pkg** for an Apple chip, or **CampaignLoom-osx-x64-Setup.pkg** for Intel. Right after a release, the one for Apple chips can be missing for a while. It is added later.
+1. Download **CampaignLoom-osx-arm64-Setup.pkg** for an Apple chip, or **CampaignLoom-osx-x64-Setup.pkg** for Intel. The one for Apple chips has a release of its own, which can come a little later.
 2. Open it. It isn't signed yet, so macOS says it can't check it. Choose **Done**, not **Move to Trash**.
 3. Open **System Settings > Privacy & Security** and scroll down to **Security**. Choose **Open Anyway** beside the installer's name, and confirm with your password. The button is there for about an hour after step 2.
 4. Go through the installer. Campaign Loom then opens in your browser. After that, start it from **Applications**.
@@ -274,9 +274,9 @@ GitHub then runs all the tests, builds the installers for Windows and Intel Macs
 
 ### The installer for Apple chips
 
-GitHub often has no free Mac with an Apple chip, so a release doesn't wait for that installer. Once the release is out, [Apple chip installer](https://github.com/Lightheart54/campaign-loom/actions/workflows/apple-chip.yml) starts by itself. It builds and tries the installer, adds it to the release, and only then offers it in the notes and on the landing page. Until then both say that it isn't ready yet.
+GitHub often has no free Mac with an Apple chip, so a release doesn't wait for that installer. Once the release is out, [Apple chip installer](https://github.com/Lightheart54/campaign-loom/actions/workflows/apple-chip.yml) starts by itself. It builds and tries the installer, publishes it in a small release of its own, such as `v0.2.2-apple-chip`, and only then offers it in the notes and on the landing page. Until then both say that it isn't ready yet.
 
-GitHub gives up on a job after 15 minutes or more without a free Mac, and the action then asks once more. The whole run is then marked as failed, even if the second try works. If the job "Add it to the release" passed, all is well. **If the job "No Mac was free" fails**, open the page of the action later and choose **Run workflow**. That adds the installer to the newest release. **If "Build and try it" fails**, something is wrong with the installer, so look at what failed first.
+GitHub gives up on a job after 15 minutes or more without a free Mac, and the action then asks once more. The whole run is then marked as failed, even if the second try works. If the job "Publish it" passed, all is well. **If the job "No Mac was free" fails**, open the page of the action later and choose **Run workflow**. That makes the installer for the newest release. **If "Build and try it" fails**, something is wrong with the installer, so look at what failed first.
 
 ### Rehearse a release
 

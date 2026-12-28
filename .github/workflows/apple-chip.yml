@@ -1,8 +1,11 @@
-# Adds the installer for Macs with an Apple chip to the newest release: builds it from that release's code, installs and tries it,
-# and then offers it in the release notes and on the landing page. Every release starts this by itself.
+# Publishes the installer for Macs with an Apple chip for the newest release: builds it from that release's code, installs and tries
+# it, and then offers it in the release notes and on the landing page. Every release starts this by itself.
+#
+# Files can't be added to a release that is out, because the repository has immutable releases. So this installer gets a release of
+# its own beside it, such as v0.2.2-apple-chip.
 #
 # GitHub gives up on a job that has waited 15 minutes or more for a free Mac, and that happens often with this kind. So this asks
-# twice. If there was no Mac both times, the run fails and says so. Choose "Run workflow" later. It never changes a release that already has the installer.
+# twice. If there was no Mac both times, the run fails and says so. Choose "Run workflow" later. It does nothing if the newest release already has the installer.
 name: Apple chip installer
 
 on:
@@ -35,8 +38,8 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           if [ "${{ inputs.rehearsal }}" = true ]; then echo "ref=$GITHUB_SHA" >> "$GITHUB_OUTPUT"; exit 0; fi
-          tag=$(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName')
-          if gh release view "$tag" --json assets --jq '.assets[].name' | grep -qx CampaignLoom-osx-arm64-Setup.pkg; then
+          tag=$(gh release list --exclude-drafts --limit 20 --json tagName --jq '[.[].tagName | select(test("^v[0-9.]+$"))][0]')
+          if gh release view "$tag-apple-chip" > /dev/null 2>&1; then
             echo "::notice::$tag already has the installer for Apple chips."
             exit 0
           fi
@@ -81,7 +84,7 @@ jobs:
       ref: ${{ needs.find.outputs.ref }}
 
   add:
-    name: Add it to the release
+    name: Publish it
     needs: [find, first, second]
     if: ${{ always() && needs.find.outputs.tag != '' && (needs.first.result == 'success' || needs.second.result == 'success') }}
     runs-on: ubuntu-latest
@@ -96,12 +99,14 @@ jobs:
         with:
           name: installer-osx-arm64
           path: built
-      - name: Add the files, then offer them
+      - name: Release it, then offer it
         run: |
           installer/notes/write.sh "${tag#v}" with-apple-chip > notes.md
-          # The installer goes last, because a release that has it counts as complete.
-          gh release upload "$tag" built/*-full.nupkg built/releases.osx-arm64.json --clobber
-          gh release upload "$tag" built/CampaignLoom-osx-arm64-Setup.pkg --clobber
+          if ! gh release view "$tag-apple-chip" > /dev/null 2>&1; then
+            gh release create "$tag-apple-chip" built/*-Setup.pkg built/*-full.nupkg built/releases.osx-arm64.json --prerelease \
+              --target "$(git ls-remote origin "refs/tags/$tag" | cut -f1)" --title "Campaign Loom ${tag#v} for Macs with an Apple chip" \
+              --notes "The installer is **CampaignLoom-osx-arm64-Setup.pkg** below. What is new, and how to install it, is in [Campaign Loom ${tag#v}](https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag)."
+          fi
           gh release edit "$tag" --notes-file notes.md
           gh workflow run site.yml --ref main
 
