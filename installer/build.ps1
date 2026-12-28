@@ -40,7 +40,7 @@ try {
         '--releaseNotes', $notes, '--runtime', 'win10-x64', '--channel', 'win-x64', '--noPortable'
     Run dotnet vpk @for @pack --packVersion $version --outputDir $output @args
     # The same app once more under a higher number, only to try updating to it.
-    if ($env:TRY_UPDATE_TO) { Run dotnet vpk @for @pack --packVersion $env:TRY_UPDATE_TO --noInst --outputDir $next @args }
+    if ($env:TRY_UPDATE_TO) { Run dotnet vpk @for @pack --packVersion $env:TRY_UPDATE_TO --outputDir $next @args }
     Write-Host "Campaign Loom $version is in $output"
 }
 finally { Pop-Location }

@@ -52,5 +52,5 @@ pack() {
 }
 pack "$version" "$output" "$@"
 # The same app once more under a higher number, only to try updating to it.
-if [ -n "${TRY_UPDATE_TO:-}" ]; then pack "$TRY_UPDATE_TO" "$next" --noInst "$@"; fi
+if [ -n "${TRY_UPDATE_TO:-}" ]; then pack "$TRY_UPDATE_TO" "$next" "$@"; fi
 echo "Campaign Loom $version for $chip is in $output"
