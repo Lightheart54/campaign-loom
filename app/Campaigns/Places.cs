@@ -105,7 +105,7 @@ public sealed class Places
         if (path.Length == 0) return "Give the folder's whole path.";
         if (!Path.IsPathFullyQualified(path)) return OperatingSystem.IsWindows() ? @"Give the whole path, such as C:\Games\Campaign Loom." : "Give the whole path, from the first slash.";
         try { path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path)); }
-        catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException) { return "That isn't a path Windows can use."; }
+        catch (Exception e) when (e is ArgumentException or NotSupportedException or PathTooLongException) { return "That isn't a path this PC can use."; }
         if (Path.GetPathRoot(path) is { } root && Same(Path.TrimEndingDirectorySeparator(root), path)) return "Choose a folder on that drive, not the whole drive.";
         if (System.IO.File.Exists(path)) return "That is a file, not a folder.";
         if (!Missing && Same(path, Library)) return "Your campaigns are already kept there.";
@@ -124,8 +124,11 @@ public sealed class Places
         var path = Clean(typed);
         if (!Path.IsPathFullyQualified(path)) return null;
         var synced = new[] { "OneDrive", "OneDriveConsumer", "OneDriveCommercial" }.Select(Environment.GetEnvironmentVariable).Any(o => !string.IsNullOrEmpty(o) && Inside(path, o))
-            || path.Split('/', '\\').Any(part => new[] { "OneDrive", "Dropbox", "Google Drive", "My Drive", "iCloudDrive" }.Any(s => part.Equals(s, StringComparison.OrdinalIgnoreCase) || part.StartsWith(s + " ", StringComparison.OrdinalIgnoreCase)));
+            || path.Split('/', '\\').Any(part => new[] { "OneDrive", "Dropbox", "Google Drive", "My Drive", "iCloudDrive", "CloudStorage", "Mobile Documents" }.Any(s => part.Equals(s, StringComparison.OrdinalIgnoreCase) || part.StartsWith(s + " ", StringComparison.OrdinalIgnoreCase)));
         if (synced) return "That folder is synced by another program, such as OneDrive. That can damage a campaign's history. Campaign Loom can keep a copy on GitHub instead.";
+        // iCloud can sync these two without a sign of it in the path.
+        if (OperatingSystem.IsMacOS() && new[] { "Documents", "Desktop" }.Any(f => Inside(path, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), f))))
+            return "iCloud may sync that folder, which can damage a campaign's history. Choose one outside Documents and Desktop, unless you know that iCloud leaves them alone.";
         try { if (path.StartsWith(@"\\") || new DriveInfo(path).DriveType == DriveType.Network) return "That is a network folder. The app may be slow there, and your campaigns are gone whenever the network is."; }
         catch (Exception e) when (e is ArgumentException or IOException or UnauthorizedAccessException) { }
         return null;

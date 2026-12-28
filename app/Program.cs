@@ -12,6 +12,7 @@ using Velopack;
 // The installer runs the app with commands of its own, which are dealt with here. This has to come first. An update is only
 // installed when the app asks for it, not by itself at the next start.
 VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
+if (Launch.Detach(args)) return 0;
 
 // Started from a shortcut or another folder, the app's own files are beside the program.
 var here = Directory.GetCurrentDirectory();
@@ -65,7 +66,7 @@ async Task<NextFolder?> Start(NextFolder? change)
     builder.Services.AddSingleton(new Features(settings, builder.Configuration));
     builder.Services.AddSingleton(new ClaudeSetup(settings, builder.Configuration));
     builder.Services.AddSingleton<ClaudeCode>();
-    // On Windows only this account can decrypt the sign-in.
+    // On Windows only this account can decrypt the sign-in. On a Mac the key is a file that only this account can read.
     builder.Services.AddDataProtection().SetApplicationName("CampaignLoom");
     builder.Services.AddSingleton(s => new GitHubAccount(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, s.GetRequiredService<IDataProtectionProvider>(),
         copy is null ? builder.Configuration["GitHub:ClientId"] : null, Path.Combine(settings, "github-sign-in"), appName: builder.Configuration["GitHub:AppName"],

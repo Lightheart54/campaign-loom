@@ -1,0 +1,248 @@
+# Makes a release of the version in app/CampaignLoom.csproj: builds the installers for Windows and Mac, installs and tries each
+# one, and publishes them as an early test, with the notes in installer/notes. The example campaign gets a release with the same
+# version. Then it updates the landing page.
+#
+# Choose "Run workflow" to do that. For a pull request it does everything except publishing.
+name: Release
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [app/**, defaults/**, installer/**, dotnet-tools.json, .github/workflows/release.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  # A release that is being published isn't stopped halfway.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  check:
+    name: Check the version and the notes
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      example: ${{ steps.example.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: version
+        run: |
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' app/CampaignLoom.csproj)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "This is version $version."
+      - name: Only the newest main can be released, and each version once
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          version: ${{ steps.version.outputs.version }}
+        run: |
+          stop() { echo "::error::$1"; exit 1; }
+          [ "$GITHUB_REF" = refs/heads/main ] || stop 'Choose the branch main under "Run workflow".'
+          if [ -n "$(git ls-remote --tags origin "refs/tags/v$version")" ]; then stop "$version is already released. Raise Version in app/CampaignLoom.csproj, write installer/notes/<version>.md, and merge that first."; fi
+          [ -s "installer/notes/$version.md" ] || stop "Say what is new in installer/notes/$version.md, and merge that first."
+      - name: The example has to be released with the same version
+        id: example
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          version: ${{ steps.version.outputs.version }}
+          GH_TOKEN: ${{ secrets.EXAMPLE_TOKEN }}
+        run: |
+          # The access that GitHub gives this run doesn't reach the example's repository, so it needs a key of its own: see "Make a release" in README.md.
+          example=Lightheart54/campaign-loom-example
+          if [ -n "$(git ls-remote --tags "https://github.com/$example.git" "refs/tags/v$version")" ]; then echo "The example is already released as v$version."; exit 0; fi
+          commit=$(git ls-remote "https://github.com/$example.git" refs/heads/main | cut -f1)
+          if [ -n "$GH_TOKEN" ] && [ "$(gh api "repos/$example" --jq .permissions.push)" = true ]; then
+            echo "commit=$commit" >> "$GITHUB_OUTPUT"
+            echo "This run will release the example at $commit."
+          else
+            echo "::error::This run can't release the example, because EXAMPLE_TOKEN is missing or has ended. Make a new one as README.md says, or release the example yourself and run this again: https://github.com/$example/releases/new?tag=v$version&target=$commit&title=For%20Campaign%20Loom%20$version"
+            exit 1
+          fi
+
+  tests:
+    needs: check
+    # A pull request has these already.
+    if: github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/tests.yml
+
+  windows:
+    name: Windows installer
+    needs: check
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: installer/build.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer-win-x64
+          path: installer/output
+          if-no-files-found: error
+      - name: Get a browser to try it with
+        run: |
+          New-Item -ItemType Directory "$env:RUNNER_TEMP/try" | Out-Null
+          Copy-Item installer/try.mjs "$env:RUNNER_TEMP/try"
+          Set-Location "$env:RUNNER_TEMP/try"
+          npm install --silent playwright
+          npx playwright install chromium
+          if ($LASTEXITCODE) { throw 'There is no browser.' }
+      - name: Install it and try it
+        timeout-minutes: 10
+        run: |
+          function Answers {
+              foreach ($i in 1..60) { try { return Invoke-RestMethod http://localhost:5210/run -TimeoutSec 5 } catch { Start-Sleep 1 } }
+              throw 'The app does not answer.'
+          }
+          function Copies { @(Get-Process CampaignLoom -ErrorAction Ignore).Count }
+          $setup = Start-Process installer/output/CampaignLoom-win-x64-Setup.exe --silent -PassThru
+          if (-not $setup.WaitForExit(180000)) { throw 'The installer did not finish.' }
+          if ($setup.ExitCode) { throw "The installer failed with $($setup.ExitCode)." }
+          $app = "$env:LOCALAPPDATA\CampaignLoom\current\CampaignLoom.exe"
+          # Like a PC without Git, so the app has to use its own.
+          $path = $env:PATH
+          $env:PATH = ($path -split ';' | Where-Object { $_ -and -not (Test-Path (Join-Path $_ 'git.exe')) }) -join ';'
+          if (Get-Command git -ErrorAction Ignore) { throw 'There is still another Git, so the included one would not be tried.' }
+          Start-Process $app
+          $first = Answers
+          Start-Process $app
+          Start-Sleep 8
+          $second = Answers
+          "$first / $second, $(Copies) running"
+          if ($first -ne $second -or (Copies) -ne 1) { throw 'The second start did not show the first copy.' }
+          New-Item -ItemType Directory pictures | Out-Null
+          node "$env:RUNNER_TEMP/try/try.mjs" chromium "$PWD/pictures"
+          if ($LASTEXITCODE) { throw 'Trying the app failed.' }
+          Start-Sleep 5
+          if (Copies) { throw 'The app still runs after it was quit.' }
+          Start-Process $app
+          Answers
+          if (-not (Test-Path "$HOME/Campaign Loom/*/campaign.md")) { throw 'The campaign is gone.' }
+          Stop-Process -Name CampaignLoom
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-win-x64
+          path: pictures
+
+  mac:
+    name: Mac installer (${{ matrix.chip }})
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { chip: arm64, mac: macos-26 }
+          - { chip: x64, mac: macos-26-intel }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: installer/build-mac.sh ${{ matrix.chip }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: installer-osx-${{ matrix.chip }}
+          path: installer/output
+          if-no-files-found: error
+      - name: Get a browser to try it with
+        run: |
+          mkdir "$RUNNER_TEMP/try" && cd "$RUNNER_TEMP/try"
+          cp "$GITHUB_WORKSPACE/installer/try.mjs" .
+          npm install --silent playwright && npx playwright install webkit
+      - name: Make this Mac like one without developer tools
+        run: |
+          for made in /opt/homebrew/bin/git /usr/local/bin/git /Library/Developer/CommandLineTools /Applications/Xcode*.app; do
+            if [ -e "$made" ] || [ -L "$made" ]; then sudo mv "$made" "$made.away"; fi
+          done
+          sudo xcode-select --reset || true
+          if xcode-select -p; then echo '::error::This Mac still has developer tools, so the included Git would not be tried.'; exit 1; fi
+      - name: Install it
+        run: |
+          # A browser marks what it downloads like this. The app that comes out of the installer must not have the mark, or macOS would block that too.
+          xattr -w com.apple.quarantine "0083;$(printf %x "$(date +%s)");Safari;" installer/output/*.pkg
+          sudo installer -pkg installer/output/*.pkg -target /
+          if xattr -r "/Applications/Campaign Loom.app" | grep -q com.apple.quarantine; then echo '::error::The installed app is marked as a download.'; exit 1; fi
+          ls -la /Applications | grep -i campaign
+          du -sh "/Applications/Campaign Loom.app"
+      - name: Try it
+        run: |
+          app='/Applications/Campaign Loom.app'
+          answers() { for _ in $(seq 60); do curl -fs http://localhost:5210/run && echo && return; sleep 1; done; echo '::error::The app does not answer.'; return 1; }
+          copies() { pgrep -f 'Campaign Loom.app/Contents/MacOS/CampaignLoom' | wc -l | tr -d ' '; }
+          mkdir -p pictures
+          # The installer may have started it already.
+          open "$app"
+          first=$(answers)
+          sleep 5
+          # Clicking the icon again shows the same copy, and doesn't start a second one.
+          open "$app"
+          sleep 8
+          second=$(answers)
+          screencapture -x pictures/desktop.png || true
+          echo "$first / $second, $(copies) running"
+          test "$first" = "$second"
+          test "$(copies)" = 1
+          node "$RUNNER_TEMP/try/try.mjs" webkit "$PWD/pictures"
+          sleep 5
+          test "$(copies)" = 0
+          # Its icon starts it again after it was quit, and the campaign is still there.
+          open "$app"
+          answers
+          ls -la "$HOME/Campaign Loom" "$HOME/Library/Application Support/CampaignLoom" "$HOME/.aspnet/DataProtection-Keys"
+          test -n "$(ls "$HOME/Campaign Loom")"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-osx-${{ matrix.chip }}
+          path: pictures
+
+  publish:
+    name: ${{ github.event_name == 'workflow_dispatch' && 'Publish' || 'Show what would be published' }}
+    needs: [check, tests, windows, mac]
+    # The tests are left out for a pull request, and that must not leave this out too.
+    if: ${{ !cancelled() && needs.check.result == 'success' && needs.windows.result == 'success' && needs.mac.result == 'success' && (needs.tests.result == 'success' || github.event_name == 'pull_request') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    env:
+      version: ${{ needs.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: installer-*
+          path: built
+          merge-multiple: true
+      - name: Gather the files and the notes
+        run: |
+          mkdir files
+          mv built/*-Setup.* built/*-full.nupkg built/releases.*.json files/
+          # Three installers, the package of each for updates, and the list of each.
+          [ "$(ls files | wc -l)" = 9 ] || { ls files built; echo '::error::There should be 9 files.'; exit 1; }
+          { cat "installer/notes/$version.md" 2>/dev/null || echo "installer/notes/$version.md is missing."; echo; sed "s/VERSION/$version/g" installer/notes/every-release.md; } > notes.md
+          { cat notes.md; echo; echo '### Files'; echo '```'; (cd files && sha256sum *); echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Release the example with the same version
+        # The app looks for it as soon as a GM has it, so this comes first.
+        if: github.event_name == 'workflow_dispatch' && needs.check.outputs.example != ''
+        env:
+          GH_TOKEN: ${{ secrets.EXAMPLE_TOKEN }}
+          commit: ${{ needs.check.outputs.example }}
+        run: |
+          gh release create "v$version" --repo Lightheart54/campaign-loom-example --target "$commit" --title "For Campaign Loom $version" \
+            --notes "The example campaign that Campaign Loom $version downloads with **Try the example**."
+      - name: Publish it as an early test
+        if: github.event_name == 'workflow_dispatch'
+        run: gh release create "v$version" files/* --target "$GITHUB_SHA" --title "Campaign Loom $version (early test)" --notes-file notes.md --prerelease
+      - name: Update the landing page
+        if: github.event_name == 'workflow_dispatch'
+        run: gh workflow run site.yml --ref main

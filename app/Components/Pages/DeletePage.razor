@@ -10,7 +10,7 @@
     @if (left is not null)
     {
         <h1>Deleted, but not completely</h1>
-        <p>The campaign is out of Campaign Loom, but Windows is still using some of its files. They are deleted the next time you make or import a campaign. You can also delete this folder yourself: <code>@left</code></p>
+        <p>The campaign is out of Campaign Loom, but another program is still using some of its files. They are deleted the next time you make or import a campaign. You can also delete this folder yourself: <code>@left</code></p>
     }
     else if (campaign is null) { @if (!busy) { <p>That campaign isn't on this PC.</p> } }
     else

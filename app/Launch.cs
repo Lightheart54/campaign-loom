@@ -22,7 +22,10 @@ public sealed partial class Launch(bool desktop)
     public static async Task<bool> First(string address, Action<string> open, Action<string> tell, TimeSpan patience)
     {
         var port = new Uri(address).Port;
-        var name = new Mutex(false, $"CampaignLoom-{port}", out var first);
+        // Elsewhere, a plain name only counts within one session, and on a Mac every start is a session of its own: see Detach.
+        var first = false;
+        var name = OperatingSystem.IsWindows() ? new Mutex(false, $"CampaignLoom-{port}", out first)
+            : new Mutex(false, $"CampaignLoom-{port}", new NamedWaitHandleOptions { CurrentSessionOnly = false, CurrentUserOnly = true }, out first);
         if (first)
         {
             only = name;
@@ -43,6 +46,36 @@ public sealed partial class Launch(bool desktop)
         tell("Campaign Loom is already running, but it is busy and doesn't answer. Wait a moment, then try again.");
         return false;
     }
+
+    /// <summary>
+    /// On a Mac, clicking the icon of an app that is running only tells that app, and starts nothing. So the app that was clicked starts a
+    /// second process, which does the work, and ends. The next click then starts the app again, and First shows the copy that is running.
+    /// Returns true if this is the process that has to end.
+    /// </summary>
+    public static bool Detach(string[] args)
+    {
+        const string mark = "CAMPAIGN_LOOM_DETACHED";
+        if (!OperatingSystem.IsMacOS() || Environment.ProcessPath is not { } program || !program.Contains(".app/Contents/MacOS/")) return false;
+        if (Environment.GetEnvironmentVariable(mark) is not null)
+        {
+            // Without a session of its own, macOS would end it together with the first process.
+            _ = NewSession();
+            Environment.SetEnvironmentVariable(mark, null);
+            return false;
+        }
+        var start = new ProcessStartInfo(program) { UseShellExecute = false };
+        foreach (var a in args) start.ArgumentList.Add(a);
+        start.Environment[mark] = "1";
+        using var second = Process.Start(start)!;
+        for (var wait = Stopwatch.StartNew(); !second.HasExited && SessionOf(second.Id) != second.Id && wait.Elapsed < TimeSpan.FromSeconds(30);) Thread.Sleep(50);
+        return true;
+    }
+
+    [LibraryImport("libc", EntryPoint = "setsid")]
+    private static partial int NewSession();
+
+    [LibraryImport("libc", EntryPoint = "getsid")]
+    private static partial int SessionOf(int process);
 
     private static bool Taken(int port) => IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(l => l.Port == port);
 
@@ -72,6 +105,13 @@ public sealed partial class Launch(bool desktop)
     {
         const uint warning = 0x30, inFront = 0x10000;
         if (OperatingSystem.IsWindows()) MessageBox(0, message, Title, warning | inFront);
+        else if (OperatingSystem.IsMacOS())
+        {
+            // The message is an argument of the script, so nothing in it can be taken for a part of the script.
+            string[] script = ["-e", "on run {message, name}", "-e", "activate", "-e", "display dialog message with title name buttons {\"OK\"} default button 1 with icon caution", "-e", "end run", message, Title];
+            try { using var box = Process.Start("/usr/bin/osascript", script); box.WaitForExit(); }
+            catch (System.ComponentModel.Win32Exception) { Console.Error.WriteLine(message); }
+        }
         else Console.Error.WriteLine(message);
     }
 
