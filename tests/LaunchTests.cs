@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Hosting;
@@ -13,9 +14,15 @@ public sealed class LaunchTests
 
     private static string Free()
     {
-        using var l = new TcpListener(IPAddress.Loopback, 0);
-        l.Start();
-        return $"http://localhost:{((IPEndPoint)l.LocalEndpoint).Port}";
+        int port;
+        using (var l = new TcpListener(IPAddress.Loopback, 0))
+        {
+            l.Start();
+            port = ((IPEndPoint)l.LocalEndpoint).Port;
+        }
+        // On Linux, a program that another test starts just now, such as Git, holds on to the port until it runs. That is about a millisecond.
+        Assert.True(SpinWait.SpinUntil(() => IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().All(l => l.Port != port), TimeSpan.FromSeconds(5)));
+        return $"http://localhost:{port}";
     }
 
     private static async Task<WebApplication> Serve(string address, string run)
