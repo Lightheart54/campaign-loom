@@ -1,0 +1,26 @@
+{
+  "type": "object",
+  "properties": {
+    "propose": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "thread": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread",
+          "reason"
+        ]
+      }
+    }
+  },
+  "required": [
+    "propose"
+  ]
+}

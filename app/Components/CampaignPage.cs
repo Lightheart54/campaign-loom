@@ -57,7 +57,8 @@ public static class Urls
     public static string Url(this Campaign c) => $"/c/{Uri.EscapeDataString(c.Slug)}";
     /// <summary>The app's own pages, with a way back to the page the GM is on.</summary>
     public static string ColorsUrl(NavigationManager nav) => $"/colors?back={Here(nav)}";
-    public static string ClaudeUrl(NavigationManager nav) => $"/claude?back={Here(nav)}";
+    public static string ClaudeUrl(NavigationManager nav) => With("/claude", nav);
+    public static string With(string page, NavigationManager nav) => $"{page}?back={Here(nav)}";
     public static string GuideUrl(NavigationManager nav) => $"/guide?back={Here(nav)}";
     public static string FeedbackUrl(NavigationManager nav) => $"/feedback?back={Here(nav)}";
     private static string Here(NavigationManager nav) => Uri.EscapeDataString("/" + nav.ToBaseRelativePath(nav.Uri));

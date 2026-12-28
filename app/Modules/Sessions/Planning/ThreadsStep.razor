@@ -1,5 +1,6 @@
 @page "/c/{Slug}/{SessionId}/threads"
 @inherits SessionPage
+@inject ChosenAi Ai
 
 @if (campaign is null || session is null)
 {
@@ -8,7 +9,7 @@
 }
 <SessionSheet Campaign="campaign" Session="session" Current="threads" Entry="@Entry"
     Brief="() => SessionBrief.Threads(campaign, session)"
-    Intro="Claude can suggest threads that fit your direction and say why. You choose which ones to use." StartLabel="Suggest threads" StartPrompt="Suggest the threads that fit this direction." Placeholder="Ask about a thread" Added="Suggestions are in your list." OnProposal="AddSuggestions" >
+    Intro="@($"{Ai.Name} can suggest threads that fit your direction and say why. You choose which ones to use.")" StartLabel="Suggest threads" StartPrompt="Suggest the threads that fit this direction." Placeholder="Ask about a thread" Added="Suggestions are in your list." OnProposal="AddSuggestions" >
 
     @if (!Planner.CanPickThreads(session))
     {
@@ -25,7 +26,7 @@
                 <MudPaper Elevation="0" role="article" Class="@("card item " + (pick?.State == PickState.Passed ? "codified " : "") + Tints.Class(t, "tinted-card"))" Style="@Tints.Style(t)" @key="t.Key">
                     <h3><Named Page="t" Href="@t.Url(campaign)" /></h3>
                     @if (pick?.Reason is not null) { <p><Mentioned Campaign="campaign" Text="@pick.Reason" From="t" /></p> }
-                    <p class="quiet">@ThreadType.Label(t.Type). @(pick?.Reason is null ? "" : "Suggested by Claude. ")@(t.LastTouched is null ? "Nothing confirmed in play yet." : $"Last touched in {Connections.Session(campaign, t.LastTouched)}.")</p>
+                    <p class="quiet">@ThreadType.Label(t.Type). @(pick?.Reason is null ? "" : $"Suggested by {session.WriterOf(t.Key)}. ")@(t.LastTouched is null ? "Nothing confirmed in play yet." : $"Last touched in {Connections.Session(campaign, t.LastTouched)}.")</p>
                     <div class="choices" role="group" aria-label="@t.Title">
                         <Choice On="@Pressed(pick, PickState.Picked)" OnClick="() => Choose(t, PickState.Picked)">Pick</Choice>
                         <Choice On="@Pressed(pick, PickState.Passed)" OnClick="() => Choose(t, PickState.Passed)">Not this time</Choice>
@@ -49,11 +50,11 @@
         Change(() => Planner.Choose(session!, t.Key, state));
     }
 
-    private int AddSuggestions(string block)
+    private int AddSuggestions(string block, string? by)
     {
         var added = 0;
         var saved = Change(() => added = (Proposals.Read<List<ThreadProposal>>(block) ?? [])
-            .Count(p => p is not null && Planner.Suggest(campaign!, session!, p.Thread, p.Reason)));
+            .Count(p => p is not null && Planner.Suggest(campaign!, session!, p.Thread, p.Reason, by)));
         return saved ? added : 0;
     }
 

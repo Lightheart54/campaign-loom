@@ -104,8 +104,10 @@ public class Entry : IPage
     public string? Written { get; set; }
     /// <summary>One of <see cref="FactState"/>. Without one it is only a note.</summary>
     public string? State { get; set; }
-    /// <summary>Who came up with it: gm, claude or table.</summary>
+    /// <summary>Who came up with it: gm, claude or table. For an AI other than Claude it is claude too, with its name in <see cref="Ai"/>.</summary>
     public string? Source { get; set; }
+    /// <summary>The name of the AI that wrote it, unless that is Claude. A field of its own, so an app from before it still knows that no person wrote it.</summary>
+    public string? Ai { get; set; }
     /// <summary>The session that made it canon.</summary>
     public string? Session { get; set; }
     /// <summary>The GM marked it canon, but it hasn't come up in play yet.</summary>
@@ -127,6 +129,8 @@ public class Entry : IPage
 
     /// <summary>Established in play. Only a debrief can change it after that.</summary>
     [YamlIgnore] public bool Settled => State == FactState.Canon && !Early;
+    /// <summary>What to call the AI that wrote it.</summary>
+    [YamlIgnore] public string Writer => Ai ?? "Claude";
     /// <summary>Its file, such as "entries/2026-12-25-the-ward". It never changes, even if the wording does.</summary>
     [YamlIgnore] public string Id { get; set; } = "";
     [YamlIgnore] public string Text { get; set; } = "";
@@ -372,6 +376,20 @@ public class Session : IPage
     public List<TableNote> Log { get; set; } = [];
     public List<DebriefItem> Items { get; set; } = [];
     public List<Recap> Recaps { get; set; } = [];
+
+    /// <summary>
+    /// The names of the AIs that suggested something here, unless that was Claude. The key is the id of a piece, a thread, or "direction",
+    /// "concept" or "scenes" for a draft. It is up here and not with each of them, because an older app can't read a session with a new field deeper down.
+    /// </summary>
+    public Dictionary<string, string> Ai { get; set; } = [];
+
+    /// <summary>Remembers which AI suggested it. Null is Claude.</summary>
+    public void Credit(string key, string? ai)
+    {
+        if (ai is null) Ai.Remove(key); else Ai[key] = ai;
+    }
+
+    public string WriterOf(string key) => Ai.GetValueOrDefault(key) ?? "Claude";
 
     /// <summary>The number in the id, so s10 sorts after s9.</summary>
     [YamlIgnore] public int Number => int.TryParse(Id.TrimStart('s'), out var n) ? n : 0;

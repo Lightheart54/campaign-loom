@@ -99,6 +99,7 @@ public sealed class WorkspaceTests : IDisposable
     [Theory]
     [InlineData("FIT: explain\n\nIt could.", "explain", "It could.")]
     [InlineData("`FIT: breaks`\nNo.", "breaks", "No.")]
+    [InlineData("FIT: fits. It works.", "fits", "It works."), InlineData("FIT: fits the tone.", null, "FIT: fits the tone.")]
     [InlineData("FIT: maybe\nHm.", null, "FIT: maybe\nHm."), InlineData("It fits.", null, "It fits.")]
     public void A_verdict_is_read_only_when_it_is_one(string reply, string? fit, string text) => Assert.Equal((fit, text), Proposals.Fit(reply));
 

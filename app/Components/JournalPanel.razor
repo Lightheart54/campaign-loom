@@ -2,7 +2,7 @@
 @implements IAsyncDisposable
 @inject CampaignStore Store
 @inject IJSRuntime Js
-@inject ClaudeSetup Setup
+@inject ChosenAi Ai
 @inject ThemeStore Tints
 @inject NavigationManager Nav
 
@@ -27,7 +27,7 @@
                 <h3>@if (item.Note is { Title: not null } named) { <Named Page="named" /> } else { @item.Title }</h3><span class="quiet">@item.By</span>
                 @if (item.Note is { } n && editing != n.Id && n != Opened)
                 {
-                    @if (OnTalk.HasDelegate) { <TalkButton Label="@($"Talk with Claude about the entry from {item.Title}")" OnClick="() => OnTalk.InvokeAsync(n)" /> }
+                    @if (OnTalk.HasDelegate) { <TalkButton Label="@($"Talk with {Ai.Name} about the entry from {item.Title}")" OnClick="() => OnTalk.InvokeAsync(n)" /> }
                     <MudMenu Icon="@Icons.Material.Filled.MoreHoriz" Dense="true" Size="Size.Small" Class="dots" AriaLabel="@($"Options for the entry from {item.Title}")">
                         @* A brainstorm shows who said what, so there Claude's words stay Claude's. The GM can still take any of them. *@
                         @if (Storm is null || n.Source != "claude") { <MudMenuItem OnClick="() => Edit(n)">Edit</MudMenuItem> }
@@ -101,7 +101,7 @@
                     @* What play established is listed under its session too, and that one is opened. *@
                     <div class="@($"became-card {e.State}")" id="@(e.State is null || e.Settled ? null : e.Name)" @key="e.Id">
                         <div><StateChip State="@e.State" Solid="true" /><Rich Small="true" Class="became-text" Campaign="Campaign" Text="@e.Text" From="Page" /></div>
-                        <div><span>@(e.State == FactState.Retired ? Setup.On ? "Dropped since. Claude sees neither version." : "Dropped since." : e.Early ? "Replaces the crossed-out text. It hasn't come up in play yet." : Setup.On ? "Replaces the crossed-out text. Claude uses this version only." : "Replaces the crossed-out text.")</span>
+                        <div><span>@(e.State == FactState.Retired ? Ai.On ? $"Dropped since. {Ai.Name} sees neither version." : "Dropped since." : e.Early ? "Replaces the crossed-out text. It hasn't come up in play yet." : Ai.On ? $"Replaces the crossed-out text. {Ai.Name} uses this version only." : "Replaces the crossed-out text.")</span>
                             <MudButton Href="@Urls.EntryUrl(Campaign, e, Page)" Variant="Variant.Filled" DropShadow="false" Class="open">Open @Short(e.State)</MudButton></div>
                     </div>
                 }
@@ -134,7 +134,7 @@
             <div>
                 <button type="button" class="link" data-draw="true">Draw</button>
                 <Btn ButtonType="ButtonType.Submit">Add as a note</Btn>
-                @if (Setup.On) { <MainBtn Disabled="@Asking" OnClick="Ask">✦ Ask Claude</MainBtn> }
+                @if (Ai.On) { <MainBtn Disabled="@Asking" OnClick="Ask">✦ Ask @Ai.Name</MainBtn> }
             </div>
         </form>
     }
@@ -243,17 +243,17 @@
             var when = made.Append(recap).Max(e => e?.Written) ?? "";
             return new Item($"session-{id}", id is null ? "Before the app" : Connections.Session(Campaign, id), id is null ? "Happened in play" : "Added by the debrief", when, recap, made);
         }));
-        items.AddRange(facts.Where(e => !e.Settled && !here.Contains(e)).GroupBy(e => (Day: e.Written?.Split('T')[0], e.Source)).Select(g =>
-            new Item($"day-{g.Key}", Journal.Day(g.Key.Day, DateTime.Now), g.Key.Source switch { "claude" => "Claude's, kept by you", "table" => "From the table", _ => "Added by you" }, g.Max(e => e.Written) ?? "", null, g.ToList())));
+        items.AddRange(facts.Where(e => !e.Settled && !here.Contains(e)).GroupBy(e => (Day: e.Written?.Split('T')[0], e.Source, e.Ai)).Select(g =>
+            new Item($"day-{g.Key}", Journal.Day(g.Key.Day, DateTime.Now), g.Key.Source switch { "claude" => $"{g.First().Writer}'s, kept by you", "table" => "From the table", _ => "Added by you" }, g.Max(e => e.Written) ?? "", null, g.ToList())));
         if (Storm is not null)
-            return items.OrderBy(i => i.When, StringComparer.Ordinal).ThenBy(i => i.Key, StringComparer.Ordinal).Select(i => i.Note is null ? i : i with { Title = i.Note.Source == "claude" ? "Claude" : "You", By = Moment(i.Note) });
+            return items.OrderBy(i => i.When, StringComparer.Ordinal).ThenBy(i => i.Key, StringComparer.Ordinal).Select(i => i.Note is null ? i : i with { Title = i.Note.Source == "claude" ? i.Note.Writer : "You", By = Moment(i.Note) });
         return items.OrderByDescending(i => i.When, StringComparer.Ordinal);
     }
 
     private static string Moment(Entry e) =>
         Journal.Day(e.Written, DateTime.Now) + (e.Written?.Contains('T') == true && DateTime.TryParse(e.Written, CultureInfo.InvariantCulture, out var at) ? $", {at.ToString("h:mm tt", CultureInfo.InvariantCulture)}" : "");
 
-    private static string By(Entry e) => e.Source switch { "claude" => "Written by Claude", "table" => "From the table", _ => "Written by you" };
+    private static string By(Entry e) => e.Source switch { "claude" => $"Written by {e.Writer}", "table" => "From the table", _ => "Written by you" };
 
     private void BringBack(Entry e)
     {

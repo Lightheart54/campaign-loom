@@ -1,8 +1,9 @@
 @* What Claude can see in one chat. The same list is what Claude is told: see ChatContext. *@
 @inject ThemeStore Tints
-<section class="context" aria-label="What Claude can see">
+@inject ChosenAi Ai
+<section class="context" aria-label="@($"What {Ai.Name} can see")">
     <button type="button" class="context-head" aria-expanded="@(open ? "true" : "false")" @onclick="() => open = !open">
-        <strong>@(See is null ? "" : "✦ ")Claude can see</strong><span class="quiet">@Count</span><span class="quiet" aria-hidden="true">@(open ? "Hide" : "Show")</span>
+        <strong>@(See is null ? "" : "✦ ")@Ai.Name can see</strong><span class="quiet">@Count</span><span class="quiet" aria-hidden="true">@(open ? "Hide" : "Show")</span>
     </button>
     @if (open)
     {
@@ -50,7 +51,7 @@
                 @if (Options.Count == 0) { <li class="quiet">Nothing else matches.</li> }
             </ul>
         }
-        @if (tookOut) { <p class="warn" role="status">@(See is null ? "Claude may remember that from earlier in this chat. To leave it behind, start a new chat." : "What was already said here still counts, so Claude can still read about it above.")</p> }
+        @if (tookOut) { <p class="warn" role="status">@(See is null ? $"{Ai.Name} may remember that from earlier in this chat. To leave it behind, start a new chat." : $"What was already said here still counts, so {Ai.Name} can still read about it above.")</p> }
     }
 </section>
 

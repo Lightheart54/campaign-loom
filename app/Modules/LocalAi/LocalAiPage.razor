@@ -1,0 +1,108 @@
+@page "/local-ai"
+@inject LocalAiSetup Setup
+@inject LocalAnswers Answers
+@inject ChosenAi Ai
+@implements IDisposable
+@* Which model on this PC answers instead of Claude. Installing the server and its models is left to the server's own program. *@
+
+<PageTitle>Local AI</PageTitle>
+<main class="page plain">
+    <a href="@Urls.Back(Back)">← Back</a>
+    <h1>Local AI</h1>
+    <p>A model on this PC can answer instead of Claude. It costs nothing to use, needs no account, and works without the internet. It is usually less clever than Claude, and how fast it is depends on your graphics card.</p>
+    <p class="quiet">This is still being tried out. Buttons, chats and saved ideas say which AI it was.</p>
+    <div class="choices" role="group" aria-label="Use a model on this PC">
+        <Choice On="Setup.Use" OnClick="() => Turn(true)">Use a model on this PC</Choice>
+        <Choice On="@(!Setup.Use)" OnClick="() => Turn(false)">Don't use one</Choice>
+    </div>
+    @if (problem is not null) { <Problem>@problem</Problem> }
+    @if (Setup.Use)
+    {
+        <p role="status">@if (Setup.Ready) { <strong>@Setup.Model in @Setup.Server!.Name answers now.</strong> } else { <text>Choose a model below. Until then, nothing changes.</text> }</p>
+        @foreach (var server in LocalServer.All)
+        {
+            <h2>@server.Name</h2>
+            <MudPaper Elevation="0" Class="card" role="region" aria-label="@server.Name" @key="server.Id">
+                @if (!found.TryGetValue(server.Id, out var models)) { <p>Looking for it…</p> }
+                else if (models is null) { <p>It isn't running on this PC. @server.Start If you don't have it, <a href="@server.Site" target="_blank" rel="noopener">get @server.Name</a>.</p> }
+                else if (models.Count == 0) { <p>It is running, but has no models on this PC yet. Get one in @server.Name, then check again.</p> }
+                else
+                {
+                    <div class="choices" role="group" aria-label="Models in @server.Name">
+                        @foreach (var m in models) { <Choice @key="m.Name" On="@(Setup.Server == server && Setup.Model == m.Name)" OnClick="() => Try(() => Setup.Choose(server, m.Name))">@m.Name@(m.Size is { } size ? $" ({size / 1e9:0.#} GB)" : "")</Choice> }
+                    </div>
+                }
+                <TextBox Class="field" Label="Address" HelperText="Leave this empty unless you changed it. Only an address on this PC works." Placeholder="@server.Usual.ToString()" Value="@Shown(server)" ValueChanged="a => UseAddress(server, a)" />
+            </MudPaper>
+        }
+        <div class="choices"><Btn Variant="Variant.Text" Disabled="looking" OnClick="Look">@(looking ? "Checking…" : "Check again")</Btn></div>
+
+        <h2>Which model</h2>
+        <p>Of the ones we tried, Gemma 4 12B wrote best and kept to the campaign best. It takes about 9 GB of a graphics card's memory. Qwen 3.5 9B takes about 7 GB and is faster, but sometimes settles what you left open.</p>
+        <p>If your PC has an older graphics card beside the one you want to use, turn it off for this. In LM Studio that is under the hardware settings. Otherwise a part of the model can end up on it, and answers fail.</p>
+        <p>The first answer takes longer, because the model has to be loaded.</p>
+
+        <h2>What it sees</h2>
+        <p>The same as Claude would: only what a chat lists under “@Ai.Name can see”, what a button is about, and what you write. It stays on this PC. Models that Ollama runs on its own computers aren't listed here.</p>
+    }
+</main>
+
+@code {
+    public const string Address = "/local-ai";
+
+    [SupplyParameterFromQuery(Name = "back")] public string? Back { get; set; }
+
+    private readonly CancellationTokenSource gone = new();
+    /// <summary>The models of each server that was asked. Null if it isn't running.</summary>
+    private readonly Dictionary<string, IReadOnlyList<LocalModel>?> found = [];
+    private bool looking;
+    private string? problem;
+
+    private string? Shown(LocalServer server) => Setup.Address(server) is var a && a == server.Usual ? null : a.ToString();
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (first && Setup.Use) await Look();
+    }
+
+    private void Try(Action change)
+    {
+        try { change(); problem = null; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"Not saved: {e.Message}"; }
+    }
+
+    private async Task Turn(bool on)
+    {
+        Try(() => Setup.Turn(on));
+        if (Setup.Use) await Look();
+    }
+
+    private async Task UseAddress(LocalServer server, string? typed)
+    {
+        string? wrong = null;
+        Try(() => wrong = Setup.UseAddress(server, typed));
+        problem ??= wrong;
+        if (problem is null) await Look();
+    }
+
+    private async Task Look()
+    {
+        if (looking) return;
+        looking = true;
+        StateHasChanged();
+        try
+        {
+            var asked = LocalServer.All.Select(async s => (s.Id, Models: await Answers.Models(s, gone.Token))).ToList();
+            foreach (var (id, models) in await Task.WhenAll(asked)) found[id] = models;
+        }
+        catch (OperationCanceledException) { return; }
+        finally { looking = false; }
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        gone.Cancel();
+        gone.Dispose();
+    }
+}

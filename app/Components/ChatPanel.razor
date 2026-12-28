@@ -1,8 +1,9 @@
 @implements IDisposable
 @inject Assistant Assistant
+@inject ChosenAi Ai
 @inject IJSRuntime Js
 
-<aside class="chat" aria-label="Chat with Claude">
+<aside class="chat" aria-label="Chat with @Ai.Name">
     @Top
     <ContextList Campaign="Campaign" Thread="Thread" Picks="chat.Picks" Busy="busy" Started="chat.Messages.Count > 0" OnChange="SavePicks" />
     <div class="log" @ref="log" aria-live="polite">
@@ -18,6 +19,7 @@
                 else
                 {
                     var (fit, text) = Proposals.Fit(m.Text);
+                    @if ((m.By ?? ClaudeCode.Name) is var by && by != Ai.Name) { <p class="quiet">@by</p> }
                     @if (fit is not null) { <p><span class="@($"fit {fit}")">@Proposals.FitLabel(fit)</span></p> }
                     <Rich Small="true" Campaign="Campaign" Text="@text" />
                 }
@@ -63,7 +65,7 @@
     }
     <form class="ask" @onsubmit="() => Send(draft)" onkeydown="studio.enterSends(event)">
         <TextArea Variant="Variant.Text" Underline="false" Lines="1" MaxLines="10" Immediate="true" @bind-Value="draft" OnKeyDown="Key"
-            Placeholder="@Placeholder" aria-label="Message Claude" />
+            Placeholder="@Placeholder" aria-label="@($"Message {Ai.Name}")" />
         @if (busy) { <Btn OnClick="Stop">Stop</Btn> }
         else { <MainBtn ButtonType="ButtonType.Submit">Send</MainBtn> }
     </form>
@@ -92,7 +94,7 @@
     /// <summary>Shown under a reply that proposed something. {0} is how many proposals were taken.</summary>
     [Parameter] public string Added { get; set; } = "";
     /// <summary>Takes a proposal block and returns how many proposals it could use.</summary>
-    [Parameter] public Func<string, int>? OnProposal { get; set; }
+    [Parameter] public Func<string, string?, int>? OnProposal { get; set; }
     /// <summary>If set, ideas wait here in the chat, and this saves the ones the GM keeps.</summary>
     [Parameter] public Action<Proposal>? OnKeep { get; set; }
 
@@ -162,7 +164,7 @@
                     case ChatDone d:
                         var (reply, block) = Proposals.Cut(d.Text);
                         (chat.Kept, chat.Draft) = (d.Kept, null);
-                        chat.Messages.Add(new("claude", reply, Take(block)));
+                        chat.Messages.Add(new("claude", reply, Take(block, d.By), d.By));
                         chat.Save(Campaign.Folder, Conversation);
                         break;
                 }
@@ -183,11 +185,11 @@
         }
     }
 
-    private int Take(string? block)
+    private int Take(string? block, string? by)
     {
         if (block is null) return 0;
-        if (OnKeep is null) return OnProposal?.Invoke(block) ?? 0;
-        var ideas = Proposals.Items(block).Where(i => chat.Suggestions.All(s => s.Text != i.Text)).ToList();
+        if (OnKeep is null) return OnProposal?.Invoke(block, by) ?? 0;
+        var ideas = Proposals.Items(block).Where(i => chat.Suggestions.All(s => s.Text != i.Text)).Select(i => i with { By = by }).ToList();
         chat.Suggestions.AddRange(ideas);
         return ideas.Count;
     }

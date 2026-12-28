@@ -1,6 +1,6 @@
 @page "/c/{Slug}/{SessionId}/prep"
 @inherits SessionPage
-@inject ClaudeSetup Setup
+@inject ChosenAi Ai
 
 @if (campaign is null || session is null)
 {
@@ -8,14 +8,14 @@
     return;
 }
 <SessionSheet Campaign="campaign" Session="session" Current="prep" Entry="@Entry" Brief="() => SessionBrief.Prep(campaign, session)"
-    Intro="Claude can draft scenes from your concept. Each one waits here until you use it." StartLabel="Draft the scenes" StartPrompt="Draft the scenes for this session."
+    Intro="@($"{Ai.Name} can draft scenes from your concept. Each one waits here until you use it.")" StartLabel="Draft the scenes" StartPrompt="Draft the scenes for this session."
     Placeholder="Ask about a scene" Added="The scenes are drafted for you to check." OnProposal="AddDrafts">
-    <p class="quiet">What you put here is what you see at the table. @(!Setup.On || session.Concept is { Approved: true } ? "" : "Claude drafts better once the concept is approved.")</p>
+    <p class="quiet">What you put here is what you see at the table. @(!Ai.On || session.Concept is { Approved: true } ? "" : $"{Ai.Name} drafts better once the concept is approved.")</p>
 
     @foreach (var s in session.SuggestedScenes)
     {
-        <MudPaper Elevation="0" Class="card draft" role="region" aria-label="Claude's scene" @key="s">
-            <span class="quiet">Claude's draft</span>
+        <MudPaper Elevation="0" Class="card draft" role="region" aria-label="@($"{session.WriterOf("scenes")}'s scene")" @key="s">
+            <span class="quiet">@(session.WriterOf("scenes"))'s draft</span>
             <h3>@s.Title</h3>
             @if (!string.IsNullOrWhiteSpace(s.ReadAloud)) { <blockquote class="aloud"><Rich Small="true" Lines="true" Campaign="campaign" Text="@s.ReadAloud" /></blockquote> }
             <ul>@foreach (var b in s.Beats) { <li><Rich Small="true" Campaign="campaign" Text="@b.Text" /></li> }</ul>
@@ -92,12 +92,12 @@
         if (Change(() => session!.Scenes.Add(new() { Title = title.Trim() }))) title = "";
     }
 
-    private int AddDrafts(string block)
+    private int AddDrafts(string block, string? by)
     {
         var scenes = PlanProposals.Scenes(campaign!, block);
         if (scenes.Count == 0) return 0;
         // The newest draft is the one being talked about, so it takes the place of the last one.
-        return Change(() => session!.SuggestedScenes = scenes) ? scenes.Count : 0;
+        return Change(() => { session!.SuggestedScenes = scenes; session.Credit("scenes", by); }) ? scenes.Count : 0;
     }
 
     private void Use(Scene s)

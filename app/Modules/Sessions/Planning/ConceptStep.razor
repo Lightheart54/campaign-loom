@@ -1,6 +1,6 @@
 @page "/c/{Slug}/{SessionId}/concept"
 @inherits SessionPage
-@inject ClaudeSetup Setup
+@inject ChosenAi Ai
 
 @if (campaign is null || session is null)
 {
@@ -9,7 +9,7 @@
 }
 <SessionSheet Campaign="campaign" Session="session" Current="concept" Entry="@Entry"
     Brief="() => SessionBrief.Concept(campaign, session)"
-    Intro="Claude drafts from your direction and the threads you picked. Its ideas stay undecided until you choose." StartLabel="Draft a concept" StartPrompt="Draft a concept for this session." Placeholder="What should change?" Added="The draft is updated for you to decide on." OnProposal="AddDraft" >
+    Intro="@($"{Ai.Name} drafts from your direction and the threads you picked. Its ideas stay undecided until you choose.")" StartLabel="Draft a concept" StartPrompt="Draft a concept for this session." Placeholder="What should change?" Added="The draft is updated for you to decide on." OnProposal="AddDraft" >
 
     @if (!Planner.CanDraftConcept(session))
     {
@@ -23,8 +23,8 @@
 
             @if (C.Suggested is { } s)
             {
-                <MudPaper Elevation="0" role="region" Class="card draft" aria-label="Claude's draft">
-                    <h2>@(s.Title ?? "Claude's new summary")</h2>
+                <MudPaper Elevation="0" role="region" Class="card draft" aria-label="@($"{session.WriterOf("concept")}'s draft")">
+                    <h2>@(s.Title ?? $"{session.WriterOf("concept")}'s new summary")</h2>
                     <Rich Small="true" Campaign="campaign" Text="@s.Summary" />
                     <div class="choices">
                         <MainBtn OnClick="UseDraft">Use this wording</MainBtn>
@@ -36,7 +36,7 @@
             <TextArea Class="field" Label="Summary" Lines="5" Value="@C.Summary" ValueChanged="@(e => Edit(c => c.Summary = Text(e)))" />
 
             <h2>What it adds</h2>
-            @if (C.Pieces.Count == 0) { <p class="quiet">@(Setup.On ? "Nothing yet. Ask Claude for a draft, or add your own." : "Nothing yet. Add what this session brings into the world.")</p> }
+            @if (C.Pieces.Count == 0) { <p class="quiet">@(Ai.On ? $"Nothing yet. Ask {Ai.Name} for a draft, or add your own." : "Nothing yet. Add what this session brings into the world.")</p> }
             @foreach (var p in C.Pieces)
             {
                 var locked = Planner.IsLocked(campaign, p);
@@ -45,7 +45,7 @@
                     else
                     {
                         <TextArea Lines="2" aria-label="Piece" Value="@p.Text" ValueChanged="@(e => Reword(p, Text(e)))" />
-                        <p class="quiet">@(p.Source == "claude" ? "Claude's idea." : "Your idea.") @if (p.Entry is not null && Thread(p.Thread) is { } home) { <Named Page="home" /> }</p>
+                        <p class="quiet">@(p.Source == "claude" ? $"{session.WriterOf(p.Id)}'s idea." : "Your idea.") @if (p.Entry is not null && Thread(p.Thread) is { } home) { <Named Page="home" /> }</p>
                         <div class="choices" role="group" aria-label="Decision">
                             @foreach (var (value, label) in Labels)
                             {
@@ -97,16 +97,17 @@
         if (Change(() => { if (Planner.AddPiece(campaign!, session!, newPiece, null, "gm")) C.Pieces[^1].Decision = Decision.Accepted; })) newPiece = "";
     }
 
-    private int AddDraft(string block)
+    private int AddDraft(string block, string? by)
     {
         if (Proposals.Read<ConceptProposal>(block) is not { } p) return 0;
         Reload();
         if (session is null) return 0;
         var changes = (p.Pieces ?? []).Count(i => i is not null
-            && Planner.AddPiece(campaign!, session!, i.Text, i.Thread, "claude", i.Replaces));
+            && Planner.AddPiece(campaign!, session!, i.Text, i.Thread, "claude", i.Replaces, by));
         if (!string.IsNullOrWhiteSpace(p.Summary) || !string.IsNullOrWhiteSpace(p.Title))
         {
             C.Suggested = new() { Title = p.Title?.Trim(), Summary = p.Summary?.Trim() };
+            session.Credit("concept", by);
             changes++;
         }
         return changes > 0 && Save() ? changes : 0;

@@ -24,6 +24,7 @@
     <PackageReference Include="YamlDotNet" Version="18.1.2" />
     <PackageReference Include="Markdig" Version="0.41.3" />
     <Content Update="Steps/*.md" CopyToOutputDirectory="PreserveNewest" />
+    <Content Update="Steps/*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="Steps/*.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- The Windows build brings its own Git, so a GM doesn't have to install it: see "Git" in DESIGN.md. This is Git for Windows' own package. -->

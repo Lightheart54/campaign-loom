@@ -2,8 +2,8 @@ namespace CampaignLoom.Chat;
 
 public abstract record ChatEvent;
 public record ChatText(string Text) : ChatEvent;
-/// <summary>The whole answer, and what it takes to go on from it.</summary>
-public record ChatDone(string Text, ChatKept? Kept = null) : ChatEvent;
+/// <summary>The whole answer, and what it takes to go on from it. By is the name of the AI that wrote it, unless that is Claude.</summary>
+public record ChatDone(string Text, ChatKept? Kept = null, string? By = null) : ChatEvent;
 public record ChatFailed(string Message) : ChatEvent;
 
 /// <summary>
@@ -21,6 +21,13 @@ public sealed record ChatQuestion(string Instructions, string Brief, string Text
     /// <summary>What was said before this, as the app kept it.</summary>
     public IReadOnlyList<ChatMessage> Before { get; init; } = [];
     public ChatKept? Kept { get; init; }
+    /// <summary>
+    /// For an AI that can be held to a form: a JSON schema for an object with "propose", which has what the block after the answer holds.
+    /// Null if there is no block.
+    /// </summary>
+    public string? Form { get; init; }
+    /// <summary>Only the block is used, and nobody reads what is around it.</summary>
+    public bool OnlyBlock { get; init; }
     /// <summary>The campaign's folder.</summary>
     public string Folder { get; init; } = "";
 }
@@ -45,21 +52,26 @@ public sealed class Assistant(IChatProvider provider, IWebHostEnvironment env)
 
     /// <summary>Sends one message of a conversation. Without "kept", the answer starts from "before".</summary>
     public async IAsyncEnumerable<ChatEvent> Send(string step, Campaigns.Campaign c, string brief, string text, IReadOnlyList<ChatMessage>? before = null,
-        ChatKept? kept = null, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancel = default)
+        ChatKept? kept = null, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancel = default, bool onlyBlock = false)
     {
         var instructions = await File.ReadAllTextAsync(Path.Combine(env.ContentRootPath, "Steps", step + ".md"), cancel);
+        var form = Path.Combine(env.ContentRootPath, "Steps", step + ".json");
+        var question = new ChatQuestion(instructions, brief, text)
+        {
+            Step = step, Before = before ?? [], Kept = kept, Folder = c.Folder, OnlyBlock = onlyBlock, Form = File.Exists(form) ? await File.ReadAllTextAsync(form, cancel) : null,
+        };
         Interlocked.Increment(ref answering);
         try
         {
-            await foreach (var e in provider.Send(new(instructions, brief, text) { Step = step, Before = before ?? [], Kept = kept, Folder = c.Folder }, cancel)) yield return e;
+            await foreach (var e in provider.Send(question, cancel)) yield return e;
         }
         finally { Interlocked.Decrement(ref answering); }
     }
 
-    /// <summary>One question outside any conversation. Gives the whole answer, or what went wrong. Both are null if it was stopped.</summary>
+    /// <summary>One question outside any conversation. Gives the whole answer, or what went wrong. Both are null if it was stopped. If the step has a block, only that is used.</summary>
     public async Task<(string? Text, string? Error)> Ask(string step, Campaigns.Campaign c, string brief, string text, CancellationToken cancel)
     {
-        await foreach (var e in Send(step, c, brief, text, cancel: cancel))
+        await foreach (var e in Send(step, c, brief, text, onlyBlock: true, cancel: cancel))
             switch (e)
             {
                 case ChatDone d: return (d.Text, null);

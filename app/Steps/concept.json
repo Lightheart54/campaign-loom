@@ -1,0 +1,58 @@
+{
+  "type": "object",
+  "properties": {
+    "propose": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "summary": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pieces": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "thread": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "replaces": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "text",
+              "thread",
+              "replaces"
+            ]
+          }
+        }
+      },
+      "required": [
+        "title",
+        "summary",
+        "pieces"
+      ]
+    }
+  },
+  "required": [
+    "propose"
+  ]
+}

@@ -1,5 +1,6 @@
 @page "/claude"
 @inject ClaudeSetup Setup
+@inject ChosenAi Ai
 @implements IDisposable
 @* Whether to use Claude at all, and everything it takes to get it working. The app only opens Anthropic's own installer and sign-in. *@
 
@@ -9,6 +10,7 @@
     <h1>Claude</h1>
     <p>Claude is an AI made by Anthropic. In Campaign Loom it can talk through your ideas, suggest threads, draft scenes and summaries, and answer questions at the table. What it suggests stays out of your pages until you accept it, and only you make something canon.</p>
     <p>You don't need it. You can write pages and entries, prepare a session, run it, debrief it and save it all without AI. Only the chat, and what has ✦ or Claude's name on it, uses it.</p>
+    @if (Ai.Name != ClaudeCode.Name) { <p><strong>@Ai.Name answers at the moment, not Claude.</strong> <a href="@Ai.Settings">Change that</a></p> }
     <div class="choices" role="group" aria-label="Use Claude">
         <Choice On="Setup.On" OnClick="() => Use(true)">Use Claude</Choice>
         <Choice On="@(!Setup.On)" OnClick="() => Use(false)">Don't use it</Choice>

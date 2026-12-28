@@ -150,6 +150,49 @@ public class PlannerTests
     }
 
     [Fact]
+    public void What_another_ai_suggested_is_saved_with_its_name_and_reads_as_an_ais_in_an_older_app()
+    {
+        var root = Directory.CreateTempSubdirectory("campaign-loom").FullName;
+        try
+        {
+            using var store = new CampaignStore(root);
+            var (c, s) = Setup();
+            var folder = Directory.CreateDirectory(Path.Combine(root, "t")).FullName;
+            File.WriteAllText(Path.Combine(folder, "campaign.md"), $"---\nformat: {CampaignStore.Format}\n---\n# Test\n");
+            var empty = store.Load("t")!;
+            // Only a debrief can save what happened in play.
+            c.Threads[0].Entries.Clear();
+            empty.Threads.AddRange(c.Threads);
+            empty.Sessions.AddRange(c.Sessions);
+            c = empty;
+            Planner.AddPiece(c, s, "CLAUDES", "threads/a", "claude");
+            Planner.AddPiece(c, s, "GEMMAS", "threads/a", "claude", ai: "Gemma 4");
+            Assert.True(Planner.Suggest(c, s, "threads/b", "It went quiet.", "Gemma 4"));
+            foreach (var p in s.Concept!.Pieces) p.Decision = Decision.Accepted;
+            s.Concept.Summary = "S";
+            Planner.Approve(c, s);
+            store.Save(c, c.Threads[0]);
+            store.Save(c, s);
+
+            var read = store.Load("t")!;
+            Assert.Empty(read.Errors);
+            Assert.Equal(("claude", "Claude"), Who(read, "CLAUDES"));
+            Assert.Equal(("claude", "Gemma 4"), Who(read, "GEMMAS"));
+            Assert.Equal(["Claude", "Gemma 4", "Gemma 4"], new[] { "p1", "p2", "threads/b" }.Select(read.Sessions.Single(x => x.Id == s.Id).WriterOf));
+            // An app from before this keeps a field it doesn't know, but only at the top of a file.
+            Assert.Contains("\nai:\n", File.ReadAllText(Path.Combine(c.Folder, s.Key + ".md")));
+            Assert.DoesNotContain("ai:", File.ReadAllText(Path.Combine(c.Folder, read.Entries.Single(e => e.Text == "CLAUDES").Id + ".md")));
+            // Claude rewording it makes it Claude's again.
+            s.Concept.Pieces[1].Decision = Decision.Pending;
+            Planner.AddPiece(c, s, "Reworded", "threads/a", "claude", "p2");
+            Assert.Equal("Claude", s.WriterOf("p2"));
+        }
+        finally { Directory.Delete(root, true); }
+
+        static (string?, string) Who(Campaign c, string text) => c.Entries.Single(e => e.Text == text) is var e ? (e.Source, e.Writer) : default;
+    }
+
+    [Fact]
     public void Approving_saves_used_pieces_as_prepped_and_the_rest_as_idea_or_retired_never_canon()
     {
         var (c, s) = Setup();

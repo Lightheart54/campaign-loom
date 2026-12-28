@@ -170,7 +170,7 @@ public sealed class BrainstormTests : IDisposable
         foreach (var brief in new[] { Brief.Ideation(c, cass, picks), Brief.Added(c, picks) })
         {
             Assert.Contains("The oil was hers.", brief);
-            Assert.Contains($"{b.Key}, written by Claude] It burned for a week.", brief);
+            Assert.Contains($"{b.Key}, written by an AI] It burned for a week.", brief);
         }
     }
 

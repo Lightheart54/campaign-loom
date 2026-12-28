@@ -1,6 +1,6 @@
 @page "/c/{Slug}/{SessionId}/interview"
 @inherits SessionPage
-@inject ClaudeSetup Setup
+@inject ChosenAi Ai
 
 @if (campaign is null || session is null)
 {
@@ -9,13 +9,13 @@
 }
 <SessionSheet Campaign="campaign" Session="session" Current="interview" Entry="@Entry"
     Brief="() => SessionBrief.Interview(campaign, session)"
-    Intro="Claude can interview you about the next session. It sees canon and your current prep. Old and rejected ideas stay out unless you add them." StartLabel="Interview me" StartPrompt="Start the interview. Ask me your first question." Placeholder="What do you want from this session?" Added="Claude drafted a direction for you to check." OnProposal="AddDraft" >
-        <p class="quiet">Decide where this session should go. @(Setup.On ? "Let Claude interview you, or fill this in yourself." : "Write down what you know, and leave the rest empty.")</p>
+    Intro="@($"{Ai.Name} can interview you about the next session. It sees canon and your current prep. Old and rejected ideas stay out unless you add them.")" StartLabel="Interview me" StartPrompt="Start the interview. Ask me your first question." Placeholder="What do you want from this session?" Added="A drafted direction is ready for you to check." OnProposal="AddDraft" >
+        <p class="quiet">Decide where this session should go. @(Ai.On ? $"Let {Ai.Name} interview you, or fill this in yourself." : "Write down what you know, and leave the rest empty.")</p>
 
         @if (session.SuggestedDirection is { } s)
         {
-            <MudPaper Elevation="0" role="region" Class="card draft" aria-label="Claude's draft">
-                <h2>Claude's draft</h2>
+            <MudPaper Elevation="0" role="region" Class="card draft" aria-label="@($"{session.WriterOf("direction")}'s draft")">
+                <h2>@(session.WriterOf("direction"))'s draft</h2>
                 <dl>
                     @if (!string.IsNullOrWhiteSpace(s.Tone)) { <dt>Tone</dt><dd>@s.Tone</dd> }
                     @foreach (var (name, lines) in Lists(s).Where(l => l.Lines.Count > 0))
@@ -36,7 +36,7 @@
         <TextArea Class="field" Label="Goals" HelperText="One per line" Lines="3" Value="@Join(D.Goals)" ValueChanged="e => Edit(d => d.Goals = Lines(e))" />
         <TextArea Class="field" Label="Must-haves" HelperText="One per line" Lines="3" Value="@Join(D.MustHaves)" ValueChanged="e => Edit(d => d.MustHaves = Lines(e))" />
         <TextArea Class="field" Label="Who needs the spotlight" HelperText="One per line" Lines="2" Value="@Join(D.Spotlight)" ValueChanged="e => Edit(d => d.Spotlight = Lines(e))" />
-        <TextArea Class="field" Label="Questions to leave open" HelperText="@($"One per line. {(Setup.On ? "Claude won't settle these. " : "")}They carry over to later sessions until you remove them.")" Lines="3" Value="@Join(D.Undecided)" ValueChanged="e => Edit(d => d.Undecided = Lines(e))" />
+        <TextArea Class="field" Label="Questions to leave open" HelperText="@($"One per line. {(Ai.On ? $"{Ai.Name} won't settle these. " : "")}They carry over to later sessions until you remove them.")" Lines="3" Value="@Join(D.Undecided)" ValueChanged="e => Edit(d => d.Undecided = Lines(e))" />
 
         <footer>
             <span role="status">@(D.Confirmed ? "Direction confirmed" : D.IsBlank ? "Nothing here yet" : "Not confirmed yet")</span>
@@ -66,7 +66,7 @@
         });
     }
 
-    private int AddDraft(string block)
+    private int AddDraft(string block, string? by)
     {
         if (Proposals.Read<DirectionProposal>(block) is not { } p) return 0;
         var d = new Direction
@@ -75,7 +75,7 @@
             Spotlight = Proposals.Lines(p.Spotlight), Undecided = Proposals.Lines(p.Undecided),
         };
         if (d.IsBlank && d.Undecided.Count == 0) return 0;
-        return Change(() => session!.SuggestedDirection = d) ? 1 : 0;
+        return Change(() => { session!.SuggestedDirection = d; session.Credit("direction", by); }) ? 1 : 0;
     }
 
     private void UseDraft()

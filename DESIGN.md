@@ -740,7 +740,9 @@ using the GM's own sign-in.
   requests through one person's plan, so a hosted version would need API keys. Only what is behind
   `IChatProvider` would change.
 - **Every screen asks in one way**, since 2026-12-28: `Assistant` in `app/Chat/Assistant.cs`. It names the step, gives the brief, what was said before and the new message, each apart, and
-  doesn't know which AI answers. `ClaudeCode` is the only `IChatProvider` so far. Another one, such as a self-hosted model, goes behind the same interface.
+  doesn't know which AI answers. `ChosenAi` passes it to the one the GM uses: an `IOtherAi` from a module that is on, if they chose it, and otherwise `ClaudeCode`.
+- **A step with a block also has a form**, `app/Steps/<step>.json`, for an AI that can be held to one. It is for what the block holds.
+  Change it together with the step's instructions. Claude doesn't need it.
 - What an AI needs to go on with a chat is saved with the name of that AI. Another one ignores it and starts from the messages, so a chat survives a change of AI.
 - The app has no sign-in, so it answers only requests addressed to this PC: `AllowedHosts` in `app/appsettings.json`. Without
   that, a website could point its own address at this PC and read a campaign through the GM's browser.
@@ -751,7 +753,7 @@ Asked for by the GM on 2026-12-27: many people in this hobby don't want AI, so t
 
 - **Claude can be turned off** on the page Claude, which the first page links to. The chat and everything else that uses it then isn't shown. Chats are kept.
   Until the GM chooses, it is on only if Claude Code is already on the PC, so a new GM isn't shown buttons that don't work.
-- **Whatever uses AI says Claude** on its button, usually after a ✦, or is in the chat. Anything new that uses it has to do the same, and check `ClaudeSetup.On`. A test looks for the name on every step with Claude off.
+- **Whatever uses AI says Claude**, or the name of the AI used instead, on its button, usually after a ✦, or is in the chat. Anything new that uses it has to do the same, and check `ChosenAi.On`. A test looks for the name on every step with Claude off.
 - **The page Claude sets it up in two steps**, install and sign in. Each opens a window the GM can see, which runs Anthropic's own installer or `claude auth login`, and the page
   goes on by itself once `claude auth status` says it worked. The app reads only whether somebody is signed in. Both kinds of account are offered, and a GM who signs in another way can.
 - A Claude Code older than 2.1.79 is only asked for its version, and the page offers to update it. Before 2.1.41 it doesn't know `auth`, and would send those words to Claude as a message.
@@ -760,6 +762,24 @@ Asked for by the GM on 2026-12-27: many people in this hobby don't want AI, so t
   The usual model is `sonnet`, a name Claude Code keeps pointing at its newest Sonnet, so the app doesn't stop working when a model is retired.
 - Every problem with Claude has a link to that page. No message in the app sends the GM to a terminal or a file.
 - **The guide** (`/guide`) explains the app's words on one page. Change it when a word or step changes.
+
+## Local AI
+
+Asked for by the GM on 2026-12-28, for version 0.3: a GM can use a model on their own PC instead of Claude. It is a module, `LocalAi`, and a `Trial` until it is finished.
+
+- **The app connects to Ollama or LM Studio** if the GM has one of them. It installs neither, and starts neither. Bringing a server along with the app, API keys and other subscriptions come later.
+- **Nothing leaves the PC.** Only an address on this PC is accepted, without a proxy or redirects. Ollama also lists models that run on its makers' computers. Those are left out, and
+  the list is read again before every question.
+- **The model gets the whole conversation each time**, because a local server keeps none. The oldest messages are left out when it gets too long. A brief that is too long is never cut: the GM is told.
+- **Ollama is asked in its own way**, `/api/chat`. The shared way can't set how much a model reads at once, and Ollama's usual amount is too small for a brief. LM Studio is asked in the shared way,
+  after the app has loaded the model with enough room, because LM Studio by itself gives it half.
+- **In a chat, a local model is asked twice**: for the reply, and then for the block that belongs to it, held to the form. Asked for both at once, Gemma's replies often broke off in the middle, and
+  ideas were often in the reply but not in the block. Without a form, the block itself was wrong in 1 to 5 of 14 answers. A screen that uses only the block asks only for that.
+  A model that writes only the block in its reply gets a short sentence in its place, because an empty message would look like nothing happened.
+- The choice is in `local-ai.json` with the app's own settings, and the page is `/local-ai`.
+- **Screens and saved ideas say which AI it was**, by a short name such as Gemma 4. A new screen uses `ChosenAi.Name` for the one that answers now, and `Entry.Writer` or `Session.WriterOf` for what was written earlier.
+- What another AI wrote has `source: claude`, like Claude's, and its name in `ai`. An older app reads any other source as the GM's own words, so it couldn't be there. In a session, `ai` is a list at the top
+  of the file, by piece, thread or draft, because an older app can't read a new field deeper down. So the format number stays the same, and campaigns need no update.
 
 ## Feedback
 
@@ -861,7 +881,7 @@ The entry as written, with one passage promoted:
 type: entry
 on: [threads/winter-vale]
 written: 2026-12-25T18:40:00
-source: gm              # gm | claude | table, as for facts
+source: gm              # gm | claude | table, as for facts. For another AI it is claude too, with its name in `ai`
 ---
 The old Lord can't simply be freed. ~~The clerks keep something of his that he won't leave without.~~
 [[entries/2026-12-26-the-lords-signet]] Not sure yet if the party can find that out before they reach him.
@@ -1041,6 +1061,7 @@ Decided by the GM on 2026-12-28: the app is one program made of modules, with a 
 | Brainstorming, with Organize | A module, with what Claude is told in it. The kind of page itself is in the core, because it is in the file format |
 | GitHub: syncing, importing and the sign-in | A module. Saving on this PC and its history are the core |
 | Claude | Part of the core, with its own switch on the page Claude. All screens reach it in one way: see "Where the chat runs" |
+| Local AI: Ollama and LM Studio | A module that is still a trial: see "Local AI" |
 | Sessions: planning, At the table and the debrief | A module with one switch, because each works on what the one before it left in the session's file. The file itself is in the core |
 | Making, importing and copying campaigns | Later |
 

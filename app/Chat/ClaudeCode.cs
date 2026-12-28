@@ -17,6 +17,7 @@ public sealed class ClaudeCode(ClaudeSetup setup) : IChatProvider
 {
     /// <summary>Who a conversation belongs to. Saved with every chat, so it can't change.</summary>
     public const string Id = "claude-code";
+    public const string Name = "Claude";
 
     // Every place that shows a problem with Claude has a link to its settings below it: see ClaudeProblem.
     private const string Missing = "Claude Code wasn't found on this PC.";

@@ -20,12 +20,12 @@ public static class ThreadEditor
     }
 
     /// <summary>Adds an idea. False if the thread already says the same thing.</summary>
-    public static bool AddIdea(Campaign c, CampaignThread t, string? text, string source)
+    public static bool AddIdea(Campaign c, CampaignThread t, string? text, string source, string? ai = null)
     {
         text = text?.Trim();
         if (string.IsNullOrEmpty(text)
             || EntryPages.On(c, t).Any(f => f.State is not null and not FactState.Retired && f.Text.Equals(text, StringComparison.OrdinalIgnoreCase))) return false;
-        Entry.New(c, t, text, source, FactState.Idea);
+        Entry.New(c, t, text, source, FactState.Idea).Ai = ai;
         return true;
     }
 

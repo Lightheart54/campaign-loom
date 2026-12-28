@@ -91,6 +91,7 @@ public static partial class Journal
         if (passage.Problem is not null) return new(Problem: passage.Problem);
         if (use is null && !anyway && Close(c, passage.Words) is { } near) return new(Existing: near);
         var made = use ?? Entry.New(c, t, passage.Words, note.Source, state);
+        if (use is null) made.Ai = note.Ai;
         if (use is null && state == FactState.Canon) made.Early = true;
         Take(note, passage, made);
         return new(made);

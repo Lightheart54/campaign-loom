@@ -1,9 +1,9 @@
 @inject Saver Saver
 @inject Assistant Assistant
-@inject ClaudeSetup Setup
+@inject ChosenAi Ai
 @implements IDisposable
 <section class="summary" aria-label="Summary">
-    <div class="summary-head"><h2>Summary</h2><span class="quiet">@(string.IsNullOrWhiteSpace(Thread.Summary) ? "Nothing here yet" : Setup.On ? "Yours to edit. Claude reads it as a description, not as canon" : "A description, not canon")</span></div>
+    <div class="summary-head"><h2>Summary</h2><span class="quiet">@(string.IsNullOrWhiteSpace(Thread.Summary) ? "Nothing here yet" : Ai.On ? $"Yours to edit. {Ai.Name} reads it as a description, not as canon" : "A description, not canon")</span></div>
     @if (editing)
     {
         <TextArea Lines="3" Immediate="true" aria-label="Summary" @bind-Value="text" />
@@ -15,14 +15,14 @@
         @if (draft is not null)
         {
             <div class="drafted">
-                <strong>Claude's version</strong><Rich Small="true" Campaign="Campaign" Text="@draft" From="Thread" />
+                <strong>@writer's version</strong><Rich Small="true" Campaign="Campaign" Text="@draft" From="Thread" />
                 <div class="choices"><MainBtn OnClick="() => Use(draft)">Use this</MainBtn><Btn OnClick="() => (editing, text, draft) = (true, draft, null)">Edit it first</Btn><Btn OnClick="() => draft = null">Dismiss</Btn></div>
             </div>
         }
         @if (problem is not null) { <ClaudeProblem>@problem</ClaudeProblem> }
         <div class="summary-foot">
             <button type="button" class="link" @onclick="() => (editing, text) = (true, Thread.Summary)">@(string.IsNullOrWhiteSpace(Thread.Summary) ? "Write one" : "Edit")</button>
-            @if (Setup.On) { <button type="button" class="link" disabled="@(asking is not null)" @onclick="Ask">@(asking is not null ? "Claude is writing…" : string.IsNullOrWhiteSpace(Thread.Summary) ? "✦ Ask Claude for a draft" : "✦ Ask Claude for an update")</button>
+            @if (Ai.On) { <button type="button" class="link" disabled="@(asking is not null)" @onclick="Ask">@(asking is not null ? $"{Ai.Name} is writing…" : string.IsNullOrWhiteSpace(Thread.Summary) ? $"✦ Ask {Ai.Name} for a draft" : $"✦ Ask {Ai.Name} for an update")</button>
             <span class="quiet">Your edits are never overwritten</span> }
         </div>
     }
@@ -34,6 +34,7 @@
 
     private bool editing;
     private string? text, draft, problem;
+    private string writer = "";
     private CancellationTokenSource? asking;
 
     private void Use(string? words)
@@ -46,7 +47,7 @@
 
     private async Task Ask()
     {
-        (asking, problem, draft) = (new(), null, null);
+        (asking, problem, draft, writer) = (new(), null, null, Ai.Name);
         var cancel = asking.Token;
         try
         {

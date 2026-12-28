@@ -1,6 +1,7 @@
-@inject ClaudeSetup Setup
-@if (Setup.On) { <button type="button" class="talk" title="@Label" aria-label="@Label" @onclick="OnClick"><svg viewBox="0 0 17 16" aria-hidden="true"><path d="M1 1h15v10H8l-4 4v-4H1z" /></svg></button> }
+@inject ChosenAi Ai
+@if (Ai.On) { <button type="button" class="talk" title="@Said" aria-label="@Said" @onclick="OnClick"><svg viewBox="0 0 17 16" aria-hidden="true"><path d="M1 1h15v10H8l-4 4v-4H1z" /></svg></button> }
 @code {
-    [Parameter] public string Label { get; set; } = "Talk about it with Claude";
+    [Parameter] public string? Label { get; set; }
+    private string Said => Label ?? $"Talk about it with {Ai.Name}";
     [Parameter] public EventCallback OnClick { get; set; }
 }

@@ -1,0 +1,54 @@
+{
+  "type": "object",
+  "properties": {
+    "propose": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "tone": {
+              "type": "string"
+            },
+            "goals": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "mustHaves": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "spotlight": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "undecided": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "tone",
+            "goals",
+            "mustHaves",
+            "spotlight",
+            "undecided"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "propose"
+  ]
+}

@@ -86,7 +86,7 @@ public static class StormBrief
         var brief = new StringBuilder(Links.Plain(b.ToString()));
         brief.Append("\nWHAT TO PUT IN PLACE: the parts, numbered. What was already taken from them is left out.\n");
         foreach (var (e, n) in parts.Select((e, n) => (e, n + 1)))
-            if (Links.Remaining(e.Text) is { Length: > 0 } text) brief.Append($"\n[part {n}, written by {(e.Source == "claude" ? "Claude" : "the GM")}]\n{text}\n");
+            if (Links.Remaining(e.Text) is { Length: > 0 } text) brief.Append($"\n[part {n}, written by {(e.Source == "claude" ? "an AI" : "the GM")}]\n{text}\n");
         return brief.ToString();
     }
 }

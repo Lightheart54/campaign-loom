@@ -5,7 +5,7 @@
 @inject IHostApplicationLifetime Host
 @inject IJSRuntime Js
 @inject Launch Launch
-@inject ClaudeSetup Setup
+@inject ChosenAi Ai
 @inject AppUpdates Updates
 @inject NavigationManager Nav
 @implements IDisposable
@@ -53,7 +53,7 @@
         @if (unopened) { <p class="warn">The folder couldn't be opened from here.</p> }
     }
     <p class="quiet">Use only what you need. <a href="/features">Turn features on or off</a></p>
-    <p class="quiet">@(Setup.On ? "Claude is turned on." : "Claude, an AI, is turned off. The app works without it.") <a href="/claude">@(Setup.On ? "Claude settings" : "Set up Claude")</a></p>
+    <p class="quiet">@(Ai.On ? $"{Ai.Name} is turned on." : "Claude, an AI, is turned off. The app works without it.") <a href="@Ai.Settings">@(Ai.On ? $"{Ai.Name} settings" : "Set up Claude")</a></p>
     <p class="app-links"><a class="sync" href="/guide"><MudIcon Icon="@Icons.Material.Outlined.HelpOutline" Size="Size.Small" />Guide</a> <a class="sync" href="/colors"><MudIcon Icon="@Icons.Material.Outlined.Palette" Size="Size.Small" />Colors</a> <a class="sync" href="/feedback"><MudIcon Icon="@Icons.Material.Outlined.Feedback" Size="Size.Small" />Send feedback</a> <a class="sync" href="/updates"><MudIcon Icon="@Icons.Material.Outlined.Update" Size="Size.Small" />Updates</a></p>
     @if (Launch.Desktop) { <p class="quiet quit">Campaign Loom keeps running when you close this tab. <button type="button" class="link" @onclick="Quit">Quit Campaign Loom</button></p> }
 </main>

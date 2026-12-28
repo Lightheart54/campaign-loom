@@ -396,6 +396,12 @@ public sealed class PageTests : IDisposable
             var html = await Render(page, with);
             Assert.DoesNotContain("wasn't found", System.Net.WebUtility.HtmlDecode(html));
             Assert.DoesNotContain("Claude", html);
+            // Another AI goes by its own name everywhere.
+            gemma = true;
+            html = await Render(page, with);
+            Assert.Contains("Gemma 4", html);
+            Assert.DoesNotContain("Claude", html);
+            gemma = false;
         }
         var storm = Brainstorms.New(c, null, "The bell");
         c.Brainstorms.Add(storm);
@@ -497,6 +503,15 @@ public sealed class PageTests : IDisposable
 
     private readonly Dictionary<string, string?> settings = [];
     private bool claude = true;
+    private bool gemma;
+    private sealed class Gemma(bool chosen) : IOtherAi
+    {
+        public bool Chosen => chosen;
+        public string Name => "Gemma 4";
+        public string Settings => "/gemma";
+        public IAsyncEnumerable<ChatEvent> Send(ChatQuestion question, CancellationToken cancel) => throw new NotSupportedException();
+    }
+
     private ClaudeSetup Claude(bool on)
     {
         var setup = new ClaudeSetup(root, new ConfigurationBuilder().Build(), []);
@@ -525,12 +540,13 @@ public sealed class PageTests : IDisposable
         var services = new ServiceCollection().AddLogging().AddMudServices()
             .AddSingleton(store).AddScoped<Saver>().AddSingleton(new ThemeStore(root))
             .AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(settings).Build())
-            .AddSingleton(Claude(claude)).AddSingleton<IChatProvider, ClaudeCode>().AddSingleton<Assistant>().AddSingleton<Sync>().AddSingleton<IElsewhere>(s => s.GetRequiredService<Sync>()).AddSingleton<Imports>().AddSingleton(s => new Saves(store, () => s.GetRequiredService<Features>().Using(s.GetServices<IElsewhere>()))).AddSingleton(places ?? Places.Fixed(root, root, root)).AddSingleton<Microsoft.Extensions.Hosting.IHostApplicationLifetime, FakeLife>().AddSingleton(account).AddSingleton(launch).AddSingleton(updates ?? new AppUpdates(root, null))
+            .AddSingleton(Claude(claude)).AddSingleton<ClaudeCode>().AddSingleton<ChosenAi>().AddSingleton<IChatProvider>(s => s.GetRequiredService<ChosenAi>()).AddSingleton<Assistant>().AddSingleton<Sync>().AddSingleton<IElsewhere>(s => s.GetRequiredService<Sync>()).AddSingleton<Imports>().AddSingleton(s => new Saves(store, () => s.GetRequiredService<Features>().Using(s.GetServices<IElsewhere>()))).AddSingleton(places ?? Places.Fixed(root, root, root)).AddSingleton<Microsoft.Extensions.Hosting.IHostApplicationLifetime, FakeLife>().AddSingleton(account).AddSingleton(launch).AddSingleton(updates ?? new AppUpdates(root, null))
             .AddSingleton(s => new NewCampaigns(store, s.GetRequiredService<Saves>(), root, "nowhere"))
             .AddSingleton<NavigationManager>(new FakeNavigation(url))
             .AddSupplyValueFromQueryProvider()
             .AddSingleton<IJSRuntime, FakeJs>().AddSingleton(features ?? new Features(root, new ConfigurationBuilder().Build()))
             .AddSingleton<IWebHostEnvironment, FakeHost>()
+            .AddSingleton<IOtherAi>(new Gemma(gemma))
             .BuildServiceProvider();
         if (look is not null) services.GetRequiredService<Saves>().Look(look, false);
         await using var renderer = new HtmlRenderer(services, services.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>());

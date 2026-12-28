@@ -1,0 +1,3 @@
+@inject LocalAiSetup Setup
+@* Once a model is chosen, the first page names it by itself. *@
+@if (!Setup.Ready) { <p class="quiet">Local AI isn't set up yet. <a href="@LocalAiPage.Address">Set up local AI</a></p> }

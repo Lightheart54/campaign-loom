@@ -1,0 +1,124 @@
+{
+  "type": "object",
+  "properties": {
+    "propose": {
+      "type": "object",
+      "properties": {
+        "things": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "part": {
+                "type": "integer"
+              },
+              "words": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "on": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "kind": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "clash": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reason": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "part",
+              "words",
+              "text",
+              "on",
+              "kind",
+              "name",
+              "clash",
+              "reason"
+            ]
+          }
+        },
+        "newPages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "npc",
+                  "location",
+                  "thread",
+                  "loot"
+                ]
+              }
+            },
+            "required": [
+              "title",
+              "type"
+            ]
+          }
+        },
+        "undecided": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "already": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "entry": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text",
+              "entry"
+            ]
+          }
+        }
+      },
+      "required": [
+        "things",
+        "newPages",
+        "undecided",
+        "already"
+      ]
+    }
+  },
+  "required": [
+    "propose"
+  ]
+}

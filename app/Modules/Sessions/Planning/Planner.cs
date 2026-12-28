@@ -36,13 +36,14 @@ public static class Planner
     public static bool CanDraftConcept(Session s) => CanPickThreads(s) && s.Picks.Any(p => p.State == PickState.Picked);
 
     /// <summary>Adds a suggestion. One the GM already answered keeps the GM's answer.</summary>
-    public static bool Suggest(Campaign c, Session s, string? thread, string? reason)
+    public static bool Suggest(Campaign c, Session s, string? thread, string? reason, string? ai = null)
     {
         if (string.IsNullOrWhiteSpace(reason) || !c.Threads.Any(t => t.Key == thread && t.IsLive)) return false;
         var pick = s.Picks.FirstOrDefault(p => p.Thread == thread);
         if (pick is null) s.Picks.Add(pick = new() { Thread = thread! });
         else if (pick.State != PickState.Suggested) return false;
         pick.Reason = reason.Trim();
+        s.Credit(pick.Thread, ai);
         return true;
     }
 
@@ -57,7 +58,7 @@ public static class Planner
     }
 
     /// <summary>Adds a piece for the GM to decide on, or rewords one that is still undecided.</summary>
-    public static bool AddPiece(Campaign c, Session s, string? text, string? thread, string source, string? replaces = null)
+    public static bool AddPiece(Campaign c, Session s, string? text, string? thread, string source, string? replaces = null, string? ai = null)
     {
         if (string.IsNullOrWhiteSpace(text)) return false;
         var pieces = (s.Concept ??= new()).Pieces;
@@ -68,11 +69,13 @@ public static class Planner
         if (pieces.FirstOrDefault(p => p.Id == replaces && p.Decision == Decision.Pending) is { } old)
         {
             old.Text = text.Trim();
+            if (old.Source == "claude") s.Credit(old.Id, ai);
             if (old.Entry is null) old.Thread = thread ?? old.Thread;
             return true;
         }
         var next = pieces.Select(p => int.TryParse(p.Id.TrimStart('p'), out var n) ? n : 0).DefaultIfEmpty().Max() + 1;
         pieces.Add(new() { Id = $"p{next}", Text = text.Trim(), Thread = thread, Source = source });
+        s.Credit($"p{next}", ai);
         return true;
     }
 
@@ -117,6 +120,7 @@ public static class Planner
             if (fact is null)
             {
                 fact = Entry.New(c, thread, piece.Text, piece.Source, state);
+                fact.Ai = s.Ai.GetValueOrDefault(piece.Id);
                 piece.Entry = fact.Id;
             }
             else if ((fact.State == state || state == FactState.Prepped && fact.State is FactState.Working or FactState.Canon) && fact.Text == piece.Text) continue;

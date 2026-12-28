@@ -1,8 +1,8 @@
 @inject Saver Saver
-@inject ClaudeSetup Setup
+@inject ChosenAi Ai
 
 <h2>Your own fields</h2>
-<p class="quiet">Anything you want to track, such as pronouns, home or voice.@(Setup.On ? " Claude doesn't see these." : null)</p>
+<p class="quiet">Anything you want to track, such as pronouns, home or voice.@(Ai.On ? $" {Ai.Name} doesn't see these." : null)</p>
 @foreach (var f in Page.Extra)
 {
     <div class="pair" @key="f.Name">

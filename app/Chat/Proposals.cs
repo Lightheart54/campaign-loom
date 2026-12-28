@@ -1,13 +1,15 @@
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using CampaignLoom.Campaigns;
 
 namespace CampaignLoom.Chat;
 
-public record Proposal(string Text, string? Thread);
+/// <summary>By is the name of the AI that had the idea, unless it is Claude.</summary>
+public record Proposal(string Text, string? Thread, string? By = null);
 public record ThreadProposal(string? Thread, string? Reason);
 
 /// <summary>Pulls the machine-readable proposal block out of a reply.</summary>
-public static class Proposals
+public static partial class Proposals
 {
     private const string Open = "```propose";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -26,12 +28,13 @@ public static class Proposals
     /// <summary>Takes the verdict line off a reply: whether something fits, fits with an explanation, or breaks something.</summary>
     public static (string? Fit, string Text) Fit(string reply)
     {
-        var text = reply.TrimStart(' ', '\n', '\r', '`', '*');
-        if (!text.StartsWith("FIT:", StringComparison.OrdinalIgnoreCase)) return (null, reply);
-        var end = text.IndexOf('\n');
-        var word = (end < 0 ? text[4..] : text[4..end]).Trim(' ', '`', '*', '.', '\r').ToLowerInvariant();
-        return word is "fits" or "explain" or "breaks" ? (word, end < 0 ? "" : text[(end + 1)..].Trim()) : (null, reply);
+        // Some models go on with the reply on the same line.
+        var line = FitLine().Match(reply);
+        return line.Success ? (line.Groups[1].Value.ToLowerInvariant(), reply[line.Length..].Trim()) : (null, reply);
     }
+
+    [GeneratedRegex(@"^[\s`*]*FIT:[ `*]*(fits|explain|breaks)(?=[`*.,;:]|\s*(\n|$))[`*.,;:]*", RegexOptions.IgnoreCase)]
+    private static partial Regex FitLine();
 
     public static string FitLabel(string fit) => fit switch { "fits" => "Fits", "explain" => "Fits with an explanation", _ => "Breaks something" };
 

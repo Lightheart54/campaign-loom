@@ -1,4 +1,5 @@
 @inject NavigationManager Nav
-@* Something went wrong with Claude. Its settings are where the GM can put most of it right. *@
-<Problem>@ChildContent <a href="@Urls.ClaudeUrl(Nav)">Claude settings</a></Problem>
+@inject ChosenAi Ai
+@* Something went wrong with Claude, or with the AI used instead. Its settings are where the GM can put most of it right. *@
+<Problem>@ChildContent <a href="@Urls.With(Ai.Settings, Nav)">@Ai.Name settings</a></Problem>
 @code { [Parameter] public RenderFragment? ChildContent { get; set; } }
