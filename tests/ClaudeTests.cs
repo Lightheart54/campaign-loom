@@ -129,4 +129,23 @@ public sealed class ClaudeTests : IDisposable
     [Fact]
     public void A_path_cant_end_the_sign_in_command_early() =>
         Assert.Equal("& 'C:\\Users\\O''Neil\\claude.exe' auth login --console", ClaudeSetup.SignInCommand(@"C:\Users\O'Neil\claude.exe", true));
+
+    [Fact]
+    public async Task On_a_mac_the_terminal_says_whether_it_worked_and_leaves_no_file()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        var program = Path.Combine(root, "O'Neil $(claude)");
+        foreach (var (code, says) in new[] { (0, "Done."), (3, "did not work") })
+        {
+            File.WriteAllText(program, $"#!/bin/sh\necho \"[$*]\"\nexit {code}\n");
+            File.SetUnixFileMode(program, UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.UserWrite);
+            var file = Path.Combine(root, "sign-in.command");
+            File.WriteAllText(file, ClaudeSetup.TerminalScript(ClaudeSetup.SignInCommand(program, true, powershell: false)));
+            using var run = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("/bin/bash", [file]) { RedirectStandardOutput = true })!;
+            var said = await run.StandardOutput.ReadToEndAsync();
+            Assert.Contains("[auth login --console]", said);
+            Assert.Contains(says, said);
+            Assert.False(File.Exists(file));
+        }
+    }
 }

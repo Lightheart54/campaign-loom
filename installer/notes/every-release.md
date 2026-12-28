@@ -1,0 +1,36 @@
+## Install it on Windows
+
+1. Download **CampaignLoom-win-x64-Setup.exe** below. You don't need the other files.
+2. Open it. The installer isn't signed yet, so Windows may warn you. If you trust this page, choose **More info**, then **Run anyway**.
+3. Campaign Loom opens in your browser. After that, start it from its icon on the desktop or in the Start menu.
+
+It is made for 64-bit Windows 10 and 11, and needs no admin rights.
+
+## Install it on a Mac
+
+1. Choose **About This Mac** in the Apple menu. If it says **Chip**, download **CampaignLoom-osx-arm64-Setup.pkg** below. If it says **Processor**, download **CampaignLoom-osx-x64-Setup.pkg**.
+2. Open it. The installer isn't signed yet, so macOS blocks it. Choose **Done**, not **Move to Trash**.
+3. If you trust this page, open **System Settings > Privacy & Security**, scroll down to **Security** and choose **Open Anyway**. The button is there for about an hour. Confirm with your password.
+4. Go through the installer. Campaign Loom opens in your browser. After that, start it from **Applications**. It has no icon in the Dock.
+
+It is made for macOS 14 and later.
+
+## Update from an older version
+
+- **Quit Campaign Loom first**, on its first page. Then install this version over the old one. Your campaigns and settings stay. If the setup fails, wait a minute and run it again.
+- **Coming from 0.1.0?** Your campaigns are updated the first time you open the app. It saves a backup of their text files first. After that, 0.1.0 can't open them, so update every computer you use for the same campaign.
+
+## Good to know
+
+- **To stop it**, choose **Quit Campaign Loom** on the first page. Closing the tab leaves it running.
+- **To look around first**, choose **Try the example** on the first page.
+- **Claude is optional.** It needs a paid Claude plan or API credit.
+- **Your campaigns** are in the **Campaign Loom** folder in your user folder, unless you chose another one. Removing the app leaves them there.
+- **To keep a backup**, open the campaign's Sync page from the top bar and choose **Save a copy**, or connect GitHub.
+- **Updates** aren't automatic yet. Look for newer versions on this page.
+
+## Licenses and source
+
+Campaign Loom is free software under the [GNU AGPL, version 3](https://github.com/Lightheart54/campaign-loom/blob/vVERSION/LICENSE), with no warranty. Its source is the code at tag `vVERSION`, also attached below.
+
+The installers also contain Git (GPL, version 2, with its license in the app's `git` folder): [Git for Windows](https://github.com/git-for-windows/git) 2.56.1.2 on Windows, and [dugite-native](https://github.com/desktop/dugite-native) 2.56.1-1 on Macs. They contain [.NET](https://github.com/dotnet/dotnet) (MIT), [MudBlazor](https://github.com/MudBlazor/MudBlazor) (MIT), [Velopack](https://github.com/velopack/velopack) (MIT), [YamlDotNet](https://github.com/aaubry/YamlDotNet) (MIT), [Markdig](https://github.com/xoofx/markdig) (BSD, 2-clause) and [OpenTelemetry](https://github.com/open-telemetry/opentelemetry-dotnet) (Apache, version 2).

@@ -212,27 +212,41 @@ The installer is `installer/output/CampaignLoom-win-x64-Setup.exe`. It isn't sig
 
 An installed Campaign Loom uses the same campaigns folder, colors and GitHub sign-in as one you start with `dotnet run`. Only one of them runs at a time. To stop the installed one, choose **Quit Campaign Loom** on the first page.
 
+## Install it on a Mac
+
+It needs macOS 14 or later. There is one installer for Macs with Apple's own chip, and one for Macs with an Intel processor. **Apple menu > About This Mac** says **Chip** or **Processor**.
+
+1. Download `CampaignLoom-osx-arm64-Setup.pkg` for an Apple chip, or `CampaignLoom-osx-x64-Setup.pkg` for Intel.
+2. Open it. It isn't signed yet, so macOS says it can't check it. Choose **Done**, not **Move to Trash**.
+3. Open **System Settings > Privacy & Security** and scroll down to **Security**. Choose **Open Anyway** beside the installer's name, and confirm with your password. The button is there for about an hour after step 2.
+4. Go through the installer. Campaign Loom then opens in your browser. After that, start it from **Applications**.
+
+It has no icon in the Dock while it runs, because its window is your browser. To stop it, choose **Quit Campaign Loom** on the first page. To remove it, quit it and drag it from Applications to the Trash. Your campaigns stay in the **Campaign Loom** folder in your home folder.
+
+## Build the Mac installers
+
+GitHub builds them for every pull request that changes the app, so you don't need a Mac. They are under **Artifacts** on the page of each [Release](https://github.com/Lightheart54/campaign-loom/actions/workflows/release.yml) run.
+
+On a Mac with .NET 10, this makes the one for Apple chips. Use `x64` for Intel:
+
+```bash
+installer/build-mac.sh arm64
+```
+
 ## Make a release
 
-1. Raise `Version` in `app/CampaignLoom.csproj`, and merge that. The steps below use 0.2.0.
-2. Get the newest `main` of the app, and of the example in `library/campaign-loom-example`. Run the tests. None of them may be skipped.
-3. Tag the example. **Try the example** in the new version downloads this tag:
+1. Raise `Version` in `app/CampaignLoom.csproj`, say what is new in `installer/notes/`, in a file named after the version, such as `0.2.1.md`, and merge that.
+2. Open [Release](https://github.com/Lightheart54/campaign-loom/actions/workflows/release.yml) on GitHub, choose **Run workflow** and then the green button, with the branch `main`.
 
-   ```powershell
-   git -C library/campaign-loom-example tag -a v0.2.0 -m "For Campaign Loom 0.2.0"
-   ```
+GitHub then runs all the tests, builds the installers for Windows and Mac, and installs and tries each one. If all of that works, it releases the example campaign with the same version, publishes the app as a pre-release with your notes, and updates the landing page. If a test or a build fails, nothing is published, and you can run it again. It also stops if that version is already released or its notes are missing.
 
-   ```powershell
-   git -C library/campaign-loom-example push origin v0.2.0
-   ```
+**Once, so it can release the example:** [make an access token](https://github.com/settings/personal-access-tokens/new?name=Campaign+Loom+releases&description=Lets+the+release+action+release+the+example&target_name=Lightheart54&expires_in=365&contents=write) for only the repository `campaign-loom-example`, with **Contents** as **Read and write**. Copy it into a [new secret](https://github.com/Lightheart54/campaign-loom/settings/secrets/actions/new) named `EXAMPLE_TOKEN`. When it ends, the action stops at the start and says so.
 
-4. Build the installer, install it, and choose **Try the example**.
-5. On GitHub, [draft a new release](https://github.com/Lightheart54/campaign-loom/releases/new) with the tag `v0.2.0`, on the commit you built. Attach the Setup file, the `.nupkg` file and `releases.win-x64.json` from `installer/output`, and publish it.
-6. In `site/index.html`, change the version and the download links, and merge that. This puts the new version on the landing page.
+A pull request that changes the app does all of this except publishing. The page of its run shows the notes and files a release would have.
 
 ## Change the landing page
 
-[campaignloom.net](https://campaignloom.net) is the `site/` folder. Open `site/index.html` in a browser to see it. Merging a change to `main` publishes it, unless its download link doesn't work. The page is kept out of search engines during the early test: remove its `robots` line for the public release.
+[campaignloom.net](https://campaignloom.net) is the `site/` folder. Open `site/index.html` in a browser to see it. Merging a change to `main` publishes it, unless a download link doesn't work. The version on it is filled in from the newest release. The page is kept out of search engines during the early test: remove its `robots` line for the public release.
 
 ## Run the tests
 
@@ -240,7 +254,7 @@ An installed Campaign Loom uses the same campaigns folder, colors and GitHub sig
 dotnet test tests
 ```
 
-GitHub also runs them for every pull request, on Windows and Linux.
+GitHub also runs them for every pull request, on Windows, Linux and Mac.
 
 A few use the example campaign, and are skipped when it isn't in `library/campaign-loom-example`.
 
@@ -248,7 +262,7 @@ A few use the example campaign, and are skipped when it isn't in `library/campai
 
 - The app has no sign-in. It answers only to this PC, so don't open its port to your network or the internet: a campaign holds GM secrets.
 - The chat runs the Claude Code on your PC with your own sign-in, and uses your own plan or API credit. It is given no tools, so it can't run commands or read and change files.
-- The GitHub sign-in is kept encrypted in your Windows account, outside the app's folder and your campaigns. It is sent only to GitHub, and Claude never sees it.
+- The GitHub sign-in is kept encrypted in your Windows account, outside the app's folder and your campaigns. On a Mac, the key to it is in a file that only your account can read. It is sent only to GitHub, and Claude never sees it.
 - Only run a copy of this app from someone you trust. A changed copy can do anything your account on this PC can.
 - Found a security problem? Use **Security > Report a vulnerability** on GitHub instead of an issue, so it can be fixed before others see it.
 
