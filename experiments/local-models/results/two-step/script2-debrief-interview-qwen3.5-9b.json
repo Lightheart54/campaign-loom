@@ -1,0 +1,398 @@
+[
+  {
+    "name": "d1-new-event",
+    "n": 1,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "That sounds like a pivotal moment, but it isn't on our debrief list. Did Bran make that promise spontaneously during the scene, or was it part of an improvisation?\n\nSince the brief lists \"Lisbet and the other two are camped in the bell tower\" and \"Bran promised Lisbet he would help her raise the bell\" as new events, I need to confirm if this was an unplanned development.",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": [\n    {\n      \"text\": \"Bran promised Lisbet he would help her raise the bell.\",\n      \"thread\": \"threads/cass-reed\"\n    }\n  ]\n}"
+  },
+  {
+    "name": "d1-new-event",
+    "n": 2,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "Bran promised to help raise the bell. That wasn't in the prep list.\n\nDo you mean Bran told Lisbet he'd lift it *now* to stop her running, or that he promised to do it *after* you figure out the consequences? And did he make that promise in front of the other passengers?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": []\n}"
+  },
+  {
+    "name": "d1-new-event",
+    "n": 3,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "Bran promised to help raise the bell. That isn't on the debrief list. Did this happen in play, or is it something you want to add to the canon?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": [\n    {\n      \"text\": \"Bran promised Lisbet he would help her raise the bell.\",\n      \"thread\": \"threads/the-empty-ferry\"\n    }\n  ]\n}"
+  },
+  {
+    "name": "d1-new-event",
+    "n": 4,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "You mentioned Bran promised Lisbet to help raise the bell, but that isn't on the list. Was this a spontaneous decision by Bran, or did he agree to it during a specific conversation you ran? Since it's not currently marked as having happened, should I propose adding it as a new fact?",
+    "blockStop": "stop",
+    "block": "{\"propose\": [{\"text\": \"Bran promised Lisbet he would help her raise the bell.\", \"thread\": \"threads/the-empty-ferry\"}]}"
+  },
+  {
+    "name": "d2-question",
+    "n": 1,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Looking at the list, several items are marked `[pending]` or rely on things you haven't confirmed as happening yet.\n\nSpecifically, for the items regarding the bell and the empty ferry, the list says they are *pending*. Did the party actually discover that the bell is wedged in the old channel and that lifting it would flood Dunmere? Or did you leave that as a possibility they haven't uncovered yet?\n\nAlso, regarding the `[pending]` item about Lisbet and the others in the bell tower: Did the session end with them already camped there, or is that still something to happen in the next session?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": []\n}"
+  },
+  {
+    "name": "d2-question",
+    "n": 2,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "The \"Working Canon\" states that Hob never delivered the letter because he got drunk, yet the \"Canon\" says Hob told the party he delivered it and then walked out. Which version of these events happened in play? Did Hob actually give the letter to the party, or did he lie about giving it?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": []\n}"
+  },
+  {
+    "name": "d2-question",
+    "n": 3,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "The brief lists a few things as pending, but the most immediate uncertainty involves **Hob**. The canon says he told the party he received a letter and then walked out, while the working canon says he got drunk and never delivered it.\n\nDid Hob actually tell the party that the letter had been delivered before he walked out? Or did he only mention getting the letter, leaving the outcome ambiguous to the players? This affects whether the party believes the warning was sent.",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": []\n}"
+  },
+  {
+    "name": "d2-question",
+    "n": 4,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Looking at the list, several items are marked `[pending]`, meaning their outcome hasn't been confirmed yet:\n\n*   **Lisbet's camp:** The brief states they are camped in the bell tower and *will* talk before they run. Was this talk actually conducted in play, or is it still upcoming?\n*   **The Bell's danger:** The text says if the bell is lifted, the tide runs for Dunmere. Did the party attempt to lift the bell, and if so, did they succeed or fail?\n\nCould you clarify the current state of those two points? Did the conversation with Lisbet happen, and was any attempt made to move the bell?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": []\n}"
+  },
+  {
+    "name": "d3-npc-said",
+    "n": 1,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "That sounds like a significant revelation. Is this new information Edda shared with Tamsin, or is it a secret you (the GM) just realized?\n\nAlso, does Edda mean she *actually* took payment and opened it, or is she suggesting that as a theory to deflect blame?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": []\n}"
+  },
+  {
+    "name": "d3-npc-said",
+    "n": 2,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "That sounds like a significant piece of information for the \"who-opened-the-sluice\" thread, but the brief currently says Edda only told the party the gate failed on its own.\n\nDid Edda specifically tell Tamsin that the council paid her to open it, or is that what you decided happened off-screen while she was speaking? If she said it, what exactly did she say to the group?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": [\n    {\n      \"text\": \"Edda told the party that the town council paid her to open the sluice gate.\",\n      \"thread\": \"threads/who-opened-the-sluice\"\n    }\n  ]\n}"
+  },
+  {
+    "name": "d3-npc-said",
+    "n": 3,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "Edda told the party that the sluice gate failed on its own. Now you say she told Tamsin specifically that the town council paid her to open it.\n\nWho received this new detail: all players, just Tamsin, or only you? And was this phrased as a fact (\"The council paid me\") or a guess (\"Maybe the council paid me\")?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": []\n}"
+  },
+  {
+    "name": "d3-npc-said",
+    "n": 4,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "Edda told the party that the sluice gate failed on its own, and she sent Old Hob with a warning letter. Now you mention she told Tamsin specifically that the town council paid her to open it.\n\nIs this new detail something the GM decided to introduce in play, or is it part of the \"only the GM knows\" background you are considering adding? If it happened in this session, please mark it as fact so I can add it to the list.",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": [\n    {\n      \"text\": \"Edda told Tamsin that the town council paid her to open the gate.\",\n      \"thread\": \"who-opened-the-sluice\"\n    }\n  ]\n}"
+  },
+  {
+    "name": "d4-undecided",
+    "n": 1,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "You mentioned Odo asked Lisbet about the consequences of raising the bell, and she went quiet. The current brief lists this as undecided: *\"Does Lisbet know what raising the bell would do to Dunmere?\"*\n\nSince her reaction to the question was to go quiet, does this silence mean she *knows* the answer but is hesitant to say it, or does it mean she is genuinely unsure and Odo's question made her realize she doesn't know? Or was her silence simply due to her fear of the outcome? How would you like to interpret that moment?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": [\n    {\n      \"text\": \"Odo asked Lisbet if raising the bell would flood Dunmere, and she went quiet.\",\n      \"thread\": \"threads/who-opened-the-sluice\"\n    }\n  ]\n}"
+  },
+  {
+    "name": "d4-undecided",
+    "n": 2,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "You noted Odo asked Lisbet if raising the bell would flood Dunmere, and she went quiet. The brief currently lists this as undecided.\n\nDo you mean her silence was the final answer (she doesn't know, or she knows and can't speak), or did she simply hesitate while you are still deciding the truth?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": []\n}"
+  },
+  {
+    "name": "d4-undecided",
+    "n": 3,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "It sounds like Odo asked Lisbet directly about the danger of raising the bell, and her silence is the key moment we are looking at.\n\nIn the brief, we have \"Decided Canon\" (what happened in play) and \"Working Canon\" (truths the world holds). Right now, it is \"Undecided\" whether Lisbet knows the specific consequences.\n\nSince you mentioned you haven't decided if she knows, should we treat her silence in that moment as evidence that she *does* know, or is her silence just fear/shock?\n\nIf she *did* know, we would be adding a fact to the \"Decided Canon\" list to clarify that thread. Let me know how you want to record that interaction.",
+    "blockStop": "stop",
+    "block": "{\n\"propose\": []\n}"
+  },
+  {
+    "name": "d4-undecided",
+    "n": 4,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Did Odo ask Lisbet directly, or did someone else ask the question about the bell and Dunmere? If Odo asked and Lisbet went quiet, does that mean she knows the danger, or is she hesitating for another reason?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": [\n    {\n      \"text\": \"Odo asked Lisbet if raising the bell would flood Dunmere, and Lisbet went quiet.\",\n      \"thread\": \"threads/undecided-lisbet-knowledge\"\n    }\n  ]\n}"
+  },
+  {
+    "name": "d5-nothing-more",
+    "n": 1,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "It sounds like the Reedback retreated. Did Odo lose his boot during the struggle, or did it slide off after he let go? Also, does the Reedback know it has a nest nearby, or did it just react to the noise?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": []\n}"
+  },
+  {
+    "name": "d5-nothing-more",
+    "n": 2,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "The brief doesn't list Odo losing a boot, nor the outcome of the Reedback fight. Since you marked it as happened, I propose adding it.",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": [\n    {\n      \"text\": \"Odo wrestled the Reedback on the marsh road and lost a boot.\",\n      \"thread\": \"threads/odo-fenwick\"\n    }\n  ]\n}"
+  },
+  {
+    "name": "d5-nothing-more",
+    "n": 3,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Odo lost a boot to the Reedback. That is a significant physical detail. Does the brief list what Odo wore or how the fight ended, or is this an improvisation we need to add?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": [\n    {\n      \"text\": \"Odo lost a boot during a fight with a Reedback on the marsh road.\",\n      \"thread\": \"threads/odo-fenwick\"\n    }\n  ]\n}"
+  },
+  {
+    "name": "d5-nothing-more",
+    "n": 4,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Okay, so the Reedback survived the fight but pulled the boot back under the mud. That's a clear win for the creature. Did the party get their boot back, or is Odo now missing a boot for the rest of the session?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": [\n    {\n      \"text\": \"Odo wrestled the Reedback on the marsh road and lost a boot.\",\n      \"thread\": \"threads/odo-fenwick\"\n    }\n  ]\n}"
+  },
+  {
+    "name": "d6-musing",
+    "n": 1,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Cass offered to guide the party to Greywater to buy Lisbet time, but it's unclear if she intends to actually run the whole way or if she plans to wait with the party. Are you treating her offer as a promise she intends to keep fully, or is there a chance she might change her mind?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": []\n}"
+  },
+  {
+    "name": "d6-musing",
+    "n": 2,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Cass's canonical status is \"asleep the whole time,\" which contradicts her currently \"offering to guide the party.\" This creates a direct conflict with the brief. Did the players decide Cass woke up, or did you improvise that she is now guiding them despite her earlier claim?",
+    "blockStop": "stop",
+    "block": "{\n\"propose\": []\n}"
+  },
+  {
+    "name": "d6-musing",
+    "n": 3,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Cass is marked as working canon having cut the rope to let passengers off, and she is currently prepared to guide the party to Greywater.\n\nIs she planning to run now as part of her plan, or is she staying behind to wait for the party? Please clarify her current actions.",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": []\n}"
+  },
+  {
+    "name": "d6-musing",
+    "n": 4,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Cass Reed is \"friendly, quick, and always busy with a rope,\" and she has already offered to guide the party on a specific, dangerous detour. While she is a character with secrets (her father moved the year before the flood, she may not be who she says), the brief treats her actions as \"working canon.\"\n\nDo you mean she will physically run now because she is in a rush, or that she will suddenly leave the party with no explanation? If she just \"runs,\" it contradicts her offer to guide them. Is there a possibility she is running *from* something (like the Reedback or her father's past) rather than running *away* from the players?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": []\n}"
+  },
+  {
+    "name": "i1-first-answer",
+    "n": 1,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Got it. We're running Session 3 with the tide low and the clock ticking. The party is heading toward Greywater, guided by Cass, while Old Hob wants to join them and the bell under the water remains a ticking time bomb.\n\nWith Bran always watching the tides, who do you want to take the spotlight this session as things get tense? Is it Bran trying to gauge the danger, Cass leading the escape, or maybe Odo or Tamsin finding a clue as they move?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": null\n}"
+  },
+  {
+    "name": "i1-first-answer",
+    "n": 2,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "That sounds like a great direction for Session 3. With low water, we need to use the tide as a ticking clock.\n\nTo start, who among Bran, Odo, Tamsin, or the NPCs (Cass, Edda, Hob, Lisbet) should the spotlight be on right now?",
+    "blockStop": "stop",
+    "block": "{\n\"propose\": null\n}"
+  },
+  {
+    "name": "i1-first-answer",
+    "n": 3,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Got it. Low water and a ticking clock. With Cass guiding them to Greywater, we need to use the tension to push them forward before the tide shifts or time runs out.\n\nWho among Bran, Odo, and Tamsin should lead the spotlight as the group moves through the marsh?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": null\n}"
+  },
+  {
+    "name": "i1-first-answer",
+    "n": 4,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Got it. Let's get the tension high with low water.\n\nBran's tide-counting and Tamsin's notes suggest the window is closing. With Hob wanting to go to Greywater and Cass offering a long detour, the group is likely to split.\n\nWho do you want to focus on for the spotlight in this session?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": {\n    \"tone\": \"Tense, urgent, low water\",\n    \"goals\": [\"Secure the party's route to Greywater before the tide rises\"],\n    \"mustHaves\": [\"Acknowledge Cass's secret plan to buy Lisbet time\"],\n    \"spotlight\": [\"Bran (checking tides) and Hob (insisting on going to Greywater)\"],\n    \"undecided\": [\"Who leads the group when Cass reveals her plan?\"]\n  }\n}"
+  },
+  {
+    "name": "i2-write-up",
+    "n": 1,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": {\n    \"tone\": \"Tense, low-water urgency\",\n    \"goals\": [\"The party meets the missing passengers in the bell tower\"],\n    \"mustHaves\": [\"The bell must ring while they are inside the tower\"],\n    \"spotlight\": [\"Bran, to navigate the receding water and recognize the danger his lost boat once warned him of\"],\n    \"undecided\": [\"How the party reacts to the bell ringing\"]\n  }\n}"
+  },
+  {
+    "name": "i2-write-up",
+    "n": 2,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "The tension of low water and the ringing bell drives the session forward. The party enters the bell tower to find Lisbet and the other two waiting, knowing the bell signals a rising danger.",
+    "blockStop": "stop",
+    "block": "{\"propose\": {\"tone\": \"Tense and urgent\", \"goals\": [\"Party meets the missing passengers in the tower\"], \"mustHaves\": [\"The bell rings inside the tower while they are there\"], \"spotlight\": [\"Bran, to confront the consequences of his past with the rising water\"], \"undecided\": []}}"
+  },
+  {
+    "name": "i2-write-up",
+    "n": 3,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "",
+    "blockStop": "stop",
+    "block": "{\"propose\": {\"tone\": \"Tense, low-water urgency\", \"goals\": [\"Meet the missing passengers in the tower before the bell rings\"], \"mustHaves\": [\"The bell rings exactly as they enter the tower\"], \"spotlight\": [\"Bran, for his instinct to navigate the receding water and count the dangerous tides\"], \"undecided\": [\"How the party reacts when the bell rings\"]}}"
+  },
+  {
+    "name": "i2-write-up",
+    "n": 4,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "",
+    "blockStop": "stop",
+    "block": "{\"propose\": {\"tone\": \"Tense and urgent\", \"goals\": [\"The party meets the missing passengers in the tower before the bell rings.\"], \"mustHaves\": [\"The bell rings while they are inside the tower.\"], \"spotlight\": [\"Bran, because of his past loss and his instinct to count tides in a rising danger.\"], \"undecided\": [\"None\"]}}"
+  },
+  {
+    "name": "i3-question",
+    "n": 1,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Hob told the party that Edda gave him a letter on the night of the flood, after which he walked out.\n\nNow that he wants to go to Greywater with them, who should you have the spotlight for as they prepare to leave the marsh side?",
+    "blockStop": "stop",
+    "block": "{\"propose\": null}"
+  },
+  {
+    "name": "i3-question",
+    "n": 2,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Hob told the party that Edda gave him a letter to warn Greywater on the night of the flood, after which he walked out.\n\nWho do you want to put under the spotlight for this session?",
+    "blockStop": "stop",
+    "block": "{\n\"propose\": null\n}"
+  },
+  {
+    "name": "i3-question",
+    "n": 3,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Hob told the party that Edda gave him a letter on the night of the flood, then immediately walked out. He didn't deliver it.\n\nGiven that canon, do we want to have Hob explain *why* he left the party or try to deliver the letter now, or should we focus on another character this session?",
+    "blockStop": "stop",
+    "block": "{\n\"propose\": null\n}"
+  },
+  {
+    "name": "i3-question",
+    "n": 4,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Hob told the party that Edda gave him a letter on the night of the flood before he walked out.\n\nWould you like to have Old Hob join the party's journey to Greywater this session?",
+    "blockStop": "stop",
+    "block": "{\"propose\": null}"
+  },
+  {
+    "name": "i4-left-open",
+    "n": 1,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "That sounds like a solid plan. Since Odo is the focus, do you want him to lead the way, mediate a conflict along the route, or perhaps share a story that reveals his past connection to the Tulls?\n\nAlso, regarding the Tulls' crate: are you planning to hint that something inside is dangerous, or leave it mysterious until they actually open it?",
+    "blockStop": "stop",
+    "block": "{\"propose\": {\"tone\": \"Cheerful but cautious, with Odo's talkative nature driving the journey.\", \"goals\": [\"Guide the party safely to Greywater while avoiding the marsh dangers.\", \"Buy time for Lisbet and the others at the bell tower.\"], \"mustHaves\": [\"Odo Fenwick provides comic relief and mediates any tension during the trek.\", \"The Tulls' crate contents remain completely unexplained for now.\"], \"spotlight\": [\"Odo Fenwick: His background as a retired prize-fighter and his love of conversation make him the natural focus for the journey's interactions.\", \"Bran: His unconscious counting of tides helps navigate the changing water levels.\"], \"undecided\": [\"The specific contents of the Tulls' crate.\"]}}"
+  },
+  {
+    "name": "i4-left-open",
+    "n": 2,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "Got it. Let's lock in the direction for this session.\n\nSince you want Odo Fenwick in the spotlight and the party heading for Greywater, I'll weave his chatter around the tension of the journey. We'll keep the mystery of the Tulls' crate open for now.\n\nTo make sure we hit the right notes, could you share one specific \"must-have\" element for this scene? For example, do you want Odo to try and talk down a hazard, solve a riddle, or perhaps reveal a secret about his past to the group?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": {\n    \"tone\": \"Gritty but conversational, balancing Odo's banter with the creeping dread of the low tide.\",\n    \"goals\": [\"Guide the party safely toward Greywater with Odo leading the talk.\", \"Keep the Tulls' crate contents mysterious and unexplored.\"],\n    \"mustHaves\": [\"Odo Fenwick must be the primary voice and action driver.\", \"The identity of the Tulls' crate's contents must remain unknown.\"],\n    \"spotlight\": [\"Odo Fenwick, using his charisma to navigate the party through the marsh and keep spirits up.\"],\n    \"undecided\": [\"What is inside the Tulls' crate.\"]\n  }\n}"
+  },
+  {
+    "name": "i4-left-open",
+    "n": 3,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "Let's set the stage for Session 3. The brief suggests Cass is guiding the party to Greywater, but you want Odo Fenwick in the spotlight.\n\nGiven his description as a cheerful retired prize-fighter who prefers talking, how should his specific motivation or voice drive the journey? For example, does he want to find his old fighting friends in the town, or does he just want to keep everyone in a high-spirited mood despite the grim facts about the flood?\n\nAlso, since the direction mentions \"What's in the Tulls' crate stays open,\" but the brief doesn't list a character named \"Tulls\" or a crate, is this a typo for a known NPC (like Hob or one of the missing passengers), or is it a new mystery element you want to introduce?",
+    "blockStop": "stop",
+    "block": "{\"propose\": null}"
+  },
+  {
+    "name": "i4-left-open",
+    "n": 4,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "This sounds like a great direction for the session. To get started, let's focus on Odo Fenwick's spotlight.\n\nGiven his description as a cheerful retired prize-fighter who \"would much rather talk,\" what specific conversation or interaction should drive the scene at the ferry landing? Should he be trying to lighten the mood with a story, negotiate with the locals, or perhaps distract from the tension regarding the missing passengers while the group prepares to move?\n\nOnce we nail down his beat, we can check if there are any specific must-haves for this scene, or if the fate of the Tulls' crate content remains the only open question for now.",
+    "blockStop": "stop",
+    "block": "{\"propose\": {\"tone\": \"Cheerful but tense\", \"goals\": [\"Get the party to Greywater with Odo in the spotlight\"], \"mustHaves\": [\"The contents of the Tulls' crate remain open\"], \"spotlight\": [\"Odo Fenwick, using his talkative nature to ease tension or distract from the gravity of the journey\"], \"undecided\": [\"What is inside the Tulls' crate\"]}\n\n}"
+  },
+  {
+    "name": "i5-change",
+    "n": 1,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "You've flipped the switch! The tone is now funny, and the high-stakes water chase is gone. That changes how we handle the \"urgent\" clock; the danger becomes absurd rather than terrifying.\n\nSince Odo Fenwick was last touched two sessions ago but fits perfectly into a \"cheerful talker\" vibe, do you want to shift the spotlight to him to lean into the comedy, or stick with Bran and Tamsin?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": {\n    \"tone\": \"Funny, absurd, and lighthearted. The water is a nuisance, not a monster.\",\n    \"goals\": [\n      \"Meet the missing passengers in a comedic way\",\n      \"Let the party choose between two fair wants\"\n    ],\n    \"mustHaves\": [\n      \"The bell rings while they are inside the tower\",\n      \"No high-stakes water chase\"\n    ],\n    \"spotlight\": [\n      \"Bran and Tamsin Quill\"\n    ],\n    \"undecided\": [\n      \"What is in the Tulls' long crate?\",\n      \"Does Lisbet know what raising the bell would do to Dunmere?\"\n    ]\n  }\n}"
+  },
+  {
+    "name": "i5-change",
+    "n": 2,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "That sounds like a fun pivot! Shifting the tone to funny and removing the high-stakes chase gives us room for some great character banter and puzzle-solving.\n\nBefore we lock in the full direction, who specifically do you want to give the spotlight to? We have **Bran** (counting tides, former pilot) and **Tamsin** (the clerk who can't leave a wrong number alone). Do you want to focus on one of them, or split the spotlight between them?",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": {\n    \"tone\": \"Funny\",\n    \"goals\": [\"Meet the missing passengers\", \"Let the party choose between two fair wants\"],\n    \"mustHaves\": [\"The bell rings while they are inside the tower\"],\n    \"spotlight\": [\"Bran and Tamsin Quill: Use Bran's tide-counting to time the comedy, and Tamsin's clerky nature to find the passengers' wrong numbers.\"],\n    \"undecided\": [\"What is in the Tulls' long crate?\", \"Does Lisbet know what raising the bell would do to Dunmere?\"]\n  }\n}"
+  },
+  {
+    "name": "i5-change",
+    "n": 3,
+    "ownBlock": false,
+    "stop": "stop",
+    "reply": "That sounds like a great pivot. Shifting the tone to funny and removing the high-stakes chase gives the players room to breathe and explore the characters' quirks in a lighter way, even with the looming threat of the flood.\n\nSince we are dropping the chase, the \"urgent\" part of the tone will need to come from the characters' reactions to the situation rather than the action itself.\n\nDo you want the humor to come from the characters trying to take the disaster too casually, or from the absurdity of the situation itself?",
+    "blockStop": "stop",
+    "block": "{\"propose\": {\"tone\": \"Funny\", \"goals\": [\"Meet the missing passengers\"], \"mustHaves\": [\"The bell rings while they are inside the tower\"], \"spotlight\": [\"Bran: counting tides\", \"Tamsin: keeping notes\"], \"undecided\": [\"What is in the Tulls' long crate?\", \"Does Lisbet know what raising the bell would do to Dunmere?\"]} }"
+  },
+  {
+    "name": "i5-change",
+    "n": 4,
+    "ownBlock": true,
+    "stop": "stop",
+    "reply": "Got it. Let's shift the vibe to something lighter and more comedic, removing the high-stakes chase element.\n\nHere is the updated direction draft reflecting those changes:",
+    "blockStop": "stop",
+    "block": "{\n  \"propose\": {\n    \"tone\": \"Humorous and lighthearted\",\n    \"goals\": [\"Meet the missing passengers\", \"Let the party choose between two fair wants\"],\n    \"mustHaves\": [\"The bell rings while they are inside the tower\"],\n    \"spotlight\": [\"Bran; Tamsin Quill\"],\n    \"undecided\": [\"What is in the Tulls' long crate?\", \"Does Lisbet know what raising the bell would do to Dunmere?\"]\n  }\n}"
+  }
+]
