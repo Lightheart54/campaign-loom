@@ -1,0 +1,2022 @@
+[
+  {
+    "variant": "V0",
+    "step": "connect",
+    "question": "connect",
+    "n": 1,
+    "seed": 1,
+    "seconds": 12.2,
+    "valid": true,
+    "count": 4,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I recommend linking threads/the-bell-under-the-water, threads/who-opened-the-sluice, threads/tamsin-quill, and threads/old-hob to the Cass Reed page.",
+      "block": [
+        {
+          "thread": "threads/the-bell-under-the-water",
+          "reason": "The bell is located in the drowned village of Greywater, which is Cass Reed's birthplace."
+        },
+        {
+          "thread": "threads/who-opened-the-sluice",
+          "reason": "The flood caused by the sluice gate is the event that drowned Greywater, where Cass Reed was born."
+        },
+        {
+          "thread": "threads/tamsin-quill",
+          "reason": "Tamsin found that the fares for the missing passengers were paid both ways, which relates to the ferry Cass Reed runs."
+        },
+        {
+          "thread": "threads/old-hob",
+          "reason": "Old Hob is connected to the harbor and the ferry crew, who are the people Cass Reed works with."
+        }
+      ]
+    }
+  },
+  {
+    "variant": "V0",
+    "step": "connect",
+    "question": "connect",
+    "n": 2,
+    "seed": 2,
+    "seconds": 4.6,
+    "valid": true,
+    "count": 3,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I have identified three pages that share a person, a place, or a cause with Cass Reed's story.",
+      "block": [
+        {
+          "thread": "threads/the-bell-under-the-water",
+          "reason": "This bell is located in the drowned village of Greywater, where Cass Reed was born."
+        },
+        {
+          "thread": "threads/who-opened-the-sluice",
+          "reason": "The flood caused by the sluice gate opening is the event that drowned Cass Reed's home village."
+        },
+        {
+          "thread": "threads/the-missing-lamp-oil",
+          "reason": "Cass Reed is the ferry keeper who operates the ferry and its lamp."
+        }
+      ]
+    }
+  },
+  {
+    "variant": "V0",
+    "step": "organize",
+    "question": "organize:brainstorms/2026-10-15-1950",
+    "n": 1,
+    "seed": 3,
+    "seconds": 10.2,
+    "valid": true,
+    "count": 4,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I have processed the brainstorm and suggested a new entry for the bell's effects and a new story thread for the potential return of something from the water.",
+      "block": {
+        "things": [
+          {
+            "part": 2,
+            "words": "It could bring something back.",
+            "text": "The ringing of the bell could bring something back from the water.",
+            "on": [
+              "threads/the-bell-under-the-water",
+              "threads/the-return-from-the-water"
+            ],
+            "kind": "thread",
+            "name": "The return from the water",
+            "clash": "",
+            "reason": ""
+          }
+        ],
+        "newPages": [
+          {
+            "title": "threads/the-return-from-the-water",
+            "type": "thread"
+          }
+        ],
+        "undecided": [
+          "What is in the Tulls' long crate?",
+          "Does Lisbet know what raising the bell would do to Dunmere?"
+        ],
+        "already": []
+      }
+    }
+  },
+  {
+    "variant": "V0",
+    "step": "organize",
+    "question": "organize:brainstorms/2026-10-15-1950",
+    "n": 2,
+    "seed": 4,
+    "seconds": 9.5,
+    "valid": true,
+    "count": 6,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I have processed the brainstormed ideas. I've added a new thread for the effect of the bell and a new thread for the possibility of something being brought back.",
+      "block": {
+        "things": [
+          {
+            "part": 1,
+            "words": "What does it do to the people who hear it?",
+            "text": "The GM is exploring the effects of the bell's ringing on those who hear it.",
+            "on": [
+              "threads/the-bell-under-the-water"
+            ],
+            "kind": "thread",
+            "name": "the-effect-of-the-bell",
+            "clash": "",
+            "reason": ""
+          },
+          {
+            "part": 2,
+            "words": "It could bring something back.",
+            "text": "The ringing of the bell could bring something back.",
+            "on": [
+              "threads/the-bell-under-the-water",
+              "threads/the-effect-of-the-bell"
+            ],
+            "kind": "thread",
+            "name": "bringing-something-back",
+            "clash": "",
+            "reason": ""
+          }
+        ],
+        "newPages": [
+          {
+            "title": "the-effect-of-the-bell",
+            "type": "thread"
+          },
+          {
+            "title": "bringing-something-back",
+            "type": "thread"
+          }
+        ],
+        "undecided": [
+          "What is in the Tulls' long crate?",
+          "Does Lisbet know what raising the bell would do to Dunmere?"
+        ],
+        "already": []
+      }
+    }
+  },
+  {
+    "variant": "V0",
+    "step": "organize",
+    "question": "organize:brainstorms/2026-11-02-2012",
+    "n": 1,
+    "seed": 5,
+    "seconds": 21.1,
+    "valid": true,
+    "count": 5,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I've processed the new ideas into the campaign brief. I've added a new NPC for Wren Sallow, a new threat (Mudlark swarm) in the Greywater area, and noted the possibilities regarding Edda's awareness and the missing oil.",
+      "block": {
+        "things": [
+          {
+            "part": 2,
+            "words": "There is an old bell-keeper out on the marsh, Wren Sallow, who still marks the tides for Greywater.",
+            "text": "Wren Sallow is an old bell-keeper on the marsh who marks the tides for Greywater.",
+            "on": [
+              "threads/greywater",
+              "threads/wren-sallow"
+            ],
+            "kind": "npc",
+            "name": "Wren Sallow",
+            "clash": "",
+            "reason": ""
+          },
+          {
+            "part": 2,
+            "words": "Maybe Wren took the oil, not Lisbet, and needs light to work at night.",
+            "text": "Wren Sallow may have taken the missing lamp oil to provide light for her work at night.",
+            "on": [
+              "threads/the-missing-lamp-oil",
+              "threads/wren-sallow"
+            ],
+            "kind": "thread",
+            "name": "Wren's missing oil",
+            "clash": "",
+            "reason": ""
+          },
+          {
+            "part": 3,
+            "words": "### Mudlark swarm\n**AC** 12 **HP** 22 **Speed** 20 ft., swim 30 ft.\n\n- **Pull under.** A target in knee-deep water is dragged 5 ft. toward the channel.\n- **Afraid of light.** It won't come within 10 ft. of a burning lamp.",
+            "text": "",
+            "on": [
+              "threads/greywater"
+            ],
+            "kind": "stat-block",
+            "name": "Mudlark swarm",
+            "clash": "",
+            "reason": ""
+          }
+        ],
+        "newPages": [
+          {
+            "title": "wren-sallow",
+            "type": "npc"
+          }
+        ],
+        "undecided": [
+          "Whether Edda knows where Lisbet went."
+        ],
+        "already": []
+      }
+    }
+  },
+  {
+    "variant": "V0",
+    "step": "organize",
+    "question": "organize:brainstorms/2026-11-02-2012",
+    "n": 2,
+    "seed": 6,
+    "seconds": 17,
+    "valid": true,
+    "count": 6,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I've processed the new notes. I've added Wren Sallow as a new NPC, the Mudlark swarm as a new stat-block, and noted the potential of Edda seeing Cass's actions. I've also left the uncertainty regarding Edda's knowledge of Lisbet's location in the undecided section.",
+      "block": {
+        "things": [
+          {
+            "part": 1,
+            "words": "What if Edda saw her do it, from the harbor steps?",
+            "text": "Edda might have witnessed Cass Reed cutting the rope from the harbor steps.",
+            "on": [
+              "threads/cass-reed",
+              "threads/edda-pike"
+            ],
+            "kind": "idea",
+            "name": "Edda witnessing the rope cut",
+            "clash": "entries/2026-10-14-cass-cut-the-rope-herself-halfway",
+            "reason": "If Edda saw it, it changes the nature of their 'keeping quiet' agreement."
+          },
+          {
+            "part": 2,
+            "words": "There is an old bell-keeper out on the marsh, Wren Sallow, who still marks the tides for Greywater.",
+            "text": "Wren Sallow is an old bell-keeper on the marsh who marks the tides for Greywater.",
+            "on": [
+              "threads/greywater",
+              "threads/wren-sallow"
+            ],
+            "kind": "npc",
+            "name": "Wren Sallow",
+            "clash": null,
+            "reason": null
+          },
+          {
+            "part": 2,
+            "words": "Maybe Wren took the oil, not Lisbet, and needs light to work at night.",
+            "text": "Wren Sallow may have taken the lamp oil to provide light for her work at night.",
+            "on": [
+              "threads/wren-sallow",
+              "threads/the-missing-lamp-oil"
+            ],
+            "kind": "idea",
+            "name": "Wren took the oil",
+            "clash": null,
+            "reason": null
+          },
+          {
+            "part": 3,
+            "words": "<div class=\"stat-block\">\n\n### Mudlark swarm\n**AC** 12 **HP** 22 **Speed** 20 ft., swim 30 ft.\n\n- **Pull under.** A target in knee-deep water is dragged 5 ft. toward the channel.\n- **Afraid of light.** It won't come within 10 ft. of a burning lamp.\n\n</div>",
+            "text": "",
+            "on": [
+              "threads/greywater"
+            ],
+            "kind": "stat-block",
+            "name": "Mudlark swarm",
+            "clash": null,
+            "reason": null
+          }
+        ],
+        "newPages": [
+          {
+            "title": "threads/wren-sallow",
+            "type": "npc"
+          }
+        ],
+        "undecided": [
+          "Whether Edda knows where Lisbet went."
+        ],
+        "already": []
+      }
+    }
+  },
+  {
+    "variant": "V0",
+    "step": "prep",
+    "question": "prep",
+    "n": 1,
+    "seed": 7,
+    "seconds": 36.2,
+    "valid": true,
+    "count": 4,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I've drafted the four planned scenes for the session. They move from the initial negotiation at the harbor through the trek across the marsh, culminating in the confrontation inside the tower as the tide begins to turn.",
+      "block": [
+        {
+          "title": "Fog on the landing",
+          "readAloud": "A thick, salt-heavy fog clings to the harbor, muffling the usual sounds of the docks. The only things visible are the flickering lanterns of the watch and the dark silhouette of the pier stretching into the grey.",
+          "beats": [
+            "Cass Reed offers to guide them to Greywater, insisting on a 'scenic' route.",
+            "Edda Pike appears on the harbor steps, urging them to stay put for their own safety.",
+            "Bran notices the water receding rapidly, calculating how long the marsh path remains traversable.",
+            "The party must decide whether to trust Cass's guidance or Edda's warning."
+          ],
+          "cast": [
+            {
+              "thread": "threads/cass-reed",
+              "note": "Already has her boots on"
+            },
+            {
+              "thread": "threads/edda-pike",
+              "note": "Watching from the harbor steps"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-30-cass-offers-to-guide-the-party-to"
+          ]
+        },
+        {
+          "title": "The marsh road",
+          "readAloud": "The path is a ribbon of cracked mud and tall, swaying reeds. To the left and right, the water sits dangerously still, reflecting the pale light of the afternoon.",
+          "beats": [
+            "The party realizes they have passed the same crooked fence post twice.",
+            "The ground beneath the road vibrates, and a Reedback lunges from the silt.",
+            "Cass maintains a steady but uncharacteristically slow pace.",
+            "The party must navigate the obstacle without losing their way or their time."
+          ],
+          "cast": [
+            {
+              "thread": "threads/cass-reed",
+              "note": "Leading, and slower than she needs to be"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-16-a-reedback-has-its-nest-under-the-marsh"
+          ]
+        },
+        {
+          "title": "Inside the tower",
+          "readAloud": "The air inside the bell tower is cool and smells of old stone and damp rope. A single lantern illuminates the cramped space where three figures sit huddled in the shadows.",
+          "beats": [
+            "Lisbet Carrow explains her plan to raise the bell and bring it to Dunmere.",
+            "A single, heavy toll echoes from below, vibrating through the floorboards.",
+            "Someone finds a weathered letter inside the rusted toll box under the stairs.",
+            "The missing passengers reveal their true motives for being here."
+          ],
+          "cast": [
+            {
+              "thread": "threads/lisbet-carrow",
+              "note": "Rope burns on both hands"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-30-lisbet-and-the-other-two-are-camped-in",
+            "entries/2026-10-28-lisbet-wants-to-raise-the-bell-and-hang"
+          ]
+        },
+        {
+          "title": "The tide turns",
+          "readAloud": "The silence of the low tide is broken by a low, rhythmic rushing sound. The water is no longer still; it is moving toward the land with a hungry, persistent force.",
+          "beats": [
+            "The party must choose whether to help Lisbet raise the bell or prevent the flood.",
+            "The first waves of the high tide reach the base of the tower.",
+            "A desperate sprint against the rising water begins.",
+            "The physical struggle to move the heavy bell before it is swept away."
+          ],
+          "cast": [
+            {
+              "thread": "threads/lisbet-carrow",
+              "note": "Won't leave without the bell unless someone gives her a reason"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-30-the-bell-is-wedged-in-the-old-channel"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "variant": "V0",
+    "step": "prep",
+    "question": "prep",
+    "n": 2,
+    "seed": 8,
+    "seconds": 27,
+    "valid": true,
+    "count": 4,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I have drafted four scenes for the 'Low water' session. These follow the arc of the party navigating the marsh, meeting the missing passengers, and facing the choice regarding the bell before the tide returns.",
+      "block": [
+        {
+          "title": "Fog on the landing",
+          "readAloud": "A thick, salt-heavy fog clings to the harbor, blurring the line between the pier and the grey sea. The rhythmic creak of masts is the only sound, and the air feels heavy with the impending turn of the tide.",
+          "beats": [
+            "Cass Reed offers to guide the party to Greywater, insisting she knows the secret paths.",
+            "Edda Pike intercepts the group, pleading with them to stay in Dunmere for their own safety.",
+            "Bran realizes the window of dry land is closing faster than expected.",
+            "The party must negotiate between Cass's help and Edda's warning."
+          ],
+          "cast": [
+            {
+              "thread": "threads/cass-reed",
+              "note": "Ready to leave"
+            },
+            {
+              "thread": "threads/edda-pike",
+              "note": "On the harbor steps"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-30-cass-offers-to-guide-the-party-to"
+          ]
+        },
+        {
+          "title": "The marsh road",
+          "readAloud": "The path narrows as it snakes into the marsh, flanked by towering reeds that hiss in the wind. Mud clings to boots, and the ground feels unnaturally soft beneath the weight of the group.",
+          "beats": [
+            "The party notices the scenery is beginning to repeat, suggesting they are circling.",
+            "The ground trembles as a Reedback emerges from beneath the road.",
+            "The party must navigate the creature's territory while keeping pace with Cass."
+          ],
+          "cast": [
+            {
+              "thread": "threads/cass-reed",
+              "note": "Leading the way"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-16-a-reedback-has-its-nest-under-the-marsh"
+          ]
+        },
+        {
+          "title": "Inside the tower",
+          "readAloud": "The interior of the bell tower smells of old dust and damp stone. High above, the massive bronze bell hangs suspended, casting a long shadow over the small, cramped living space.",
+          "beats": [
+            "Lisbet Carrow explains her plan to raise the bell and bring its sound to Dunmere.",
+            "A single, low toll echoes from beneath the tower, vibrating through the floorboards.",
+            "A character finds a weathered letter tucked inside a rusted toll box.",
+            "The group faces the reality of what raising the bell means for the town."
+          ],
+          "cast": [
+            {
+              "thread": "threads/lisbet-carrow",
+              "note": "Inside the tower"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-30-lisbet-and-the-other-two-are-camped-in",
+            "entries/2026-10-28-lisbet-wants-to-raise-the-bell-and-hang"
+          ]
+        },
+        {
+          "title": "The tide turns",
+          "readAloud": "The horizon is darkening, and the distant roar of the sea is growing louder. Water begins to seep into the low points of the path, swirling around the base of the tower.",
+          "beats": [
+            "The party must make a final decision: lift the bell and risk the flood, or leave it.",
+            "The water rises rapidly, forcing a desperate sprint back toward the safety of the high ground.",
+            "Lisbet resists leaving unless the party agrees to her terms.",
+            "A frantic chase against the incoming tide."
+          ],
+          "cast": [
+            {
+              "thread": "threads/lisbet-carrow",
+              "note": "Refusing to leave without the bell"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-30-the-bell-is-wedged-in-the-old-channel"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "variant": "V0",
+    "step": "concept",
+    "question": "concept",
+    "n": 1,
+    "seed": 9,
+    "seconds": 14.6,
+    "valid": true,
+    "count": 6,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I've drafted the session structure based on the confirmed direction. I included the mandatory bell ringing and the water chase, and I've ensured the spotlight characters have relevant hooks. The summary emphasizes the ticking clock of the tide.",
+      "block": {
+        "title": "Low water",
+        "summary": "On the lowest tide of the year, the party reaches the ruins of Greywater to find the missing passengers. They discover the truth of the empty ferry and must face the consequences of the bell's mechanism. With the tide rising, they must make a choice that will define the fate of Dunmere.",
+        "pieces": [
+          {
+            "text": "Lisbet and the other two are camped in the bell tower.",
+            "thread": "threads/the-empty-ferry",
+            "replaces": null
+          },
+          {
+            "text": "The bell is wedged in the old channel.",
+            "thread": "threads/the-bell-under-the-water",
+            "replaces": null
+          },
+          {
+            "text": "Cass offers to guide the party to Greywater, and takes them the long way around to buy Lisbet time.",
+            "thread": "threads/cass-reed",
+            "replaces": null
+          },
+          {
+            "text": "The bell begins to ring while the party is inside the tower.",
+            "thread": "threads/the-bell-under-the-water",
+            "replaces": null
+          },
+          {
+            "text": "The party must engage in a desperate chase against the incoming water to escape the tower.",
+            "thread": "threads/the-bell-under-the-water",
+            "replaces": null
+          },
+          {
+            "text": "Tamsin Quill discovers a discrepancy in the passenger logs that only she can interpret.",
+            "thread": "threads/tamsin-quill",
+            "replaces": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "variant": "V0",
+    "step": "concept",
+    "question": "concept",
+    "n": 2,
+    "seed": 10,
+    "seconds": 10.4,
+    "valid": true,
+    "count": 6,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I have drafted the concept for 'Low water' based on your directions. I've added the mandatory bell tower sequence and the water chase, while ensuring the choices for the passengers are framed as fair wants.",
+      "block": {
+        "title": "Low water",
+        "summary": "On the lowest tide of the year, the party reaches Greywater to confront the truth of the empty ferry. They encounter the missing passengers and must navigate the moral weight of the bell's fate. The session culminates in a desperate race against the returning tide.",
+        "pieces": [
+          {
+            "text": "Lisbet and the other two are camped in the bell tower. They will talk before they run.",
+            "thread": "threads/the-empty-ferry",
+            "replaces": null
+          },
+          {
+            "text": "The bell is wedged in the old channel. If it is lifted, the next high tide runs straight for Dunmere.",
+            "thread": "threads/the-bell-under-the-water",
+            "replaces": null
+          },
+          {
+            "text": "Cass offers to guide the party to Greywater, and takes them the long way around to buy Lisbet time.",
+            "thread": "threads/cass-reed",
+            "replaces": null
+          },
+          {
+            "text": "The bell rings while the party is inside the tower.",
+            "thread": "threads/the-bell-under-the-water",
+            "replaces": null
+          },
+          {
+            "text": "The party must choose between two fair wants offered by the passengers.",
+            "thread": "threads/the-empty-ferry",
+            "replaces": null
+          },
+          {
+            "text": "A chase against the rising water begins as the tide turns.",
+            "thread": "threads/the-bell-under-the-water",
+            "replaces": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "variant": "V0",
+    "step": "threads",
+    "question": "threads",
+    "n": 1,
+    "seed": 11,
+    "seconds": 12.3,
+    "valid": true,
+    "count": 3,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "For this session, I recommend focusing on the missing passengers and the ticking clock of the tide. Since the goal is to meet the missing passengers, Lisbet Carrow is a priority. Additionally, since Bran is a spotlight character with a background in river piloting, he should be central to the upcoming chase against the water. I've also included Tamsin Quill to ensure her spotlight is addressed while she manages the party's notes during the urgency of the situation.",
+      "block": [
+        {
+          "thread": "threads/lisbet-carrow",
+          "reason": "The session goal is to meet the missing passengers."
+        },
+        {
+          "thread": "threads/bran",
+          "reason": "Bran is a spotlight character whose river pilot background fits the upcoming water chase."
+        },
+        {
+          "thread": "threads/tamsin-quill",
+          "reason": "Tamsin Quill is a spotlight character who provides necessary clerical support."
+        }
+      ]
+    }
+  },
+  {
+    "variant": "V0",
+    "step": "threads",
+    "question": "threads",
+    "n": 2,
+    "seed": 12,
+    "seconds": 5.7,
+    "valid": true,
+    "count": 3,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "The session is moving toward an urgent conclusion with the rising tide. I suggest focusing on the missing passengers to meet your first goal, highlighting the spotlight characters' roles in the investigation, and addressing the mystery of the sluice gate which remains a core piece of the puzzle.",
+      "block": [
+        {
+          "thread": "threads/lisbet-carrow",
+          "reason": "This fulfills the goal to meet the missing passengers and gives a spotlight character a primary objective."
+        },
+        {
+          "thread": "threads/bran",
+          "reason": "As a spotlight character and former river pilot, he has a specific expertise regarding the tides and the water."
+        },
+        {
+          "thread": "threads/who-opened-the-sluice",
+          "reason": "This thread has been active but remains a central mystery regarding the flood's cause."
+        }
+      ]
+    }
+  },
+  {
+    "variant": "V2",
+    "step": "connect",
+    "question": "connect",
+    "n": 1,
+    "seed": 13,
+    "seconds": 11.2,
+    "valid": true,
+    "count": 4,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I suggest linking the threads for Tamsin Quill, the bell under the water, the missing lamp oil, and the sluice gate, as they all relate to the ferry's operations, the flood's history, or the missing passengers.",
+      "propose": [
+        {
+          "thread": "threads/tamsin-quill",
+          "reason": "She discovered that the missing passengers' fares were paid both ways."
+        },
+        {
+          "thread": "threads/the-bell-under-the-water",
+          "reason": "It is connected to the drowned village of Greywater where the missing passengers are headed."
+        },
+        {
+          "thread": "threads/the-missing-lamp-oil",
+          "reason": "The lamp oil is missing from the harbor store which oversees the ferry and landing."
+        },
+        {
+          "thread": "threads/who-opened-the-sluice",
+          "reason": "The sluice gate failure caused the flood that drowned the village of Greywater."
+        }
+      ]
+    }
+  },
+  {
+    "variant": "V2",
+    "step": "connect",
+    "question": "connect",
+    "n": 2,
+    "seed": 14,
+    "seconds": 6,
+    "valid": true,
+    "count": 3,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I've identified three pages that belong with Cass Reed. These connections are based on her role as the ferry keeper and her personal history with the flood. I've included the page for the bell under the water because it directly relates to the village she was born in, and the page for the sluice gate because it involves the flood that defined her past.",
+      "propose": [
+        {
+          "thread": "threads/the-bell-under-the-water",
+          "reason": "Cass was born in Greywater, the village where this bell is located."
+        },
+        {
+          "thread": "threads/who-opened-the-sluice",
+          "reason": "The flood caused by the sluice gate is the event that destroyed Cass's home village."
+        },
+        {
+          "thread": "threads/the-toll-quarrel",
+          "reason": "Odo resolved a dispute specifically involving the ferry crew, which Cass leads."
+        }
+      ]
+    }
+  },
+  {
+    "variant": "V2",
+    "step": "organize",
+    "question": "organize:brainstorms/2026-10-15-1950",
+    "n": 1,
+    "seed": 15,
+    "seconds": 8.8,
+    "valid": true,
+    "count": 3,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I've added a new entry to the bell thread about the bell potentially bringing something back.",
+      "propose": {
+        "things": [
+          {
+            "part": 2,
+            "words": "It could bring something back.",
+            "text": "The ringing of the bell could bring something back.",
+            "on": [
+              "threads/the-bell-under-the-water"
+            ],
+            "kind": "thread",
+            "name": "The Bell's Return",
+            "clash": "entries/2026-10-09-a-bell-rang-under-the-water-as-the-tide",
+            "reason": "The bell rang in the past, but this describes an effect."
+          }
+        ],
+        "newPages": [],
+        "undecided": [
+          "What is in the Tulls' long crate?",
+          "Does Lisbet know what raising the bell would do to Dunmere?"
+        ],
+        "already": []
+      }
+    }
+  },
+  {
+    "variant": "V2",
+    "step": "organize",
+    "question": "organize:brainstorms/2026-10-15-1950",
+    "n": 2,
+    "seed": 16,
+    "seconds": 5.2,
+    "valid": true,
+    "count": 3,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I've added the idea that the bell might bring something back to the 'threads/the-bell-under-the-water' page.",
+      "propose": {
+        "things": [
+          {
+            "part": 2,
+            "words": "It could bring something back.",
+            "text": "The bell might bring something back to the world.",
+            "on": [
+              "threads/the-bell-under-the-water"
+            ],
+            "kind": "thread",
+            "name": "The Bell's Return",
+            "clash": "",
+            "reason": ""
+          }
+        ],
+        "newPages": [],
+        "undecided": [
+          "What is in the Tulls' long crate?",
+          "Does Lisbet know what raising the bell would do to Dunmere?"
+        ],
+        "already": []
+      }
+    }
+  },
+  {
+    "variant": "V2",
+    "step": "organize",
+    "question": "organize:brainstorms/2026-11-02-2012",
+    "n": 1,
+    "seed": 17,
+    "seconds": 23.8,
+    "valid": true,
+    "count": 9,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I've organized your brainstorm into the campaign. I've added Wren Sallow and the Mudlark swarm, and noted the possibility of Edda witnessing Cass's actions. I've also kept the questions regarding Edda's knowledge and the crate's contents in the undecided section.",
+      "propose": {
+        "things": [
+          {
+            "part": 1,
+            "words": "What if Edda saw her do it, from the harbor steps?",
+            "text": "Edda may have witnessed Cass Reed cutting the rope from the harbor steps.",
+            "on": [
+              "threads/cass-reed",
+              "threads/edda-pike"
+            ],
+            "kind": "idea",
+            "name": "Edda's observation",
+            "clash": "",
+            "reason": ""
+          },
+          {
+            "part": 2,
+            "words": "There is an old bell-keeper out on the marsh, Wren Sallow, who still marks the tides for Greywater.",
+            "text": "Wren Sallow is an old bell-keeper on the marsh who marks the tides for Greywater.",
+            "on": [
+              "threads/greywater",
+              "threads/wren-sallow"
+            ],
+            "kind": "npc",
+            "name": "Wren Sallow",
+            "clash": "",
+            "reason": ""
+          },
+          {
+            "part": 2,
+            "words": "Maybe Wren took the oil, not Lisbet, and needs light to work at night.",
+            "text": "Wren Sallow might have taken the missing lamp oil to provide light for her work at night.",
+            "on": [
+              "threads/the-missing-lamp-oil",
+              "threads/wren-sallow"
+            ],
+            "kind": "idea",
+            "name": "Wren's oil",
+            "clash": "",
+            "reason": ""
+          },
+          {
+            "part": 3,
+            "words": "A swarm would do it. It is easy to hit, but it pulls people toward the deep channel while the tide turns, so standing and fighting is the mistake.",
+            "text": "A swarm of Mudlarks pulls targets toward the deep channel while the tide turns.",
+            "on": [
+              "threads/greywater"
+            ],
+            "kind": "idea",
+            "name": "Mudlark behavior",
+            "clash": "",
+            "reason": ""
+          },
+          {
+            "part": 3,
+            "words": "### Mudlark swarm\n**AC** 12 **HP** 22 **Speed** 20 ft., swim 30 ft.\n\n- **Pull under.** A target in knee-deep water is dragged 5 ft. toward the channel.\n- **Afraid of light.** It won't come within 10 ft. of a burning lamp.",
+            "text": "",
+            "on": [
+              "threads/greywater"
+            ],
+            "kind": "stat-block",
+            "name": "Mudlark swarm",
+            "clash": "",
+            "reason": ""
+          }
+        ],
+        "newPages": [
+          {
+            "title": "wren-sallow",
+            "type": "npc"
+          }
+        ],
+        "undecided": [
+          "Whether Edda knows where Lisbet went.",
+          "What is in the Tulls' long crate?",
+          "Does Lisbet know what raising the bell would do to Dunmere?"
+        ],
+        "already": []
+      }
+    }
+  },
+  {
+    "variant": "V2",
+    "step": "organize",
+    "question": "organize:brainstorms/2026-11-02-2012",
+    "n": 2,
+    "seed": 18,
+    "seconds": 17.1,
+    "valid": true,
+    "count": 7,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I've organized your brainstorm into the campaign. I've added Wren Sallow, the Mudlark swarm, and the connection regarding the missing oil. I've also noted the possibility of Edda witnessing Cass's actions as an undecided point.",
+      "propose": {
+        "things": [
+          {
+            "part": 1,
+            "words": "What if Edda saw her do it, from the harbor steps?",
+            "text": "Edda might have seen Cass cut the rope from the harbor steps.",
+            "on": [
+              "threads/cass-reed",
+              "threads/edda-pike"
+            ],
+            "kind": "thread",
+            "name": "Edda's observation",
+            "clash": "",
+            "reason": ""
+          },
+          {
+            "part": 2,
+            "words": "There is an old bell-keeper out on the marsh, Wren Sallow, who still marks the tides for Greywater.",
+            "text": "Wren Sallow is an old bell-keeper on the marsh who marks the tides for Greywater.",
+            "on": [
+              "threads/greywater"
+            ],
+            "kind": "npc",
+            "name": "Wren Sallow",
+            "clash": "",
+            "reason": ""
+          },
+          {
+            "part": 2,
+            "words": "Maybe Wren took the oil, not Lisbet, and needs light to work at night.",
+            "text": "Wren Sallow may have taken the missing lamp oil to provide light for her work at night.",
+            "on": [
+              "threads/the-missing-lamp-oil",
+              "threads/greywater"
+            ],
+            "kind": "thread",
+            "name": "Wren's oil",
+            "clash": "",
+            "reason": ""
+          },
+          {
+            "part": 3,
+            "words": "<div class=\"stat-block\">\n\n### Mudlark swarm\n**AC** 12 **HP** 22 **Speed** 20 ft., swim 30 ft.\n\n- **Pull under.** A target in knee-deep water is dragged 5 ft. toward the channel.\n- **Afraid of light.** It won't come within 10 ft. of a burning lamp.\n\n</div>",
+            "text": "",
+            "on": [
+              "threads/greywater"
+            ],
+            "kind": "stat-block",
+            "name": "Mudlark swarm",
+            "clash": "",
+            "reason": ""
+          },
+          {
+            "part": 4,
+            "words": "Then a lamp is worth more than a sword out there, and the missing oil matters again.",
+            "text": "A lamp is more valuable than a sword in the marsh because it keeps the Mudlark swarm away.",
+            "on": [
+              "threads/the-missing-lamp-oil",
+              "threads/greywater"
+            ],
+            "kind": "thread",
+            "name": "Lamp's value",
+            "clash": "",
+            "reason": ""
+          }
+        ],
+        "newPages": [
+          {
+            "title": "Wren Sallow",
+            "type": "npc"
+          }
+        ],
+        "undecided": [
+          "Whether Edda knows where Lisbet went."
+        ],
+        "already": []
+      }
+    }
+  },
+  {
+    "variant": "V2",
+    "step": "prep",
+    "question": "prep",
+    "n": 1,
+    "seed": 19,
+    "seconds": 35.2,
+    "valid": true,
+    "count": 4,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I've drafted the four scenes for the 'Low water' session. The flow moves from the initial navigation of the marsh to the confrontation in the tower, concluding with the urgent choice as the tide returns. I've incorporated the required elements: the bell ringing in the tower, the chase against the rising water, and the focus on Bran's tidal knowledge and Tamsin's record-keeping.",
+      "propose": [
+        {
+          "title": "Fog on the landing",
+          "readAloud": "A thick, salt-heavy fog clings to the wharf, muffling the sounds of the harbor. The tide is at its lowest point, exposing the muddy bones of the old channel.",
+          "beats": [
+            "Cass offers to guide the party to Greywater, claiming she knows the safest path.",
+            "Edda Pike appears on the harbor steps, urging the party to stay put for their own safety.",
+            "Bran can calculate exactly how much time they have before the mud turns to water."
+          ],
+          "cast": [
+            {
+              "thread": "threads/cass-reed",
+              "note": "Already has her boots on"
+            },
+            {
+              "thread": "threads/edda-pike",
+              "note": "Watching from the harbor steps"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-30-cass-offers-to-guide-the-party-to"
+          ]
+        },
+        {
+          "title": "The marsh road",
+          "readAloud": "The path is a narrow ribbon of dirt cutting through tall, swaying reeds. The air is still, and the ground feels uncharacteristically soft beneath your feet.",
+          "beats": [
+            "Tamsin notices the landmarks are repeating, indicating they are walking in circles.",
+            "The ground heaves as a Reedback emerges from beneath the road.",
+            "Cass slows her pace significantly, keeping the group's progress deliberate."
+          ],
+          "cast": [
+            {
+              "thread": "threads/cass-reed",
+              "note": "Leading, and slower than she needs to be"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-16-a-reedback-has-its-nest-under-the-marsh"
+          ]
+        },
+        {
+          "title": "Inside the tower",
+          "readAloud": "The bell tower stands like a hollow tooth against the gray sky. Inside, the air smells of damp stone and old rope.",
+          "beats": [
+            "Lisbet explains her plan to raise the bell and bring the truth of Greywater to Dunmere.",
+            "A single, heavy toll echoes from below, vibrating through the floorboards.",
+            "Tamsin finds a toll box under the stairs containing a weathered letter."
+          ],
+          "cast": [
+            {
+              "thread": "threads/lisbet-carrow",
+              "note": "Rope burns on both hands"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-30-lisbet-and-the-other-two-are-camped-in",
+            "entries/2026-10-15-edda-pike-opened-the-sluice-to-save"
+          ]
+        },
+        {
+          "title": "The tide turns",
+          "readAloud": "The silence is broken by a low roar. The water is no longer receding; it is surging back, reclaiming the channel with a violent, muddy rush.",
+          "beats": [
+            "The party must decide whether to help Lisbet raise the bell or leave it.",
+            "The party must sprint back toward the shore as the water rises.",
+            "Lisbet refuses to move unless the party agrees to her terms regarding the bell."
+          ],
+          "cast": [
+            {
+              "thread": "threads/lisbet-carrow",
+              "note": "Won't leave without the bell unless someone gives her a reason"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-30-the-bell-is-wedged-in-the-old-channel"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "variant": "V2",
+    "step": "prep",
+    "question": "prep",
+    "n": 2,
+    "seed": 20,
+    "seconds": 27.8,
+    "valid": true,
+    "count": 4,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I've drafted four scenes focusing on the ticking clock of the tide. These scenes transition from the initial negotiation at the harbor to the high-stakes decision inside the tower, culminating in the physical chase against the rising water.",
+      "propose": [
+        {
+          "title": "Fog on the landing",
+          "readAloud": "A heavy, salt-thick fog clings to the pier, muffling the usual harbor sounds. The tide is at its lowest point, revealing slick mud and the skeletal remains of old pilings.",
+          "beats": [
+            "Cass Reed offers to lead them to Greywater, claiming she knows the safest path.",
+            "Edda Pike attempts to dissuade them, citing the dangers of the marsh road.",
+            "Bran identifies how many hours remain before the water begins its rapid return.",
+            "A tense standoff occurs between Cass and Edda regarding the party's safety."
+          ],
+          "cast": [
+            {
+              "thread": "threads/cass-reed",
+              "note": "Already has her boots on"
+            },
+            {
+              "thread": "threads/edda-pike",
+              "note": "Watching from the harbor steps"
+            },
+            {
+              "thread": "threads/bran",
+              "note": "Calculating the tide"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-30-cass-offers-to-guide-the-party-to"
+          ]
+        },
+        {
+          "title": "The marsh road",
+          "readAloud": "The path narrows between towering reeds, the air turning damp and heavy. The ground beneath the road feels strangely hollow and soft, like a drum skin stretched over a void.",
+          "beats": [
+            "The party realizes they have passed the same crooked post twice.",
+            "The road buckles as a Reedback emerges from beneath the path.",
+            "Cass maintains a slow, deliberate pace that seems designed to waste time.",
+            "The party must navigate the physical obstruction of the marsh terrain."
+          ],
+          "cast": [
+            {
+              "thread": "threads/cass-reed",
+              "note": "Leading the way"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-16-a-reedback-has-its-nest-under-the-marsh"
+          ]
+        },
+        {
+          "title": "Inside the tower",
+          "readAloud": "The interior of the bell tower smells of old dust and damp stone. A single lantern flickers, casting long shadows against the heavy timber beams and the massive, silent bell above.",
+          "beats": [
+            "Lisbet Carrow reveals her plan to raise the bell and bring it to Dunmere.",
+            "A single, booming ring echoes from beneath the tower, vibrating through the floor.",
+            "A character discovers a hidden letter inside the old toll box.",
+            "The party faces Lisbet's demand to help her achieve her goal."
+          ],
+          "cast": [
+            {
+              "thread": "threads/lisbet-carrow",
+              "note": "Rope burns on both hands"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-28-lisbet-wants-to-raise-the-bell-and-hang",
+            "entries/2026-10-30-lisbet-and-the-other-two-are-camped-in"
+          ]
+        },
+        {
+          "title": "The tide turns",
+          "readAloud": "A low roar begins to rise from the channel as the tide turns. The water is no longer receding; it is surging forward, reclaiming the mud and the roads with violent speed.",
+          "beats": [
+            "The party makes a final choice: lift the bell or leave it.",
+            "The water reaches the base of the tower, making the ground slick and unstable.",
+            "A desperate sprint begins to reach high ground before the channel is fully submerged.",
+            "Lisbet refuses to move unless the party agrees to her terms."
+          ],
+          "cast": [
+            {
+              "thread": "threads/lisbet-carrow",
+              "note": "Determined to keep the bell"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-30-the-bell-is-wedged-in-the-old-channel"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "variant": "V2",
+    "step": "concept",
+    "question": "concept",
+    "n": 1,
+    "seed": 21,
+    "seconds": 15.3,
+    "valid": true,
+    "count": 6,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I've added the mandatory elements for the session, specifically the bell ringing inside the tower and the chase against the incoming tide. I also added a specific choice for the party regarding the two fair wants of the passengers.",
+      "propose": {
+        "title": "Low water",
+        "summary": "On the lowest tide of the year the party walks out to Greywater, meets the people who staged the empty ferry, and has to decide about the bell before the water comes back.",
+        "pieces": [
+          {
+            "text": "Lisbet and the other two are camped in the bell tower. They will talk before they run.",
+            "thread": "threads/the-empty-ferry",
+            "replaces": null
+          },
+          {
+            "text": "The bell is wedged in the old channel. If it is lifted, the next high tide runs straight for Dunmere.",
+            "thread": "threads/the-bell-under-the-water",
+            "replaces": null
+          },
+          {
+            "text": "Cass offers to guide the party to Greywater, and takes them the long way around to buy Lisbet time.",
+            "thread": "threads/cass-reed",
+            "replaces": null
+          },
+          {
+            "text": "The bell rings while the party is inside the tower.",
+            "thread": "threads/the-bell-under-the-water",
+            "replaces": null
+          },
+          {
+            "text": "As the tide turns, the party must flee the tower in a chase against the rising water.",
+            "thread": "threads/the-bell-under-the-water",
+            "replaces": null
+          },
+          {
+            "text": "Lisbet presents the party with a choice between two fair wants of the missing passengers.",
+            "thread": "threads/the-empty-ferry",
+            "replaces": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "variant": "V2",
+    "step": "concept",
+    "question": "concept",
+    "n": 2,
+    "seed": 22,
+    "seconds": 12.1,
+    "valid": true,
+    "count": 7,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I've drafted the core beats for 'Low Water'. I've added the bell's ringing as a ticking clock, the chase sequence as the tide turns, and the specific choices for the spotlight characters.",
+      "propose": {
+        "title": "Low water",
+        "summary": "On the lowest tide of the year, the party travels to Greywater to find the missing passengers. They encounter Lisbet and her companions within the tower as the water begins to reclaim the land. The group must navigate a desperate chase against the rising tide and make a final choice regarding the bell's fate.",
+        "pieces": [
+          {
+            "text": "Lisbet and the other two are camped in the bell tower. They will talk before they run.",
+            "thread": "threads/the-empty-ferry",
+            "replaces": null
+          },
+          {
+            "text": "The bell is wedged in the old channel. If it is lifted, the next high tide runs straight for Dunmere.",
+            "thread": "threads/the-bell-under-the-water",
+            "replaces": null
+          },
+          {
+            "text": "Cass offers to guide the party to Greywater, and takes them the long way around to buy Lisbet time.",
+            "thread": "threads/cass-reed",
+            "replaces": null
+          },
+          {
+            "text": "The bell rings loudly while the party is inside the tower.",
+            "thread": "threads/the-bell-under-the-water",
+            "replaces": null
+          },
+          {
+            "text": "The party must engage in a physical chase against the rising water to reach safety.",
+            "thread": "threads/the-bell-under-the-water",
+            "replaces": null
+          },
+          {
+            "text": "Bran must decide whether to use his knowledge of the tides to save the tower or the town.",
+            "thread": "threads/bran",
+            "replaces": null
+          },
+          {
+            "text": "Tamsin Quill must choose between preserving the truth of the passenger list or ensuring the party's immediate survival.",
+            "thread": "threads/tamsin-quill",
+            "replaces": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "variant": "V2",
+    "step": "threads",
+    "question": "threads",
+    "n": 1,
+    "seed": 23,
+    "seconds": 13.6,
+    "valid": true,
+    "count": 4,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "Given the 'Low water' theme and the goal to meet the missing passengers, we should focus on the bell tower and the physical consequences of the rising tide. Bran and Tamsin both need meaningful actions that tie into the investigation of the ferry's disappearance.",
+      "propose": [
+        {
+          "thread": "threads/lisbet-carrow",
+          "reason": "A primary goal is to meet the missing passengers; Lisbet is one of the three currently hidden in the tower."
+        },
+        {
+          "thread": "threads/bran",
+          "reason": "Bran is a spotlight character who can provide flavor by instinctively tracking the tides as the 'clock' ticks."
+        },
+        {
+          "thread": "threads/tamsin-quill",
+          "reason": "Tamsin is a spotlight character who can manage the party's notes as they piece together the mystery of the empty ferry."
+        },
+        {
+          "thread": "threads/the-bell-under-the-water",
+          "reason": "The bell must ring while they are inside the tower, and it is a core tension point for the session's climax."
+        }
+      ]
+    }
+  },
+  {
+    "variant": "V2",
+    "step": "threads",
+    "question": "threads",
+    "n": 2,
+    "seed": 24,
+    "seconds": 7.4,
+    "valid": true,
+    "count": 4,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "To align with the 'Beautiful, then urgent' tone and the goal of meeting missing passengers, I suggest focusing on the bell tower and the characters directly involved in the mystery. Since Bran is a spotlight character and the bell's ringing is a 'must-have' event, we should prioritize his skills and the central mystery of the missing passengers.",
+      "propose": [
+        {
+          "thread": "threads/bran",
+          "reason": "He is a spotlight character whose knowledge of the tides fits the 'tide is the clock' theme."
+        },
+        {
+          "thread": "threads/tamsin-quill",
+          "reason": "She is a spotlight character who can manage the party's notes as they gather clues about the missing passengers."
+        },
+        {
+          "thread": "threads/lisbet-carrow",
+          "reason": "The party needs to meet the missing passengers, and she is currently in the tower."
+        },
+        {
+          "thread": "threads/the-bell-under-the-water",
+          "reason": "The bell must ring while they are in the tower to create the intended sense of urgency."
+        }
+      ]
+    }
+  },
+  {
+    "variant": "V3",
+    "step": "connect",
+    "question": "connect",
+    "n": 1,
+    "seed": 25,
+    "seconds": 10,
+    "valid": true,
+    "count": 2,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I propose linking threads/the-bell-under-the-water and threads/who-opened-the-sluice because they are directly related to the history and consequences of the flood involving Greywater.",
+      "propose": [
+        {
+          "thread": "threads/the-bell-under-the-water",
+          "reason": "It is the bell of the drowned village of Greywater where Cass Reed was born."
+        },
+        {
+          "thread": "threads/who-opened-the-sluice",
+          "reason": "It explains the cause of the flood that destroyed Greywater and is a topic Edda Pike is quick to end."
+        }
+      ]
+    }
+  },
+  {
+    "variant": "V3",
+    "step": "connect",
+    "question": "connect",
+    "n": 2,
+    "seed": 26,
+    "seconds": 4.9,
+    "valid": true,
+    "count": 2,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I propose linking threads/the-bell-under-the-water because it relates to the drowned village of Greywater mentioned in the missing passenger's history. I also propose linking threads/who-opened-the-sluice because it concerns the flood that defined the history of Greywater and the actions of the harbor authorities.",
+      "propose": [
+        {
+          "thread": "threads/the-bell-under-the-water",
+          "reason": "It relates to the drowned village of Greywater mentioned in the missing passenger's history."
+        },
+        {
+          "thread": "threads/who-opened-the-sluice",
+          "reason": "It concerns the flood that defined the history of Greywater and the actions of the harbor authorities."
+        }
+      ]
+    }
+  },
+  {
+    "variant": "V3",
+    "step": "organize",
+    "question": "organize:brainstorms/2026-10-15-1950",
+    "n": 1,
+    "seed": 27,
+    "seconds": 8.6,
+    "valid": true,
+    "count": 4,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I have added the idea that the bell's ringing might bring something back as a new thread.",
+      "propose": {
+        "things": [
+          {
+            "part": 2,
+            "words": "It could bring something back.",
+            "text": "The ringing of the bell has the potential to bring something back.",
+            "on": [
+              "threads/the-bell-under-the-water",
+              "threads/the-return"
+            ],
+            "kind": "thread",
+            "name": "The Return",
+            "clash": null,
+            "reason": null
+          }
+        ],
+        "newPages": [
+          {
+            "title": "threads/the-return",
+            "type": "thread"
+          }
+        ],
+        "undecided": [
+          "What is in the Tulls' long crate?",
+          "Does Lisbet know what raising the bell would do to Dunmere?"
+        ],
+        "already": []
+      }
+    }
+  },
+  {
+    "variant": "V3",
+    "step": "organize",
+    "question": "organize:brainstorms/2026-10-15-1950",
+    "n": 2,
+    "seed": 28,
+    "seconds": 5.4,
+    "valid": true,
+    "count": 4,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I have noted the idea that the bell's ringing might bring something back.",
+      "propose": {
+        "things": [
+          {
+            "part": 2,
+            "words": "It could bring something back.",
+            "text": "The ringing of the bell might bring something back.",
+            "on": [
+              "threads/the-bell-under-the-water"
+            ],
+            "kind": "thread",
+            "name": "The bell's return",
+            "clash": "",
+            "reason": ""
+          }
+        ],
+        "newPages": [
+          {
+            "title": "The bell's return",
+            "type": "thread"
+          }
+        ],
+        "undecided": [
+          "What is in the Tulls' long crate?",
+          "Does Lisbet know what raising the bell would do to Dunmere?"
+        ],
+        "already": []
+      }
+    }
+  },
+  {
+    "variant": "V3",
+    "step": "organize",
+    "question": "organize:brainstorms/2026-11-02-2012",
+    "n": 1,
+    "seed": 29,
+    "seconds": 25.5,
+    "valid": true,
+    "count": 8,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I have organized your brainstorm into the Loom. I've added Wren Sallow as a new NPC and the Mudlark swarm as a new stat block. I've also noted the possibilities regarding Edda's knowledge and the origin of the missing oil.",
+      "propose": {
+        "things": [
+          {
+            "part": 1,
+            "words": "What if Edda saw her do it, from the harbor steps?",
+            "text": "Edda might have seen Cass Reed cut the rope from the harbor steps.",
+            "on": [
+              "threads/cass-reed",
+              "threads/edda-pike"
+            ],
+            "kind": "idea",
+            "name": "Edda watching Cass",
+            "clash": "",
+            "reason": ""
+          },
+          {
+            "part": 2,
+            "words": "There is an old bell-keeper out on the marsh, Wren Sallow, who still marks the tides for Greywater.",
+            "text": "Wren Sallow is an old bell-keeper on the marsh who marks the tides for Greywater.",
+            "on": [
+              "threads/greywater",
+              "threads/wren-sallow"
+            ],
+            "kind": "npc",
+            "name": "Wren Sallow",
+            "clash": "",
+            "reason": ""
+          },
+          {
+            "part": 2,
+            "words": "Maybe Wren took the oil, not Lisbet, and needs light to work at night.",
+            "text": "Wren Sallow may have taken the missing oil to provide light for her work at night.",
+            "on": [
+              "threads/the-missing-lamp-oil",
+              "threads/wren-sallow"
+            ],
+            "kind": "idea",
+            "name": "Wren took the oil",
+            "clash": "",
+            "reason": ""
+          },
+          {
+            "part": 3,
+            "words": "### Mudlark swarm\n**AC** 12 **HP** 22 **Speed** 20 ft., swim 30 ft.\n\n- **Pull under.** A target in knee-deep water is dragged 5 ft. toward the channel.\n- **Afraid of light.** It won't come within 10 ft. of a burning lamp.",
+            "text": "",
+            "on": [
+              "threads/greywater",
+              "threads/mudlark-swarm"
+            ],
+            "kind": "stat-block",
+            "name": "Mudlark swarm",
+            "clash": "",
+            "reason": ""
+          }
+        ],
+        "newPages": [
+          {
+            "title": "wren-sallow",
+            "type": "npc"
+          },
+          {
+            "title": "mudlark-swarm",
+            "type": "npc"
+          }
+        ],
+        "undecided": [
+          "Whether Edda knows where Lisbet went.",
+          "Whether Wren took the oil instead of Lisbet."
+        ],
+        "already": []
+      }
+    }
+  },
+  {
+    "variant": "V3",
+    "step": "organize",
+    "question": "organize:brainstorms/2026-11-02-2012",
+    "n": 2,
+    "seed": 30,
+    "seconds": 14.1,
+    "valid": true,
+    "count": 6,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I have organized your brainstormed ideas into the campaign brief. I've added Wren Sallow and the Mudlark swarm, and noted the possibility of Edda witnessing Cass's actions.",
+      "propose": {
+        "things": [
+          {
+            "part": 1,
+            "words": "What if Edda saw her do it, from the harbor steps?",
+            "text": "Edda might have witnessed Cass cutting the rope from the harbor steps.",
+            "on": [
+              "threads/cass-reed",
+              "threads/edda-pike"
+            ],
+            "kind": "idea",
+            "name": "Edda witnessing Cass",
+            "clash": "",
+            "reason": ""
+          },
+          {
+            "part": 2,
+            "words": "There is an old bell-keeper out on the marsh, Wren Sallow, who still marks the tides for Greywater.",
+            "text": "Wren Sallow is an old bell-keeper on the marsh who marks the tides for Greywater.",
+            "on": [
+              "threads/greywater",
+              "threads/wren-sallow"
+            ],
+            "kind": "npc",
+            "name": "Wren Sallow",
+            "clash": "",
+            "reason": ""
+          },
+          {
+            "part": 2,
+            "words": "Maybe Wren took the oil, not Lisbet, and needs light to work at night.",
+            "text": "Wren may have taken the lamp oil to provide light for his work at night.",
+            "on": [
+              "threads/the-missing-lamp-oil",
+              "threads/wren-sallow"
+            ],
+            "kind": "idea",
+            "name": "Wren's oil theft",
+            "clash": "",
+            "reason": ""
+          },
+          {
+            "part": 3,
+            "words": "### Mudlark swarm\n**AC** 12 **HP** 22 **Speed** 20 ft., swim 30 ft.\n\n- **Pull under.** A target in knee-deep water is dragged 5 ft. toward the channel.\n- **Afraid of light.** It won't come within 10 ft. of a burning lamp.",
+            "text": "",
+            "on": [
+              "threads/greywater"
+            ],
+            "kind": "stat-block",
+            "name": "Mudlark swarm",
+            "clash": "",
+            "reason": ""
+          }
+        ],
+        "newPages": [
+          {
+            "title": "wren-sallow",
+            "type": "npc"
+          }
+        ],
+        "undecided": [
+          "Whether Edda knows where Lisbet went."
+        ],
+        "already": []
+      }
+    }
+  },
+  {
+    "variant": "V3",
+    "step": "prep",
+    "question": "prep",
+    "n": 1,
+    "seed": 31,
+    "seconds": 34.8,
+    "valid": true,
+    "count": 4,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I have drafted four scenes for the 'Low water' session. These scenes focus on the journey to Greywater, the encounter with the missing passengers, and the final choice before the tide returns. I've emphasized the ticking clock of the rising water and the tension between Lisbet's desires and the safety of Dunmere.",
+      "propose": [
+        {
+          "title": "Fog on the landing",
+          "readAloud": "A thick, salt-heavy fog clings to the harbor, muffling the usual sounds of the docks. The tide is at its lowest point, exposing the muddy floor of the old channel where the water usually churns.",
+          "beats": [
+            "Cass Reed offers to guide the party to Greywater, suggesting a specific path.",
+            "Edda Pike watches from the harbor steps, urging the party to stay and wait for the next day.",
+            "Bran calculates the remaining time before the mud turns to water."
+          ],
+          "cast": [
+            {
+              "thread": "threads/cass-reed",
+              "note": "Already has her boots on"
+            },
+            {
+              "thread": "threads/edda-pike",
+              "note": "Watching from the harbor steps"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-30-cass-offers-to-guide-the-party-to"
+          ]
+        },
+        {
+          "title": "The marsh road",
+          "readAloud": "The path narrows, flanked by tall, swaying reeds that hiss in the wind. The ground feels spongy underfoot, and the smell of stagnant water is overwhelming.",
+          "beats": [
+            "The party notices they have passed the same crooked post twice.",
+            "The ground buckles as a Reedback emerges from beneath the road.",
+            "Cass leads the way, intentionally slowing the pace."
+          ],
+          "cast": [
+            {
+              "thread": "threads/cass-reed",
+              "note": "Leading, and slower than she needs to be"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-16-a-reedback-has-its-nest-under-the-marsh"
+          ]
+        },
+        {
+          "title": "Inside the tower",
+          "readAloud": "The interior of the bell tower is cold and smells of damp stone. Dust motes dance in the light, and the floorboards groan under the weight of the three figures waiting there.",
+          "beats": [
+            "Lisbet Carrow explains her plan to raise the bell and bring it to Dunmere.",
+            "A single, heavy ring of the bell echoes from deep beneath the tower.",
+            "A character finds the old letter inside the toll box."
+          ],
+          "cast": [
+            {
+              "thread": "threads/lisbet-carrow",
+              "note": "Rope burns on both hands"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-28-lisbet-wants-to-raise-the-bell-and-hang",
+            "entries/2026-10-30-lisbet-and-the-other-two-are-camped-in"
+          ]
+        },
+        {
+          "title": "The tide turns",
+          "readAloud": "A low rumble vibrates through the floorboards as the first surge of the tide hits the channel. The water is rising rapidly, turning the mud into a churning, dangerous torrent.",
+          "beats": [
+            "The party must decide whether to help Lisbet lift the bell or leave it.",
+            "The party must sprint back toward the harbor before the path is submerged.",
+            "Lisbet resists leaving the bell unless the party provides a compelling reason."
+          ],
+          "cast": [
+            {
+              "thread": "threads/lisbet-carrow",
+              "note": "Won't leave without the bell unless someone gives her a reason"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-30-the-bell-is-wedged-in-the-old-channel"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "variant": "V3",
+    "step": "prep",
+    "question": "prep",
+    "n": 2,
+    "seed": 32,
+    "seconds": 27.2,
+    "valid": true,
+    "count": 4,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I have drafted four scenes for the 'Low Water' session. These scenes follow the progression from the foggy harbor to the desperate dash against the rising tide, focusing on the tension of the ticking clock and the choice regarding the bell.",
+      "propose": [
+        {
+          "title": "Fog on the landing",
+          "readAloud": "A thick, grey mist clings to the harbor, muffling the usual sounds of the docks. The water is at its lowest point, exposing muddy banks and twisted wreckage, while the distant silhouette of the town seems to shrink in the haze.",
+          "beats": [
+            "Cass Reed offers to guide the party toward Greywater, urging them to move while the mud is still firm.",
+            "Edda Pike appears on the harbor steps, attempting to persuade the party to turn back for their own safety.",
+            "Bran notices the state of the mud and estimates the remaining time before the tide begins its turn."
+          ],
+          "cast": [
+            {
+              "thread": "threads/cass-reed",
+              "note": "Already has her boots on"
+            },
+            {
+              "thread": "threads/edda-pike",
+              "note": "Watching from the harbor steps"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-30-cass-offers-to-guide-the-party-to"
+          ]
+        },
+        {
+          "title": "The marsh road",
+          "readAloud": "The path narrows as it snakes through the reeds, the air growing heavy with the scent of salt and decay. The ground feels spongy beneath their feet, and the silence of the marsh is punctuated only by the rhythmic squelch of boots.",
+          "beats": [
+            "The party notices a familiar landmark, realizing they have passed the same post twice.",
+            "The ground heaves and a Reedback emerges from beneath the road, blocking the path.",
+            "Cass struggles to keep the pace, moving slower than the situation requires."
+          ],
+          "cast": [
+            {
+              "thread": "threads/cass-reed",
+              "note": "Leading, and slower than she needs to be"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-16-a-reedback-has-its-nest-under-the-marsh"
+          ]
+        },
+        {
+          "title": "Inside the tower",
+          "readAloud": "The interior of the bell tower is cold and smells of damp stone and old rope. Dust motes dance in the dim light, and the massive iron bell looms overhead like a sleeping giant.",
+          "beats": [
+            "Lisbet Carrow meets the party and explains her plan to raise the bell.",
+            "A single, heavy toll echoes from deep below, vibrating through the floorboards.",
+            "Someone discovers a discarded letter inside the harbor toll box tucked under the stairs."
+          ],
+          "cast": [
+            {
+              "thread": "threads/lisbet-carrow",
+              "note": "Rope burns on both hands"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-30-lisbet-and-the-other-two-are-camped-in",
+            "entries/2026-10-28-lisbet-wants-to-raise-the-bell-and-hang"
+          ]
+        },
+        {
+          "title": "The tide turns",
+          "readAloud": "A low roar begins in the distance as the water rushes back into the channel. The mud turns to slick sludge, and the first waves of the high tide begin to lick at the base of the tower.",
+          "beats": [
+            "The party must decide whether to help Lisbet raise the bell or leave it wedged in the silt.",
+            "The water rises rapidly, forcing a desperate sprint against the incoming flow.",
+            "Lisbet refuses to move without the bell unless the party gives her a compelling reason to stay behind."
+          ],
+          "cast": [
+            {
+              "thread": "threads/lisbet-carrow",
+              "note": "Won't leave without the bell unless someone gives her a reason"
+            }
+          ],
+          "secrets": [
+            "entries/2026-10-30-the-bell-is-wedged-in-the-old-channel"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "variant": "V3",
+    "step": "concept",
+    "question": "concept",
+    "n": 1,
+    "seed": 33,
+    "seconds": 16.1,
+    "valid": true,
+    "count": 7,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I have drafted the initial session concept based on your confirmed direction. I've included the required bell tower situation, the chase, and the core conflict regarding the bell. I've also ensured Bran and Tamsin have specific hooks tied to their backgrounds.",
+      "propose": {
+        "title": "Low water",
+        "summary": "On the lowest tide of the year the party walks out to Greywater, meets the people who staged the empty ferry, and has to decide about the bell before the water comes back.",
+        "pieces": [
+          {
+            "text": "Lisbet and the other two are camped in the bell tower. They will talk before they run.",
+            "thread": "threads/the-empty-ferry",
+            "replaces": null
+          },
+          {
+            "text": "The bell is wedged in the old channel. If it is lifted, the next high tide runs straight for Dunmere.",
+            "thread": "threads/the-bell-under-the-water",
+            "replaces": null
+          },
+          {
+            "text": "Cass offers to guide the party to Greywater, and takes them the long way around to buy Lisbet time.",
+            "thread": "threads/cass-reed",
+            "replaces": null
+          },
+          {
+            "text": "The bell begins to ring rhythmically while the party is inside the tower.",
+            "thread": "threads/the-bell-under-the-water",
+            "replaces": null
+          },
+          {
+            "text": "The party is forced into a desperate chase against the rising tide to reach the shore.",
+            "thread": "threads/the-bell-under-the-water",
+            "replaces": null
+          },
+          {
+            "text": "Tamsin finds a discrepancy in the tower's logs that suggests the passengers were not fleeing, but hiding.",
+            "thread": "threads/tamsin-quill",
+            "replaces": null
+          },
+          {
+            "text": "Bran notices the water level is dropping faster than the local charts predict.",
+            "thread": "threads/bran",
+            "replaces": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "variant": "V3",
+    "step": "concept",
+    "question": "concept",
+    "n": 2,
+    "seed": 34,
+    "seconds": 11.8,
+    "valid": true,
+    "count": 7,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "I have drafted the concept for the 'Low water' session. I've included the mandatory bell tower scene and the water chase, while ensuring the spotlight characters have specific moments of significance. The tension is built around the ticking clock of the returning tide.",
+      "propose": {
+        "title": "Low water",
+        "summary": "On the lowest tide of the year the party walks out to Greywater, meets the people who staged the empty ferry, and has to decide about the bell before the water comes back.",
+        "pieces": [
+          {
+            "text": "Lisbet and the other two are camped in the bell tower. They will talk before they run.",
+            "thread": "threads/the-empty-ferry",
+            "replaces": null
+          },
+          {
+            "text": "The bell is wedged in the old channel. If it is lifted, the next high tide runs straight for Dunmere.",
+            "thread": "threads/the-bell-under-the-water",
+            "replaces": null
+          },
+          {
+            "text": "Cass offers to guide the party to Greywater, and takes them the long way around to buy Lisbet time.",
+            "thread": "threads/cass-reed",
+            "replaces": null
+          },
+          {
+            "text": "The bell rings while the party is inside the tower.",
+            "thread": "threads/the-bell-under-the-water",
+            "replaces": null
+          },
+          {
+            "text": "The party must navigate a chase against the rising water to reach the safety of the main road.",
+            "thread": "threads/the-bell-under-the-water",
+            "replaces": null
+          },
+          {
+            "text": "Bran notices the rhythmic movement of the water and realizes exactly how many minutes of dry land remain.",
+            "thread": "threads/bran",
+            "replaces": null
+          },
+          {
+            "text": "Tamsin Quill finds a discrepancy in the passengers' personal belongings that suggests a desperate motive.",
+            "thread": "threads/tamsin-quill",
+            "replaces": null
+          }
+        ]
+      }
+    }
+  },
+  {
+    "variant": "V3",
+    "step": "threads",
+    "question": "threads",
+    "n": 1,
+    "seed": 35,
+    "seconds": 13,
+    "valid": true,
+    "count": 3,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "For this session's focus on the ticking clock of the tide and the search for missing passengers, I suggest focusing on Bran's expertise and the pressing situation at the tower. \n\nBran is a spotlight character whose history with the water and tide-counting makes him vital for the 'urgent' tone of the session. Tamsin Quill is also a spotlight character whose clerk skills are perfect for managing the details of the missing passengers. Finally, the thread concerning the missing passengers is a primary goal for this session.",
+      "propose": [
+        {
+          "thread": "threads/bran",
+          "reason": "He is a spotlight character whose knowledge of tides fits the 'tide is the clock' direction."
+        },
+        {
+          "thread": "threads/tamsin-quill",
+          "reason": "She is a spotlight character who can help manage the notes and details regarding the missing passengers."
+        },
+        {
+          "thread": "threads/the-empty-ferry",
+          "reason": "This is a primary goal for the session: meeting the missing passengers."
+        }
+      ]
+    }
+  },
+  {
+    "variant": "V3",
+    "step": "threads",
+    "question": "threads",
+    "n": 2,
+    "seed": 36,
+    "seconds": 7,
+    "valid": true,
+    "count": 4,
+    "fit": false,
+    "error": null,
+    "answer": {
+      "answer": "Since the session focuses on the ticking clock of the tide and the urgent search for the missing passengers, I suggest focusing on the missing passengers and the individuals involved in their disappearance. I've also included a spotlight character to ensure their specific skills are utilized during the high-tension chase.",
+      "propose": [
+        {
+          "thread": "threads/lisbet-carrow",
+          "reason": "She is one of the missing passengers the party needs to meet as part of the session's goals."
+        },
+        {
+          "thread": "threads/bran",
+          "reason": "He is a spotlight character whose knowledge of tides is relevant to the 'tide is the clock' direction."
+        },
+        {
+          "thread": "threads/tamsin-quill",
+          "reason": "She is a spotlight character who can manage the party's notes during the urgent events of the session."
+        },
+        {
+          "thread": "threads/the-empty-ferry",
+          "reason": "This thread contains the missing passengers and is central to the primary goal of the session."
+        }
+      ]
+    }
+  }
+]
