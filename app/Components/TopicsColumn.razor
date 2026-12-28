@@ -33,17 +33,7 @@
         </text>)
     }
 
-    @if (Campaign.Brainstorms.Count > 0)
-    {
-        @Group("Brainstorms", true, @<text>
-            @foreach (var b in Storms(false)) { @Leaf(b, b.Title) }
-            @if (Storms(true).ToList() is { Count: > 0 } old)
-            {
-                <button type="button" class="leaf new" aria-expanded="@(archived ? "true" : "false")" @onclick="() => archived = !archived">@(archived ? "Hide archived" : $"Show {old.Count} archived")</button>
-                @if (archived) { @foreach (var b in old) { @Leaf(b, b.Title) } }
-            }
-        </text>)
-    }
+    <CascadingValue Value="this" IsFixed="true"><Slot At="Place.Topics" Campaign="Campaign" Page="Page" /></CascadingValue>
 
     @foreach (var g in Topics.Own(Campaign))
     {
@@ -115,9 +105,6 @@
     private string name = "", type = ThreadType.Story;
     private string? problem, renaming, over, dragged, folder;
 
-    /// <summary>The GM asked to see the brainstorms that were put away. The app doesn't remember it.</summary>
-    private bool archived;
-    private IEnumerable<Brainstorm> Storms(bool put) => Campaign.Brainstorms.Where(b => b.Archived == put).OrderByDescending(b => b.Started, StringComparer.Ordinal);
     private Session? Newest => Campaign.Sessions.MaxBy(s => s.Number);
 
     protected override void OnInitialized() => flipped = Remembered.Flipped(Campaign);
@@ -127,10 +114,11 @@
     private RenderFragment Toggle(string group, bool usual) => @<button type="button" class="fold" aria-expanded="@(IsOpen(group, usual) ? "true" : "false")" @onclick="() => Flip(group)">
         <svg viewBox="0 0 10 10" aria-hidden="true"><path d="@(IsOpen(group, usual) ? "M0 2h10L5 9z" : "M2 0v10l7-5z")" /></svg><span>@group</span></button>;
 
-    private RenderFragment Group(string group, bool usual, RenderFragment inside) =>
+    /// <summary>A part of the column that folds. Modules use it for theirs.</summary>
+    public RenderFragment Group(string group, bool usual, RenderFragment inside) =>
         @<div class="group"><div class="group-head">@Toggle(group, usual)</div>@if (IsOpen(group, usual)) { @inside }</div>;
 
-    private RenderFragment Leaf(IPage p, string text, string? inFolder = null) =>
+    public RenderFragment Leaf(IPage p, string text, string? inFolder = null) =>
         @<a class="@($"leaf {Tints.Class(p)}")" style="@Tints.Style(p)" @key="p.Key" href="@p.Url(Campaign)" title="@text" aria-current="@(p.Key == Page?.Key ? "page" : null)" draggable="@(p is CampaignThread or Entry ? "true" : "false")"
             @ondragstart="() => (dragged, folder) = (p.Key, null)" @ondragend="Done" @ondrop="() => Drop(inFolder, p.Key)" @ondrop:stopPropagation="true" @ondragover:preventDefault="true">@text</a>;
 

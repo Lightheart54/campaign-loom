@@ -1,12 +1,14 @@
 @* The conversations beside a page. The first one is always there, and each remembers what the GM let it see. *@
 @inject IJSRuntime Js
+@using CampaignLoom.Modules.Brainstorming
 @inject Saver Saver
+@inject Features Features
 @inject NavigationManager Nav
 <ChatPanel @key="current" @ref="panel" Campaign="Campaign" Thread="Thread" Conversation="@current" Step="@Step" Brief="Brief"
     Intro="@Intro"
     StartLabel="@(focused ? "Talk about this entry" : StartLabel)"
     StartPrompt="@(focused ? "Help me think about the entry I started this chat for. What possibilities do you see?" : StartPrompt)"
-    Placeholder="@Placeholder" Added="@Added" OnProposal="OnProposal" OnKeep="OnKeep" OnNamed="Load" OnBrainstorm="Keep">
+    Placeholder="@Placeholder" Added="@Added" OnProposal="OnProposal" OnKeep="OnKeep" OnNamed="Load" OnBrainstorm="@(Features.On<BrainstormingModule>() ? EventCallback.Factory.Create<ChatLog>(this, Keep) : default)">
     <Top>
         <div class="tabs" role="tablist" aria-label="Chats">
             <button type="button" role="tab" aria-selected="@(current == First ? "true" : "false")" @onclick="() => Open(First)">@Main</button>

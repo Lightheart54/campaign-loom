@@ -1,6 +1,8 @@
 @using System.Globalization
 @implements IAsyncDisposable
+@using CampaignLoom.Modules.Brainstorming
 @inject CampaignStore Store
+@inject Features Features
 @inject IJSRuntime Js
 @inject ClaudeSetup Setup
 @inject ThemeStore Tints
@@ -32,7 +34,7 @@
                         @* A brainstorm shows who said what, so there Claude's words stay Claude's. The GM can still take any of them. *@
                         @if (Storm is null || n.Source != "claude") { <MudMenuItem OnClick="() => Edit(n)">Edit</MudMenuItem> }
                         @if (n.Kind is not null) { <MudMenuItem Href="@Urls.EntryUrl(Campaign, n, Page)">Open, to change its name, status or pages</MudMenuItem> }
-                        else if (CanPromote && Storm is null && Organizing.CanOrganize(Campaign, n)) { <MudMenuItem Href="@Urls.OrganizeUrl(Campaign, n)">Organize this</MudMenuItem> }
+                        else if (CanPromote && Storm is null && Features.On<BrainstormingModule>() && Organizing.CanOrganize(Campaign, n)) { <MudMenuItem Href="@Urls.OrganizeUrl(Campaign, n)">Organize this</MudMenuItem> }
                         @if (n.Kind is null && CanPromote) { <MudMenuItem OnClick="@(() => sorting = sorting == n.Id ? null : n.Id)">Make it a stat block, table, map…</MudMenuItem> }
                         @if (CanPromote) { <MudMenuItem OnClick="@(() => placing = placing == n.Id ? null : n.Id)">@(placing == n.Id ? "Hide the pages it shows on" : "Choose the pages it shows on")</MudMenuItem> }
                         @if (Journal.CanPromoteAll(n) && n.Kind is null)

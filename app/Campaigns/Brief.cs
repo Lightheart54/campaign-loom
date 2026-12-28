@@ -1,5 +1,6 @@
 using System.Text;
 using CampaignLoom.Chat;
+using CampaignLoom.Modules.Brainstorming;
 
 namespace CampaignLoom.Campaigns;
 

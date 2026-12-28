@@ -1,0 +1,31 @@
+@page "/features"
+@inject Features Features
+
+<PageTitle>Features</PageTitle>
+<main class="page plain">
+    <a href="/">← Back</a>
+    <h1>Features</h1>
+    <p class="quiet">Turn off what you don't use. It is only hidden: nothing is deleted from your campaigns, and you can turn it on again at any time. This is for every campaign on this PC.</p>
+    @if (problem is not null) { <Problem>@problem</Problem> }
+    @foreach (var m in Features.Modules)
+    {
+        <MudPaper Elevation="0" Class="card place" @key="m.Id">
+            <MudSwitch T="bool" Color="Color.Primary" Value="Features.On(m)" ValueChanged="@(on => Use(m, on))" Disabled="Features.Fixed(m)" Label="@m.Name" />
+            <p>@m.About</p>
+            @if (m.Trial) { <p class="quiet">Still being tried out, so it can change.</p> }
+            @if (Features.Fixed(m)) { <p class="quiet">This is decided in the app's settings.</p> }
+        </MudPaper>
+    }
+    <p class="quiet">Claude has <a href="/claude?back=/features">a page of its own</a>.</p>
+</main>
+
+@code {
+    private string? problem;
+
+    private void Use(Module m, bool on)
+    {
+        problem = null;
+        try { Features.Use(m, on); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"Not saved: {e.Message}"; }
+    }
+}
