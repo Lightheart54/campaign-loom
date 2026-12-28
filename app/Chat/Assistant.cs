@@ -46,6 +46,10 @@ public interface IChatProvider
 /// </summary>
 public sealed class Assistant(IChatProvider provider, IWebHostEnvironment env)
 {
+    private int answering;
+    /// <summary>True while an AI is answering on any page.</summary>
+    public bool Busy => Volatile.Read(ref answering) > 0;
+
     /// <summary>Sends one message of a conversation. Without "kept", the answer starts from "before".</summary>
     public async IAsyncEnumerable<ChatEvent> Send(string step, Campaigns.Campaign c, string brief, string text, IReadOnlyList<ChatMessage>? before = null,
         ChatKept? kept = null, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancel = default, bool onlyBlock = false)
@@ -56,7 +60,12 @@ public sealed class Assistant(IChatProvider provider, IWebHostEnvironment env)
         {
             Step = step, Before = before ?? [], Kept = kept, Folder = c.Folder, OnlyBlock = onlyBlock, Form = File.Exists(form) ? await File.ReadAllTextAsync(form, cancel) : null,
         };
-        await foreach (var e in provider.Send(question, cancel)) yield return e;
+        Interlocked.Increment(ref answering);
+        try
+        {
+            await foreach (var e in provider.Send(question, cancel)) yield return e;
+        }
+        finally { Interlocked.Decrement(ref answering); }
     }
 
     /// <summary>One question outside any conversation. Gives the whole answer, or what went wrong. Both are null if it was stopped. If the step has a block, only that is used.</summary>

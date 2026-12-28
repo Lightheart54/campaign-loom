@@ -18,8 +18,9 @@ cd "$(dirname "$0")/.."
 version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' app/CampaignLoom.csproj)
 built=installer/build
 output=installer/output
+next=installer/next
 # Files of an earlier build would end up in the installer, and vpk refuses to make the same version twice.
-rm -rf "$built" "$output"
+rm -rf "$built" "$output" "$next"
 dotnet publish app/CampaignLoom.csproj -c Release -r "osx-$chip" --self-contained -o "$built"
 # Without this script every page is blank. .NET has left it out before, without a warning.
 test -f "$built/wwwroot/_framework/blazor.web.js" || { echo 'blazor.web.js is missing from the build, so every page would be blank.' >&2; exit 1; }
@@ -33,10 +34,23 @@ tar -xzf "$work/git.tar.gz" -C "$built/git"
 # The app passes its own sign-in to Git, so the credential manager isn't needed.
 rm -rf "$built/git/libexec/git-core/git-credential-manager" "$built/git/libexec/git-core/"*.dylib
 curl -fsSL --retry 3 -o "$built/git/LICENSE.txt" https://raw.githubusercontent.com/git/git/v2.56.1/COPYING
-sed "s/VERSION/$version/" installer/Info.plist > "$work/Info.plist"
+
+# The app shows these notes before it updates, and warns if the campaigns get a new format: see app/AppUpdates.cs.
+format=$(sed -n 's/.*const int Format = \([0-9]*\);.*/\1/p' app/Campaigns/CampaignStore.cs)
+[ -n "$format" ] || { echo 'The campaign format was not found in CampaignStore.cs.' >&2; exit 1; }
+{ cat "installer/notes/$version.md" 2>/dev/null || true; printf '\n<!-- campaign-format: %s -->\n' "$format"; } > "$work/notes.md"
 
 dotnet tool restore
-dotnet vpk pack --packId CampaignLoom --packVersion "$version" --packDir "$built" --mainExe CampaignLoom \
-    --packTitle 'Campaign Loom' --packAuthors 'Cullen Sarles' --icon installer/campaign-loom.icns --plist "$work/Info.plist" \
-    --runtime "osx-$chip" --channel "osx-$chip" --noPortable --outputDir "$output" "$@"
+# Usage: pack VERSION FOLDER, and then anything else for vpk.
+pack() {
+    local number=$1 folder=$2
+    shift 2
+    sed "s/VERSION/$number/" installer/Info.plist > "$work/Info.plist"
+    dotnet vpk pack --packId CampaignLoom --packVersion "$number" --packDir "$built" --mainExe CampaignLoom \
+        --packTitle 'Campaign Loom' --packAuthors 'Cullen Sarles' --icon installer/campaign-loom.icns --plist "$work/Info.plist" \
+        --releaseNotes "$work/notes.md" --runtime "osx-$chip" --channel "osx-$chip" --noPortable --outputDir "$folder" "$@"
+}
+pack "$version" "$output" "$@"
+# The same app once more under a higher number, only to try updating to it.
+if [ -n "${TRY_UPDATE_TO:-}" ]; then pack "$TRY_UPDATE_TO" "$next" "$@"; fi
 echo "Campaign Loom $version for $chip is in $output"

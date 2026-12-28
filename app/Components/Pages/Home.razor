@@ -6,6 +6,7 @@
 @inject IJSRuntime Js
 @inject Launch Launch
 @inject ChosenAi Ai
+@inject AppUpdates Updates
 @inject NavigationManager Nav
 @implements IDisposable
 
@@ -13,6 +14,15 @@
 <PageTitle>Campaign Loom</PageTitle>
 <main class="page">
     <header class="masthead"><img src="icon.svg" alt="" width="72" height="72" /><div><h1>Campaign Loom</h1><p>Keep track of what really happened at your table</p></div></header>
+    @if (Updates.Failed is not null) { <Problem>@Updates.Failed</Problem> }
+    @if (Updates.Done is not null) { <p class="place" role="status">@Updates.Done @if (Updates.NotesUrl(Updates.Current) is { } news) { <a href="@news" target="_blank" rel="noopener">What's new</a> }</p> }
+    @if (Updates.Next is { } next)
+    {
+        <MudPaper Elevation="0" Class="card place" role="region" aria-label="New version">
+            <p>Version @next.Version of Campaign Loom is out. You have @Updates.Current.</p>
+            <div class="choices"><MainBtn Href="/updates">See what's new</MainBtn></div>
+        </MudPaper>
+    }
     <h2 class="list-title">Campaigns</h2>
     @if (Places.Problem is not null) { <Problem>@Places.Problem</Problem> }
     @if (Places.Done is not null) { <p class="place" role="status">@Places.Done</p> }
@@ -44,7 +54,7 @@
     }
     <p class="quiet">Use only what you need. <a href="/features">Turn features on or off</a></p>
     <p class="quiet">@(Ai.On ? $"{Ai.Name} is turned on." : "Claude, an AI, is turned off. The app works without it.") <a href="@Ai.Settings">@(Ai.On ? $"{Ai.Name} settings" : "Set up Claude")</a></p>
-    <p class="app-links"><a class="sync" href="/guide"><MudIcon Icon="@Icons.Material.Outlined.HelpOutline" Size="Size.Small" />Guide</a> <a class="sync" href="/colors"><MudIcon Icon="@Icons.Material.Outlined.Palette" Size="Size.Small" />Colors</a> <a class="sync" href="/feedback"><MudIcon Icon="@Icons.Material.Outlined.Feedback" Size="Size.Small" />Send feedback</a></p>
+    <p class="app-links"><a class="sync" href="/guide"><MudIcon Icon="@Icons.Material.Outlined.HelpOutline" Size="Size.Small" />Guide</a> <a class="sync" href="/colors"><MudIcon Icon="@Icons.Material.Outlined.Palette" Size="Size.Small" />Colors</a> <a class="sync" href="/feedback"><MudIcon Icon="@Icons.Material.Outlined.Feedback" Size="Size.Small" />Send feedback</a> <a class="sync" href="/updates"><MudIcon Icon="@Icons.Material.Outlined.Update" Size="Size.Small" />Updates</a></p>
     @if (Launch.Desktop) { <p class="quiet quit">Campaign Loom keeps running when you close this tab. <button type="button" class="link" @onclick="Quit">Quit Campaign Loom</button></p> }
 </main>
 
@@ -70,7 +80,16 @@
         catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException or PlatformNotSupportedException) { unopened = true; }
     }
 
-    protected override void OnInitialized() => Store.Changed += Refresh;
+    protected override void OnInitialized()
+    {
+        Store.Changed += Refresh;
+        Updates.Changed += Refresh;
+    }
+    protected override async Task OnAfterRenderAsync(bool first) { if (first) await Updates.Glance(); }
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
-    public void Dispose() => Store.Changed -= Refresh;
+    public void Dispose()
+    {
+        Store.Changed -= Refresh;
+        Updates.Changed -= Refresh;
+    }
 }

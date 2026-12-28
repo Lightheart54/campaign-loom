@@ -34,3 +34,5 @@ library/
 # The installer
 installer/build/
 installer/output/
+installer/next/
+installer/notes-for-the-app.md

@@ -465,6 +465,30 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public async Task A_new_version_is_offered_and_the_page_warns_if_campaigns_get_a_new_format()
+    {
+        var html = await Render(typeof(UpdatesPage), []);
+        Assert.Contains("runs from its source code", html);
+        Assert.Contains("/updates", await Render(typeof(Home), []));
+
+        var releases = Directory.CreateDirectory(Path.Combine(root, ".releases")).FullName;
+        foreach (var format in new[] { CampaignStore.Format, CampaignStore.Format + 1 })
+        {
+            updates = AppUpdatesTests.Installed(Path.Combine(root, ".settings"), releases, "1.0.0");
+            AppUpdatesTests.Release(releases, "1.1.0", $"A **bell**.\n\n<!-- campaign-format: {format} -->");
+            Assert.DoesNotContain("1.1.0", await Render(typeof(Home), []));
+            await updates.Look();
+            Assert.Contains("Version 1.1.0 of Campaign Loom is out", await Render(typeof(Home), []));
+            html = await Render(typeof(UpdatesPage), []);
+            Assert.Contains("<strong>bell</strong>", html);
+            Assert.Contains("Download it", html);
+            Assert.Equal(format > CampaignStore.Format, html.Contains("older versions can't open it", StringComparison.Ordinal));
+            await updates.Download();
+            Assert.Contains("Restart and update", await Render(typeof(UpdatesPage), []));
+        }
+    }
+
+    [Fact]
     public async Task The_feedback_page_warns_that_it_is_public_and_waits_for_text()
     {
         Assert.Contains("no place to send feedback", await Render(typeof(FeedbackPage), []));
@@ -496,6 +520,7 @@ public sealed class PageTests : IDisposable
     }
 
     private Places? places;
+    private AppUpdates? updates;
     private Features? features;
     private sealed class FakeLife : Microsoft.Extensions.Hosting.IHostApplicationLifetime
     {
@@ -515,7 +540,7 @@ public sealed class PageTests : IDisposable
         var services = new ServiceCollection().AddLogging().AddMudServices()
             .AddSingleton(store).AddScoped<Saver>().AddSingleton(new ThemeStore(root))
             .AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(settings).Build())
-            .AddSingleton(Claude(claude)).AddSingleton<ClaudeCode>().AddSingleton<ChosenAi>().AddSingleton<IChatProvider>(s => s.GetRequiredService<ChosenAi>()).AddSingleton<Assistant>().AddSingleton<Sync>().AddSingleton<IElsewhere>(s => s.GetRequiredService<Sync>()).AddSingleton<Imports>().AddSingleton(s => new Saves(store, () => s.GetRequiredService<Features>().Using(s.GetServices<IElsewhere>()))).AddSingleton(places ?? Places.Fixed(root, root, root)).AddSingleton<Microsoft.Extensions.Hosting.IHostApplicationLifetime, FakeLife>().AddSingleton(account).AddSingleton(launch)
+            .AddSingleton(Claude(claude)).AddSingleton<ClaudeCode>().AddSingleton<ChosenAi>().AddSingleton<IChatProvider>(s => s.GetRequiredService<ChosenAi>()).AddSingleton<Assistant>().AddSingleton<Sync>().AddSingleton<IElsewhere>(s => s.GetRequiredService<Sync>()).AddSingleton<Imports>().AddSingleton(s => new Saves(store, () => s.GetRequiredService<Features>().Using(s.GetServices<IElsewhere>()))).AddSingleton(places ?? Places.Fixed(root, root, root)).AddSingleton<Microsoft.Extensions.Hosting.IHostApplicationLifetime, FakeLife>().AddSingleton(account).AddSingleton(launch).AddSingleton(updates ?? new AppUpdates(root, null))
             .AddSingleton(s => new NewCampaigns(store, s.GetRequiredService<Saves>(), root, "nowhere"))
             .AddSingleton<NavigationManager>(new FakeNavigation(url))
             .AddSupplyValueFromQueryProvider()

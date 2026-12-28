@@ -20,8 +20,8 @@ public sealed class LaunchTests
             l.Start();
             port = ((IPEndPoint)l.LocalEndpoint).Port;
         }
-        // On Linux, a program that another test starts just now, such as Git, holds on to the port until it runs. That is about a millisecond.
-        Assert.True(SpinWait.SpinUntil(() => IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().All(l => l.Port != port), TimeSpan.FromSeconds(5)));
+        // A process that another test starts at this moment holds on to the port until it runs, for a few milliseconds.
+        SpinWait.SpinUntil(() => IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().All(l => l.Port != port), TimeSpan.FromSeconds(5));
         return $"http://localhost:{port}";
     }
 
@@ -90,7 +90,7 @@ public sealed class LaunchTests
         await using var app = WebApplication.CreateSlimBuilder().Build();
         app.Urls.Add(address);
         var launch = new Launch(true);
-        launch.Map(app);
+        launch.Map(app, "");
         await app.StartAsync();
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
         Assert.Equal(HttpStatusCode.Redirect, (await http.GetAsync($"{address}/stopped")).StatusCode);
@@ -98,6 +98,22 @@ public sealed class LaunchTests
 
         launch.Quit();
         Assert.Contains("has stopped", await http.GetStringAsync($"{address}/stopped"));
+        await app.WaitForShutdownAsync().WaitAsync(TimeSpan.FromSeconds(20));
+    }
+
+    [Fact]
+    public async Task The_updating_page_stops_the_app_and_waits_for_the_next_one()
+    {
+        var address = Free();
+        await using var app = WebApplication.CreateSlimBuilder().Build();
+        app.Urls.Add(address);
+        var launch = new Launch(true);
+        launch.Map(app, "this-run");
+        await app.StartAsync();
+        using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
+        Assert.Equal(HttpStatusCode.Redirect, (await http.GetAsync($"{address}/updating")).StatusCode);
+        launch.Update();
+        Assert.Contains("\"this-run\"", await http.GetStringAsync($"{address}/updating"));
         await app.WaitForShutdownAsync().WaitAsync(TimeSpan.FromSeconds(20));
     }
 }

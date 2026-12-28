@@ -72,4 +72,16 @@ public sealed class AssistantTests : IDisposable
         chat.Save(root, "old");
         Assert.Equal(new ChatKept("another", "7", null), ChatLog.Load(root, "old").Kept);
     }
+
+    [Fact]
+    public async Task It_is_busy_until_the_answer_ends_or_nobody_reads_it_any_more()
+    {
+        Assert.False(assistant.Busy);
+        await foreach (var _ in assistant.Send("table", c, "", "Who?"))
+        {
+            Assert.True(assistant.Busy);
+            break;
+        }
+        Assert.False(assistant.Busy);
+    }
 }
