@@ -276,7 +276,7 @@ GitHub then runs all the tests, builds the installers for Windows and Intel Macs
 
 GitHub often has no free Mac with an Apple chip, so a release doesn't wait for that installer. Once the release is out, [Apple chip installer](https://github.com/Lightheart54/campaign-loom/actions/workflows/apple-chip.yml) starts by itself. It builds and tries the installer, adds it to the release, and only then offers it in the notes and on the landing page. Until then both say that it isn't ready yet.
 
-GitHub gives up on a job after 15 minutes or more without a free Mac, and the action then asks once more. **If the job "No Mac was free" fails**, open the page of the action later and choose **Run workflow**. That adds the installer to the newest release. **If "Build and try it" fails**, something is wrong with the installer, so look at what failed first.
+GitHub gives up on a job after 15 minutes or more without a free Mac, and the action then asks once more. The whole run is then marked as failed, even if the second try works. If the job "Add it to the release" passed, all is well. **If the job "No Mac was free" fails**, open the page of the action later and choose **Run workflow**. That adds the installer to the newest release. **If "Build and try it" fails**, something is wrong with the installer, so look at what failed first.
 
 ### Rehearse a release
 
