@@ -782,7 +782,26 @@ public sealed partial class Sync(CampaignStore store, GitHubAccount? account = n
 
     internal static string Must(Reply r) => r.Code == 0 ? r.Text : throw new GitException(Reason(r));
 
-    private static readonly Lazy<string> Program = new(() => Choose(Path.Combine(AppContext.BaseDirectory, "git", "cmd", "git.exe"), "git"));
+    /// <summary>The Git that comes with the installed app: see installer/. It isn't there when the app runs from its source.</summary>
+    private static readonly string Included = Path.Combine(AppContext.BaseDirectory, "git", OperatingSystem.IsWindows() ? Path.Combine("cmd", "git.exe") : Path.Combine("bin", "git"));
+
+    private static readonly Lazy<string> Program = new(() => Choose(Included, Own()));
+
+    /// <summary>
+    /// The PC's own Git. An app that was started from its icon on a Mac doesn't know Homebrew's folders. And every Mac has a /usr/bin/git, but
+    /// without Apple's developer tools that one only opens a window that offers to install them, so it isn't even asked for its version.
+    /// </summary>
+    private static string Own()
+    {
+        if (!OperatingSystem.IsMacOS() || !File.Exists(Included)) return "git";
+        if (new[] { "/opt/homebrew/bin/git", "/usr/local/bin/git" }.FirstOrDefault(File.Exists) is { } brewed) return brewed;
+        try
+        {
+            using var asked = Process.Start(new ProcessStartInfo("/usr/bin/xcode-select", "-p") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true })!;
+            return asked.WaitForExit(TimeSpan.FromSeconds(10)) && asked.ExitCode == 0 ? "/usr/bin/git" : Included;
+        }
+        catch (System.ComponentModel.Win32Exception) { return Included; }
+    }
 
     /// <summary>
     /// The Git to use. The PC's own comes first, because campaigns that the GM cloned need the sign-in it keeps. The one that comes with
@@ -829,6 +848,13 @@ public sealed partial class Sync(CampaignStore store, GitHubAccount? account = n
             start.Environment["GIT_CONFIG_COUNT"] = "1";
             start.Environment["GIT_CONFIG_KEY_0"] = "http.https://github.com/.extraheader";
             start.Environment["GIT_CONFIG_VALUE_0"] = $"Authorization: Basic {Convert.ToBase64String(Encoding.ASCII.GetBytes($"x-access-token:{token}"))}";
+        }
+        if (Program.Value == Included && !OperatingSystem.IsWindows())
+        {
+            // This Git was built for another folder, and has to be told where its own parts are.
+            var git = Path.Combine(AppContext.BaseDirectory, "git");
+            start.Environment["GIT_EXEC_PATH"] = Path.Combine(git, "libexec", "git-core");
+            start.Environment["GIT_TEMPLATE_DIR"] = Path.Combine(git, "share", "git-core", "templates");
         }
         if (args[0] == "status") start.Environment["GIT_OPTIONAL_LOCKS"] = "0";
 

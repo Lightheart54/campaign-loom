@@ -14,7 +14,8 @@ public enum ClaudeState { Missing, Old, SignedOut, Ready, Trouble }
 /// </summary>
 public sealed class ClaudeSetup
 {
-    public const string InstallCommand = "irm https://claude.ai/install.ps1 | iex";
+    /// <summary>Anthropic's own installer, for PowerShell on Windows and for the Terminal on a Mac.</summary>
+    public static readonly string InstallCommand = OperatingSystem.IsWindows() ? "irm https://claude.ai/install.ps1 | iex" : "curl -fsSL https://claude.ai/install.sh | bash";
 
     /// <summary>The first one that knows all of "auth login --console". One from before 2.1.41 doesn't know "auth" at all: it takes those words for a message to Claude, and answers it at the GM's cost.</summary>
     private static readonly Version Oldest = new(2, 1, 79);
@@ -94,7 +95,9 @@ public sealed class ClaudeSetup
             // What Windows keeps in WindowsApps only opens an app from its store.
             .Where(p => Path.IsPathFullyQualified(p) && !p.Contains(@"\WindowsApps", StringComparison.OrdinalIgnoreCase))
             .Prepend(Path.Combine(home, ".local", "bin"))
-            .Append(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WinGet", "Links")).ToList();
+            // An app that was started from its icon on a Mac isn't told about Homebrew's folders.
+            .Concat(OperatingSystem.IsWindows() ? [Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "WinGet", "Links")]
+                : OperatingSystem.IsMacOS() ? ["/opt/homebrew/bin", "/usr/local/bin"] : []).ToList();
     }
 
     /// <summary>How to start Claude Code without a window.</summary>
@@ -152,18 +155,49 @@ public sealed class ClaudeSetup
     }
 
     /// <summary>True if the app can open a window for the installer and the sign-in. Elsewhere the GM is shown the commands.</summary>
-    public static bool HasWindows => OperatingSystem.IsWindows();
+    public static bool HasWindows => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
 
     /// <summary>Opens a window that runs Anthropic's own installer. It can end the PowerShell it runs in, so it gets one of its own.</summary>
-    public static bool Install() => Window($"powershell -NoProfile -ExecutionPolicy Bypass -Command '{InstallCommand}'; {Stay}");
+    public static bool Install() => OperatingSystem.IsMacOS() ? Terminal(InstallCommand) : Window($"powershell -NoProfile -ExecutionPolicy Bypass -Command '{InstallCommand}'; {Stay}");
 
     /// <summary>Opens a window where Claude Code signs the GM in, in their browser.</summary>
-    public bool SignIn(bool console) => Program is { } p && Window($"{SignInCommand(p, console)}; {Stay}");
+    public bool SignIn(bool console) => Program is { } p && (OperatingSystem.IsMacOS() ? Terminal(SignInCommand(p, console, powershell: false)) : Window($"{SignInCommand(p, console)}; {Stay}"));
 
-    public static string SignInCommand(string program, bool console) => $"& '{program.Replace("'", "''")}' auth login{(console ? " --console" : "")}";
+    public static string SignInCommand(string program, bool console, bool powershell = true) =>
+        (powershell ? $"& '{program.Replace("'", "''")}'" : $"'{program.Replace("'", @"'\''")}'") + $" auth login{(console ? " --console" : "")}";
 
     /// <summary>The window closes when the command has worked, and otherwise stays so the GM can read why it hasn't.</summary>
     private const string Stay = "if ($LASTEXITCODE) { Read-Host 'That did not work. Press Enter to close this window' }";
+
+    /// <summary>
+    /// Runs a command in the Mac's Terminal. It opens a .command file by itself, while telling it what to run would need the GM's
+    /// permission first. The window stays open afterwards, so the last line says what to do with it.
+    /// </summary>
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
+    private static bool Terminal(string command)
+    {
+        var file = Path.Combine(Path.GetTempPath(), $"campaign-loom-{Guid.NewGuid():N}.command");
+        try
+        {
+            using (var made = new FileStream(file, new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute }))
+                made.Write(System.Text.Encoding.UTF8.GetBytes(TerminalScript(command)));
+            using var open = Process.Start("/usr/bin/open", [file]);
+            open.WaitForExit();
+            return open.ExitCode == 0;
+        }
+        catch (Exception e) when (e is Win32Exception or IOException or UnauthorizedAccessException or PlatformNotSupportedException) { return false; }
+    }
+
+    internal static string TerminalScript(string command) => $"""
+        #!/bin/bash
+        rm -f "$0"
+        cd ~
+        clear
+        set -o pipefail
+        if {command}; then echo; echo 'Done. You can close this window and go back to Campaign Loom.'
+        else echo; echo 'That did not work. The reason is above. You can close this window and try again.'; fi
+
+        """.ReplaceLineEndings("\n");
 
     private static bool Window(string script)
     {

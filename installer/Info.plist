@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- What macOS has to know about the app. installer/build-mac.sh puts the version in. -->
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key><string>Campaign Loom</string>
+    <key>CFBundleDisplayName</key><string>Campaign Loom</string>
+    <!-- This has to stay the same for ever, like the package name. -->
+    <key>CFBundleIdentifier</key><string>net.campaignloom.app</string>
+    <key>CFBundleExecutable</key><string>CampaignLoom</string>
+    <key>CFBundleIconFile</key><string>campaign-loom.icns</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>CFBundleShortVersionString</key><string>VERSION</string>
+    <key>CFBundleVersion</key><string>VERSION</string>
+    <!-- The oldest macOS that .NET 10 supports. -->
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.role-playing-games</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <!-- No icon in the Dock while it runs, because the app's window is the browser. Without this the icon would bounce for a while and then say that the app doesn't respond. -->
+    <key>LSUIElement</key><true/>
+</dict>
+</plist>

@@ -130,7 +130,7 @@
     private async Task Wait(bool install, bool opened)
     {
         waiting?.Cancel();
-        if (!opened) { problem = "Windows couldn't open the window for that. Try again, or restart your PC first."; return; }
+        if (!opened) { problem = "The window for that couldn't be opened. Try again, or restart your PC first."; return; }
         // Asking for it is choosing it, also once Claude Code is found.
         Try(() => Setup.Use(true));
         installing = install;

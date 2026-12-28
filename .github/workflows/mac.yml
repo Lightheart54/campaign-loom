@@ -1,0 +1,99 @@
+# Builds the Mac installers on Macs from GitHub, installs them there and tries them out. It publishes nothing: the installers
+# are under "Artifacts" on the page of each run, for whoever makes the release.
+name: Mac installer
+
+on:
+  pull_request:
+    paths: [app/**, defaults/**, installer/**, tests/**, dotnet-tools.json, .github/workflows/mac.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: Lightheart54/campaign-loom-example
+          path: library/campaign-loom-example
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test tests
+
+  installer:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { chip: arm64, mac: macos-26 }
+          - { chip: x64, mac: macos-26-intel }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: installer/build-mac.sh ${{ matrix.chip }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: CampaignLoom-mac-${{ matrix.chip }}
+          path: installer/output
+          if-no-files-found: error
+      - name: Get a browser to try it with
+        run: |
+          mkdir "$RUNNER_TEMP/try" && cd "$RUNNER_TEMP/try"
+          cp "$GITHUB_WORKSPACE/installer/try-mac.mjs" .
+          npm install --silent playwright && npx playwright install webkit
+      - name: Make this Mac like one without developer tools
+        run: |
+          for made in /opt/homebrew/bin/git /usr/local/bin/git /Library/Developer/CommandLineTools /Applications/Xcode*.app; do
+            if [ -e "$made" ] || [ -L "$made" ]; then sudo mv "$made" "$made.away"; fi
+          done
+          sudo xcode-select --reset || true
+          if xcode-select -p; then echo '::error::This Mac still has developer tools, so the included Git would not be tried.'; exit 1; fi
+      - name: Install it
+        run: |
+          sudo installer -pkg installer/output/*.pkg -target /
+          ls -la /Applications | grep -i campaign
+          du -sh "/Applications/Campaign Loom.app"
+      - name: Try it
+        run: |
+          app='/Applications/Campaign Loom.app'
+          answers() { for _ in $(seq 60); do curl -fs http://localhost:5210/run && echo && return; sleep 1; done; echo '::error::The app does not answer.'; return 1; }
+          copies() { pgrep -f 'Campaign Loom.app/Contents/MacOS/CampaignLoom' | wc -l | tr -d ' '; }
+          mkdir -p pictures
+          # The installer may have started it already.
+          open "$app"
+          first=$(answers)
+          sleep 5
+          # Clicking the icon again shows the same copy, and doesn't start a second one.
+          open "$app"
+          sleep 8
+          second=$(answers)
+          screencapture -x pictures/desktop.png || true
+          echo "$first / $second, $(copies) running"
+          test "$first" = "$second"
+          test "$(copies)" = 1
+          node "$RUNNER_TEMP/try/try-mac.mjs" "$PWD/pictures"
+          sleep 5
+          test "$(copies)" = 0
+          # Its icon starts it again after it was quit, and the campaign is still there.
+          open "$app"
+          answers
+          ls -la "$HOME/Campaign Loom" "$HOME/Library/Application Support/CampaignLoom" "$HOME/.aspnet/DataProtection-Keys"
+          test -n "$(ls "$HOME/Campaign Loom")"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-${{ matrix.chip }}
+          path: pictures
