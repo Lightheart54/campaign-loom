@@ -24,7 +24,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
+        # Not macos-latest: GitHub often has none of those Macs free, and cancels the job after 15 minutes.
+        os: [windows-latest, ubuntu-latest, macos-26-intel]
     steps:
       - uses: actions/checkout@v7
       # Without the example campaign, the tests that use it are skipped.
@@ -35,4 +36,5 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
-      - run: dotnet test tests
+      # Names each test as it finishes. One that takes over 3 minutes is stopped, and named at the end of the log.
+      - run: dotnet test tests --logger "console;verbosity=normal" --blame-hang-timeout 3m --blame-hang-dump-type none

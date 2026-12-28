@@ -34,6 +34,17 @@ jobs:
           [[ $new =~ ^v[0-9.]+$ && $old =~ ^v[0-9.]+$ ]]
           echo "The page says $old, and the newest release is $new."
           sed -i "s:/$old\([/\"]\):/$new\1:g; s:ersion ${old#v}\([.,]\):ersion ${new#v}\1:g" site/index.html
+      # The installer for Apple chips can come later than the release: see apple-chip.yml. Until then the page says so.
+      - name: Offer only what the release has
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          new=$(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName')
+          has=without; other=with
+          if gh release view "$new" --json assets --jq '.assets[].name' | grep -qx CampaignLoom-osx-arm64-Setup.pkg; then has=with; other=without; fi
+          echo "$new is $has the installer for Apple chips."
+          sed -i "/<!-- $other-apple-chip -->/d; /<!-- $has-apple-chip -->/ { s/<!-- $has-apple-chip -->//; s/<p hidden /<p /; }" site/index.html
+          if [ $has = without ] && grep -q osx-arm64 site/index.html; then echo '::error::The page still offers the installer for Apple chips.'; exit 1; fi
       - name: Check that the download works
         run: |
           links=$(grep -o 'https://[^"]*/releases/download/[^"]*' site/index.html | sort -u)
