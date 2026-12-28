@@ -188,7 +188,8 @@
 
     private bool Save()
     {
-        problem = Store.SaveTopics(Campaign) ? null : "The folders weren't saved, because topics.md couldn't be read. Fix that file first.";
+        try { problem = Store.SaveTopics(Campaign) ? null : "The folders weren't saved, because topics.md couldn't be read. Fix that file first."; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException) { problem = $"Not saved: {e.Message}"; }
         return problem is null;
     }
 }

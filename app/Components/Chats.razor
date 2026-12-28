@@ -1,6 +1,6 @@
 @* The conversations beside a page. The first one is always there, and each remembers what the GM let it see. *@
 @inject IJSRuntime Js
-@inject CampaignStore Store
+@inject Saver Saver
 @inject NavigationManager Nav
 <ChatPanel @key="current" @ref="panel" Campaign="Campaign" Thread="Thread" Conversation="@current" Step="@Step" Brief="Brief"
     Intro="@Intro"
@@ -85,7 +85,7 @@
     private void Keep(ChatLog chat)
     {
         var made = Brainstorms.From(Campaign, chat, Page.Key);
-        Store.Save(Campaign, made);
+        if (!Saver.Save(Campaign, made)) return;
         // It goes on seeing what this chat could see.
         new ChatLog { Picks = chat.Picks }.Save(Campaign.Folder, Brainstorms.Log(made));
         Nav.NavigateTo(made.Url(Campaign));

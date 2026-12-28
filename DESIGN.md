@@ -30,6 +30,7 @@ Rules:
 1. Only the GM makes something canon. The debrief is where play is recorded, and it clears the early flag. Canon marked
    before play stays flagged and can be changed. Nothing Claude proposes becomes canon by itself.
 2. Changing canon that play established is a retcon: the old fact is retired and linked to its replacement.
+   Rules 1 and 2 are kept by the code that saves, not only by the screens: `CampaignStore.Save` refuses to make something canon that happened in play, or to take that back, unless a debrief decided it.
 3. Being said is different from being true. If an NPC lies, it is canon that they said it. Whether
    it is true is a separate fact with its own state.
 4. `known_by` records who knows a fact: only the GM, chosen characters, or all the players. A secret can be prepped, or canon and still
@@ -419,6 +420,18 @@ Asked for by the GM on 2026-12-27: control over the app's colors, and a color fo
 - **Text stays readable.** A text color, or a page's color, that would be too close to its background is shown lighter or darker,
   to at least 4.5 to 1. The color the GM picked is what is saved. If the backgrounds are so far apart that nothing can
   be read on all of them, the Colors page says so.
+
+## Saving a page
+
+Built on 2026-12-28. Two tabs, a sync, Obsidian or another program can change a file while a page is open.
+
+- **A save never overwrites a newer file.** The app remembers what each file said when it was read. If the file says something else by the time of saving, nothing is
+  written, every open page reads the files again, and the GM is told to make the change again.
+- A change to several files is checked as a whole first. So a debrief is never saved by halves because one file was newer.
+- Only what was changed on the page is written. A newer version of anything else doesn't stand in the way.
+- What the GM types or taps during a session is applied to the session as it is in the files at that moment (`SessionPage.Change`), so it is hardly ever refused.
+- Screens save with `Saver`, which shows a problem at the top of the page, or with `CampaignStore` if they have a better place to say it. Notes keep their own way: see "Links and notes".
+- It isn't a lock. Another program that writes in the same instant can still win.
 
 ## Saving and syncing
 
