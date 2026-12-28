@@ -2,7 +2,7 @@
 @implements IAsyncDisposable
 @inject CampaignStore Store
 @inject IJSRuntime Js
-@inject ClaudeSetup Setup
+@inject ChosenAi Ai
 @inject ThemeStore Tints
 @inject NavigationManager Nav
 
@@ -101,7 +101,7 @@
                     @* What play established is listed under its session too, and that one is opened. *@
                     <div class="@($"became-card {e.State}")" id="@(e.State is null || e.Settled ? null : e.Name)" @key="e.Id">
                         <div><StateChip State="@e.State" Solid="true" /><Rich Small="true" Class="became-text" Campaign="Campaign" Text="@e.Text" From="Page" /></div>
-                        <div><span>@(e.State == FactState.Retired ? Setup.On ? "Dropped since. Claude sees neither version." : "Dropped since." : e.Early ? "Replaces the crossed-out text. It hasn't come up in play yet." : Setup.On ? "Replaces the crossed-out text. Claude uses this version only." : "Replaces the crossed-out text.")</span>
+                        <div><span>@(e.State == FactState.Retired ? Ai.On ? "Dropped since. Claude sees neither version." : "Dropped since." : e.Early ? "Replaces the crossed-out text. It hasn't come up in play yet." : Ai.On ? "Replaces the crossed-out text. Claude uses this version only." : "Replaces the crossed-out text.")</span>
                             <MudButton Href="@Urls.EntryUrl(Campaign, e, Page)" Variant="Variant.Filled" DropShadow="false" Class="open">Open @Short(e.State)</MudButton></div>
                     </div>
                 }
@@ -134,7 +134,7 @@
             <div>
                 <button type="button" class="link" data-draw="true">Draw</button>
                 <Btn ButtonType="ButtonType.Submit">Add as a note</Btn>
-                @if (Setup.On) { <MainBtn Disabled="@Asking" OnClick="Ask">✦ Ask Claude</MainBtn> }
+                @if (Ai.On) { <MainBtn Disabled="@Asking" OnClick="Ask">✦ Ask Claude</MainBtn> }
             </div>
         </form>
     }

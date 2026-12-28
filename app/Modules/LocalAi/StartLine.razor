@@ -1,0 +1,2 @@
+@inject LocalAiSetup Setup
+<p class="quiet">@(Setup.Ready ? $"{Setup.Model} on this PC answers instead of Claude." : "Local AI isn't set up yet.") <a href="@LocalAiPage.Address">@(Setup.Ready ? "Local AI settings" : "Set up local AI")</a></p>

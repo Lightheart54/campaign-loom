@@ -1,0 +1,30 @@
+{
+  "type": "object",
+  "properties": {
+    "answer": {
+      "type": "string"
+    },
+    "block": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "thread": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "thread",
+          "reason"
+        ]
+      }
+    }
+  },
+  "required": [
+    "answer",
+    "block"
+  ]
+}

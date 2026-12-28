@@ -21,6 +21,11 @@ public sealed record ChatQuestion(string Instructions, string Brief, string Text
     /// <summary>What was said before this, as the app kept it.</summary>
     public IReadOnlyList<ChatMessage> Before { get; init; } = [];
     public ChatKept? Kept { get; init; }
+    /// <summary>
+    /// For an AI that can be held to a form: a JSON schema for all of it, with "answer" for what the GM reads and "block" for what
+    /// the block after it holds. Some versions of Ollama sort the names, and the GM can only read along if the answer comes first. Null if there is no block.
+    /// </summary>
+    public string? Form { get; init; }
     /// <summary>The campaign's folder.</summary>
     public string Folder { get; init; } = "";
 }
@@ -44,7 +49,8 @@ public sealed class Assistant(IChatProvider provider, IWebHostEnvironment env)
         ChatKept? kept = null, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancel = default)
     {
         var instructions = await File.ReadAllTextAsync(Path.Combine(env.ContentRootPath, "Steps", step + ".md"), cancel);
-        await foreach (var e in provider.Send(new(instructions, brief, text) { Step = step, Before = before ?? [], Kept = kept, Folder = c.Folder }, cancel)) yield return e;
+        var form = Path.Combine(env.ContentRootPath, "Steps", step + ".json");
+        await foreach (var e in provider.Send(new(instructions, brief, text) { Step = step, Form = File.Exists(form) ? await File.ReadAllTextAsync(form, cancel) : null, Before = before ?? [], Kept = kept, Folder = c.Folder }, cancel)) yield return e;
     }
 
     /// <summary>One question outside any conversation. Gives the whole answer, or what went wrong. Both are null if it was stopped.</summary>

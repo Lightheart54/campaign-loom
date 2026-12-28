@@ -1,6 +1,6 @@
 @page "/c/{Slug}/{SessionId}/prep"
 @inherits SessionPage
-@inject ClaudeSetup Setup
+@inject ChosenAi Ai
 
 @if (campaign is null || session is null)
 {
@@ -10,7 +10,7 @@
 <SessionSheet Campaign="campaign" Session="session" Current="prep" Entry="@Entry" Brief="() => SessionBrief.Prep(campaign, session)"
     Intro="Claude can draft scenes from your concept. Each one waits here until you use it." StartLabel="Draft the scenes" StartPrompt="Draft the scenes for this session."
     Placeholder="Ask about a scene" Added="The scenes are drafted for you to check." OnProposal="AddDrafts">
-    <p class="quiet">What you put here is what you see at the table. @(!Setup.On || session.Concept is { Approved: true } ? "" : "Claude drafts better once the concept is approved.")</p>
+    <p class="quiet">What you put here is what you see at the table. @(!Ai.On || session.Concept is { Approved: true } ? "" : "Claude drafts better once the concept is approved.")</p>
 
     @foreach (var s in session.SuggestedScenes)
     {

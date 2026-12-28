@@ -1,6 +1,6 @@
 @page "/c/{Slug}/{SessionId}/concept"
 @inherits SessionPage
-@inject ClaudeSetup Setup
+@inject ChosenAi Ai
 
 @if (campaign is null || session is null)
 {
@@ -36,7 +36,7 @@
             <TextArea Class="field" Label="Summary" Lines="5" Value="@C.Summary" ValueChanged="@(e => Edit(c => c.Summary = Text(e)))" />
 
             <h2>What it adds</h2>
-            @if (C.Pieces.Count == 0) { <p class="quiet">@(Setup.On ? "Nothing yet. Ask Claude for a draft, or add your own." : "Nothing yet. Add what this session brings into the world.")</p> }
+            @if (C.Pieces.Count == 0) { <p class="quiet">@(Ai.On ? "Nothing yet. Ask Claude for a draft, or add your own." : "Nothing yet. Add what this session brings into the world.")</p> }
             @foreach (var p in C.Pieces)
             {
                 var locked = Planner.IsLocked(campaign, p);
