@@ -225,9 +225,9 @@ It has no icon in the Dock while it runs, because its window is your browser. To
 
 ## Build the Mac installers
 
-The [Mac installer](https://github.com/Lightheart54/campaign-loom/actions/workflows/mac.yml) workflow builds both on GitHub's Macs, installs them there and tries them, so you don't need a Mac. It runs for every pull request that changes the app, and with **Run workflow**. The installers are under **Artifacts** on the page of the run.
+GitHub builds them for every pull request that changes the app, so you don't need a Mac. They are under **Artifacts** on the page of each [Release](https://github.com/Lightheart54/campaign-loom/actions/workflows/release.yml) run.
 
-On a Mac with .NET 10, this does the same for Apple chips. Use `x64` for Intel:
+On a Mac with .NET 10, this makes the one for Apple chips. Use `x64` for Intel:
 
 ```bash
 installer/build-mac.sh arm64
@@ -235,25 +235,17 @@ installer/build-mac.sh arm64
 
 ## Make a release
 
-1. Raise `Version` in `app/CampaignLoom.csproj`, and merge that. The steps below use 0.2.0.
-2. Get the newest `main` of the app, and of the example in `library/campaign-loom-example`. Run the tests. None of them may be skipped.
-3. Tag the example. **Try the example** in the new version downloads this tag:
+1. Raise `Version` in `app/CampaignLoom.csproj`, say what is new in `installer/notes/`, in a file named after the version, such as `0.2.1.md`, and merge that.
+2. If the example has changed since its last tag, [tag it](https://github.com/Lightheart54/campaign-loom-example/releases/new) with the same version, such as `v0.2.1`. **Try the example** in the new version downloads that tag.
+3. Open [Release](https://github.com/Lightheart54/campaign-loom/actions/workflows/release.yml) on GitHub, choose **Run workflow** and then the green button, with the branch `main`.
 
-   ```powershell
-   git -C library/campaign-loom-example tag -a v0.2.0 -m "For Campaign Loom 0.2.0"
-   ```
+GitHub then runs all the tests, builds the installers for Windows and Mac, and installs and tries each one. If all of that works, it publishes them as a pre-release with your notes, and updates the landing page. If anything fails, nothing is published, and you can run it again. It also stops if that version is already released, if its notes are missing, or if the example needs a tag.
 
-   ```powershell
-   git -C library/campaign-loom-example push origin v0.2.0
-   ```
-
-4. Build the installer, install it, and choose **Try the example**.
-5. On GitHub, [draft a new release](https://github.com/Lightheart54/campaign-loom/releases/new) with the tag `v0.2.0`, on the commit you built. Attach the Setup file, the `.nupkg` file and `releases.win-x64.json` from `installer/output`. For Macs, choose **Run workflow** on the [Mac installer](https://github.com/Lightheart54/campaign-loom/actions/workflows/mac.yml) page for the same commit, unzip the two **CampaignLoom-mac** artifacts and attach the files in them. Then publish it.
-6. In `site/index.html`, change the version and the download links, and merge that. This puts the new version on the landing page.
+A pull request that changes the app does all of this except publishing. The page of its run shows the notes and files a release would have.
 
 ## Change the landing page
 
-[campaignloom.net](https://campaignloom.net) is the `site/` folder. Open `site/index.html` in a browser to see it. Merging a change to `main` publishes it, unless its download link doesn't work. The page is kept out of search engines during the early test: remove its `robots` line for the public release.
+[campaignloom.net](https://campaignloom.net) is the `site/` folder. Open `site/index.html` in a browser to see it. Merging a change to `main` publishes it, unless a download link doesn't work. The version on it is filled in from the newest release. The page is kept out of search engines during the early test: remove its `robots` line for the public release.
 
 ## Run the tests
 
@@ -261,7 +253,7 @@ installer/build-mac.sh arm64
 dotnet test tests
 ```
 
-GitHub also runs them for every pull request, on Windows and Linux.
+GitHub also runs them for every pull request, on Windows, Linux and Mac.
 
 Three of them use the example campaign, and are skipped when it isn't in `library/campaign-loom-example`.
 

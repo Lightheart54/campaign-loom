@@ -1,8 +1,9 @@
-// Uses the installed app in WebKit, which is what Safari is made of. The workflow "Mac installer" runs it on a clean Mac.
-import { webkit } from 'playwright';
+// Uses the installed app in a browser: node try.mjs webkit PICTURES. The workflow "Release" runs it on a clean Mac, where WebKit stands
+// for Safari, and on a clean Windows PC, where Chromium stands for Edge and Chrome. It makes a campaign, so don't run it on your own PC.
+import * as playwright from 'playwright';
 
-const [pictures, address = 'http://localhost:5210'] = process.argv.slice(2);
-const browser = await webkit.launch();
+const [kind, pictures, address = 'http://localhost:5210'] = process.argv.slice(2);
+const browser = await playwright[kind].launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 860 } });
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));

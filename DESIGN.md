@@ -507,12 +507,11 @@ Asked for by the GM on 2026-12-27. A GM gets one file, `CampaignLoom-win-x64-Set
 
 ### On a Mac
 
-Asked for by the GM on 2026-12-28, for invited testers with Macs. It is the same app, and a campaign moves between a Mac and a PC through GitHub or a saved copy.
+Asked for by the GM on 2026-12-27, for invited testers with Macs. It is the same app, and a campaign moves between a Mac and a PC through GitHub or a saved copy.
 
 - **There are two installers**, `CampaignLoom-osx-arm64-Setup.pkg` for Apple's chips and `CampaignLoom-osx-x64-Setup.pkg` for Intel. Velopack makes them with `installer/build-mac.sh`.
   The channels `osx-arm64` and `osx-x64`, and `net.campaignloom.app` in `installer/Info.plist`, can't change once anyone has the app.
-- **GitHub's Macs build and try them** (`.github/workflows/mac.yml`), because an installer for Macs can only be made on one. The run installs the app on a Mac without Git
-  or .NET, starts it twice, makes the example campaign in WebKit, quits, and starts it again. It also runs all tests on a Mac.
+- **GitHub's Macs build and try them**, because an installer for Macs can only be made on one: see "Releases".
 - **It is an installer and not a zip**, because macOS marks what was in a downloaded zip as untrusted, down to each file. What an installer puts in place isn't marked, so a GM allows one thing once.
 - The installers aren't signed. macOS blocks them until the GM chooses **Open Anyway** in System Settings. An Apple developer account would take that away: `--signAppIdentity`,
   `--signInstallIdentity` and `--notaryProfile` after the build command.
@@ -532,6 +531,17 @@ Asked for by the GM on 2026-12-27: the example is tagged for each release too, s
 - So the example's `main` can move to a new format or use new things together with the app. Installed versions keep the example they were made with.
 - **Tag the example before the app is published**, and never move or delete a tag that an installed app uses. To correct the example for an older app, release a new version of the app.
 
+Asked for by the GM on 2026-12-27: a GitHub action makes the release, `.github/workflows/release.yml`.
+
+- **The GM starts it by hand, and it goes all the way**: tests on three systems, the installers, a try of each one, the release and the landing page. It isn't started by a merge,
+  because a release can't be taken back once testers have it.
+- **Every installer is installed and used before it is published**, on a clean Windows PC and Macs of both kinds, with no other Git in reach. `installer/try.mjs` makes the example campaign in a
+  browser. The run also starts the app twice, quits it and starts it again.
+- What no run can try: the warnings about an unsigned installer, and signing in to Claude or GitHub.
+- The notes are `installer/notes/<version>.md` and then `every-release.md`, so they are reviewed in a pull request. It publishes a pre-release while this is an early test.
+- It uses only the access GitHub gives each run, so there is no secret to keep. That access can't tag the example, which is in another repository. So the run stops if the example has changed and has no tag that fits.
+- A pull request does the same without publishing, so a change that breaks a release shows before it is merged.
+
 ### The landing page
 
 Asked for by the GM on 2026-12-27: campaignloom.net is where a GM who isn't a developer finds the app. It is plain HTML in `site/`, on GitHub Pages.
@@ -541,6 +551,7 @@ Asked for by the GM on 2026-12-27: campaignloom.net is where a GM who isn't a de
 - Its pictures and names are only from the example campaign, never from a real one.
 - It loads nothing from other sites, and has no scripts, cookies or visitor counting. The fonts are in `site/fonts`.
 - `.github/workflows/site.yml` publishes it, and stops if the download link doesn't work. So a version on the page is always one that a GM can get.
+  It fills in the newest release, so the version in `site/index.html` itself can be older.
 
 ### Starting
 
