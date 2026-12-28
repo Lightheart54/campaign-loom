@@ -1,0 +1,9 @@
+@inject GitHubAccount Account
+@* On the page that deletes a campaign: how to get everything on GitHub first, or how to get it back afterwards. *@
+@if (Copy is { Safe: false } && Campaign.Closed is null) { <MainBtn Href="@GitHubUrls.Sync(Campaign)">@(Copy.OnlyHere ? "Put it on GitHub first" : "Sync it first")</MainBtn> }
+else if (Copy is { Safe: true, UsesAccount: false } && Account.Available) { <p class="quiet">To import it, <a href="@Account.InstallPage" target="_blank" rel="noopener">let Campaign Loom use its repository</a> if it can't yet.</p> }
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter] public IPage? Page { get; set; }
+    [CascadingParameter] public LocalCopy? Copy { get; set; }
+}

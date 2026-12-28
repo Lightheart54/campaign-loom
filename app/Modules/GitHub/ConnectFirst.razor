@@ -1,0 +1,13 @@
+@inject GitHubAccount Account
+@implements IDisposable
+@* Below the form for a new campaign, until an account is connected. *@
+@if (Account.Login is null)
+{
+    <p class="quiet">It is saved on this PC only. You can put it on GitHub later@(Account.Available ? ", or connect GitHub now to keep a private copy there" : null).</p>
+    <ConnectGitHub />
+}
+@code {
+    protected override void OnInitialized() => Account.Changed += Refresh;
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() => Account.Changed -= Refresh;
+}

@@ -2,11 +2,11 @@ using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using CampaignLoom.Campaigns;
-using CampaignLoom.GitHub;
+using CampaignLoom.Modules.GitHub;
 using Microsoft.AspNetCore.DataProtection;
 using Xunit;
 
-namespace CampaignLoom.Tests;
+namespace CampaignLoom.Tests.Modules.GitHub;
 
 /// <summary>A stand-in answers for GitHub, so nothing here is sent anywhere.</summary>
 public sealed class GitHubAccountTests : IDisposable
@@ -214,17 +214,17 @@ public sealed class GitHubAccountTests : IDisposable
     {
         var account = await SignedIn();
         using var store = new CampaignStore(Path.Combine(root, "library"));
-        var sync = new Sync(store, account);
-        var c = store.Load(new NewCampaigns(store, sync, Path.Combine(root, "library"), "nowhere").Create("Next", false).Slug!)!;
+        var (saves, sync) = Together.With(store, account);
+        var c = store.Load(new NewCampaigns(store, saves, Path.Combine(root, "library"), "nowhere").Create("Next", false).Slug!)!;
         var (empty, used) = (Path.Combine(root, "empty.git"), Path.Combine(root, "used.git"));
-        foreach (var r in new[] { empty, used }) Assert.Equal(0, Sync.Git(c, "init", "--quiet", "--bare", "-b", "main", r).Code);
-        Assert.Equal(0, Sync.Git(c, "push", "--quiet", used, "main").Code);
+        foreach (var r in new[] { empty, used }) Assert.Equal(0, Saves.Git(c, "init", "--quiet", "--bare", "-b", "main", r).Code);
+        Assert.Equal(0, Saves.Git(c, "push", "--quiet", used, "main").Code);
 
         Assert.Contains("isn't empty", sync.Connect(c, used));
-        Assert.True(sync.Last(c) is null or { OnlyHere: true });
+        Assert.True(saves.Last(c) is null or { OnlyHere: true });
         Assert.Null(sync.Connect(c, empty));
-        Assert.Contains("refs/heads/main", Sync.Git(c, "ls-remote", empty).Text);
-        Assert.True(sync.Last(c) is { OnlyHere: false, UsesAccount: true, Waiting: 0 });
+        Assert.Contains("refs/heads/main", Saves.Git(c, "ls-remote", empty).Text);
+        Assert.True(saves.Last(c) is { OnlyHere: false, UsesAccount: true, Waiting: 0 });
         Assert.NotNull(sync.Connect(c, used));
 
         // The sign-in goes to GitHub and nowhere else, and isn't left in the campaign's own settings.
@@ -235,11 +235,11 @@ public sealed class GitHubAccountTests : IDisposable
         Assert.DoesNotContain("extraheader", File.ReadAllText(Path.Combine(c.Folder, ".git", "config")));
 
         await account.Disconnect();
-        Assert.Contains("Connect GitHub first", sync.Look(c, true));
+        Assert.Contains("Connect GitHub first", saves.Look(c, true));
         Assert.Contains("Connect GitHub first", sync.Run(c).Problem);
         // A campaign that doesn't use it never gets it.
-        Sync.Git(c, "config", "--unset", "gmstudio.signin");
-        Assert.Null(sync.Look(c, true));
+        Saves.Git(c, "config", "--unset", "gmstudio.signin");
+        Assert.Null(saves.Look(c, true));
     }
 
     private static string Listed(string name) =>
@@ -280,42 +280,43 @@ public sealed class GitHubAccountTests : IDisposable
         var account = await SignedIn();
         var library = Path.Combine(root, "library");
         using var store = new CampaignStore(library);
-        var sync = new Sync(store, account);
-        var maker = new NewCampaigns(store, sync, library, "nowhere");
+        var (saves, sync) = Together.With(store, account);
+        var maker = new NewCampaigns(store, saves, library, "nowhere");
+        var imports = new Imports(store, maker, sync);
         var c = store.Load(maker.Create("Winter Vale", false).Slug!)!;
         var online = Path.Combine(root, "online.git");
-        Assert.Equal(0, Sync.Git(c, "init", "--quiet", "--bare", "-b", "main", online).Code);
+        Assert.Equal(0, Saves.Git(c, "init", "--quiet", "--bare", "-b", "main", online).Code);
         Assert.Null(sync.Connect(c, online));
-        var first = Sync.Git(c, "rev-parse", "HEAD").Text;
+        var first = Saves.Git(c, "rev-parse", "HEAD").Text;
 
         // The folder's name is taken by another campaign, so this one gets the next.
-        var made = maker.Import(new("gm/winter-vale", "Winter Vale", online, "main"));
+        var made = imports.Import(new("gm/winter-vale", "Winter Vale", online, "main"));
         Assert.Equal(("winter-vale-2", null), (made.Slug, made.Problem));
         var copy = store.Load("winter-vale-2")!;
         Assert.Equal("Winter Vale", copy.Name);
-        Assert.Equal(first, Sync.Git(copy, "rev-parse", "HEAD").Text);
+        Assert.Equal(first, Saves.Git(copy, "rev-parse", "HEAD").Text);
         File.WriteAllText(Path.Combine(copy.Folder, "campaign.md"), "# Winter Vale\n\nMore.\n");
         Assert.Equal((null, 1), (sync.Run(copy).Problem, sync.Run(c).Received));
-        Assert.True(sync.Last(copy) is { OnlyHere: false, UsesAccount: true, Waiting: 0 });
-        Assert.True(sync.Weigh(copy).Safe);
+        Assert.True(saves.Last(copy) is { OnlyHere: false, UsesAccount: true, Waiting: 0 });
+        Assert.True(saves.Weigh(copy).Safe);
 
         // One that this app is too old for isn't brought in either.
         var known = File.ReadAllText(Path.Combine(copy.Folder, "campaign.md"));
         File.WriteAllText(Path.Combine(copy.Folder, "campaign.md"), $"---\nformat: {CampaignStore.Format + 1}\n---\n# Winter Vale\n");
         Assert.Null(sync.Run(copy).Problem);
-        Assert.Contains("newer version", maker.Import(new("gm/newer", "Newer", online, "main")).Problem);
+        Assert.Contains("newer version", imports.Import(new("gm/newer", "Newer", online, "main")).Problem);
         File.WriteAllText(Path.Combine(copy.Folder, "campaign.md"), known);
         Assert.Null(sync.Run(copy).Problem);
 
         // A repository without a campaign leaves nothing behind, and neither does one that can't be reached.
         File.Delete(Path.Combine(copy.Folder, "campaign.md"));
         Assert.Null(sync.Run(copy).Problem);
-        Assert.Contains("no campaign.md", maker.Import(new("gm/notes", "Notes", online, "main")).Problem);
-        Assert.NotNull(maker.Import(new("gm/gone", "Gone", Path.Combine(root, "gone.git"), "main")).Problem);
+        Assert.Contains("no campaign.md", imports.Import(new("gm/notes", "Notes", online, "main")).Problem);
+        Assert.NotNull(imports.Import(new("gm/gone", "Gone", Path.Combine(root, "gone.git"), "main")).Problem);
         Assert.Equal(["winter-vale", "winter-vale-2"], Directory.GetDirectories(library).Select(d => Path.GetFileName(d)).Order());
 
-        Sync.Git(c, "remote", "set-url", "origin", "git@github.com:GM/Winter-Vale.git");
-        Assert.Contains("already on this PC", maker.Import(new("gm/winter-vale", "Winter Vale", online, "main")).Problem);
+        Saves.Git(c, "remote", "set-url", "origin", "git@github.com:GM/Winter-Vale.git");
+        Assert.Contains("already on this PC", imports.Import(new("gm/winter-vale", "Winter Vale", online, "main")).Problem);
     }
 
     [Fact]

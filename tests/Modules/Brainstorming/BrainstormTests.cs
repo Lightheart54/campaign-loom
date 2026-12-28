@@ -4,7 +4,7 @@ using CampaignLoom.Modules.Brainstorming;
 using CampaignLoom.Chat;
 using Xunit;
 
-namespace CampaignLoom.Tests;
+namespace CampaignLoom.Tests.Modules.Brainstorming;
 
 public sealed class BrainstormTests : IDisposable
 {

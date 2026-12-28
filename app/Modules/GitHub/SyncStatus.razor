@@ -1,0 +1,24 @@
+@inject Saves Saves
+@implements IDisposable
+@* In the top bar: how much isn't on GitHub yet. *@
+@if (Saves.Last(Campaign) is { Blocked: null, OnlyHere: true } here)
+{
+    <a class="@($"sync {(here.Unsaved.Count > 0 ? "some" : "")}")" href="@GitHubUrls.Sync(Campaign)" title="This campaign isn't on GitHub">
+        <MudIcon Icon="@Icons.Material.Outlined.Computer" Size="Size.Small" /><span>@(here.Unsaved.Count > 0 ? $"{here.Unsaved.Count} to save" : "On this PC")</span></a>
+}
+else if (Saves.Last(Campaign) is { Blocked: null } sync)
+{
+    <a class="@($"sync {(sync.Waiting + sync.Incoming.Count > 0 ? "some" : "")}")" href="@GitHubUrls.Sync(Campaign)" title="@(sync.Incoming.Count > 0 ? "GitHub has changes that aren't here yet" : sync.Waiting > 0 ? "Changes that aren't on GitHub yet" : "Everything here is on GitHub")">
+        <MudIcon Icon="@(sync.Waiting + sync.Incoming.Count > 0 ? Icons.Material.Outlined.CloudSync : Icons.Material.Outlined.CloudDone)" Size="Size.Small" />
+        <span>@(sync.Incoming.Count > 0 ? "Sync" : sync.Waiting > 0 ? $"{sync.Waiting} to sync" : "Synced")</span></a>
+}
+else { <a class="sync" href="@GitHubUrls.Sync(Campaign)"><MudIcon Icon="@Icons.Material.Outlined.CloudQueue" Size="Size.Small" /><span>Sync</span></a> }
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter] public IPage? Page { get; set; }
+
+    protected override void OnInitialized() => Saves.Changed += Refresh;
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() => Saves.Changed -= Refresh;
+}

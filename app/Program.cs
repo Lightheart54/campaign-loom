@@ -2,7 +2,6 @@ using CampaignLoom;
 using CampaignLoom.Campaigns;
 using CampaignLoom.Chat;
 using CampaignLoom.Components;
-using CampaignLoom.GitHub;
 using CampaignLoom.Modules;
 using CampaignLoom.ServiceDefaults;
 using Microsoft.AspNetCore.DataProtection;
@@ -59,6 +58,8 @@ async Task<NextFolder?> Start(NextFolder? change)
     var standIn = places.Missing ? Directory.CreateTempSubdirectory("campaign-loom-none-").FullName : null;
     var library = standIn ?? places.Library;
     using var store = new CampaignStore(library);
+    if (copy is not null && builder.Configuration["TryAt"] is { Length: > 0 } point && !Throwaway.StartAt(store, copy.Slug, point))
+        throw new ArgumentException($"TryAt can't be {point}. See \"Trying things out\" in DESIGN.md.");
     builder.Services.AddSingleton(places);
     builder.Services.AddSingleton(store);
     builder.Services.AddScoped<Saver>();
@@ -68,13 +69,10 @@ async Task<NextFolder?> Start(NextFolder? change)
     builder.Services.AddSingleton<ClaudeCode>();
     // On Windows only this account can decrypt the sign-in. On a Mac the key is a file that only this account can read.
     builder.Services.AddDataProtection().SetApplicationName("CampaignLoom");
-    builder.Services.AddSingleton(s => new GitHubAccount(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, s.GetRequiredService<IDataProtectionProvider>(),
-        copy is null ? builder.Configuration["GitHub:ClientId"] : null, Path.Combine(settings, "github-sign-in"), appName: builder.Configuration["GitHub:AppName"],
-        // Where the sign-in was while the app was called Fractal Stories, and GM Studio before that.
-        old: copy is null ? [Path.Combine(data, "FractalStories", "github-sign-in"), Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GmStudio", "github-sign-in")] : null));
-    builder.Services.AddSingleton<Sync>();
+    foreach (var m in Module.All) m.Register(builder.Services, new(settings, Throwaway: copy is not null, builder.Configuration));
+    builder.Services.AddSingleton(s => new Saves(store, () => s.GetRequiredService<Features>().Using(s.GetServices<IElsewhere>())));
     builder.Services.AddSingleton<Copies>();
-    builder.Services.AddSingleton(s => new NewCampaigns(s.GetRequiredService<CampaignStore>(), s.GetRequiredService<Sync>(), library,
+    builder.Services.AddSingleton(s => new NewCampaigns(s.GetRequiredService<CampaignStore>(), s.GetRequiredService<Saves>(), library,
         builder.Configuration["ExampleCampaign"]!, available: copy is null && !places.Missing));
 
     var app = builder.Build();
@@ -96,13 +94,13 @@ async Task<NextFolder?> Start(NextFolder? change)
     // When the app starts over, the page that asked for it is still open.
     if (starting && launch.Desktop) app.Lifetime.ApplicationStarted.Register(() => Launch.OpenBrowser(address));
     app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
-    var (sync, campaigns) = (app.Services.GetRequiredService<Sync>(), app.Services.GetRequiredService<NewCampaigns>());
+    var (saves, campaigns) = (app.Services.GetRequiredService<Saves>(), app.Services.GetRequiredService<NewCampaigns>());
     await app.RunAsync();
     // Git may still be at work for a page that has closed. Nothing may change in a campaign once it is being moved, and quitting lets Git finish.
     if (places.Next is not null || launch.Desktop)
     {
         campaigns.Close();
-        sync.Close();
+        saves.Close();
     }
     if (standIn is not null) Directory.Delete(standIn, true);
     return places.Next;

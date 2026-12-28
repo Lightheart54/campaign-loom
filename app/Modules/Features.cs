@@ -28,17 +28,25 @@ public sealed class Features
     public bool On(Module m) => Told(m) ?? (chosen.TryGetValue(m.Id, out var on) ? on : !m.Trial);
     public bool On<T>() where T : Module => Modules.OfType<T>().Any(On);
 
-    /// <summary>True if "Features:id" in the settings or on the command line decides it, so the GM can't.</summary>
+    /// <summary>
+    /// True if the settings or the command line decide it, so the GM can't. "Features:id" is about one module. "OnlyFeatures" names every
+    /// module to have on, and "none" is a name that no module has.
+    /// </summary>
     public bool Fixed(Module m) => Told(m) is not null;
-    private bool? Told(Module m) => bool.TryParse(config[$"Features:{m.Id}"], out var on) ? on : null;
+    private bool? Told(Module m) => bool.TryParse(config[$"Features:{m.Id}"], out var on) ? on
+        : config["OnlyFeatures"] is { Length: > 0 } only ? only.Split(',', StringSplitOptions.TrimEntries).Contains(m.Id) : null;
 
     /// <summary>The module this page or component belongs to. Null for the app's own.</summary>
     public Module? Owner(Type type) => Modules.FirstOrDefault(m => m.Owns(type));
+
+    /// <summary>The first of these that is the app's own, or belongs to a module that is on.</summary>
+    public T? Using<T>(IEnumerable<T> parts) where T : class => parts.FirstOrDefault(p => Owner(p.GetType()) is not { } m || On(m));
 
     public void Use(Module m, bool on)
     {
         var next = new Dictionary<string, bool>(chosen);
         if (on == !m.Trial) next.Remove(m.Id); else next[m.Id] = on;
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllText(file + ".tmp", JsonSerializer.Serialize(next, new JsonSerializerOptions { WriteIndented = true }));
         File.Move(file + ".tmp", file, overwrite: true);
         chosen = next;

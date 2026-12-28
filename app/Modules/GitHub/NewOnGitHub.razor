@@ -1,0 +1,41 @@
+@inject GitHubAccount Account
+@inject Sync Sync
+@implements IDisposable
+@* In the form for a new campaign: whether to keep a copy on GitHub from the start. *@
+@if (Account.Login is { } login)
+{
+    <MudCheckBox T="bool" Dense="true" Color="Color.Primary" Label="Keep a private copy on GitHub" Disabled="Form.Busy" @bind-Value="online" />
+    @if (online)
+    {
+        <TextBox Class="field" Label="Repository name" Immediate="true" MaxLength="100" Disabled="Form.Busy" Value="@Repository" ValueChanged="v => repository = v" />
+        <p class="quiet">In @login's account. Only people you add on GitHub can see it.</p>
+    }
+}
+@code {
+    [CascadingParameter] public NewCampaignForm Form { get; set; } = null!;
+    private bool online = true;
+    private string? repository;
+    private string Repository => repository ?? NewCampaigns.FolderFor(Form.Name);
+
+    protected override void OnInitialized()
+    {
+        Form.Then = Send;
+        Account.Changed += Refresh;
+    }
+
+    /// <summary>The campaign is safe on this PC by now, whatever GitHub says.</summary>
+    private async Task<string?> Send(Campaign c)
+    {
+        if (!online || Account.Login is null) return null;
+        Form.Say("Sending it to GitHub…");
+        return (await PutOnGitHub.Send(Account, Sync, c, Repository)).Problem is { } problem
+            ? $"The campaign is ready on this PC, but it isn't on GitHub yet. {problem} You can try again from its Sync page." : null;
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose()
+    {
+        Account.Changed -= Refresh;
+        if (Form.Then == Send) Form.Then = null;
+    }
+}

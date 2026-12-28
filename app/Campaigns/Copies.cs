@@ -11,7 +11,7 @@ public sealed record MadeCopy(string? File, string? Problem);
 /// The history goes in as a Git bundle, which holds nothing but snapshots. A repository's own folder can also hold settings that run
 /// programs, and a copy can come from someone else.
 /// </summary>
-public sealed class Copies(CampaignStore store, Sync sync)
+public sealed class Copies(CampaignStore store, Saves saves)
 {
     /// <summary>In a folder that is never in a snapshot, so it can't be one of the campaign's own files.</summary>
     private const string History = ".studio/history.bundle";
@@ -35,7 +35,7 @@ public sealed class Copies(CampaignStore store, Sync sync)
         try
         {
             // No snapshot, sync or save may change the campaign halfway.
-            sync.Held(c, () => store.Locked(() =>
+            saves.Held(c, () => store.Locked(() =>
             {
                 var bundle = Path.Combine(work, "history.bundle");
                 var head = Bundle(c, bundle);
@@ -62,7 +62,7 @@ public sealed class Copies(CampaignStore store, Sync sync)
             done = true;
             return new(file, null);
         }
-        catch (Sync.GitException e) { return new(null, $"No copy was made. {e.Message}"); }
+        catch (Saves.GitException e) { return new(null, $"No copy was made. {e.Message}"); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException) { return new(null, $"No copy was made. {e.Message}"); }
         finally
         {
@@ -75,9 +75,9 @@ public sealed class Copies(CampaignStore store, Sync sync)
     internal static string? About(ZipArchive zip)
     {
         if (!zip.Entries.Any(e => e.FullName == "campaign.md" || CampaignStore.Kinds.Any(k => e.FullName.StartsWith(k + "/"))))
-            throw new Sync.GitException("This isn't a copy of a campaign.");
+            throw new Saves.GitException("This isn't a copy of a campaign.");
         if (zip.GetEntry("campaign.md") is not { } about) return null;
-        if (about.Length > 1_000_000) throw new Sync.GitException("This isn't a copy of a campaign.");
+        if (about.Length > 1_000_000) throw new Saves.GitException("This isn't a copy of a campaign.");
         using var reader = new StreamReader(about.Open());
         return reader.ReadToEnd();
     }
@@ -91,7 +91,7 @@ public sealed class Copies(CampaignStore store, Sync sync)
             var parts = e.FullName.TrimEnd('/').Split('/');
             // Nothing may land outside the folder, or in a place where Git looks for its own settings.
             if (e.FullName.IndexOfAny(['\\', ':', '\0']) >= 0 || parts.Any(p => p.Trim(' ', '.').Length == 0 || p.TrimEnd(' ', '.').ToLowerInvariant() is var low && (low == ".git" || low.StartsWith("git~"))))
-                throw new Sync.GitException($"It wasn't opened, because it has something in it that a copy of a campaign never has: {e.FullName}");
+                throw new Saves.GitException($"It wasn't opened, because it has something in it that a copy of a campaign never has: {e.FullName}");
             var path = Path.Combine([into.Folder, .. parts]);
             if (e.FullName.EndsWith('/')) { Directory.CreateDirectory(path); continue; }
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
@@ -99,20 +99,20 @@ public sealed class Copies(CampaignStore store, Sync sync)
             using var to = new FileStream(path, FileMode.CreateNew);
             var buffer = new byte[81920];
             for (int n; (n = from.Read(buffer)) > 0; to.Write(buffer, 0, n))
-                if ((left -= n) < 0) throw new Sync.GitException("It wasn't opened, because it is too big for a campaign.");
+                if ((left -= n) < 0) throw new Saves.GitException("It wasn't opened, because it is too big for a campaign.");
         }
         Forget(into.Folder);
 
         var bundle = Path.Combine(into.Folder, ".studio", "history.bundle");
         if (!File.Exists(bundle))
         {
-            Sync.Must(Sync.Git(into, "init", "--quiet", "-b", "main"));
+            Saves.Must(Saves.Git(into, "init", "--quiet", "-b", "main"));
             return false;
         }
         Unbundle(into, bundle);
         File.Delete(bundle);
         // The files are there already. What wasn't in a snapshot when the copy was made still isn't.
-        Sync.Must(Sync.Git(into, "reset", "--quiet"));
+        Saves.Must(Saves.Git(into, "reset", "--quiet"));
         return true;
     }
 
@@ -137,21 +137,21 @@ public sealed class Copies(CampaignStore store, Sync sync)
     {
         // Without a repository of its own, Git would answer for one around it.
         if (!Path.Exists(Path.Combine(c.Folder, ".git"))) return null;
-        Sync.Must(Sync.Git(c, "rev-parse", "--git-dir"));
-        if (Sync.Id(c, "HEAD") is not { } head) return null;
-        Sync.Must(Sync.Git(c, Patience, "bundle", "create", "--quiet", file, "HEAD"));
+        Saves.Must(Saves.Git(c, "rev-parse", "--git-dir"));
+        if (Saves.Id(c, "HEAD") is not { } head) return null;
+        Saves.Must(Saves.Git(c, Patience, "bundle", "create", "--quiet", file, "HEAD"));
         return head;
     }
 
     /// <summary>Makes a repository in a folder, with the history from a bundle on its main branch. Returns the latest snapshot's id.</summary>
     private static string Unbundle(Campaign into, string file)
     {
-        Sync.Must(Sync.Git(into, "init", "--quiet", "-b", "main"));
+        Saves.Must(Saves.Git(into, "init", "--quiet", "-b", "main"));
         // A copy can come from someone else, and a link in it could lead to any file on this PC.
-        Sync.Must(Sync.Git(into, "config", "core.symlinks", "false"));
-        Sync.Must(Sync.Git(into, Patience, "fetch", "--quiet", "--no-tags", file, "HEAD"));
-        var head = Sync.Id(into, "FETCH_HEAD") ?? throw new Sync.GitException("The history in the copy can't be read.");
-        Sync.Must(Sync.Git(into, "update-ref", "refs/heads/main", head));
+        Saves.Must(Saves.Git(into, "config", "core.symlinks", "false"));
+        Saves.Must(Saves.Git(into, Patience, "fetch", "--quiet", "--no-tags", file, "HEAD"));
+        var head = Saves.Id(into, "FETCH_HEAD") ?? throw new Saves.GitException("The history in the copy can't be read.");
+        Saves.Must(Saves.Git(into, "update-ref", "refs/heads/main", head));
         return head;
     }
 

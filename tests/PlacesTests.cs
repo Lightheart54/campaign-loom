@@ -36,7 +36,7 @@ public sealed class PlacesTests : IDisposable
         return text;
     }
 
-    /// <summary>A campaign with a snapshot, a change that isn't in one, a chat and a sync setting.</summary>
+    /// <summary>A campaign with a snapshot, a change that isn't in one, a chat and a saves setting.</summary>
     private string Campaign(string name, string? library = null)
     {
         var folder = Path.Combine(library ?? Old, name);
@@ -242,13 +242,13 @@ public sealed class PlacesTests : IDisposable
     {
         var folder = Campaign("one", Usual);
         using var store = new CampaignStore(Usual);
-        var sync = new Sync(store);
-        var maker = new NewCampaigns(store, sync, Usual, "nowhere");
-        sync.Look(store.Load("one")!, false);
+        var saves = new Saves(store);
+        var maker = new NewCampaigns(store, saves, Usual, "nowhere");
+        saves.Look(store.Load("one")!, false);
         var before = Git(folder, "rev-parse", "HEAD");
         maker.Close();
-        sync.Close();
-        Assert.Contains("start over", sync.Snapshot(store.Load("one")!, "Late"));
+        saves.Close();
+        Assert.Contains("start over", saves.Snapshot(store.Load("one")!, "Late"));
         Assert.NotNull(maker.Create("Late", false).Problem);
         Assert.Equal(before, Git(folder, "rev-parse", "HEAD"));
         Assert.Equal(["one"], In(Usual));
@@ -261,7 +261,7 @@ public sealed class PlacesTests : IDisposable
         if (OperatingSystem.IsWindows()) return; // The stand-in for Claude Code is a shell script.
 
         var claude = Path.Combine(root, "claude");
-        File.WriteAllText(claude, $$"""
+        StandIn.Write(claude, $$"""
             #!/bin/sh
             cat > "{{root}}/prompt"
             case "$*" in
@@ -269,7 +269,6 @@ public sealed class PlacesTests : IDisposable
               *) echo '{"type":"result","is_error":false,"session_id":"new","result":"Hello again"}' ;;
             esac
             """);
-        File.SetUnixFileMode(claude, UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.UserWrite);
         var code = new ClaudeCode(new ClaudeSetup(root, new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Claude:Path"] = claude }).Build()));
         var chat = new ChatLog { SessionId = "old", LastBrief = "The brief", Messages = [new("gm", "Who rang the bell?"), new("claude", "Perhaps Cass.")] };
         var events = new List<ChatEvent>();

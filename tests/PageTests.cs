@@ -4,7 +4,7 @@ using CampaignLoom.Modules.Brainstorming;
 using CampaignLoom.Chat;
 using CampaignLoom.Components;
 using CampaignLoom.Components.Pages;
-using CampaignLoom.GitHub;
+using CampaignLoom.Modules.GitHub;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.AspNetCore.Hosting;
@@ -116,6 +116,27 @@ public sealed class PageTests : IDisposable
         Assert.Contains("Brainstorming", await Render(typeof(FeaturesPage), []));
         // It is only hidden.
         Assert.Single(store.Load("my game")!.Brainstorms);
+    }
+
+    [Fact]
+    public async Task Without_github_everything_can_still_be_saved_on_this_pc()
+    {
+        account = Account("public-id");
+        var c = store.Load(new NewCampaigns(store, new Saves(store), root, "nowhere").Create("Next", false).Slug!)!;
+        File.WriteAllText(Path.Combine(c.Folder, "campaign.md"), "# Next\n\nMore.\n");
+        Dictionary<string, object?> at = new() { ["Slug"] = c.Slug };
+        Assert.Contains("Not saved yet", await Render(typeof(SyncPage), at, look: c));
+
+        features = new(root, new ConfigurationBuilder().Build());
+        features.Use(features.Modules.Single(m => m is GitHubModule), false);
+        foreach (var page in new[] { typeof(Home), typeof(NewCampaignPage) })
+        {
+            var html = await Render(page, []);
+            foreach (var part in new[] { "Connect GitHub", "Import from GitHub", "on GitHub" }) Assert.DoesNotContain(part, html);
+        }
+        var history = await Render(typeof(HistoryPage), at, look: c);
+        foreach (var part in new[] { "1 to save", "Save snapshot", "Not saved yet", "Save a copy" }) Assert.Contains(part, history);
+        Assert.DoesNotContain("/sync\"", history);
     }
 
     [Fact]
@@ -280,10 +301,10 @@ public sealed class PageTests : IDisposable
     public async Task A_campaign_only_on_this_pc_can_be_put_on_github_and_nothing_offers_that_without_a_github_app(bool available)
     {
         if (available) account = Account("public-id");
-        var made = new NewCampaigns(store, new Sync(store), root, "nowhere").Create("Next", false);
-        var sync = new Sync(store);
-        sync.Look(store.Load(made.Slug!)!, false);
-        Assert.True(sync.Last(store.Load(made.Slug!)!)!.OnlyHere);
+        var made = new NewCampaigns(store, new Saves(store), root, "nowhere").Create("Next", false);
+        var saves = new Saves(store);
+        saves.Look(store.Load(made.Slug!)!, false);
+        Assert.True(saves.Last(store.Load(made.Slug!)!)!.OnlyHere);
         Assert.Equal(available, (await Render(typeof(Home), [])).Contains("Import from GitHub"));
         Assert.Contains("Delete my game from this PC?", await Render(typeof(DeletePage), new() { ["Slug"] = "my game" }));
         foreach (var page in new[] { typeof(Home), typeof(NewCampaignPage), typeof(ImportPage) })
@@ -296,7 +317,7 @@ public sealed class PageTests : IDisposable
     [Fact]
     public async Task Saves_and_copies_can_be_reached_from_the_pages_that_need_them()
     {
-        var c = store.Load(new NewCampaigns(store, new Sync(store), root, "nowhere").Create("Next", false).Slug!)!;
+        var c = store.Load(new NewCampaigns(store, new Saves(store), root, "nowhere").Create("Next", false).Slug!)!;
         Assert.Contains("href=\"/open\"", await Render(typeof(Home), []));
         Assert.Contains("type=\"file\"", await Render(typeof(OpenPage), []));
         Assert.Contains($"href=\"{Urls.HistoryUrl(c)}\"", await Render(typeof(SyncPage), new() { ["Slug"] = c.Slug }));
@@ -451,18 +472,19 @@ public sealed class PageTests : IDisposable
     private static GitHubAccount Account(string? id) =>
         new(new HttpClient(), new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider(), id, Path.Combine(Path.GetTempPath(), $"gm-none-{Guid.NewGuid():N}"));
 
-    private async Task<string> Render(Type page, Dictionary<string, object?> parameters, string url = "")
+    private async Task<string> Render(Type page, Dictionary<string, object?> parameters, string url = "", Campaign? look = null)
     {
         var services = new ServiceCollection().AddLogging().AddMudServices()
             .AddSingleton(store).AddScoped<Saver>().AddSingleton(new ThemeStore(root))
             .AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(settings).Build())
-            .AddSingleton(Claude(claude)).AddSingleton<ClaudeCode>().AddSingleton<Sync>().AddSingleton(places ?? Places.Fixed(root, root, root)).AddSingleton<Microsoft.Extensions.Hosting.IHostApplicationLifetime, FakeLife>().AddSingleton(account).AddSingleton(launch)
-            .AddSingleton(s => new NewCampaigns(store, s.GetRequiredService<Sync>(), root, "nowhere"))
+            .AddSingleton(Claude(claude)).AddSingleton<ClaudeCode>().AddSingleton<Sync>().AddSingleton<IElsewhere>(s => s.GetRequiredService<Sync>()).AddSingleton<Imports>().AddSingleton(s => new Saves(store, () => s.GetRequiredService<Features>().Using(s.GetServices<IElsewhere>()))).AddSingleton(places ?? Places.Fixed(root, root, root)).AddSingleton<Microsoft.Extensions.Hosting.IHostApplicationLifetime, FakeLife>().AddSingleton(account).AddSingleton(launch)
+            .AddSingleton(s => new NewCampaigns(store, s.GetRequiredService<Saves>(), root, "nowhere"))
             .AddSingleton<NavigationManager>(new FakeNavigation(url))
             .AddSupplyValueFromQueryProvider()
             .AddSingleton<IJSRuntime, FakeJs>().AddSingleton(features ?? new Features(root, new ConfigurationBuilder().Build()))
             .AddSingleton<IWebHostEnvironment, FakeHost>()
             .BuildServiceProvider();
+        if (look is not null) services.GetRequiredService<Saves>().Look(look, false);
         await using var renderer = new HtmlRenderer(services, services.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>());
         return await renderer.Dispatcher.InvokeAsync(async () =>
             (await renderer.RenderComponentAsync(page, ParameterView.FromDictionary(parameters))).ToHtmlString());

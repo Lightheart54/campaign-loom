@@ -8,7 +8,7 @@ using System.Text.Json.Nodes;
 using CampaignLoom.Campaigns;
 using Microsoft.AspNetCore.DataProtection;
 
-namespace CampaignLoom.GitHub;
+namespace CampaignLoom.Modules.GitHub;
 
 /// <summary>What the GM has to do on GitHub to sign in: open the page and enter the code.</summary>
 public sealed record SignInCode(string Code, string Page, DateTime Expires, string Device, int Wait);

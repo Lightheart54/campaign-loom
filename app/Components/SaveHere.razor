@@ -1,0 +1,45 @@
+@inject Saves Saves
+@implements IDisposable
+@* What the GM needs to save a campaign on this PC, without any other place to keep it. *@
+@if (Saves.Last(Campaign) is not { } state) { <p class="quiet">Looking for changes…</p> }
+else if (state.Blocked is { } blocked) { <Problem>@blocked</Problem> }
+else
+{
+    <form class="compose" @onsubmit="Save">
+        <TextBox Variant="Variant.Text" Underline="false" Immediate="true" Placeholder="Note for the snapshot (optional)" aria-label="Note for the snapshot" @bind-Value="note" />
+        <MainBtn ButtonType="ButtonType.Submit" Disabled="@(busy || state.Unsaved.Count == 0)">Save snapshot</MainBtn>
+    </form>
+    @if (problem is not null) { <Problem>@problem</Problem> }
+    <p role="status">@notice</p>
+    <ChangeLists Campaign="Campaign" Lists="[ChangeList.Unsaved(state)]" Busy="busy" Change="Change" />
+    <MudPaper Elevation="0" Class="card" role="region" aria-label="Save a copy"><h2>Save a copy</h2><SaveCopy Campaign="Campaign" /></MudPaper>
+}
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    private string note = "";
+    private string? problem, notice;
+    private bool busy;
+
+    private async Task Save()
+    {
+        await Change(c => Saves.Snapshot(c, note), "Snapshot saved on this PC.");
+        if (problem is null) note = "";
+    }
+
+    private async Task Change(Func<Campaign, string?> work, string done)
+    {
+        if (busy) return;
+        (busy, problem, notice) = (true, null, null);
+        try
+        {
+            problem = await Task.Run(() => work(Campaign));
+            if (problem is null) notice = done;
+        }
+        finally { busy = false; StateHasChanged(); }
+    }
+
+    protected override void OnInitialized() => Saves.Changed += Refresh;
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() => Saves.Changed -= Refresh;
+}

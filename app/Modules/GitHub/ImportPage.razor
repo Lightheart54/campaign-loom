@@ -1,5 +1,6 @@
 @page "/import"
 @inject NewCampaigns Campaigns
+@inject Imports Imports
 @inject GitHubAccount Account
 @inject NavigationManager Nav
 @implements IDisposable
@@ -63,7 +64,7 @@
         StateHasChanged();
         try
         {
-            here = await Task.Run(Campaigns.Here);
+            here = await Task.Run(Imports.Here);
             list = await Account.Campaigns(closed.Token);
         }
         catch (OperationCanceledException) { return; }
@@ -76,7 +77,7 @@
         (busy, problem) = (from.Repository, null);
         try
         {
-            var made = await Task.Run(() => Campaigns.Import(from));
+            var made = await Task.Run(() => Imports.Import(from));
             if (made.Slug is null) problem = made.Problem;
             // The GM may have gone to another page while it came in.
             else if (!closed.IsCancellationRequested) Nav.NavigateTo($"/c/{Uri.EscapeDataString(made.Slug)}");
