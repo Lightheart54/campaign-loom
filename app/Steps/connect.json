@@ -1,10 +1,7 @@
 {
   "type": "object",
   "properties": {
-    "answer": {
-      "type": "string"
-    },
-    "block": {
+    "propose": {
       "type": "array",
       "items": {
         "type": "object",
@@ -24,7 +21,6 @@
     }
   },
   "required": [
-    "answer",
-    "block"
+    "propose"
   ]
 }

@@ -11,7 +11,11 @@ namespace CampaignLoom.Modules.LocalAi;
 /// </summary>
 public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IOtherAi
 {
-    private const string FormNote = "\n\nHere the whole answer is one JSON object instead: `answer` has what you say to the GM, and `block` has what the block would hold.";
+    // One request for both gave replies that broke off, and ideas that were only in the reply.
+    private const string Later = "\n\nHere you write your reply first, without the block. You are asked for the block after it.";
+    private const string OnlyBlock = "\n\nHere you write only the block, as one JSON object: `propose` has what the ```propose block would hold. Nobody reads anything else.";
+    private const string NowBlock = "Now write the block that belongs to your last reply, as one JSON object: `propose` has what the ```propose block would hold. "
+        + "Put in everything new that your reply offers, each on its own, and nothing that it doesn't offer. If it only answers a question or repeats what is known, there is nothing to put in.";
 
     /// <summary>Goes straight to this PC. A proxy or a redirect would take the question somewhere else.</summary>
     public static HttpClient Direct() => new(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
@@ -60,24 +64,66 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IOtherAi
         if (models.FirstOrDefault(m => m.Name == name) is not { } model) { yield return new ChatFailed($"{server.Name} doesn't have {name} any more. Choose another model."); yield break; }
         if (error is not null) { yield return new ChatFailed(Plainly(error, server, Name)); yield break; }
 
-        var form = q.Form is null ? null : new FormReader();
+        var by = LocalAiSetup.Short(name);
+        var form = q.Form is null ? null : JsonNode.Parse(q.Form);
+        var messages = Messages(q, server.Room(model));
+        if (form is not null && q.OnlyBlock)
+        {
+            var (block, problem) = await Whole(server, model, messages, form, cancel);
+            if (cancel.IsCancellationRequested) yield break;
+            yield return block is null ? new ChatFailed(problem!) : new ChatDone(Fenced("", block), By: by);
+            yield break;
+        }
+
         var text = new StringBuilder();
         string? stop = null;
-        await foreach (var piece in Pieces(server, model, q, cancel))
+        await foreach (var piece in Pieces(server, model, messages, null, cancel))
         {
             if (piece.Error is not null) { error = piece.Error; break; }
             stop = piece.Stop ?? stop;
             if (piece.Text is not { Length: > 0 } words) continue;
             text.Append(words);
-            if (form is not null) words = form.Add(words);
-            if (words.Length > 0) yield return new ChatText(words);
+            yield return new ChatText(words);
         }
         if (cancel.IsCancellationRequested) yield break;
-        if (error is not null) { yield return new ChatFailed(Plainly(error, server, Name)); yield break; }
-        if (stop == "length") { yield return new ChatFailed("The answer got too long for this model and was cut off. Ask for less at once, or start a new chat."); yield break; }
-        if (stop is null || text.Length == 0) { yield return new ChatFailed($"{Name} stopped without an answer. Try again."); yield break; }
-        yield return (form is null ? text.ToString().Trim() : form.Answer()) is { } whole ? new ChatDone(whole, By: LocalAiSetup.Short(name)) : new ChatFailed($"{Name}'s answer couldn't be read. Try again.");
+        if (Wrong(server, error, stop, text.Length) is { } wrong) { yield return new ChatFailed(wrong); yield break; }
+        // The instructions show the block, so a model can write it here all the same. It is often wrong then.
+        var reply = form is null ? text.ToString().Trim() : Proposals.Cut(text.ToString()).Text;
+        if (form is not null)
+        {
+            messages.Add(Message("assistant", reply));
+            messages.Add(Message("user", NowBlock));
+            // The GM has read the reply by now, so it stays, whatever comes of this.
+            var (block, _) = await Whole(server, model, messages, form, cancel);
+            if (cancel.IsCancellationRequested) yield break;
+            if (block is not null) reply = Fenced(reply, block);
+        }
+        yield return new ChatDone(reply, By: by);
     }
+
+    /// <summary>What a step reads from any AI. This way of writing JSON never leaves a ` in it, which could end the block too early.</summary>
+    private static string Fenced(string reply, JsonNode block) => $"{reply}\n\n```propose\n{block.ToJsonString()}\n```".TrimStart();
+
+    /// <summary>What a model puts in the block, or what went wrong.</summary>
+    private async Task<(JsonNode? Block, string? Problem)> Whole(LocalServer server, LocalModel model, JsonArray messages, JsonNode form, CancellationToken cancel)
+    {
+        var text = new StringBuilder();
+        string? stop = null, error = null;
+        await foreach (var piece in Pieces(server, model, messages, form, cancel))
+        {
+            (error, stop) = (piece.Error ?? error, piece.Stop ?? stop);
+            text.Append(piece.Text);
+        }
+        if (Wrong(server, error, stop, text.Length) is { } wrong) return (null, wrong);
+        try { if (JsonNode.Parse(text.ToString()) is JsonObject answer && answer.TryGetPropertyValue("propose", out var block)) return (block?.DeepClone(), $"{Name} had nothing to say to this."); }
+        catch (JsonException) { }
+        return (null, $"{Name}'s answer couldn't be read. Try again.");
+    }
+
+    private string? Wrong(LocalServer server, string? error, string? stop, int length) =>
+        error is not null ? Plainly(error, server, Name)
+        : stop == "length" ? "The answer got too long for this model and was cut off. Ask for less at once, or start a new chat."
+        : stop is null || length == 0 ? $"{Name} stopped without an answer. Try again." : null;
 
     /// <summary>Loads the model first if its server needs that. Returns what went wrong, if something did.</summary>
     private async Task<string?> Load(LocalServer server, LocalModel model, CancellationToken cancel)
@@ -94,14 +140,14 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IOtherAi
         catch (Exception e) when (e is HttpRequestException or IOException) { return e.Message; }
     }
 
-    private async IAsyncEnumerable<LocalPiece> Pieces(LocalServer server, LocalModel model, ChatQuestion q, [EnumeratorCancellation] CancellationToken cancel)
+    private async IAsyncEnumerable<LocalPiece> Pieces(LocalServer server, LocalModel model, JsonArray messages, JsonNode? form, [EnumeratorCancellation] CancellationToken cancel)
     {
         HttpResponseMessage? response = null;
         string? error = null;
         // Some models can't leave thinking out, and then do as little of it as they can.
         foreach (var think in new[] { false, true })
         {
-            var body = server.Question(model.Name, Messages(q, server.Room(model)), q.Form is null ? null : JsonNode.Parse(q.Form), think).ToJsonString();
+            var body = server.Question(model.Name, (JsonArray)messages.DeepClone(), form?.DeepClone(), think).ToJsonString();
             var request = new HttpRequestMessage(HttpMethod.Post, new Uri(setup.Address(server), server.Ask)) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
             error = null;
             try
@@ -139,10 +185,10 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IOtherAi
     /// <summary>The instructions, as much of the conversation as fits, and the question with its brief. The oldest messages go first.</summary>
     public static JsonArray Messages(ChatQuestion q, int room)
     {
-        var instructions = q.Form is null ? q.Instructions : q.Instructions + FormNote;
+        var instructions = q.Instructions + (q.Form is null ? "" : q.OnlyBlock ? OnlyBlock : Later);
         var last = q.Brief.Length == 0 ? q.Text : $"<campaign_brief>\n{q.Brief}</campaign_brief>\n\n{q.Text}";
-        // A token is about four characters of English. Three leaves room for names and other languages.
-        var left = (room - LocalServer.Longest) * 3 - instructions.Length - last.Length;
+        // The block comes after the reply, so both have to fit. A token is about four characters of English. Three leaves room for names and other languages.
+        var left = (room - 2 * LocalServer.Longest) * 3 - instructions.Length - last.Length;
         var said = q.Before.Reverse().TakeWhile(m => (left -= m.Text.Length) >= 0).Reverse()
             // A conversation starts with the GM.
             .SkipWhile(m => m.Role != "gm");

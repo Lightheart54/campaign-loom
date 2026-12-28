@@ -71,30 +71,56 @@ public sealed class LocalAiTests : IDisposable
         Assert.Null(body["format"]);
     }
 
+    private static string Line(string content) => new JsonObject { ["message"] = new JsonObject { ["content"] = content }, ["done"] = true, ["done_reason"] = "stop" }.ToJsonString();
+
     [Fact]
-    public async Task LM_Studio_is_asked_in_the_shared_way_and_held_to_the_form()
+    public async Task The_reply_comes_first_and_the_block_is_asked_for_after_it_and_held_to_the_form()
     {
         setup.Choose(Studio, "gemma");
         server.List = StudioList;
         Says("""
             data: {"choices":[{"delta":{"role":"assistant"}}]}
 
-            data: {"choices":[{"delta":{"content":"{\"answer\":\"Two "}}]}
+            data: {"choices":[{"delta":{"content":"Two "}}]}
 
-            data: {"choices":[{"delta":{"content":"ideas.\",\"block\":[{\"text\":\"It rang ```twice```.\",\"thread\":null}]}"}}]}
+            data: {"choices":[{"delta":{"content":"ideas.\n\n```propose\n[wrong]\n```"}}]}
 
             data: {"choices":[{"delta":{},"finish_reason":"stop"}]}
 
             data: [DONE]
             """);
+        Says("""
+            data: {"choices":[{"delta":{"content":"{\"propose\":[{\"text\":\"It rang ```twice```.\",\"thread\":null}]}"},"finish_reason":"stop"}]}
+            """);
         var said = await Send(new("Help.", "", "Ideas?") { Form = Form });
-        Assert.Equal("Two ideas.", string.Concat(said.OfType<ChatText>().Select(t => t.Text)));
+        Assert.StartsWith("Two ideas.", string.Concat(said.OfType<ChatText>().Select(t => t.Text)));
         var (text, items) = Proposals.Split(Assert.IsType<ChatDone>(said[^1]).Text);
         Assert.Equal(("Two ideas.", new Proposal("It rang ```twice```.", null)), (text, Assert.Single(items)));
-        var (address, body) = Assert.Single(server.Asked);
-        Assert.Equal("http://127.0.0.1:1234/v1/chat/completions", address.ToString());
-        Assert.Equal("object", (string?)body["response_format"]!["json_schema"]!["schema"]!["type"]);
-        Assert.Contains("one JSON object", (string?)body["messages"]![0]!["content"]);
+        Assert.All(server.Asked, a => Assert.Equal("http://127.0.0.1:1234/v1/chat/completions", a.Address.ToString()));
+        Assert.Null(server.Asked[0].Body["response_format"]);
+        Assert.Equal("object", (string?)server.Asked[1].Body["response_format"]!["json_schema"]!["schema"]!["type"]);
+        Assert.Equal(["system", "user", "assistant", "user"], server.Asked[1].Body["messages"]!.AsArray().Select(m => (string?)m!["role"]));
+        Assert.Equal("Two ideas.", (string?)server.Asked[1].Body["messages"]![2]!["content"]);
+    }
+
+    [Fact]
+    public async Task When_only_the_block_is_used_it_is_the_only_question()
+    {
+        Says(Line("""{"propose":[]}"""));
+        Assert.Equal("[]", Proposals.Cut(Assert.IsType<ChatDone>(Assert.Single(await Send(new("", "", "What fits?") { Form = Form, OnlyBlock = true }))).Text).Block?.Trim());
+        Assert.NotNull(Assert.Single(server.Asked).Body["format"]);
+        Says(Line("I would rather not."));
+        Assert.Contains("couldn't be read", Assert.IsType<ChatFailed>(Assert.Single(await Send(new("", "", "What fits?") { Form = Form, OnlyBlock = true }))).Message);
+    }
+
+    [Theory]
+    [InlineData("I would rather not.")]
+    [InlineData("""{"propose":null}""")]
+    public async Task A_reply_stays_when_there_is_no_block(string second)
+    {
+        Says(Line("Who rang it?"));
+        Says(Line(second));
+        Assert.Equal(new ChatDone("Who rang it?", By: "Gemma 4"), (await Send(new("", "", "Well?") { Form = Form }))[^1]);
     }
 
     [Fact]
@@ -146,13 +172,6 @@ public sealed class LocalAiTests : IDisposable
     }
 
     [Fact]
-    public async Task An_answer_that_broke_the_form_is_not_shown_as_a_whole_one()
-    {
-        Says("""{"message":{"content":"I would rather not."},"done":true,"done_reason":"stop"}""");
-        Assert.Contains("couldn't be read", Assert.IsType<ChatFailed>(Assert.Single(await Send(new("", "", "Well?") { Form = Form }))).Message);
-    }
-
-    [Fact]
     public async Task Nothing_is_sent_to_a_model_that_is_not_on_this_pc()
     {
         Assert.Equal("gemma4:12b", Assert.Single((await answers.Models(Ollama, default))!).Name);
@@ -195,18 +214,9 @@ public sealed class LocalAiTests : IDisposable
     {
         var before = Enumerable.Range(1, 40).Select(n => new ChatMessage(n % 2 == 1 ? "gm" : "claude", $"{n} " + new string('x', 2000))).ToList();
         var said = LocalAnswers.Messages(new("Help.", "", "Now?") { Before = before }, 16384);
-        Assert.InRange(said.Count, 10, 30);
+        Assert.InRange(said.Count, 8, 30);
         Assert.Equal("user", (string?)said[1]!["role"]);
         Assert.StartsWith("40 ", (string?)said[^2]!["content"]);
-    }
-
-    [Fact]
-    public void A_reply_can_be_read_in_any_pieces()
-    {
-        const string answer = """ { "answer": "She said \"no\".\nThen \u00e9\ud83d\ude00 \\ left. ```propose", "block": null } """;
-        var reader = new FormReader();
-        Assert.Equal("She said \"no\".\nThen é😀 \\ left. ```propose", string.Concat(answer.Select(c => reader.Add(c.ToString()))));
-        Assert.Equal("She said \"no\".\nThen é😀 \\ left.", reader.Answer());
     }
 
     [Fact]
@@ -246,6 +256,6 @@ public sealed class LocalAiTests : IDisposable
         var with = Directory.GetFiles(steps, "*.md").Where(f => File.ReadAllText(f).Contains("```propose")).Select(Path.GetFileNameWithoutExtension).Order().ToList();
         Assert.Equal(8, with.Count);
         Assert.Equal(with, Directory.GetFiles(steps, "*.json").Select(Path.GetFileNameWithoutExtension).Order());
-        Assert.All(with, s => Assert.Equal("answer", JsonNode.Parse(File.ReadAllText(Path.Combine(steps, s + ".json")))!["properties"]!.AsObject().First().Key));
+        Assert.All(with, s => Assert.Equal("propose", JsonNode.Parse(File.ReadAllText(Path.Combine(steps, s + ".json")))!["properties"]!.AsObject().Single().Key));
     }
 }
