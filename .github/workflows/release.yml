@@ -155,7 +155,8 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
-          pattern: installer-*
+          # Not the one for Apple chips, which a rehearsal builds in the same run.
+          pattern: installer-*-x64
           path: built
           merge-multiple: true
       - name: Gather the files and the notes
