@@ -1,5 +1,6 @@
 # Makes a release of the version in app/CampaignLoom.csproj: builds the installers for Windows and Mac, installs and tries each
-# one, and publishes them as an early test, with the notes in installer/notes. Then it updates the landing page.
+# one, and publishes them as an early test, with the notes in installer/notes. The example campaign gets a release with the same
+# version. Then it updates the landing page.
 #
 # Choose "Run workflow" to do that. For a pull request it does everything except publishing.
 name: Release
@@ -26,6 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      example: ${{ steps.example.outputs.commit }}
     steps:
       - uses: actions/checkout@v7
       - id: version
@@ -42,20 +44,24 @@ jobs:
           [ "$GITHUB_REF" = refs/heads/main ] || stop 'Choose the branch main under "Run workflow".'
           if [ -n "$(git ls-remote --tags origin "refs/tags/v$version")" ]; then stop "$version is already released. Raise Version in app/CampaignLoom.csproj, write installer/notes/<version>.md, and merge that first."; fi
           [ -s "installer/notes/$version.md" ] || stop "Say what is new in installer/notes/$version.md, and merge that first."
-      - name: The example must have a tag that fits
+      - name: The example has to be released with the same version
+        id: example
         if: github.event_name == 'workflow_dispatch'
         env:
           version: ${{ steps.version.outputs.version }}
+          GH_TOKEN: ${{ secrets.EXAMPLE_TOKEN }}
         run: |
-          # An installed app downloads the example at the newest tag that isn't newer than itself. If the example hasn't changed since the last tag, that one is still right.
-          example=https://github.com/Lightheart54/campaign-loom-example
-          tags=$(git ls-remote --tags "$example.git")
-          if grep -q "refs/tags/v$version\(^{}\)\?$" <<< "$tags"; then exit 0; fi
-          main=$(git ls-remote "$example.git" refs/heads/main | cut -f1)
-          newest=$(grep -o 'refs/tags/v[0-9.]*$' <<< "$tags" | sort -V | tail -1)
-          if grep "$newest\(^{}\)\?$" <<< "$tags" | grep -q "^$main"; then echo "The example is still the one of ${newest#refs/tags/}."; exit 0; fi
-          echo "::error::The example has changed since ${newest#refs/tags/}. Tag it as v$version first: $example/releases/new?tag=v$version&target=main"
-          exit 1
+          # The access that GitHub gives this run doesn't reach the example's repository, so it needs a key of its own: see "Make a release" in README.md.
+          example=Lightheart54/campaign-loom-example
+          if [ -n "$(git ls-remote --tags "https://github.com/$example.git" "refs/tags/v$version")" ]; then echo "The example is already released as v$version."; exit 0; fi
+          commit=$(git ls-remote "https://github.com/$example.git" refs/heads/main | cut -f1)
+          if [ -n "$GH_TOKEN" ] && [ "$(gh api "repos/$example" --jq .permissions.push)" = true ]; then
+            echo "commit=$commit" >> "$GITHUB_OUTPUT"
+            echo "This run will release the example at $commit."
+          else
+            echo "::error::This run can't release the example, because EXAMPLE_TOKEN is missing or has ended. Make a new one as README.md says, or release the example yourself and run this again: https://github.com/$example/releases/new?tag=v$version&target=$commit&title=For%20Campaign%20Loom%20$version"
+            exit 1
+          fi
 
   tests:
     needs: check
@@ -225,6 +231,15 @@ jobs:
           [ "$(ls files | wc -l)" = 9 ] || { ls files built; echo '::error::There should be 9 files.'; exit 1; }
           { cat "installer/notes/$version.md" 2>/dev/null || echo "installer/notes/$version.md is missing."; echo; sed "s/VERSION/$version/g" installer/notes/every-release.md; } > notes.md
           { cat notes.md; echo; echo '### Files'; echo '```'; (cd files && sha256sum *); echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Release the example with the same version
+        # The app looks for it as soon as a GM has it, so this comes first.
+        if: github.event_name == 'workflow_dispatch' && needs.check.outputs.example != ''
+        env:
+          GH_TOKEN: ${{ secrets.EXAMPLE_TOKEN }}
+          commit: ${{ needs.check.outputs.example }}
+        run: |
+          gh release create "v$version" --repo Lightheart54/campaign-loom-example --target "$commit" --title "For Campaign Loom $version" \
+            --notes "The example campaign that Campaign Loom $version downloads with **Try the example**."
       - name: Publish it as an early test
         if: github.event_name == 'workflow_dispatch'
         run: gh release create "v$version" files/* --target "$GITHUB_SHA" --title "Campaign Loom $version (early test)" --notes-file notes.md --prerelease

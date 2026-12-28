@@ -539,7 +539,8 @@ Asked for by the GM on 2026-12-27: a GitHub action makes the release, `.github/w
   browser. The run also starts the app twice, quits it and starts it again.
 - What no run can try: the warnings about an unsigned installer, and signing in to Claude or GitHub.
 - The notes are `installer/notes/<version>.md` and then `every-release.md`, so they are reviewed in a pull request. It publishes a pre-release while this is an early test.
-- It uses only the access GitHub gives each run, so there is no secret to keep. That access can't tag the example, which is in another repository. So the run stops if the example has changed and has no tag that fits.
+- **It releases the example with the same version, just before the app**, also when the example hasn't changed. The GM asked for the two to stay in sync. If the example already has that version, it is left alone.
+- The access GitHub gives each run doesn't reach the example's repository. So there is one secret, `EXAMPLE_TOKEN`, which can only write to that one. Without it, the run stops before it builds anything.
 - A pull request does the same without publishing, so a change that breaks a release shows before it is merged.
 
 ### The landing page
