@@ -501,7 +501,7 @@ The code is `Campaigns/Places.cs` and `Campaigns/MoveLibrary.cs`.
 
 Asked for by the GM on 2026-12-27. A GM gets one file, `CampaignLoom-win-x64-Setup.exe`, and never needs a terminal, .NET or Git. The chat needs Claude Code, which the app helps to install: see "Setting up Claude, or going without".
 
-- **Velopack makes the installer.** It installs for one Windows user without admin rights, and can later update the app from inside through GitHub releases, which isn't built.
+- **Velopack makes the installer.** It installs for one Windows user without admin rights, and updates the app from inside: see "Updating".
   `installer/build.ps1` builds it, and works on Windows, Linux and Mac. The version is in `app/CampaignLoom.csproj`. `dotnet-tools.json` has Velopack's own tool,
   which has to be the same version as the package.
 - **The package name `CampaignLoom` and the channel `win-x64` can't change** once anyone has the app, because an installed copy finds its updates by them.
@@ -543,7 +543,7 @@ Asked for by the GM on 2026-12-27: a GitHub action makes the release, `.github/w
   because a release can't be taken back once testers have it.
 - **Every installer is installed and used before it is published**, on a clean Windows PC or a Mac of its own kind, with no other Git in reach. `installer/try.mjs` makes the example campaign in a
   browser. The run also starts the app twice, quits it and starts it again.
-- What no run can try: the warnings about an unsigned installer, and signing in to Claude or GitHub.
+- What no run can try: the warnings about an unsigned installer, signing in to Claude or GitHub, and downloading an update from GitHub itself. Updating is tried from a folder.
 - The notes are `installer/notes/<version>.md` and then `every-release.md`, so they are reviewed in a pull request. It publishes a pre-release while this is an early test.
 - **It releases the example with the same version, just before the app**, also when the example hasn't changed. The GM asked for the two to stay in sync. If the example already has that version, it is left alone.
 - The access GitHub gives each run doesn't reach the example's repository. So there is one secret, `EXAMPLE_TOKEN`, which can only write to that one. Without it, the run stops before it builds anything.
@@ -569,6 +569,30 @@ Asked for by the GM on 2026-12-27: campaignloom.net is where a GM who isn't a de
 - It loads nothing from other sites, and has no scripts, cookies or visitor counting. The fonts are in `site/fonts`.
 - `.github/workflows/site.yml` publishes it, and stops if the download link doesn't work. So a version on the page is always one that a GM can get.
   It fills in the newest release, so the version in `site/index.html` itself can be older.
+
+### Updating
+
+Asked for by the GM on 2026-12-28: the app updates from inside. The code is `app/AppUpdates.cs`, with the page `/updates`. It isn't `Campaigns/Updates.cs`, which is about the campaigns' files.
+
+- **Three steps, and the GM starts the last two.** The app looks for a new version, downloads it (about 110 MB) while the GM goes on working, and restarts into it. It never downloads or installs anything by itself,
+  because an update in the middle of a session would be worse than a late one.
+- **It looks by itself when the first page is opened**, every 12 hours at most, and the GM can turn that off. It only asks GitHub for the list of releases and sends nothing about the GM. If that fails, nothing is said unless
+  the GM pressed the button. News is only on the first page and never in a campaign, so it isn't in the way at the table.
+- **It finds pre-releases**, because all of them are during the early test. That has to be decided again for the first public release.
+- An installed app only looks at releases that have a list for its own channel, such as `releases.osx-arm64.json`. So an Apple-chip Mac finds the release of its own, and other computers skip that one.
+  Only the newest 10 releases are looked at.
+- **The app stops first, and Velopack replaces the folder after that.** `Install` is the last thing the process does, when Git is finished, because an open file or a running Git keeps Windows from replacing the folder.
+  Velopack tries that for 10 seconds, and starts the old version again if it can't. `updates.json`, with the app's settings, says which version was tried, so the next start can say whether it worked.
+- The tab stays open on a page that waits, and shows the app again. After an update, the app opens the browser itself only if no page has asked for it within 10 seconds.
+- Text that isn't saved in another tab is lost, as with quitting. The page says so, and warns if the AI is still answering.
+- **A new campaign format is announced before the download.** The build scripts add `<!-- campaign-format: 3 -->` to the notes from `CampaignStore.Format`. If the new version's number is higher, the page says that
+  older versions can't open the campaigns afterwards, and to update every computer.
+- What's new comes from `installer/notes/<version>.md`, which the build puts in the package.
+- Run from its source, the app says to use Git instead.
+- 0.2.2 and older can't do this, so those have to be updated with the installer once.
+- The downloads are checked against the list on GitHub, but nothing is signed yet. Windows' Smart App Control can block an unsigned update as it can block the installer.
+- **To try it**, a release and a rehearsal build the same app twice, the second time as 99.0.0 (`TRY_UPDATE_TO`). `installer/try-update.mjs` then updates the installed app in a browser. `--Updates=FOLDER` makes the
+  app look in a folder and not on GitHub.
 
 ### Starting
 

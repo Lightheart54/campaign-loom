@@ -24,6 +24,8 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: installer/build-mac.sh ${{ inputs.chip }}
+        env:
+          TRY_UPDATE_TO: 99.0.0
       - uses: actions/upload-artifact@v7
         with:
           name: installer-osx-${{ inputs.chip }}
@@ -32,7 +34,7 @@ jobs:
       - name: Get a browser to try it with
         run: |
           mkdir "$RUNNER_TEMP/try" && cd "$RUNNER_TEMP/try"
-          cp "$GITHUB_WORKSPACE/installer/try.mjs" .
+          cp "$GITHUB_WORKSPACE/installer/try.mjs" "$GITHUB_WORKSPACE/installer/try-update.mjs" .
           npm install --silent playwright && npx playwright install webkit
       - name: Make this Mac like one without developer tools
         run: |
@@ -74,6 +76,20 @@ jobs:
           open "$app"
           answers
           ls -la "$HOME/Campaign Loom" "$HOME/Library/Application Support/CampaignLoom" "$HOME/.aspnet/DataProtection-Keys"
+          test -n "$(ls "$HOME/Campaign Loom")"
+      - name: Update it from inside the app
+        timeout-minutes: 10
+        run: |
+          app='/Applications/Campaign Loom.app'
+          pkill -f 'Campaign Loom.app/Contents/MacOS/CampaignLoom' && sleep 3
+          open "$app" --args "--Updates=$PWD/installer/next"
+          for _ in $(seq 60); do curl -fs http://localhost:5210/run && echo && break; sleep 1; done
+          failed=0
+          node "$RUNNER_TEMP/try/try-update.mjs" webkit "$PWD/pictures" 99.0.0 || failed=1
+          screencapture -x pictures/desktop-after-update.png || true
+          tail -n 80 "$HOME"/Library/Logs/velopack*.log "$HOME"/Library/Logs/*/velopack*.log /tmp/velopack*.log 2>/dev/null || true
+          test "$failed" = 0
+          test "$(pgrep -f 'Campaign Loom.app/Contents/MacOS/CampaignLoom' | wc -l | tr -d ' ')" = 1
           test -n "$(ls "$HOME/Campaign Loom")"
       - uses: actions/upload-artifact@v7
         if: always()

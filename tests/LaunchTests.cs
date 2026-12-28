@@ -83,7 +83,7 @@ public sealed class LaunchTests
         await using var app = WebApplication.CreateSlimBuilder().Build();
         app.Urls.Add(address);
         var launch = new Launch(true);
-        launch.Map(app);
+        launch.Map(app, "");
         await app.StartAsync();
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
         Assert.Equal(HttpStatusCode.Redirect, (await http.GetAsync($"{address}/stopped")).StatusCode);
@@ -91,6 +91,22 @@ public sealed class LaunchTests
 
         launch.Quit();
         Assert.Contains("has stopped", await http.GetStringAsync($"{address}/stopped"));
+        await app.WaitForShutdownAsync().WaitAsync(TimeSpan.FromSeconds(20));
+    }
+
+    [Fact]
+    public async Task The_updating_page_stops_the_app_and_waits_for_the_next_one()
+    {
+        var address = Free();
+        await using var app = WebApplication.CreateSlimBuilder().Build();
+        app.Urls.Add(address);
+        var launch = new Launch(true);
+        launch.Map(app, "this-run");
+        await app.StartAsync();
+        using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
+        Assert.Equal(HttpStatusCode.Redirect, (await http.GetAsync($"{address}/updating")).StatusCode);
+        launch.Update();
+        Assert.Contains("\"this-run\"", await http.GetStringAsync($"{address}/updating"));
         await app.WaitForShutdownAsync().WaitAsync(TimeSpan.FromSeconds(20));
     }
 }

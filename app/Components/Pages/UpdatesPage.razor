@@ -1,0 +1,78 @@
+@page "/updates"
+@inject AppUpdates Updates
+@inject Assistant Assistant
+@inject Launch Launch
+@inject NavigationManager Nav
+@implements IDisposable
+@* A newer version of the app. It is only downloaded and installed when the GM says so. *@
+
+<PageTitle>Updates</PageTitle>
+<main class="page plain">
+    <a href="/">← Back</a>
+    <h1>Updates</h1>
+    <p>You have Campaign Loom @Updates.Current.</p>
+    @if (!Updates.Available) { <p>This copy runs from its source code, so it can't update itself. Get the newest code with Git, then start it again.</p> }
+    else
+    {
+        @if ((problem ?? Updates.Problem) is { } wrong) { <Problem>@wrong</Problem> }
+        @if (Updates.Next is { } next)
+        {
+            <MudPaper Elevation="0" Class="card place" role="region" aria-label="@($"Version {next.Version}")">
+                <h2>Version @next.Version is out</h2>
+                <div class="prose">@((MarkupString)next.Notes)</div>
+                @if (next.ChangesCampaigns)
+                {
+                    <MudAlert Severity="Severity.Warning" Variant="Variant.Outlined" Class="problem"><strong>This version changes how campaigns are saved.</strong> Each one is backed up and changed when you open the new version. After that, older versions can't open it. If you use a campaign on more than one computer, update all of them.</MudAlert>
+                }
+                @if (Updates.Progress is { } done)
+                {
+                    <MudProgressLinear Color="Color.Primary" Value="done" aria-label="Download" />
+                    <p role="status">Downloading: @done% of @Megabytes(next). You can go on working.</p>
+                    <div class="choices"><Btn OnClick="Updates.StopDownload">Stop the download</Btn></div>
+                }
+                else if (Updates.Ready)
+                {
+                    <p role="status">It is downloaded. Campaign Loom has to restart to use it, which takes about a minute. Your campaigns and settings stay.</p>
+                    <p class="quiet">First save what you are writing in other tabs.</p>
+                    @if (busy) { <p class="warn" role="alert">The AI is still answering in another tab. If you restart now, that answer is lost.</p> }
+                    <div class="choices"><MainBtn OnClick="Restart">@(busy ? "Restart anyway" : "Restart and update")</MainBtn></div>
+                }
+                else { <div class="choices"><MainBtn OnClick="Updates.Download">Download it (@Megabytes(next))</MainBtn></div> }
+            </MudPaper>
+        }
+        else if (Updates.Looked) { <p role="status">That is the newest version.</p> }
+        <div class="choices"><Btn OnClick="() => Updates.Look()" Disabled="@(Updates.Looking || Updates.Progress is not null)">@(Updates.Looking ? "Looking…" : "Look for a new version")</Btn></div>
+        <MudSwitch T="bool" Color="Color.Primary" Value="Updates.Automatic" ValueChanged="ByItself" Label="Look for new versions by itself" />
+        <p class="quiet">Campaign Loom then asks GitHub when you open the first page, twice a day at most. It sends nothing about you or your campaigns. It never downloads or installs anything until you say so.</p>
+    }
+</main>
+
+@code {
+    private bool busy;
+    private string? problem;
+
+    private static string Megabytes(NewVersion v) => $"{Math.Max(1, Math.Round(v.Size / 1e6))} MB";
+
+    private void ByItself(bool on)
+    {
+        problem = null;
+        try { Updates.LookByItself(on); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"Not saved: {e.Message}"; }
+    }
+
+    private void Restart()
+    {
+        if (Assistant.Busy && !busy) { busy = true; return; }
+        problem = null;
+        try { Updates.Restart(); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"The update couldn't be started, so nothing has changed. {e.Message}"; return; }
+        if (!Updates.Restarting) return;
+        Launch.Update();
+        Nav.NavigateTo("/updating", forceLoad: true);
+    }
+
+    protected override void OnInitialized() => Updates.Changed += Refresh;
+    protected override async Task OnAfterRenderAsync(bool first) { if (first) await Updates.Glance(); }
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() => Updates.Changed -= Refresh;
+}

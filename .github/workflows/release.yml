@@ -82,6 +82,8 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: installer/build.ps1
+        env:
+          TRY_UPDATE_TO: 99.0.0
       - uses: actions/upload-artifact@v7
         with:
           name: installer-win-x64
@@ -90,7 +92,7 @@ jobs:
       - name: Get a browser to try it with
         run: |
           New-Item -ItemType Directory "$env:RUNNER_TEMP/try" | Out-Null
-          Copy-Item installer/try.mjs "$env:RUNNER_TEMP/try"
+          Copy-Item installer/try.mjs, installer/try-update.mjs "$env:RUNNER_TEMP/try"
           Set-Location "$env:RUNNER_TEMP/try"
           npm install --silent playwright
           npx playwright install chromium
@@ -125,6 +127,18 @@ jobs:
           if (Copies) { throw 'The app still runs after it was quit.' }
           Start-Process $app
           Answers
+          if (-not (Test-Path "$HOME/Campaign Loom/*/campaign.md")) { throw 'The campaign is gone.' }
+          Stop-Process -Name CampaignLoom
+      - name: Update it from inside the app
+        timeout-minutes: 10
+        run: |
+          Start-Process "$env:LOCALAPPDATA\CampaignLoom\current\CampaignLoom.exe" "--Updates=$PWD\installer\next"
+          foreach ($i in 1..60) { try { Invoke-RestMethod http://localhost:5210/run -TimeoutSec 5; break } catch { Start-Sleep 1 } }
+          node "$env:RUNNER_TEMP/try/try-update.mjs" chromium "$PWD/pictures" 99.0.0
+          $failed = $LASTEXITCODE
+          Get-ChildItem "$env:LOCALAPPDATA\CampaignLoom" -Filter *.log | ForEach-Object { "== $($_.Name)"; Get-Content $_ -Tail 80 }
+          if ($failed) { throw 'Updating the app failed.' }
+          if (@(Get-Process CampaignLoom).Count -ne 1) { throw 'There should be one copy running after the update.' }
           if (-not (Test-Path "$HOME/Campaign Loom/*/campaign.md")) { throw 'The campaign is gone.' }
           Stop-Process -Name CampaignLoom
       - uses: actions/upload-artifact@v7
