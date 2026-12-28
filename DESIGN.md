@@ -721,7 +721,7 @@ Asked for by the GM on 2026-12-27: many people in this hobby don't want AI, so t
 
 - **Claude can be turned off** on the page Claude, which the first page links to. The chat and everything else that uses it then isn't shown. Chats are kept.
   Until the GM chooses, it is on only if Claude Code is already on the PC, so a new GM isn't shown buttons that don't work.
-- **Whatever uses AI says Claude** on its button, usually after a ✦, or is in the chat. Anything new that uses it has to do the same, and check `ChosenAi.On`. A test looks for the name on every step with Claude off.
+- **Whatever uses AI says Claude**, or the name of the AI used instead, on its button, usually after a ✦, or is in the chat. Anything new that uses it has to do the same, and check `ChosenAi.On`. A test looks for the name on every step with Claude off.
 - **The page Claude sets it up in two steps**, install and sign in. Each opens a window the GM can see, which runs Anthropic's own installer or `claude auth login`, and the page
   goes on by itself once `claude auth status` says it worked. The app reads only whether somebody is signed in. Both kinds of account are offered, and a GM who signs in another way can.
 - A Claude Code older than 2.1.79 is only asked for its version, and the page offers to update it. Before 2.1.41 it doesn't know `auth`, and would send those words to Claude as a message.
@@ -742,7 +742,9 @@ Asked for by the GM on 2026-12-28, for version 0.3: a GM can use a model on thei
 - **Ollama is asked in its own way**, `/api/chat`. The shared way can't set how much a model reads at once, and Ollama's usual amount is too small for a brief. LM Studio is asked in the shared way.
 - **The form matters.** Without it, the models we tried got the block wrong in 1 to 5 of 14 answers. With it, Gemma 4 12B and Qwen 3.5 9B got none wrong. What is in the block is checked as before.
 - The choice is in `local-ai.json` with the app's own settings, and the page is `/local-ai`.
-- Not done yet: the screens still say Claude when another AI answers, and what it wrote is saved as Claude's. This has to change before `Trial` is taken away.
+- **Screens and saved ideas say which AI it was**, by a short name such as Gemma 4. A new screen uses `ChosenAi.Name` for the one that answers now, and `Entry.Writer` or `Session.WriterOf` for what was written earlier.
+- What another AI wrote has `source: claude`, like Claude's, and its name in `ai`. An older app reads any other source as the GM's own words, so it couldn't be there. In a session, `ai` is a list at the top
+  of the file, by piece, thread or draft, because an older app can't read a new field deeper down. So the format number stays the same, and campaigns need no update.
 
 ## Feedback
 
@@ -844,7 +846,7 @@ The entry as written, with one passage promoted:
 type: entry
 on: [threads/winter-vale]
 written: 2026-12-25T18:40:00
-source: gm              # gm | claude | table, as for facts
+source: gm              # gm | claude | table, as for facts. For another AI it is claude too, with its name in `ai`
 ---
 The old Lord can't simply be freed. ~~The clerks keep something of his that he won't leave without.~~
 [[entries/2026-12-26-the-lords-signet]] Not sure yet if the party can find that out before they reach him.

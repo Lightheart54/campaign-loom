@@ -70,7 +70,7 @@ public static class Brief
     {
         var journal = pieces.Where(p => p.Label == ChatContext.Note).OrderByDescending(p => p.Entry!.Written, StringComparer.Ordinal).ToList();
         if (journal.Count > 0) b.Append("\nGM'S JOURNAL: unconfirmed thinking, newest first. Not canon and not a plan. What the GM already took from it is listed as an idea, prep or canon instead.\n");
-        foreach (var p in journal) b.Append($"[{p.Entry!.Written?.Split('T')[0] ?? "no date"}, {p.Page!.Key}{(p.Entry.Source == "claude" ? ", written by Claude" : "")}] {p.Text}\n");
+        foreach (var p in journal) b.Append($"[{p.Entry!.Written?.Split('T')[0] ?? "no date"}, {p.Page!.Key}{(p.Entry.Source == "claude" ? ", written by an AI" : "")}] {p.Text}\n");
 
         // Nothing else lists one that isn't on a page.
         var hand = pieces.Where(p => p.Label == ChatContext.AtHand || p.Page is Unplaced && p.Label != FactState.Retired).ToList();

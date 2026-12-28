@@ -50,7 +50,7 @@ public static class Versions
         var title = e.Title;
         for (var n = 1; title is not null && c.Named.Any(o => o.Title!.Equals(title, StringComparison.OrdinalIgnoreCase)); n++) title = $"{e.Title} (copy{(n == 1 ? "" : $" {n}")})";
         var made = Entry.New(c, home, e.Text, e.Source, e.State is null ? null : FactState.Idea, title);
-        (made.On, made.Kind, made.Color, made.DependsOn, made.Extra, made.ForkOf) = ([.. e.On], e.Kind, e.Color, [.. e.DependsOn], [.. e.Extra], e.Id);
+        (made.On, made.Kind, made.Color, made.DependsOn, made.Extra, made.Ai, made.ForkOf) = ([.. e.On], e.Kind, e.Color, [.. e.DependsOn], [.. e.Extra], e.Ai, e.Id);
         return made;
     }
 

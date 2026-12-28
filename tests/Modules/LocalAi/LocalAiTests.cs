@@ -62,7 +62,7 @@ public sealed class LocalAiTests : IDisposable
             {"message":{"content":""},"done":true,"done_reason":"stop"}
             """);
         var said = await Send(new("Be brief.", "The brief\n", "Why?") { Before = [new("gm", "Who?"), new("claude", "Cass.")], Kept = new(ClaudeCode.Id, "x", null) });
-        Assert.Equal([new ChatText("Per"), new ChatText("haps."), new ChatDone("Perhaps.")], said);
+        Assert.Equal([new ChatText("Per"), new ChatText("haps."), new ChatDone("Perhaps.", By: "Gemma 4")], said);
         var (address, body) = Assert.Single(server.Asked);
         Assert.Equal("http://127.0.0.1:11434/api/chat", address.ToString());
         Assert.Equal(["system: Be brief.", "user: Who?", "assistant: Cass.", "user: <campaign_brief>\nThe brief\n</campaign_brief>\n\nWhy?"],
@@ -102,13 +102,15 @@ public sealed class LocalAiTests : IDisposable
     {
         Says("""{"error":"think value false is not supported for this model"}""", HttpStatusCode.BadRequest);
         Says("""{"message":{"content":"Yes."},"done":true,"done_reason":"stop"}""");
-        Assert.Equal(new ChatDone("Yes."), (await Send(new("", "", "Well?")))[^1]);
+        Assert.Equal(new ChatDone("Yes.", By: "Gemma 4"), (await Send(new("", "", "Well?")))[^1]);
         Assert.Equal("low", (string?)server.Asked[1].Body["think"]);
     }
 
     [Theory]
     [InlineData("""{"error":"prompt exceeds the available context size"}""", HttpStatusCode.BadRequest, "more than gemma4:12b can read")]
     [InlineData("""{"error":{"message":"No memory left"}}""", HttpStatusCode.InternalServerError, "couldn't answer: No memory left")]
+    [InlineData("""{"error":"Engine protocol predict request returned 400: {\"error\":{\"message\":\"request (36031 tokens) exceeds the available context size\"}}"}""", HttpStatusCode.BadRequest, "more than gemma4:12b can read")]
+    [InlineData("""{"error":"Engine protocol predict stream returned an error: {\"code\":500,\"message\":\"Compute error.\"}"}""", HttpStatusCode.BadRequest, "turn off the older one")]
     [InlineData("""{"error":"It broke"}""", HttpStatusCode.OK, "couldn't answer: It broke")]
     [InlineData("""{"message":{"content":"And then"},"done":true,"done_reason":"length"}""", HttpStatusCode.OK, "cut off")]
     [InlineData("""{"message":{"content":"And then"},"done":false}""", HttpStatusCode.OK, "without an answer")]
@@ -200,6 +202,16 @@ public sealed class LocalAiTests : IDisposable
         setup.Turn(true);
         Assert.Equal((true, "gemma4:12b"), (new LocalAiSetup(root).Ready, new LocalAiSetup(root).Model));
     }
+
+    [Theory]
+    [InlineData("gemma4:12b", "Gemma 4")]
+    [InlineData("google/gemma-4-12b-it", "Gemma 4")]
+    [InlineData("qwen3.5:9b", "Qwen 3.5")]
+    [InlineData("gpt-oss:20b", "GPT oss")]
+    [InlineData("hf.co/unsloth/Mistral-Small-24B-GGUF:Q4_K_M", "Mistral Small")]
+    [InlineData("q08:latest", "Q08")]
+    [InlineData(":", ":")]
+    public void A_model_has_a_short_name(string model, string expected) => Assert.Equal(expected, LocalAiSetup.Short(model));
 
     /// <summary>A step whose instructions show a block needs a form for it, or a small model often gets it wrong.</summary>
     [Fact]

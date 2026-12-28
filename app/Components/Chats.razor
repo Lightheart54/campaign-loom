@@ -42,7 +42,7 @@
     [Parameter, EditorRequired] public string StartPrompt { get; set; } = "";
     [Parameter] public string Placeholder { get; set; } = "";
     [Parameter] public string Added { get; set; } = "";
-    [Parameter] public Func<string, int>? OnProposal { get; set; }
+    [Parameter] public Func<string, string?, int>? OnProposal { get; set; }
     [Parameter] public Action<Proposal>? OnKeep { get; set; }
 
     private string current = "";

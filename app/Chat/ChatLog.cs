@@ -4,7 +4,8 @@ using CampaignLoom.Campaigns;
 
 namespace CampaignLoom.Chat;
 
-public record ChatMessage(string Role, string Text, int Proposed = 0);
+/// <summary>The role is gm, or claude for any AI. By is the name of that AI, unless it is Claude.</summary>
+public record ChatMessage(string Role, string Text, int Proposed = 0, string? By = null);
 
 /// <summary>A conversation. Each session step has one and a thread can have several, so none inherits another's chatter.</summary>
 public class ChatLog

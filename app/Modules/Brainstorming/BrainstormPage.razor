@@ -27,7 +27,7 @@
                     @if (cancel is not null)
                     {
                         <MudPaper Elevation="0" Class="card entry claudes" role="status">
-                            <div class="entry-head"><h3>Claude</h3><button type="button" class="link" @onclick="() => cancel.Cancel()">Stop</button></div>
+                            <div class="entry-head"><h3>@Ai.Name</h3><button type="button" class="link" @onclick="() => cancel.Cancel()">Stop</button></div>
                             @if (partial.Length == 0) { <span class="quiet">Thinking…</span> } else { <Rich Small="true" Campaign="campaign" Text="@partial" /> }
                         </MudPaper>
                     }
@@ -41,7 +41,7 @@
         @if (Ai.On)
         {
             <ContextList @key="storm.Key" Campaign="campaign" See="@(p => StormBrief.For(campaign, storm, p))" Picks="picks" Busy="@(cancel is not null)" Started="@storm.Entries.Any(e => e.Source == "claude")" OnChange="SavePicks" />
-            <p class="quiet">Pages join as you name them. Claude sees nothing until you ask, and you can brainstorm without it.</p>
+            <p class="quiet">Pages join as you name them. @Ai.Name sees nothing until you ask, and you can brainstorm without it.</p>
         }
         <h2>Came out of this</h2>
         @foreach (var e in Brainstorms.CameOut(campaign, storm))
@@ -138,7 +138,7 @@
                 {
                     case ChatText t: partial += t.Text; break;
                     case ChatFailed f: error = f.Message; break;
-                    case ChatDone d: Add(asked, d.Text); break;
+                    case ChatDone d: Add(asked, d.Text, d.By); break;
                 }
                 StateHasChanged();
                 await Js.InvokeVoidAsync("studio.follow", end);
@@ -151,18 +151,18 @@
         }
     }
 
-    private void Add(string asked, string reply)
+    private void Add(string asked, string reply, string? by)
     {
         // The files may have changed since the question, so this starts from what is there now.
         var c = Store.Load(Slug);
         if (c?.Brainstorms.FirstOrDefault(b => b.Key == asked) is not { } b) { error = "This brainstorm's file is gone, so the answer wasn't saved."; return; }
         try
         {
-            if (Brainstorms.Say(c, b, Proposals.Cut(reply).Text, "claude") is null) { error = "Claude's answer was empty."; return; }
+            if (Brainstorms.Say(c, b, Proposals.Cut(reply).Text, "claude", by) is null) { error = "The answer was empty."; return; }
             Store.Save(c, b);
             Reload();
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { error = $"Claude's answer wasn't saved. {e.Message}"; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { error = $"The answer wasn't saved. {e.Message}"; }
     }
 
     public override void Dispose()

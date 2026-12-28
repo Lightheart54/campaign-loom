@@ -217,7 +217,7 @@ public partial class Organizing
         if (on.Count == 0 && t.Kind is null) return new("Choose a page for it first.");
 
         var made = Entry.New(c, on.Count > 0 ? on[0] : c.Unplaced, t.Text.ReplaceLineEndings("\n"), part.Source, t.State, t.Kind is null ? null : t.Title);
-        (made.On, made.Kind, made.Early) = ([.. on.Select(p => p.Key)], t.Kind, t.State == FactState.Canon);
+        (made.On, made.Ai, made.Kind, made.Early) = ([.. on.Select(p => p.Key)], part.Ai, t.Kind, t.State == FactState.Canon);
         // If the words can't be crossed out, it still says where it came from.
         if (passage is { Problem: null }) Journal.Take(part, passage, made); else made.From = part.Id;
 

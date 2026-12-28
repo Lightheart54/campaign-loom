@@ -23,14 +23,14 @@
                     }
                 </MudPaper>
             }
-            <div class="journal-title"><h2>Journal for this session</h2>@if (Ai.On) { <span class="quiet">Claude doesn't see it here unless you add it to the chat</span> }</div>
+            <div class="journal-title"><h2>Journal for this session</h2>@if (Ai.On) { <span class="quiet">@Ai.Name doesn't see it here unless you add it to the chat</span> }</div>
             <JournalPanel Campaign="Campaign" Page="Session" Open="@Entry" OnTalk="@(e => chats?.Start(e) ?? Task.CompletedTask)" />
             <NotesEditor Campaign="Campaign" Page="Session" />
         </div>
     </Sheet>
     <Side><ConnectedColumn @key="Session.Key" Campaign="Campaign" Page="Session" OnChat="Include" InChat="@(key => chats?.Has(key) == true)" /></Side>
     <Chat>
-        @if (Brief is null) { <aside class="chat" aria-label="Chat with Claude"><div class="log"><p class="quiet">@Intro</p></div></aside> }
+        @if (Brief is null) { <aside class="chat" aria-label="Chat with @Ai.Name"><div class="log"><p class="quiet">@Intro</p></div></aside> }
         else
         {
             <Chats @ref="chats" @key="@($"{Session.Id}-{Current}")" Campaign="Campaign" Page="Session" First="@($"{Session.Id}-{Current}")" Main="This session" Step="@Current" Brief="Brief"
@@ -52,7 +52,7 @@
     [Parameter] public string StartPrompt { get; set; } = "";
     [Parameter] public string Placeholder { get; set; } = "";
     [Parameter] public string Added { get; set; } = "";
-    [Parameter] public Func<string, int>? OnProposal { get; set; }
+    [Parameter] public Func<string, string?, int>? OnProposal { get; set; }
 
     private static readonly (string Step, string Label)[] Steps =
         [("interview", "Direction"), ("threads", "Threads"), ("concept", "Concept"), ("prep", "Scenes"), ("debrief", "Debrief")];

@@ -1,5 +1,6 @@
 @page "/t/{Slug}/{Name}"
 @inherits CampaignPage
+@inject ChosenAi Ai
 
 @if (campaign is null || thread is null)
 {
@@ -26,7 +27,7 @@
     </Side>
     <Chat>
         <Chats @ref="chats" @key="thread.Key" Campaign="campaign" Thread="thread" Page="thread" First="@($"thread-{thread.Name}")" Main="@(thread.IsLiving ? "This thread" : "This page")" Step="ideate"
-            Intro="Think out loud with Claude about this. The list above is all it sees, and you can change it."
+            Intro="@($"Think out loud with {Ai.Name} about this. The list above is all it sees, and you can change it.")"
             StartLabel="Explore this" StartPrompt="Help me explore this. What possibilities do you see?"
             Placeholder="@(thread.IsLiving ? "Ask about this thread" : "Ask about this page")" Added="{0} to consider below." OnKeep="Keep" />
     </Chat>
@@ -59,7 +60,7 @@
         if (thread is null) return;
         // The chat says which thread an idea is for when it isn't this one.
         var target = campaign!.Threads.FirstOrDefault(t => t.Key == p.Thread) ?? thread!;
-        if (ThreadEditor.AddIdea(campaign!, target, p.Text, "claude")) Saver.Save(campaign!, target);
+        if (ThreadEditor.AddIdea(campaign!, target, p.Text, "claude", p.By)) Saver.Save(campaign!, target);
         StateHasChanged();
     }
 }

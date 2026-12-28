@@ -53,7 +53,7 @@
         </MudPaper>
     }
     <p class="quiet">@(found.Count > 0 ? "Link one to move it up to Mentioned." : "Nothing stands out yet.")
-        @if (Ai.On) { <button type="button" class="link" disabled="@(asking is not null)" @onclick="() => Ask(thread)">@(asking is null ? "✦ Ask Claude what fits" : "Claude is looking…")</button> }</p>
+        @if (Ai.On) { <button type="button" class="link" disabled="@(asking is not null)" @onclick="() => Ask(thread)">@(asking is null ? $"✦ Ask {Ai.Name} what fits" : $"{Ai.Name} is looking…")</button> }</p>
     @if (problem is not null) { <ClaudeProblem>@problem</ClaudeProblem> }
     @if (nothing is not null) { <p class="quiet" role="status">@nothing</p> }
 }
@@ -67,7 +67,7 @@ else if (Page is Session)
             <p class="quiet"><Mentioned Campaign="Campaign" Text="@pick.Reason" /></p>
         </MudPaper>
     }
-    @if (offered.Count == 0) { <p class="quiet">@(Ai.On ? "Ask Claude for suggestions in the Threads step." : "Choose the threads for this session in the Threads step.")</p> }
+    @if (offered.Count == 0) { <p class="quiet">@(Ai.On ? $"Ask {Ai.Name} for suggestions in the Threads step." : "Choose the threads for this session in the Threads step.")</p> }
 }
 else { <p class="quiet">Notes about the table stay on their own.</p> }
 
@@ -87,7 +87,7 @@ else { <p class="quiet">Notes about the table stay on their own.</p> }
 
     private RenderFragment ChatLink(IPage p) => @<text>
         @if (InChat?.Invoke(p.Key) == true) { <span class="quiet">In chat</span> }
-        else if (Ai.On) { <button type="button" class="link" title="@($"Let Claude see everything on {p.Title} in the open chat")" @onclick="() => OnChat?.Invoke(p.Key)">+ Chat</button> }
+        else if (Ai.On) { <button type="button" class="link" title="@($"Let {Ai.Name} see everything on {p.Title} in the open chat")" @onclick="() => OnChat?.Invoke(p.Key)">+ Chat</button> }
     </text>;
 
     private void Link(CampaignThread t, IPage other)
@@ -110,8 +110,8 @@ else { <p class="quiet">Notes about the table stay on their own.</p> }
             var (text, error) = await Assistant.Ask("connect", Campaign, Brief.Connect(Campaign, t), "Which of these belong with this page?", cancel);
             if (cancel.IsCancellationRequested) return;
             var found = Proposals.Read<List<ThreadProposal>>(Proposals.Cut(text ?? "").Block);
-            problem = error ?? (found is null ? "Claude's answer couldn't be read. Try again." : null);
-            nothing = error is null && found is { Count: 0 } ? "Claude didn't see anything else that belongs here." : null;
+            problem = error ?? (found is null ? $"{Ai.Name}'s answer couldn't be read. Try again." : null);
+            nothing = error is null && found is { Count: 0 } ? $"{Ai.Name} didn't see anything else that belongs here." : null;
             if (found is { Count: > 0 }) Remembered.SaveReasons(Campaign, t, found.Where(r => r is { Thread: not null, Reason: not null }).Select(r => new Remembered.Reason(r.Thread!, r.Reason!)).ToList());
         }
         catch (OperationCanceledException) { }

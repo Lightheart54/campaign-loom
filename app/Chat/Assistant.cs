@@ -2,8 +2,8 @@ namespace CampaignLoom.Chat;
 
 public abstract record ChatEvent;
 public record ChatText(string Text) : ChatEvent;
-/// <summary>The whole answer, and what it takes to go on from it.</summary>
-public record ChatDone(string Text, ChatKept? Kept = null) : ChatEvent;
+/// <summary>The whole answer, and what it takes to go on from it. By is the name of the AI that wrote it, unless that is Claude.</summary>
+public record ChatDone(string Text, ChatKept? Kept = null, string? By = null) : ChatEvent;
 public record ChatFailed(string Message) : ChatEvent;
 
 /// <summary>

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace CampaignLoom.Modules.LocalAi;
 
@@ -7,7 +8,7 @@ namespace CampaignLoom.Modules.LocalAi;
 /// Which model on this PC the GM wants to use, for every campaign, in local-ai.json with the app's own settings. Only addresses on
 /// this PC are used, because the app promises that nothing leaves it.
 /// </summary>
-public sealed class LocalAiSetup
+public sealed partial class LocalAiSetup
 {
     private sealed record Saved(bool Use, string? Server, string? Model, Dictionary<string, string>? Addresses);
 
@@ -25,6 +26,23 @@ public sealed class LocalAiSetup
     public bool Use => saved.Use;
     public LocalServer? Server => LocalServer.All.FirstOrDefault(s => s.Id == saved.Server);
     public string? Model => saved.Model;
+    /// <summary>
+    /// What the screens call a model: "Gemma 4" for gemma4:12b or google/gemma-4-12b-it. Its size and who packed it are left out.
+    /// </summary>
+    public static string Short(string model)
+    {
+        var last = model.TrimEnd('/').Split('/')[^1].Split(':')[0];
+        var words = last.Split(['-', '_', ' '], StringSplitOptions.RemoveEmptyEntries).TakeWhile((w, n) => n == 0 || !Size().IsMatch(w)).ToList();
+        if (words.Count == 0) return model;
+        words[0] = words[0].Equals("gpt", StringComparison.OrdinalIgnoreCase) ? "GPT" : char.ToUpperInvariant(words[0][0]) + Version().Replace(words[0][1..], " $0");
+        return string.Join(' ', words);
+    }
+
+    [GeneratedRegex(@"^([a-z]?\d+(\.\d+)?b|gguf|it|qat|instruct|latest)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Size();
+    [GeneratedRegex(@"(?<=[a-z]{2})\d+(\.\d+)*$", RegexOptions.IgnoreCase)]
+    private static partial Regex Version();
+
     /// <summary>True if it can be asked something.</summary>
     public bool Ready => Use && Server is not null && !string.IsNullOrEmpty(Model);
 

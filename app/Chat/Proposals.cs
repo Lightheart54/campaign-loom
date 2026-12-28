@@ -3,7 +3,8 @@ using CampaignLoom.Campaigns;
 
 namespace CampaignLoom.Chat;
 
-public record Proposal(string Text, string? Thread);
+/// <summary>By is the name of the AI that had the idea, unless it is Claude.</summary>
+public record Proposal(string Text, string? Thread, string? By = null);
 public record ThreadProposal(string? Thread, string? Reason);
 
 /// <summary>Pulls the machine-readable proposal block out of a reply.</summary>

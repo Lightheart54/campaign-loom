@@ -6,7 +6,7 @@
         <StateChip State="@Entry.State" Solid="true" Label="@(Entry.State is null ? "No status" : null)" />
         @if (Entry.Early) { <span class="flag">Not in play yet</span> }
         <span class="quiet">@About</span>
-        <TalkButton Label="Talk about it with Claude" OnClick="() => OnTalk.InvokeAsync(Entry)" />
+        <TalkButton OnClick="() => OnTalk.InvokeAsync(Entry)" />
         <a href="@(Page is Unplaced ? Urls.KindUrl(Campaign, Entry.Kind!) : Page.Url(Campaign))">Close</a>
     </div>
     @if (Editor is not null) { @Editor }
@@ -161,7 +161,7 @@
     {
         get
         {
-            var who = Entry.Source switch { "claude" => "Claude's idea.", "gm" => "Yours.", "table" => "From the table.", "chat" => "From the chat.", _ => "" };
+            var who = Entry.Source switch { "claude" => $"{Entry.Writer}'s idea.", "gm" => "Yours.", "table" => "From the table.", "chat" => "From the chat.", _ => "" };
             return $"{who}{(Entry.Session is { } s ? $" Established in {Connections.Session(Campaign, s)}." : "")}{(Entry.Shelved ? " On the shelf: prepared but not used yet." : "")}".Trim();
         }
     }

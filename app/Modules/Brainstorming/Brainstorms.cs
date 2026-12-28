@@ -22,11 +22,12 @@ public static class Brainstorms
     }
 
     /// <summary>Adds a part, and names the brainstorm after its first one. Null if there is nothing to add.</summary>
-    public static Entry? Say(Campaign c, Brainstorm b, string? text, string source)
+    public static Entry? Say(Campaign c, Brainstorm b, string? text, string source, string? ai = null)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
         var last = b.Entries.Select(e => e.Written).Max(StringComparer.Ordinal);
         var part = Entry.New(c, b, text.ReplaceLineEndings("\n"), source, null);
+        part.Ai = ai;
         // Two parts from the same second would have no order.
         if (last is not null && string.CompareOrdinal(part.Written, last) <= 0 && DateTime.TryParse(last, CultureInfo.InvariantCulture, out var then))
             part.Written = then.AddSeconds(1).ToString(Stamp, CultureInfo.InvariantCulture);
@@ -47,7 +48,7 @@ public static class Brainstorms
         foreach (var m in chat.Messages)
         {
             var (fit, text) = m.Role == "gm" ? (null, m.Text) : Proposals.Fit(m.Text);
-            Say(c, b, fit is null ? text : $"**{Proposals.FitLabel(fit)}.** {text}", m.Role == "gm" ? "gm" : "claude");
+            Say(c, b, fit is null ? text : $"**{Proposals.FitLabel(fit)}.** {text}", m.Role == "gm" ? "gm" : "claude", m.By);
         }
         return b;
     }

@@ -1,6 +1,7 @@
 @page "/local-ai"
 @inject LocalAiSetup Setup
 @inject LocalAnswers Answers
+@inject ChosenAi Ai
 @implements IDisposable
 @* Which model on this PC answers instead of Claude. Installing the server and its models is left to the server's own program. *@
 
@@ -9,7 +10,7 @@
     <a href="@Urls.Back(Back)">← Back</a>
     <h1>Local AI</h1>
     <p>A model on this PC can answer instead of Claude. It costs nothing to use, needs no account, and works without the internet. It is usually less clever than Claude, and how fast it is depends on your graphics card.</p>
-    <p class="quiet">This is still being tried out. Buttons and chats keep saying Claude, also when the model on this PC answers.</p>
+    <p class="quiet">This is still being tried out. Buttons, chats and saved ideas say which AI it was.</p>
     <div class="choices" role="group" aria-label="Use a model on this PC">
         <Choice On="Setup.Use" OnClick="() => Turn(true)">Use a model on this PC</Choice>
         <Choice On="@(!Setup.Use)" OnClick="() => Turn(false)">Don't use one</Choice>
@@ -41,7 +42,7 @@
         <p>The first answer takes longer, because the model has to be loaded.</p>
 
         <h2>What it sees</h2>
-        <p>The same as Claude would: only what a chat lists under “Claude can see”, what a button is about, and what you write. It stays on this PC. Models that Ollama runs on its own computers aren't listed here.</p>
+        <p>The same as Claude would: only what a chat lists under “@Ai.Name can see”, what a button is about, and what you write. It stays on this PC. Models that Ollama runs on its own computers aren't listed here.</p>
     }
 </main>
 

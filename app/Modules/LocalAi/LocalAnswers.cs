@@ -17,6 +17,7 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IOtherAi
     public static HttpClient Direct() => new(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
 
     public bool Chosen => setup.Ready;
+    public string Name => LocalAiSetup.Short(setup.Model ?? "Local AI");
     public string Settings => LocalAiPage.Address;
 
     /// <summary>The models a server has on this PC. Null if it isn't running.</summary>
@@ -61,7 +62,7 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IOtherAi
         if (error is not null) { yield return new ChatFailed(Plainly(error, server, name)); yield break; }
         if (stop == "length") { yield return new ChatFailed("The answer got too long for this model and was cut off. Ask for less at once, or start a new chat."); yield break; }
         if (stop is null || text.Length == 0) { yield return new ChatFailed($"{name} stopped without an answer. Try again."); yield break; }
-        yield return (form is null ? text.ToString().Trim() : form.Answer()) is { } whole ? new ChatDone(whole) : new ChatFailed($"{name}'s answer couldn't be read. Try again.");
+        yield return (form is null ? text.ToString().Trim() : form.Answer()) is { } whole ? new ChatDone(whole, By: LocalAiSetup.Short(name)) : new ChatFailed($"{name}'s answer couldn't be read. Try again.");
     }
 
     private async IAsyncEnumerable<LocalPiece> Pieces(LocalServer server, LocalModel model, ChatQuestion q, [EnumeratorCancellation] CancellationToken cancel)
@@ -127,6 +128,9 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IOtherAi
         catch (Exception e) when (e is JsonException or InvalidOperationException) { }
         return error.Contains("context", StringComparison.OrdinalIgnoreCase) || error.Contains("exceed", StringComparison.OrdinalIgnoreCase)
             ? $"This is more than {model} can read at once. Take something out of the list of what it can see, or start a new chat."
+            // What LM Studio says when a card gives up, such as an old one beside the one that is meant to do the work.
+            : error.Contains("Compute error", StringComparison.OrdinalIgnoreCase)
+            ? $"{server.Name} couldn't run {model} on this PC's graphics cards. If there is more than one, turn off the older one in {server.Name}'s hardware settings, then try again."
             : $"{server.Name} couldn't answer: {error}";
     }
 }

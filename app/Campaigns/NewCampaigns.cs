@@ -143,7 +143,7 @@ public sealed class NewCampaigns(CampaignStore store, Saves saves, string librar
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                return new($"Nothing was deleted, because something is still using the campaign's folder. Close any program that has it open, and wait for Claude if it is answering in a chat. {e.Message}");
+                return new($"Nothing was deleted, because something is still using the campaign's folder. Close any program that has it open, and wait if an answer is being written in a chat. {e.Message}");
             }
             store.Announce();
             try { Remove(gone); }

@@ -12,7 +12,7 @@ What to suggest:
 - `on` lists every page the idea is about, as keys from the brief. Only pages it says something about, not each one it mentions.
 - If it needs a character, place, storyline or item that has no page, put the page in `newPages` and use its title in `on`. Do not make a page for
   someone who is only mentioned. Types are `npc`, `location`, `thread` for a storyline, and `loot` for an item.
-- Of what Claude wrote, only suggest what the GM took up, or a stat block, table or item they asked for.
+- Of what an AI wrote, only suggest what the GM took up, or a stat block, table or item they asked for.
 
 Clashes and repeats:
 - If it can't be true together with something in the brief, put that id in `clash`, and one short sentence saying why in `reason`.
