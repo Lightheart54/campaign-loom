@@ -590,6 +590,8 @@ Asked for by the GM on 2026-12-28: the app updates from inside. The code is `app
 - What's new comes from `installer/notes/<version>.md`, which the build puts in the package.
 - Run from its source, the app says to use Git instead.
 - 0.2.2 and older can't do this, so those have to be updated with the installer once.
+- **On a Mac, the first update asks for an administrator's password**, because the installer made the app belong to the system. After that it belongs to the GM, so later ones shouldn't ask.
+  GitHub's Macs can't answer that window, so the try there starts with an app that belongs to the user.
 - The downloads are checked against the list on GitHub, but nothing is signed yet. Windows' Smart App Control can block an unsigned update as it can block the installer.
 - **To try it**, a release and a rehearsal build the same app twice, the second time as 99.0.0 (`TRY_UPDATE_TO`). `installer/try-update.mjs` then updates the installed app in a browser. `--Updates=FOLDER` makes the
   app look in a folder and not on GitHub.

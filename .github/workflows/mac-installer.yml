@@ -82,12 +82,15 @@ jobs:
         run: |
           app='/Applications/Campaign Loom.app'
           pkill -f 'Campaign Loom.app/Contents/MacOS/CampaignLoom' && sleep 3
+          # Nobody is here to allow the change of an app that the installer put there as an administrator. So this Mac is like one that was
+          # updated before, where the app belongs to the user. What macOS asks the first time can't be tried here.
+          sudo chown -R "$(id -un)" "$app"
           open "$app" --args "--Updates=$PWD/installer/next"
           for _ in $(seq 60); do curl -fs http://localhost:5210/run && echo && break; sleep 1; done
           failed=0
           node "$RUNNER_TEMP/try/try-update.mjs" webkit "$PWD/pictures" 99.0.0 || failed=1
           screencapture -x pictures/desktop-after-update.png || true
-          tail -n 80 "$HOME"/Library/Logs/velopack*.log "$HOME"/Library/Logs/*/velopack*.log /tmp/velopack*.log 2>/dev/null || true
+          grep -hv 'Creating symlink' "$HOME"/Library/Logs/velopack*.log | tail -n 40 || true
           test "$failed" = 0
           test "$(pgrep -f 'Campaign Loom.app/Contents/MacOS/CampaignLoom' | wc -l | tr -d ' ')" = 1
           test -n "$(ls "$HOME/Campaign Loom")"

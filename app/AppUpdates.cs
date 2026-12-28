@@ -56,7 +56,7 @@ public sealed partial class AppUpdates
         if (manager is null || saved.Trying is not { } tried) return;
         // This is the first start after an update, or after one that went wrong. Velopack then starts the old version again.
         if (tried == Current) Done = $"Campaign Loom was updated to version {Current}.";
-        else Failed = $"The update to version {tried} didn't work, so this is still version {Current}. Nothing is lost. Restart your computer, then try again.";
+        else Failed = $"The update to version {tried} didn't work, so this is still version {Current}. Nothing is lost. {(OperatingSystem.IsMacOS() ? "Try again, and allow the change if your Mac asks for permission." : "Restart your computer, then try again.")}";
         try { Save(saved with { Trying = null }); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* It is said once more at the next start. */ }
     }
