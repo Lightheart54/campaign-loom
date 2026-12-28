@@ -1,3 +1,9 @@
+@inject Saver Saver
+@implements IDisposable
+@if (Saver.Problem is not null)
+{
+    <Problem>@Saver.Problem <button type="button" class="link" @onclick="() => Saver.Say(null)">OK</button></Problem>
+}
 @if (Campaign.Errors.Count > 0)
 {
     <Problem>
@@ -5,4 +11,9 @@
         <ul>@foreach (var e in Campaign.Errors) { <li>@e</li> }</ul>
     </Problem>
 }
-@code { [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!; }
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    protected override void OnInitialized() => Saver.Changed += Refresh;
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() => Saver.Changed -= Refresh;
+}

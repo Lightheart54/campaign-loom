@@ -89,9 +89,7 @@
     private void Add()
     {
         if (string.IsNullOrWhiteSpace(title)) return;
-        session!.Scenes.Add(new() { Title = title.Trim() });
-        title = "";
-        Save();
+        if (Change(() => session!.Scenes.Add(new() { Title = title.Trim() }))) title = "";
     }
 
     private int AddDrafts(string block)
@@ -99,9 +97,7 @@
         var scenes = Proposals.Scenes(campaign!, block);
         if (scenes.Count == 0) return 0;
         // The newest draft is the one being talked about, so it takes the place of the last one.
-        session!.SuggestedScenes = scenes;
-        Save();
-        return scenes.Count;
+        return Change(() => session!.SuggestedScenes = scenes) ? scenes.Count : 0;
     }
 
     private void Use(Scene s)

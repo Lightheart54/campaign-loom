@@ -142,10 +142,10 @@
     {
         try
         {
-            foreach (var p in pages) Store.Save(campaign!, p);
+            Store.Save(campaign!, pages);
             problem = null;
             return true;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"Not saved: {e.Message}"; return false; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException) { problem = $"Not saved: {e.Message}"; return false; }
     }
 }

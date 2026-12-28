@@ -173,6 +173,8 @@ public sealed class PageTests : IDisposable
         if (type == ThreadType.Pc) t.Player = "Sam";
         t.Links = ["threads/a"];
         foreach (var state in FactState.All) t.Entries.Add(new() { Id = $"entries/{state}", Text = $"A {state} fact", State = state });
+        // As if a debrief had made it canon.
+        t.Entries.Single(e => e.Settled).Debriefed = true;
         Assert.True(store.Create(c, t));
 
         var html = await Render(typeof(ThreadPage), new() { ["Slug"] = "my game", ["Name"] = "someone" });
@@ -426,7 +428,7 @@ public sealed class PageTests : IDisposable
     private async Task<string> Render(Type page, Dictionary<string, object?> parameters, string url = "")
     {
         var services = new ServiceCollection().AddLogging().AddMudServices()
-            .AddSingleton(store).AddSingleton(new ThemeStore(root))
+            .AddSingleton(store).AddScoped<Saver>().AddSingleton(new ThemeStore(root))
             .AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(settings).Build())
             .AddSingleton(Claude(claude)).AddSingleton<ClaudeCode>().AddSingleton<Sync>().AddSingleton(places ?? Places.Fixed(root, root, root)).AddSingleton<Microsoft.Extensions.Hosting.IHostApplicationLifetime, FakeLife>().AddSingleton(account).AddSingleton(launch)
             .AddSingleton(s => new NewCampaigns(store, s.GetRequiredService<Sync>(), root, "nowhere"))

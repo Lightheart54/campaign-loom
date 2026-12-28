@@ -397,7 +397,7 @@
     {
         try
         {
-            foreach (var page in pages) Store.Save(Campaign, page);
+            Store.Save(Campaign, pages);
             problem = null;
             return true;
         }

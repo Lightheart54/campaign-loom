@@ -46,21 +46,20 @@
 
     private void Choose(CampaignThread t, string state)
     {
-        Planner.Choose(session!, t.Key, state);
-        Save();
+        Change(() => Planner.Choose(session!, t.Key, state));
     }
 
     private int AddSuggestions(string block)
     {
-        var added = (Proposals.Read<List<ThreadProposal>>(block) ?? [])
-            .Count(p => p is not null && Planner.Suggest(campaign!, session!, p.Thread, p.Reason));
-        if (added > 0) Save();
-        return added;
+        var added = 0;
+        var saved = Change(() => added = (Proposals.Read<List<ThreadProposal>>(block) ?? [])
+            .Count(p => p is not null && Planner.Suggest(campaign!, session!, p.Thread, p.Reason)));
+        return saved ? added : 0;
     }
 
     private void Continue()
     {
-        if (session!.Step is "interview" or "threads") { session.Step = "concept"; Save(); }
+        if (session!.Step is "interview" or "threads" && !Change(() => session!.Step = "concept")) return;
         GoTo("concept");
     }
 }

@@ -291,7 +291,7 @@
         {
             foreach (var page in placed.New ?? [])
                 if (!Store.Create(campaign!, page)) throw new IOException($"{page.Key}.md already exists but couldn't be read. Fix or move that file, then try again.");
-            foreach (var page in placed.Pages ?? []) Store.Save(campaign!, page);
+            Store.Save(campaign!, [.. placed.Pages ?? []]);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
         {

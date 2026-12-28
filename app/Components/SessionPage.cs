@@ -20,10 +20,27 @@ public abstract class SessionPage : CampaignPage
         session = campaign?.Sessions.FirstOrDefault(s => s.Id == SessionId);
     }
 
-    protected void Save()
+    /// <summary>False if it wasn't saved. The top of the page says why.</summary>
+    protected bool Save()
     {
         notice = null;
-        Store.Save(campaign!, session!);
+        return Saver.Save(campaign!, session!);
+    }
+
+    /// <summary>
+    /// Makes a change to the session as it is in the files now, and saves it. Use this for anything the GM typed or tapped, or Claude sent:
+    /// the page can be a moment behind, and then a plain save would be refused. The change has to look up what it needs in <see cref="session"/>.
+    /// </summary>
+    protected bool Change(Action change)
+    {
+        // Nothing else in the app can save in between, so two tabs can both add a note at the same moment.
+        return Store.Locked(() =>
+        {
+            Reload();
+            if (session is null) return false;
+            change();
+            return Save();
+        });
     }
 
     protected void GoTo(string step) => Nav.NavigateTo(session!.StepUrl(campaign!, step));

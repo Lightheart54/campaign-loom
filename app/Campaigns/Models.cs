@@ -79,6 +79,10 @@ public interface ICampaignFile
     /// <summary>Its file inside the campaign folder, without ".md".</summary>
     string Key { get; }
     List<ExtraField> Extra { get; set; }
+    /// <summary>What the app would have written when this was read or saved, so it knows if anything was changed here. Null if it has no file yet.</summary>
+    string? Saved { get; set; }
+    /// <summary>What the file really said then, so a newer version of it is never overwritten.</summary>
+    string? Seen { get; set; }
 }
 
 /// <summary>One thing written about the campaign, in a file of its own under entries/. One with a name can be linked to, like a page.</summary>
@@ -134,8 +138,12 @@ public class Entry : IPage
     List<Entry> IPage.Entries => [];
     /// <summary>The file name, which is also its place on the page.</summary>
     [YamlIgnore] public string Name => Id[(Id.IndexOf('/') + 1)..];
-    /// <summary>What its file said when it was read or saved. Null if it has no file yet.</summary>
     [YamlIgnore] public string? Saved { get; set; }
+    [YamlIgnore] public string? Seen { get; set; }
+    /// <summary>Its file says that it happened in play.</summary>
+    [YamlIgnore] internal bool WasSettled { get; set; }
+    /// <summary>A debrief decided what it is now. Nothing else can make something canon that happened in play, or take that back.</summary>
+    [YamlIgnore] internal bool Debriefed { get; set; }
 
     /// <summary>Adds an entry to a page, under a file name nothing else in the campaign has.</summary>
     public static Entry New(Campaign c, IPage home, string text, string? source, string? state, string? title = null)
@@ -185,6 +193,8 @@ public sealed class Unplaced : IPage
     public List<Entry> Entries { get; } = [];
     public IEnumerable<string> Names => [];
     public List<ExtraField> Extra { get => []; set { } }
+    public string? Saved { get => null; set { } }
+    public string? Seen { get => null; set { } }
 }
 
 public class CampaignThread : IPage
@@ -217,6 +227,8 @@ public class CampaignThread : IPage
     [YamlIgnore] public string Key { get; set; } = "";
     [YamlIgnore] public string Body { get; set; } = "";
     [YamlIgnore] public List<ExtraField> Extra { get; set; } = [];
+    [YamlIgnore] public string? Saved { get; set; }
+    [YamlIgnore] public string? Seen { get; set; }
     [YamlIgnore] public IEnumerable<string> Names => Aliases.Prepend(Title);
 }
 
@@ -369,6 +381,8 @@ public class Session : IPage
     /// <summary>Its journal. Anything that becomes an idea, prep or canon goes to a thread instead.</summary>
     [YamlIgnore] public List<Entry> Entries { get; set; } = [];
     [YamlIgnore] public List<ExtraField> Extra { get; set; } = [];
+    [YamlIgnore] public string? Saved { get; set; }
+    [YamlIgnore] public string? Seen { get; set; }
     [YamlIgnore] public IEnumerable<string> Names =>
         new[] { Title, Id, $"Session {Number}" }.Distinct(StringComparer.OrdinalIgnoreCase);
 }
@@ -397,6 +411,8 @@ public class Brainstorm : IPage
     /// <summary>Its parts. Anything that becomes an idea, prep or canon goes to a thread instead.</summary>
     [YamlIgnore] public List<Entry> Entries { get; set; } = [];
     [YamlIgnore] public List<ExtraField> Extra { get; set; } = [];
+    [YamlIgnore] public string? Saved { get; set; }
+    [YamlIgnore] public string? Seen { get; set; }
     [YamlIgnore] public IEnumerable<string> Names => [Title];
 }
 
@@ -416,6 +432,8 @@ public class Campaign
     /// <summary>Why it can't be opened. Then nothing but its name was read, and nothing is written to it.</summary>
     public string? Closed { get; init; }
     public List<Folder> Topics { get; set; } = [];
+    /// <summary>What topics.md said when it was read or saved.</summary>
+    internal string? TopicsSeen { get; set; }
     public List<CampaignThread> Threads { get; } = [];
     public List<Session> Sessions { get; } = [];
     public List<Brainstorm> Brainstorms { get; } = [];

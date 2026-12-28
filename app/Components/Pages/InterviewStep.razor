@@ -58,10 +58,12 @@
 
     private void Edit(Action<Direction> change)
     {
-        var d = session!.Direction ??= new();
-        change(d);
-        d.Confirmed = false;
-        Save();
+        Change(() =>
+        {
+            var d = session!.Direction ??= new();
+            change(d);
+            d.Confirmed = false;
+        });
     }
 
     private int AddDraft(string block)
@@ -73,9 +75,7 @@
             Spotlight = Proposals.Lines(p.Spotlight), Undecided = Proposals.Lines(p.Undecided),
         };
         if (d.IsBlank && d.Undecided.Count == 0) return 0;
-        session!.SuggestedDirection = d;
-        Save();
-        return 1;
+        return Change(() => session!.SuggestedDirection = d) ? 1 : 0;
     }
 
     private void UseDraft()
@@ -89,7 +89,6 @@
         Reload();
         D.Confirmed = true;
         if (session!.Step == "interview") session.Step = "threads";
-        Save();
-        GoTo("threads");
+        if (Save()) GoTo("threads");
     }
 }

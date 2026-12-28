@@ -7,6 +7,7 @@ namespace CampaignLoom.Components;
 public abstract class CampaignPage : ComponentBase, IDisposable
 {
     [Inject] protected CampaignStore Store { get; set; } = null!;
+    [Inject] protected Saver Saver { get; set; } = null!;
     [Inject] protected ThemeStore Tints { get; set; } = null!;
     [Inject] protected NavigationManager Nav { get; set; } = null!;
     [Parameter] public string Slug { get; set; } = "";

@@ -152,17 +152,13 @@
     private void AddOwn()
     {
         if (string.IsNullOrWhiteSpace(newItem)) return;
-        Add(newItem, "table", null, Outcome.Happened);
-        newItem = "";
-        Save();
+        if (Change(() => Add(newItem, "table", null, Outcome.Happened))) newItem = "";
     }
 
     private int AddProposals(string block)
     {
         var proposals = Proposals.Items(block);
-        foreach (var p in proposals) Add(p.Text, "chat", p.Thread, Outcome.Pending);
-        if (proposals.Count > 0) Save();
-        return proposals.Count;
+        return proposals.Count > 0 && Change(() => { foreach (var p in proposals) Add(p.Text, "chat", p.Thread, Outcome.Pending); }) ? proposals.Count : 0;
     }
 
     private async Task Codify()
@@ -171,9 +167,9 @@
         Reload();
         Store.Backup(campaign!);
         var result = Codifier.Apply(campaign!, session!);
-        foreach (var t in result.Threads) Store.Save(campaign!, t);
         session!.Step = "debrief";
-        Store.Save(campaign!, session);
+        // All of it or nothing, so an item is never marked as done without its canon.
+        if (!Saver.Save(campaign!, [.. result.Threads, session])) return;
         var c = campaign!;
         var saved = await Task.Run(() => Sync.Snapshot(c, $"Debrief: {session.Title}"));
         notice = $"Codified {result.Applied}.{(saved is null ? " A snapshot was saved on this PC." : "")}"

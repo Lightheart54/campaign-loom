@@ -1,4 +1,4 @@
-@inject CampaignStore Store
+@inject Saver Saver
 @inject ClaudeSetup Setup
 
 <h2>Your own fields</h2>
@@ -28,7 +28,7 @@
         if (!CampaignStore.CanAddField(Page, name)) return;
         Page.Extra.Add(CampaignStore.Field(name, value.Trim()));
         (name, value) = ("", "");
-        Store.Save(Campaign, Page);
+        Saver.Save(Campaign, Page);
     }
 
     private void Set(ExtraField f, string? text)
@@ -36,12 +36,12 @@
         var at = Page.Extra.IndexOf(f);
         if (at < 0) return;
         Page.Extra[at] = CampaignStore.Field(f.Name, text?.Trim() ?? "");
-        Store.Save(Campaign, Page);
+        Saver.Save(Campaign, Page);
     }
 
     private void Remove(ExtraField f)
     {
         Page.Extra.Remove(f);
-        Store.Save(Campaign, Page);
+        Saver.Save(Campaign, Page);
     }
 }

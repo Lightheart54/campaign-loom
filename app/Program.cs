@@ -59,6 +59,7 @@ async Task<NextFolder?> Start(NextFolder? change)
     using var store = new CampaignStore(library);
     builder.Services.AddSingleton(places);
     builder.Services.AddSingleton(store);
+    builder.Services.AddScoped<Saver>();
     builder.Services.AddSingleton(new ThemeStore(settings, old: library));
     builder.Services.AddSingleton(new ClaudeSetup(settings, builder.Configuration));
     builder.Services.AddSingleton<ClaudeCode>();
