@@ -1,0 +1,31 @@
+setting: {}
+HTTP 200
+{
+  "id": "chatcmpl-ulk7c2xaq2j28ru8cewz",
+  "object": "chat.completion",
+  "created": 1798443307,
+  "model": "qwen3.5-9b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "9.9 is bigger than 9.11.",
+        "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:** The user is asking for a comparison between two numbers, 9.11 and 9.9, and wants to know which is bigger. The constraint is to answer in one line.\n\n2.  **Compare the Numbers:**\n    *   Number 1: 9.11\n    *   Number 2: 9.9\n    *   Compare the integer part: Both are 9.\n    *   Compare the tenths digit: 1 (in 9.11) vs 9 (in 9.9).\n    *   Since 9 is greater than 1, 9.9 is greater than 9.11.\n    *   To be precise, 9.9 is equivalent to 9.90. 9.90 > 9.11.\n\n3.  **Formulate the Answer:**\n    *   Correct answer: 9.9 is bigger.\n    *   Constraint: One line.\n\n4.  **Draft the response:** \"9.9 is bigger than 9.11.\"\n\n5.  **Review against constraints:** Is it one line? Yes. Is it accurate? Yes.\n\n6.  **Final Output Generation:** 9.9 is bigger than 9.11.cw",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 30,
+    "completion_tokens": 305,
+    "total_tokens": 335,
+    "completion_tokens_details": {
+      "reasoning_tokens": 281
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen3.5-9b"
+}

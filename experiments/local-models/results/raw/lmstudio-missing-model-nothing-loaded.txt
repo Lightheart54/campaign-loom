@@ -1,0 +1,10 @@
+HTTP 400
+{
+    "error": {
+        "message": "No models loaded. Please load a model in the developer page or use the 'lms load' command.",
+        "type": "invalid_request_error",
+        "param": "model",
+        "code": null
+    }
+}
+after: qwen3.5-9b: not-loaded context ; gemma4-12b: not-loaded context 

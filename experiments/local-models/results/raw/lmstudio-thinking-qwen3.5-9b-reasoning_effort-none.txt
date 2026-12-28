@@ -1,0 +1,31 @@
+setting: {"reasoning_effort":"none"}
+HTTP 200
+{
+  "id": "chatcmpl-isfujk8n54pkp85os726b",
+  "object": "chat.completion",
+  "created": 1798443312,
+  "model": "qwen3.5-9b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "9.9 is bigger because the tenths digit (9) is larger than the tenths digit in 9.11 (1).",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 32,
+    "completion_tokens": 30,
+    "total_tokens": 62,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen3.5-9b"
+}

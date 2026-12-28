@@ -1,2 +1,30 @@
-HTTP 400
-{"error":"Engine protocol predict stream returned an error: {\"code\":500,\"message\":\"Compute error.\",\"type\":\"server_error\"}"}
+HTTP 200
+{
+  "id": "chatcmpl-fppnnu7zqltl14zgy0q8z",
+  "object": "chat.completion",
+  "created": 1798439339,
+  "model": "qwen3.5-9b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "Ready",
+        "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:**\n    *   Input: \"Say ready, in one word.\"\n    *   Constraint: The response must be exactly one word.\n    *   Intent: The user wants me to confirm readiness.\n\n2.  **Determine the Appropriate Response:**\n    *   The user explicitly asked for the word \"ready\" (or confirmation of readiness) in one word.\n    *   However, the instruction is \"Say ready\", which implies the content of the speech should be the word \"ready\".\n    *   Constraint check: \"in one word\".\n    *   Candidate words: \"Ready\".\n\n3.  **Evaluate Candidate:**\n    *   \"Ready\" is one word.\n    *   It matches the instruction \"Say ready\".\n\n4.  **Final Decision:**\n    *   Output: Ready.\n\n5.  **Final Check:**\n    *   Is it one word? Yes.\n    *   Does it follow the instruction? Yes.\n\n6.  **Construct Output:** Ready.cw",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 17,
+    "completion_tokens": 234,
+    "total_tokens": 251,
+    "completion_tokens_details": {
+      "reasoning_tokens": 217
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen3.5-9b"
+}

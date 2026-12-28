@@ -1,0 +1,31 @@
+setting: {"reasoning_effort":"none"}
+HTTP 200
+{
+  "id": "chatcmpl-41qaih7w43rzkkjfw5hjkr",
+  "object": "chat.completion",
+  "created": 1798443336,
+  "model": "gemma4-12b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "9.9 is bigger than 9.11.",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 33,
+    "completion_tokens": 13,
+    "total_tokens": 46,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "gemma4-12b"
+}

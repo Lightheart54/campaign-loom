@@ -1,0 +1,9 @@
+POST /api/v1/models/load {"context_length":16384,"model":"qwen3.5-9b"}
+HTTP 200
+{
+  "type": "llm",
+  "instance_id": "qwen3.5-9b",
+  "load_time_seconds": 5.579,
+  "status": "loaded"
+}
+after: qwen3.5-9b: loaded context 16384; gemma4-12b: not-loaded context 

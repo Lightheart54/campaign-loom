@@ -1,3 +1,8 @@
-event: error
-data: {"error":{"message":"Engine protocol predict stream returned an error: {\"code\":500,\"message\":\"Compute error.\",\"type\":\"server_error\"}"},"message":"Engine protocol predict stream returned an error: {\"code\":500,\"message\":\"Compute error.\",\"type\":\"server_error\"}"}
+data: {"id":"chatcmpl-1ia717rri336lowxy96ztt","object":"chat.completion.chunk","created":1798439342,"model":"qwen3.5-9b","system_fingerprint":"qwen3.5-9b","choices":[{"index":0,"delta":{"role":"assistant","content":"Ready"},"logprobs":null,"finish_reason":null}]}
+
+data: {"id":"chatcmpl-1ia717rri336lowxy96ztt","object":"chat.completion.chunk","created":1798439342,"model":"qwen3.5-9b","system_fingerprint":"qwen3.5-9b","choices":[{"index":0,"delta":{},"logprobs":null,"finish_reason":"stop"}]}
+
+data: {"id":"chatcmpl-1ia717rri336lowxy96ztt","object":"chat.completion.chunk","created":1798439342,"model":"qwen3.5-9b","system_fingerprint":"qwen3.5-9b","choices":[],"usage":{"prompt_tokens":19,"completion_tokens":2,"total_tokens":21,"completion_tokens_details":{"reasoning_tokens":0}}}
+
+data: [DONE]
 

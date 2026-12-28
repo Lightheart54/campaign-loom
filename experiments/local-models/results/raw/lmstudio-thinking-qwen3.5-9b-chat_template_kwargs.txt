@@ -1,0 +1,31 @@
+setting: {"chat_template_kwargs":{"enable_thinking":false}}
+HTTP 200
+{
+  "id": "chatcmpl-uqy91nfp6ldn1d8vc9hvd",
+  "object": "chat.completion",
+  "created": 1798443313,
+  "model": "qwen3.5-9b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "9.9 is bigger than 9.11.",
+        "reasoning_content": "Thinking Process:\n\n1.  **Analyze the Request:** The user is asking for a comparison between two numbers, 9.11 and 9.9, and wants the answer in one line.\n\n2.  **Compare the Numbers:**\n    *   Number A: 9.11\n    *   Number B: 9.9\n    *   Look at the whole number part: Both are 9.\n    *   Look at the tenths place: 9.11 has 1, 9.9 has 9.\n    *   Since 9 (tenths) is greater than 1 (tenths), 9.9 is greater than 9.11.\n    *   Alternatively, convert to fractions: 9.11 = 911/100, 9.9 = 990/100. Clearly 990 > 911.\n\n3.  **Formulate the Answer:** 9.9 is bigger.\n\n4.  **Check Constraints:** The user requested \"Answer in one line.\"\n\n5.  **Final Polish:** \"9.9 is bigger.\" or \"9.9 is bigger than 9.11.\"\n\n6.  **Select Best Version:** \"9.9 is bigger.\" is concise and meets the constraint. \"9.9 is bigger than 9.11.\" is also fine. Let's go with the direct comparison.\n\n    *   Draft: 9.9 is bigger.\n    *   Draft 2: 9.9 is bigger than 9.11.\n\n    Let's use Draft 2 for clarity.\n\n    Wait, I need to make sure I don't add extra text like \"Sure, here is the answer\". Just the answer.\n\n    Final check: 9.9 > 9.11. Correct. One line. Correct.\n\n    Output: 9.9 is bigger than 9.11.cw",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 30,
+    "completion_tokens": 443,
+    "total_tokens": 473,
+    "completion_tokens_details": {
+      "reasoning_tokens": 420
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen3.5-9b"
+}

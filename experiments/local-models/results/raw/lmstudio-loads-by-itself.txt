@@ -1,0 +1,32 @@
+No model loaded, then a chat request for qwen3.5-9b (9.2 s)
+HTTP 200
+{
+  "id": "chatcmpl-oxk6f6fknv6zsw1bv4os",
+  "object": "chat.completion",
+  "created": 1798443271,
+  "model": "qwen3.5-9b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "Ready",
+        "reasoning_content": "",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 19,
+    "completion_tokens": 2,
+    "total_tokens": 21,
+    "completion_tokens_details": {
+      "reasoning_tokens": 0
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "qwen3.5-9b"
+}
+after: qwen3.5-9b: loaded context 8192; gemma4-12b: not-loaded context 

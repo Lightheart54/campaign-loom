@@ -1,3 +1,0 @@
-request: chat_template_kwargs.enable_thinking=false
-HTTP 400
-{"error":"Engine protocol predict stream returned an error: {\"code\":500,\"message\":\"Compute error.\",\"type\":\"server_error\"}"}

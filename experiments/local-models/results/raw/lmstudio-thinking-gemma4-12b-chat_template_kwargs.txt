@@ -1,0 +1,31 @@
+setting: {"chat_template_kwargs":{"enable_thinking":false}}
+HTTP 200
+{
+  "id": "chatcmpl-5k4ypbeq1csalmh5695qvi",
+  "object": "chat.completion",
+  "created": 1798443337,
+  "model": "gemma4-12b",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "9.9 is bigger.",
+        "reasoning_content": "The user is asking for a comparison between two decimal numbers: 9.11 and 9.9.\n\n    *   Number A: 9.11\n    *   Number B: 9.9\n\n    *   Integer part: Both are 9.\n    *   Tenths place:\n        *   9.11 has a '1' in the tenths place.\n        *   9.9 has a '9' in the tenths place.\n    *   Comparison: 9 > 1.\n    *   Therefore, 9.9 > 9.11.\n\n    *   9.11 can be written as 9.11.\n    *   9.9 can be written as 9.90.\n    *   Comparing 9.11 and 9.90, 9.90 is clearly larger.\n\"Answer in one line.\"\n9.9 is bigger.",
+        "tool_calls": []
+      },
+      "logprobs": null,
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 36,
+    "completion_tokens": 217,
+    "total_tokens": 253,
+    "completion_tokens_details": {
+      "reasoning_tokens": 206
+    }
+  },
+  "stats": {},
+  "system_fingerprint": "gemma4-12b"
+}
