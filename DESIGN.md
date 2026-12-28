@@ -1,6 +1,6 @@
 # Campaign Loom: design draft
 
-Status: all six steps are built. Threads and sessions share one screen, the workspace, and a session is run from At the table. Both follow the mockups in `docs/mockups/`. Campaigns are made, imported from GitHub, synced, copied to a file and deleted from this PC in the app. Table feedback, explained secrets and forking entries are planned, not built: see "Draft: journals and working canon". Brainstorms are planned too: see "Draft: brainstorm first, organize after". Checked against parts of six chats from two real
+Status: all six steps are built. Threads and sessions share one screen, the workspace, and a session is run from At the table. Both follow the mockups in `docs/mockups/`. Campaigns are made, imported from GitHub, synced, copied to a file and deleted from this PC in the app. Table feedback and explained secrets are planned, not built: see "Draft: journals and working canon". Checked against parts of six chats from two real
 campaigns. No real campaign's content belongs in this repository, so the names and examples here are made up.
 
 `docs/architecture.svg` shows how the parts fit together, and which exist and which are planned.
@@ -198,6 +198,37 @@ archived: true                        # only once the GM has put it away
 - **A chat can be made a brainstorm** with one button. It copies the chat, and the chat stays on the PC as it was.
 - The update to format 3 changes only the number. It is a new format because an older app would report every part as an entry without its page.
 - The code is `Campaigns/Brainstorms.cs` and `Components/Pages/BrainstormPage.razor`. What Claude is told to do is in `Steps/brainstorm.md`.
+
+### Organize
+
+Built on 2026-12-27, as step 4 of "Draft: brainstorm first, organize after". It opens from a brainstorm or from the menu of a journal entry, and puts what was said beside a list of things
+to place. The code is `Campaigns/Organizing.cs` and `Components/Pages/OrganizePage.razor`. What Claude is told to do is in `Steps/organize.md`.
+
+- **Nothing is in the campaign until the GM accepts it.** The list is in `.studio/organize/`, on this PC only, so leaving the page loses nothing.
+- Accepting makes an entry on every page it is about, with `from`, and crosses the words out where they were said. It keeps who said them. A new page is made with the first thing that needs it.
+- **By hand**: the GM selects words. The pages they name are filled in by comparing names, and so is something close that the campaign already has, by comparing words. An entry's own page
+  is filled in too, but not the page a brainstorm started on.
+- **✦ Ask Claude** fills the same list. It gets the parts word for word, everything live on the pages they name with an id for each, and only the names of other pages. A page the GM took out of
+  the brainstorm stays out. It quotes the words it means, and the app finds them, also without their formatting. An unknown page or id in its answer is left out.
+- What is close or clashes shows beside the new thing. The GM chooses: *it's the same thing* (the words link to it), *replace it*, or *keep both for now*. Only an idea that Claude says clashes
+  starts on *replace*. Anything firmer starts on *keep both*, so "Accept all as shown" never drops prep or canon that the GM didn't choose to drop.
+- Everything starts as an idea, whatever Claude says. Canon marked here is flagged as not in play yet.
+- What the GM hasn't decided is listed apart, and nothing is made of it.
+- What was skipped stays where it was said. It can be put back on the list, and Claude is told not to suggest it again.
+- A page that got prep or firmer shows its summary, to change by hand or with Claude. An idea never leads to that, so it can't slip in as a description.
+- Once the list is empty, it offers to archive the brainstorm.
+
+### Replacing and forking an entry
+
+Built on 2026-12-27. Before that, only a debrief could replace a whole entry. The code is `Campaigns/Versions.cs`.
+
+- **Replace** writes a new entry with `replaces`, as settled as the old one and on the same pages. The old one is dropped and kept, and each shows the other. What was built on it points at the new
+  one and is flagged. Session plans follow too. The new one starts as known to the GM only, so nothing is given away.
+- A replaced entry can come back only once the one that replaced it is dropped.
+- **Fork** makes a copy with `fork_of`, and the original stays live. The copy is an idea, however settled the original is. Claude is told that only one of them can be true.
+  "Use this instead of the original" replaces the original with it, and it becomes at least as settled.
+- `fork_of` is a new optional field, so the format number didn't change. It isn't `from`, because that means the words were taken over.
+- **What play established can't be replaced**, only copied to try out an idea. Something with a kind can be copied but not replaced, because links and scenes use it by name.
 
 ### The format number
 
@@ -621,7 +652,7 @@ Asked for by the GM on 2026-12-27: many people in this hobby don't want AI, so t
 
 - **Claude can be turned off** on the page Claude, which the first page links to. The chat and everything else that uses it then isn't shown. Chats are kept.
   Until the GM chooses, it is on only if Claude Code is already on the PC, so a new GM isn't shown buttons that don't work.
-- **Whatever uses AI says Claude** on its button, or is in the chat. Anything new that uses it has to do the same, and check `ClaudeSetup.On`. A test looks for the name on every step with Claude off.
+- **Whatever uses AI says Claude** on its button, usually after a ✦, or is in the chat. Anything new that uses it has to do the same, and check `ClaudeSetup.On`. A test looks for the name on every step with Claude off.
 - **The page Claude sets it up in two steps**, install and sign in. Each opens a window the GM can see, which runs Anthropic's own installer or `claude auth login`, and the page
   goes on by itself once `claude auth status` says it worked. The app reads only whether somebody is signed in. Both kinds of account are offered, and a GM who signs in another way can.
 - A Claude Code older than 2.1.79 is only asked for its version, and the page offers to update it. Before 2.1.41 it doesn't know `auth`, and would send those words to Claude as a message.
@@ -634,7 +665,7 @@ Asked for by the GM on 2026-12-27: many people in this hobby don't want AI, so t
 ## Draft: journals and working canon
 
 Built, approved by the GM on 2026-12-26: entry files, writing entries, promoting part of one, chats with chosen context,
-the workspace, At the table, working canon and early canon. Not built: forking an entry, `explains`, table feedback, a
+the workspace, At the table, working canon and early canon. Not built: `explains`, table feedback, a
 likelihood rating. This part keeps how it was decided. It comes from the GM's handwritten "Thread UI"
 page and the brainstorm that followed, both on 2026-12-25. Everything above describes the app as
 it is, and wins where the two differ. Each part keeps what the GM said apart from what Claude proposed, and a proposal is not a
@@ -747,7 +778,7 @@ because older canon can lack one.
 |:--|:--|:--|
 | Promote a passage | Gets a state, and `from` | Keeps all its words. The passage is marked as superseded |
 | Promote a whole entry | None | Gets a state |
-| Fork | A copy to change, with `from` | Unchanged, and still live |
+| Fork | A copy to change, with `fork_of` | Unchanged, and still live |
 | Supersede a whole entry | Has `replaces` | Becomes `retired`, and keeps its words |
 
 - **A superseded passage** is strikethrough (Markdown, or `<del>` in HTML and around tables) followed straight away by a link to an entry whose `from`
@@ -761,7 +792,7 @@ because older canon can lack one.
   entry with its label, so an idea already taken isn't offered again.
 - Backups copy `threads/`, `sessions/` and `entries/`.
 - Built so far: entries with and without a state, `from`, promoting part of an entry or all of it, and links both
-  ways, `working` and early canon, and showing an entry on several pages. Forking is not built.
+  ways, `working` and early canon, showing an entry on several pages, replacing and forking.
 
 ### How settled, and who knows
 
@@ -844,7 +875,7 @@ Proposed by Claude:
 
 ## Draft: brainstorm first, organize after
 
-Approved by the GM on 2026-12-27. Steps 1 to 3 are built, and step 4 is planned.
+Approved by the GM on 2026-12-27. All four steps are built. Each has a part of its own above. Organizing at the end of a debrief is not built.
 
 The GM said: nobody jumps between threads to put each thing in its place while thinking. They brainstorm, to prepare or just because, and organize afterwards. Any
 thread can be where a brainstorm starts, but what comes up in it has to be related out. Picking, promoting and superseding stay key.

@@ -17,6 +17,7 @@
             <div class="storm-head">
                 <h1>@storm.Title</h1>
                 @if (storm.Archived) { <span class="quiet">Archived</span> }
+                @if (Brainstorms.Parts(storm).Count > 0) { <Btn Color="Color.Primary" Href="@Urls.OrganizeUrl(campaign, storm)">Organize this</Btn> }
                 @if (storm != unsaved) { <Btn Disabled="@(cancel is not null)" OnClick="Archive">@(storm.Archived ? "Bring back" : "Archive")</Btn> }
             </div>
             @if (problem is not null) { <Problem>@problem</Problem> }
@@ -52,7 +53,7 @@
                 <p class="quiet">On @string.Join(", ", EntryPages.Of(campaign, e).Select(p => p.Title).DefaultIfEmpty("no page yet"))</p>
             </MudPaper>
         }
-        @if (Brainstorms.CameOut(campaign, storm).Count == 0) { <p class="quiet">Nothing yet. Select any words to make them an idea, prep or canon.</p> }
+        @if (Brainstorms.CameOut(campaign, storm).Count == 0) { <p class="quiet">Nothing yet. Choose Organize this, or select any words to make them an idea, prep or canon.</p> }
     </Side>
 </Workspace>
 

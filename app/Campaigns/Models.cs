@@ -114,6 +114,8 @@ public class Entry : IPage
     public string? Replaces { get; set; }
     /// <summary>The id of the journal entry whose words this came from.</summary>
     public string? From { get; set; }
+    /// <summary>The id of the entry this is another version of. Both can be live at once, and the GM picks one later. See <see cref="Versions"/>.</summary>
+    public string? ForkOf { get; set; }
     /// <summary>Prepped but not used yet; available for a later session.</summary>
     public bool Shelved { get; set; }
     /// <summary>Something this was built on has changed.</summary>

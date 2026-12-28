@@ -1,0 +1,366 @@
+@page "/organize/{Slug}"
+@inherits CampaignPage
+@implements IAsyncDisposable
+@inject ClaudeCode Claude
+@inject ClaudeSetup Setup
+@inject IWebHostEnvironment Env
+@inject IJSRuntime Js
+
+@if (campaign is null || source is null)
+{
+    <main class="page"><p>There is nothing to organize here. <a href="@(campaign?.Url() ?? "/")">Go back</a></p></main>
+    return;
+}
+<PageTitle>Organize @Name</PageTitle>
+@{
+    var parts = Organizing.Parts(source);
+    var waiting = plan.Waiting.ToList();
+    var skipped = plan.Things.Where(t => t.Skipped).ToList();
+    var cameOut = Organizing.CameOut(campaign, source);
+}
+<div class="work organize">
+    <TopBar Campaign="campaign" />
+    <section class="organize-from" aria-label="What was said" @ref="root">
+        <a class="back" href="@Back">← Back to the @(source is Brainstorm ? "brainstorm" : "entry")</a>
+        <h1>@Name</h1>
+        <p class="quiet">What you accept is crossed out here and links to what it became. The rest stays as it is.</p>
+        @foreach (var e in parts)
+        {
+            <MudPaper Elevation="0" role="article" Class="@($"card entry {(e.Source == "claude" ? "claudes" : "")}")" @key="e.Id">
+                <div class="entry-head"><h3>@(e.Source == "claude" ? "Claude" : "You")</h3><span class="quiet">@Journal.Day(e.Written, DateTime.Now)</span></div>
+                <div class="prose" data-entry="@e.Id">@Html(e)</div>
+                @if (picked is { } p && p.Id == e.Id)
+                {
+                    <div class="promote" data-promote role="group" aria-label="The selected text"><div><MainBtn OnClick="AddPicked">Put the selected text on the list</MainBtn><span class="quiet">Nothing is saved yet</span></div></div>
+                }
+            </MudPaper>
+        }
+        @if (plan.Undecided.Count + plan.Already.Count > 0)
+        {
+            <MudPaper Elevation="0" Class="card left-alone">
+                <h2>✦ Left as it is</h2>
+                @foreach (var u in plan.Undecided) { <p><strong>Still undecided:</strong> @u No idea is made from it.</p> }
+                @foreach (var a in plan.Already)
+                {
+                    @if (campaign.Entries.FirstOrDefault(x => x.Id == a.Entry) is { } known) { <p><strong>You already have:</strong> @a.Text <StateChip State="@known.State" /> <a href="@Urls.EntryUrl(campaign, known)">Open</a></p> }
+                }
+            </MudPaper>
+        }
+    </section>
+    <main class="organize-to">
+        <Problems Campaign="campaign" />
+        <div class="organize-head">
+            <h1>@(waiting.Count switch { 0 => "Nothing on the list", 1 => "1 thing to place", var n => $"{n} things to place" })</h1>
+            @if (cancel is not null) { <span class="quiet" role="status">Claude is reading…</span><Btn OnClick="() => cancel.Cancel()">Stop</Btn> }
+            else if (Setup.On) { <Btn OnClick="Ask">✦ Ask Claude@(plan.Things.Any(t => t.Suggested) ? " again" : "")</Btn> }
+            @if (waiting.Count > 1) { <Btn Disabled="@(cancel is not null)" OnClick="AcceptAll">Accept all as shown</Btn> }
+        </div>
+        <p class="quiet">Nothing is saved in your campaign until you accept it.</p>
+        <div class="by-hand"><strong>Place something yourself:</strong> select words on the left. The pages they name are filled in for you@(Setup.On ? ", without Claude" : "").</div>
+        @if (Setup.On && (waiting.Count == 0 || cancel is not null))
+        {
+            <p class="quiet">✦ Ask Claude goes through all of it and fills the list. It gets what was said on the left, what you have on @Seen, and the names of your other pages.@(cancel is not null ? " Stay here until it's done." : "")</p>
+        }
+        @if (note is not null) { <p role="status">@note</p> }
+        @if (error is not null) { <ClaudeProblem>@error</ClaudeProblem> }
+
+        @foreach (var t in waiting)
+        {
+            var part = parts.FirstOrDefault(e => e.Id == t.Part);
+            var existing = Organizing.ExistingFor(campaign, t);
+            var same = existing is not null && t.Choice == Clash.Same;
+            <MudPaper Elevation="0" role="article" Class="card thing" @key="t.Number" aria-label="@($"{t.Number}: {Heading(t, existing)}")">
+                <div class="thing-head"><b class="number">@t.Number</b><h2>@Heading(t, existing)</h2><span class="quiet">@(t.Suggested ? "✦ Suggested" : "You placed this") · @(part?.Source == "claude" ? "Claude's words" : "your words")</span></div>
+                @if (editing == t.Number)
+                {
+                    <TextArea Lines="2" Immediate="true" AutoFocus="true" Label="What it says" @bind-Value="text" />
+                    <div class="choices"><MainBtn Disabled="@string.IsNullOrWhiteSpace(text)" OnClick="() => Change(() => { t.Text = text!.Trim(); editing = null; })">Use these words</MainBtn><Btn OnClick="() => editing = null">Cancel</Btn></div>
+                }
+                else
+                {
+                    <div class="thing-text"><Rich Small="true" Campaign="campaign" Text="@t.Text" Link="false" />@if (!same) { <button type="button" class="link" @onclick="() => (editing, text) = (t.Number, t.Text)">Edit text</button> }</div>
+                }
+                @if (!same)
+                {
+                    @if (t.Kind is not null)
+                    {
+                        <div class="own-row"><span class="quiet">Name</span><div class="choices"><TextBox Label="@EntryKind.Label(t.Kind)" Value="@t.Title" ValueChanged="@(v => Change(() => t.Title = v))" /></div></div>
+                    }
+                    <div class="own-row" role="group" aria-label="The pages it goes on">
+                        <span class="quiet">Shows on</span>
+                        <div class="choices pages">
+                            @foreach (var key in t.On.ToList())
+                            {
+                                var fresh = plan.Pages.FirstOrDefault(p => p.Id == key);
+                                var page = campaign.Threads.FirstOrDefault(p => p.Key == key);
+                                @if (fresh is null && page is null) { continue; }
+                                <span class="on-page" @key="key">@if (page is not null) { <Named Page="page" /> } else { @fresh!.Title <span class="quiet">new · @ThreadType.Label(fresh.Type)</span> }
+                                    <button type="button" class="x" aria-label="@($"Take it off {page?.Title ?? fresh!.Title}")" @onclick="() => Change(() => t.On.Remove(key))">×</button></span>
+                            }
+                            <select aria-label="Put it on another page" value="" @onchange="@(e => PickPage(t, e.Value?.ToString()))" @key="@($"add {t.On.Count} {naming}")">
+                                <option value="">+ Page</option>
+                                <option value="new">New page…</option>
+                                @foreach (var p in plan.Pages.Where(p => !t.On.Contains(p.Id))) { <option value="@p.Id">@p.Title (new)</option> }
+                                @foreach (var p in Organizing.Choices(campaign).Where(p => !t.On.Contains(p.Key))) { <option value="@p.Key">@p.Title</option> }
+                            </select>
+                        </div>
+                    </div>
+                    @if (naming == t.Number)
+                    {
+                        <form class="add new-page" @onsubmit="() => AddPage(t)">
+                            <TextBox Label="Name of the new page" Immediate="true" AutoFocus="true" @bind-Value="title" />
+                            <select aria-label="What it is" @bind="type">
+                                @foreach (var k in new[] { ThreadType.Npc, ThreadType.Location, ThreadType.Story, ThreadType.Loot, ThreadType.Pc }) { <option value="@k">@ThreadType.Label(k)</option> }
+                            </select>
+                            <Btn ButtonType="ButtonType.Submit" Disabled="@string.IsNullOrWhiteSpace(title)">Add</Btn><Btn Variant="Variant.Text" OnClick="() => naming = null">Cancel</Btn>
+                        </form>
+                    }
+                    @if (t.On.Count > 1) { <p class="quiet">Connects these pages, and gives the reason on each of them.</p> }
+                    @if (t.Kind is not null) { <p class="quiet">Also listed under @EntryKind.Plural(t.Kind).</p> }
+                }
+                @if (existing is not null)
+                {
+                    <div class="clash" role="group" aria-label="What you already have">
+                        <p><StateChip State="@existing.State" /> <a href="@Urls.EntryUrl(campaign, existing)">@if (t.Choice == Clash.Replace) { <del>@Links.Said(existing.Text)</del> } else { @Links.Said(existing.Text) }</a></p>
+                        @if (t.Reason is not null) { <p class="quiet">✦ @t.Reason</p> }
+                        <div class="choices">
+                            <Choice On="@same" OnClick="() => Change(() => t.Choice = Clash.Same)">It's the same thing</Choice>
+                            @if (Versions.CanReplace(existing)) { <Choice On="@(t.Choice == Clash.Replace)" OnClick="() => Change(() => t.Choice = Clash.Replace)">Replace it</Choice> }
+                            <Choice On="@(t.Choice == Clash.Both)" OnClick="() => Change(() => t.Choice = Clash.Both)">Keep both for now</Choice>
+                        </div>
+                        <p class="quiet">@After(t, existing)</p>
+                    </div>
+                }
+                else if (Organizing.Replaceable(campaign, t) is { Count: > 0 } old)
+                {
+                    <div class="own-row"><span class="quiet">Instead of</span><div class="choices">
+                        <select class="instead" aria-label="What it replaces" value="" @onchange="@(e => Change(() => { if (e.Value?.ToString() is { Length: > 0 } id) (t.Existing, t.Choice, t.Reason) = (id, Clash.Replace, null); }))">
+                            <option value="">Nothing, it is new</option>
+                            @foreach (var e in old) { <option value="@e.Id">@FactState.Label(e.State): @ChatLog.ShortTitle(Links.Said(e.Text), 90)</option> }
+                        </select></div></div>
+                }
+                @if (problemOf == t.Number) { <p class="warn" role="alert">@problem</p> }
+                <div class="thing-foot">
+                    @if (!same)
+                    {
+                        <div class="choices" role="group" aria-label="How settled it is">
+                            @foreach (var (state, label) in Journal.Targets) { <Choice @key="state" On="@(t.State == state)" OnClick="() => Change(() => t.State = state)">@label</Choice> }
+                        </div>
+                        @if (t.State == FactState.Canon) { <span class="flag">Not in play yet</span> }
+                    }
+                    <Btn Disabled="@(cancel is not null)" OnClick="() => Change(() => t.Skipped = true)">Skip</Btn>
+                    <MainBtn Disabled="@(cancel is not null)" OnClick="() => Accept(t)">Accept</MainBtn>
+                </div>
+            </MudPaper>
+        }
+
+        @if (skipped.Count > 0)
+        {
+            <p><button type="button" class="link" @onclick="() => showSkipped = !showSkipped">@(showSkipped ? "Hide" : "Show") @skipped.Count skipped</button> <span class="quiet">They stay in the @(source is Brainstorm ? "brainstorm" : "entry")@(Setup.On ? ", and Claude won't suggest them again" : "").</span></p>
+            @if (showSkipped)
+            {
+                @foreach (var t in skipped) { <div class="skipped" @key="t.Number"><span>@Links.Said(t.Text)</span><button type="button" class="link" @onclick="() => Change(() => t.Skipped = false)">Put back on the list</button></div> }
+            }
+        }
+        @if (waiting.Count == 0 && cancel is null && cameOut.Count > 0)
+        {
+            <MudPaper Elevation="0" Class="card finished">
+                <h2>@(cameOut.Count == 1 ? "1 thing has" : $"{cameOut.Count} things have") a place</h2>
+                @foreach (var e in cameOut) { <p @key="e.Id"><StateChip State="@e.State" /> <a href="@Urls.EntryUrl(campaign, e)">@(e.Title ?? Links.Said(e.Text))</a> <span class="quiet">on @string.Join(", ", EntryPages.Of(campaign, e).Select(p => p.Title).DefaultIfEmpty("no page yet"))</span></p> }
+                @if (source is Brainstorm { Archived: false }) { <div class="choices"><MainBtn OnClick="Archive">Archive this brainstorm</MainBtn><span class="quiet">It leaves the left column. You can bring it back.</span></div> }
+                else if (source is Brainstorm) { <p class="quiet">This brainstorm is archived.</p> }
+            </MudPaper>
+        }
+        @foreach (var page in campaign.Threads.Where(p => plan.Firmer.Contains(p.Key)).ToList())
+        {
+            <MudPaper Elevation="0" Class="card" @key="page.Key">
+                <div class="thing-head"><h2><Named Page="page" Href="@(page.Url(campaign))" /></h2><span class="quiet">It got something firmer than an idea. Is its summary still right?</span><button type="button" class="link" @onclick="() => Change(() => plan.Firmer.Remove(page.Key))">Done</button></div>
+                <SummaryCard Campaign="campaign" Thread="page" />
+            </MudPaper>
+        }
+    </main>
+</div>
+
+@code {
+    /// <summary>The key of a brainstorm or a journal entry.</summary>
+    [SupplyParameterFromQuery(Name = "from")] public string? FromKey { get; set; }
+
+    private record Picked(string Id, int Start, int End, string Text);
+
+    private IPage? source;
+    private Organizing plan = new();
+    private Picked? picked;
+    private string? planOf, error, problem, note, text, title;
+    private string type = ThreadType.Npc;
+    private int? editing, naming, problemOf;
+    private bool showSkipped;
+    private CancellationTokenSource? cancel;
+    private ElementReference root;
+    private DotNetObjectReference<OrganizePage>? self;
+    private string? watching;
+
+    private string Name => source is Entry e ? $"An entry on {EntryPages.Home(campaign!, e)?.Title}" : source!.Title;
+    private string Back => source is Entry e ? Urls.EntryUrl(campaign!, e) : source!.Url(campaign!);
+    private ChatPicks? Picks => source is Brainstorm b ? ChatLog.Load(campaign!.Folder, Brainstorms.Log(b)).Picks : null;
+    private string Seen => Organizing.PagesFor(campaign!, source!, Organizing.Parts(source!), Picks) is { Count: > 0 } pages ? string.Join(", ", pages.Select(p => p.Title)) : "the pages it names";
+
+    protected override void Reload()
+    {
+        base.Reload();
+        source = campaign is null ? null : Organizing.Source(campaign, FromKey);
+        if (source is null || planOf == source.Key) return;
+        cancel?.Cancel();
+        (planOf, picked, error, problem, note, editing, naming, problemOf) = (source.Key, null, null, null, null, null, null, null);
+        plan = Organizing.Load(campaign!, source);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (source is null || watching is not null) return;
+        watching = source.Key;
+        self = DotNetObjectReference.Create(this);
+        await Js.InvokeVoidAsync("journal.watch", root, self);
+    }
+
+    private MarkupString Html(Entry e) => new(Links.Marked(Links.JournalHtml(campaign!, e.Text,
+        (target, found) => Urls.LinkUrl(campaign!, target, found, source), o => Urls.EntryUrl(campaign!, o), Tints.Style, null, Tints.Current.Behind), plan.Marks(e)));
+
+    private static string Heading(Placing t, Entry? existing) => existing is not null && t.Choice == Clash.Same ? "Something you already have"
+        : existing is not null && t.Choice == Clash.Replace ? "Instead of something you have"
+        : $"New {(t.On.Any(k => k.StartsWith("new:")) ? "page and " : "")}{(t.Kind is null ? t.State switch { FactState.Prepped => "prep", FactState.Working => "working canon", FactState.Canon => "canon", _ => "idea" } : EntryKind.Label(t.Kind).ToLowerInvariant())}";
+
+    private static string After(Placing t, Entry existing) => t.Choice switch
+    {
+        Clash.Same => "Nothing new is made. These words link to the one you have.",
+        Clash.Replace when existing.State != FactState.Idea && t.State == FactState.Idea => $"The old one is {FactState.Label(existing.State).ToLowerInvariant()}, and this would only be an idea. The old one is dropped but kept.",
+        Clash.Replace => "The old one is dropped but kept, and each links to the other. Anything built on it is marked to check.",
+        _ => existing.Settled ? "That was established in play, so only a debrief can change it." : "Both stay, and you can choose later.",
+    };
+
+    /// <summary>Called from the browser when the GM selects text. The places count from the start of its file's text.</summary>
+    [JSInvokable]
+    public void Selected(string? id, int start, int end)
+    {
+        picked = id is not null && source is not null && Organizing.Parts(source).FirstOrDefault(e => e.Id == id) is { } part ? new(id, start, end, part.Text) : null;
+        StateHasChanged();
+    }
+
+    private void AddPicked()
+    {
+        if (picked is not { } p) return;
+        picked = null;
+        error = Organizing.Parts(source!).FirstOrDefault(e => e.Id == p.Id) is not { } part || part.Text != p.Text ? "That text just changed. Select it again." : plan.Add(campaign!, part, p.Start, p.End);
+        if (error is null) Keep();
+    }
+
+    /// <summary>Changes the list, which isn't part of the campaign.</summary>
+    private void Change(Action change)
+    {
+        (problem, problemOf) = (null, null);
+        change();
+        Keep();
+    }
+
+    private void Keep()
+    {
+        try { plan.Save(campaign!, source!); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { error = $"The list isn't kept if you leave: {e.Message}"; }
+    }
+
+    private void PickPage(Placing t, string? key)
+    {
+        if (key == "new") { (naming, title) = (t.Number, null); return; }
+        if (key is { Length: > 0 }) Change(() => Organizing.Put(t, key));
+    }
+
+    private void AddPage(Placing t)
+    {
+        if (string.IsNullOrWhiteSpace(title)) return;
+        Change(() => plan.PutNew(campaign!, t, title, type));
+        naming = null;
+    }
+
+    private bool Accept(Placing t)
+    {
+        (problem, problemOf, note, error) = (null, null, null, null);
+        // The GM pressed Accept on what they were typing too.
+        if (editing == t.Number && !string.IsNullOrWhiteSpace(text)) (t.Text, editing) = (text.Trim(), null);
+        var placed = plan.Accept(campaign!, t);
+        if (placed.Problem is not null) { (problem, problemOf) = (placed.Problem, t.Number); return false; }
+        try
+        {
+            foreach (var page in placed.New ?? [])
+                if (!Store.Create(campaign!, page)) throw new IOException($"{page.Key}.md already exists but couldn't be read. Fix or move that file, then try again.");
+            foreach (var page in placed.Pages ?? []) Store.Save(campaign!, page);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            Reload();
+            (problem, problemOf) = ($"Not saved: {e.Message}", t.Number);
+            return false;
+        }
+        plan.Done(campaign!, t);
+        Keep();
+        Reload();
+        return true;
+    }
+
+    private void AcceptAll()
+    {
+        var (done, left) = (0, 0);
+        (string?, int?) first = (null, null);
+        foreach (var t in plan.Waiting.ToList())
+        {
+            if (Accept(t)) { done++; continue; }
+            left++;
+            if (first.Item2 is null) first = (problem, problemOf);
+        }
+        (problem, problemOf) = first;
+        note = left == 0 ? null : $"{done} accepted. {left} still {(left == 1 ? "needs" : "need")} something from you.";
+    }
+
+    private void Archive()
+    {
+        if (source is not Brainstorm b) return;
+        b.Archived = true;
+        try { Store.Save(campaign!, b); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { b.Archived = false; error = $"Not saved: {e.Message}"; }
+    }
+
+    private async Task Ask()
+    {
+        if (cancel is not null || source is null) return;
+        var (key, asked, mine) = (source.Key, Organizing.Parts(source), new CancellationTokenSource());
+        (cancel, error, note) = (mine, null, null);
+        try
+        {
+            var instructions = await File.ReadAllTextAsync(Path.Combine(Env.ContentRootPath, "Steps", "organize.md"));
+            var (answer, failed) = await Claude.Ask(ClaudeCode.Prompt(Brief.Organize(campaign!, source, asked, plan, Picks), null, "Suggest where these go."), instructions, campaign!.Folder, mine.Token);
+            // The GM may have stopped it, or gone to another one.
+            if (mine.IsCancellationRequested || source?.Key != key) return;
+            if (answer is null) { error = failed ?? "Claude stopped without an answer."; return; }
+            var now = Organizing.Parts(source);
+            var added = plan.Read(campaign!, asked.Select(e => now.FirstOrDefault(n => n.Id == e.Id) ?? e).ToList(), Proposals.Cut(answer).Block);
+            if (added is null) { error = "Claude's answer couldn't be read. Nothing was changed, so you can ask again."; return; }
+            if (added == 0) note = "Claude found nothing else to place.";
+            Keep();
+        }
+        catch (OperationCanceledException) { }
+        finally { if (cancel == mine) cancel = null; }
+    }
+
+    public override void Dispose()
+    {
+        cancel?.Cancel();
+        base.Dispose();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Dispose();
+        try { if (self is not null) await Js.InvokeVoidAsync("journal.stop", root); }
+        catch (Exception e) when (e is JSDisconnectedException or TaskCanceledException or InvalidOperationException) { }
+        self?.Dispose();
+        GC.SuppressFinalize(this);
+    }
+}

@@ -42,6 +42,44 @@ public static partial class Journal
     /// <summary>True if a whole note can take a state itself. Not once part of it was taken, because that part would then exist twice.</summary>
     public static bool CanPromoteAll(Entry e) => e.State is null && Links.TakenIn(e.Text).Count == 0;
 
+    /// <summary>Part of a note that can be taken on its own. Words is what the new entry would say. Problem says why it can't be taken.</summary>
+    public sealed record Passage(int Start, int End, string Words, Links.Cut? Cut = null, string? Problem = null);
+
+    /// <summary>Works out what a selection takes: without spaces around it, with the stars of bold text, and with whole rows or tags where needed.</summary>
+    public static Passage Pick(Entry note, int start, int end)
+    {
+        (start, end) = (Math.Clamp(start, 0, note.Text.Length), Math.Clamp(end, 0, note.Text.Length));
+        while (start < end && char.IsWhiteSpace(note.Text[start])) start++;
+        while (end > start && char.IsWhiteSpace(note.Text[end - 1])) end--;
+        if (start >= end) return No("Select some text first.");
+        var taken = Links.TakenIn(note.Text);
+        var cut = Links.CutFor(note.Text, start, end);
+        if (cut is not null) (start, end) = (cut.Parts[0].Start, cut.Parts[^1].End);
+        if (taken.Any(x => start < x.Start + x.Length && end > x.Start)) return No("Part of that was already taken. Select only text that isn't crossed out.");
+        // Tried with a name of the same form first, so that nothing is made if it wouldn't read back.
+        if (cut is not null)
+            return CrossOut(note.Text, cut, "entries/x", taken.Count) is null ? No("That selection can't be taken on its own. Select a little more or less.") : new(start, end, cut.Words, cut);
+
+        // On the page, bold text is selected without its stars. If only one end is inside, take the stars too.
+        var (wideStart, wideEnd) = (start, end);
+        while (wideStart > 0 && (note.Text[wideStart - 1] is '*' or '_')) wideStart--;
+        while (wideEnd < note.Text.Length && (note.Text[wideEnd] is '*' or '_')) wideEnd++;
+        (int Start, int End)[] tries = [(start, end), (wideStart, end), (start, wideEnd), (wideStart, wideEnd)];
+        return tries.FirstOrDefault(r => CrossOut(note.Text, r.Start, r.End, "entries/x", taken.Count) is not null) is { End: > 0 } range
+            ? new(range.Start, range.End, note.Text[range.Start..range.End]) : No("That selection cuts through formatting or a link. Select a little more or less.");
+
+        Passage No(string problem) => new(start, end, "", Problem: problem);
+    }
+
+    /// <summary>Crosses a passage out and points it at the entry it became.</summary>
+    public static void Take(Entry note, Passage p, Entry made)
+    {
+        var taken = Links.TakenIn(note.Text).Count;
+        note.Text = (p.Cut is { } cut ? CrossOut(note.Text, cut, made.Id, taken) : CrossOut(note.Text, p.Start, p.End, made.Id, taken))!;
+        // Canon is left exactly as the debrief wrote it. The link in the note is enough to find the way.
+        if (!made.Settled) made.From ??= note.Id;
+    }
+
     /// <summary>
     /// Makes part of a note an entry of its own and crosses the part out. Stops if the campaign already has something
     /// close, unless the GM said to add it <paramref name="anyway"/> or to <paramref name="use"/> the existing one.
@@ -49,46 +87,13 @@ public static partial class Journal
     public static PromoteResult Promote(Campaign c, CampaignThread t, Entry note, int start, int end, string state, bool anyway = false, Entry? use = null)
     {
         if (note.State is not null || Targets.All(x => x.State != state)) return new(Problem: "That can't be promoted from here.");
-        (start, end) = (Math.Clamp(start, 0, note.Text.Length), Math.Clamp(end, 0, note.Text.Length));
-        while (start < end && char.IsWhiteSpace(note.Text[start])) start++;
-        while (end > start && char.IsWhiteSpace(note.Text[end - 1])) end--;
-        if (start >= end) return new(Problem: "Select some text first.");
-        var taken = Links.TakenIn(note.Text);
-        var cut = Links.CutFor(note.Text, start, end);
-        if (cut is not null) (start, end) = (cut.Parts[0].Start, cut.Parts[^1].End);
-        if (taken.Any(x => start < x.Start + x.Length && end > x.Start)) return new(Problem: "Part of that was already taken. Select only text that isn't crossed out.");
-        if (cut is not null)
-        {
-            if (use is null && !anyway && Close(c, cut.Words) is { } near) return new(Existing: near);
-            // Tried with a name of the same form first, so that nothing is made if it wouldn't read back.
-            if (CrossOut(note.Text, cut, "entries/x", taken.Count) is null) return new(Problem: "That selection can't be taken on its own. Select a little more or less.");
-            var whole = use ?? Entry.New(c, t, cut.Words, note.Source, state);
-            note.Text = CrossOut(note.Text, cut, whole.Id, taken.Count)!;
-            return Made(whole);
-        }
-
-        // On the page, bold text is selected without its stars. If only one end is inside, take the stars too.
-        var (wideStart, wideEnd) = (start, end);
-        while (wideStart > 0 && (note.Text[wideStart - 1] is '*' or '_')) wideStart--;
-        while (wideEnd < note.Text.Length && (note.Text[wideEnd] is '*' or '_')) wideEnd++;
-        (int Start, int End)[] tries = [(start, end), (wideStart, end), (start, wideEnd), (wideStart, wideEnd)];
-        if (tries.FirstOrDefault(r => CrossOut(note.Text, r.Start, r.End, "entries/x", taken.Count) is not null) is not { End: > 0 } range)
-            return new(Problem: "That selection cuts through formatting or a link. Select a little more or less.");
-
-        var words = note.Text[range.Start..range.End];
-        if (use is null && !anyway && Close(c, words) is { } existing) return new(Existing: existing);
-
-        var made = use ?? Entry.New(c, t, words, note.Source, state);
-        note.Text = CrossOut(note.Text, range.Start, range.End, made.Id, taken.Count)!;
-        return Made(made);
-
-        PromoteResult Made(Entry made)
-        {
-            if (use is null && state == FactState.Canon) made.Early = true;
-            // Canon is left exactly as the debrief wrote it. The link in the note is enough to find the way.
-            if (!made.Settled) made.From ??= note.Id;
-            return new(made);
-        }
+        var passage = Pick(note, start, end);
+        if (passage.Problem is not null) return new(Problem: passage.Problem);
+        if (use is null && !anyway && Close(c, passage.Words) is { } near) return new(Existing: near);
+        var made = use ?? Entry.New(c, t, passage.Words, note.Source, state);
+        if (use is null && state == FactState.Canon) made.Early = true;
+        Take(note, passage, made);
+        return new(made);
     }
 
     /// <summary>Crosses out cells of a table, or a piece of HTML. Null if it wouldn't read back the same.</summary>

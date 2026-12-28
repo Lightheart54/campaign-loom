@@ -142,7 +142,7 @@
         {
             <div class="switch" role="group" aria-label="What the box is for">
                 <button type="button" class="@(ask ? "" : "on")" aria-pressed="@(ask ? "false" : "true")" @onclick="() => Mode(false)">Quick note</button>
-                <button type="button" class="@(ask ? "on" : "")" aria-pressed="@(ask ? "true" : "false")" @onclick="() => Mode(true)">Ask Claude</button>
+                <button type="button" class="@(ask ? "on" : "")" aria-pressed="@(ask ? "true" : "false")" @onclick="() => Mode(true)">✦ Ask Claude</button>
             </div>
         }
         <input @ref="box" value="@text" @oninput="e => text = e.Value?.ToString() ?? string.Empty" placeholder="@(ask ? about is null ? "Ask Claude anything" : $"Ask Claude about {about}" : "What just happened?")" aria-label="@(ask ? "Question for Claude" : "Quick note")" autocomplete="off" />

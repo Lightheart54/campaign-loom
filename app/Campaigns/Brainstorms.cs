@@ -60,11 +60,14 @@ public static class Brainstorms
         .Select(e => new ChatMessage(e.Source == "claude" ? "claude" : "gm", (e.Title is null ? "" : $"{e.Title}: ") + Links.Plain(Links.Remaining(e.Text)))).Where(m => m.Text.Length > 0).ToList();
 
     /// <summary>The pages the GM links to or names in it, in that order. It compares names only.</summary>
-    public static IReadOnlyList<IPage> Named(Campaign c, Brainstorm b) => Parts(b).Where(e => e.Source != "claude").SelectMany(e =>
+    public static IReadOnlyList<IPage> Named(Campaign c, Brainstorm b) => NamedIn(c, Parts(b).Where(e => e.Source != "claude")).Where(p => p != b).ToList();
+
+    /// <summary>The pages these parts link to or name, in that order.</summary>
+    public static IEnumerable<IPage> NamedIn(Campaign c, IEnumerable<Entry> parts) => parts.SelectMany(e =>
     {
         var parts = Links.Parts(Links.Remaining(e.Text)).ToList();
         return parts.SelectMany(p => p.Target is null ? Mentions.In(c, p.Text).Where(m => m.Pages.Count == 1).Select(m => m.Pages[0]) : Links.Resolve(c, p.Target) is [var only] ? [only] : []);
-    }).Where(p => p != b).Distinct().ToList();
+    }).Distinct();
 
     /// <summary>What its parts became, in order.</summary>
     public static IReadOnlyList<Entry> CameOut(Campaign c, Brainstorm b) => Parts(b).SelectMany(e => Journal.Became(c, e)).Distinct().ToList();

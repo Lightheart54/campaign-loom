@@ -145,8 +145,22 @@ Choose **New Brainstorm** in the top bar, or **+ Brainstorm from here** beside a
 - Select any words, yours or Claude's, to make them an idea, prep, working canon or canon on a page you choose.
 - The list on the right shows what Claude can see. Pages join when you name them, and you can take them out.
 - Brainstorms are saved with the campaign, including Claude's answers, and are synced with it.
+- **Organize this** puts it all in its place: see below.
 - When you're done with one, choose **Archive**. It leaves the left column, and **Show archived** there finds it again.
 - To keep a chat, choose **Make this chat a brainstorm** below it.
+
+### Organize it
+
+Choose **Organize this** on a brainstorm, or in the menu of a journal entry. What was said is on the left, and the list of things to place is on the right.
+
+- **By hand:** select words on the left and choose **Put the selected text on the list**. The pages they name are filled in for you.
+- **✦ Ask Claude** goes through all of it and fills the list, with new pages where they're needed. It points out what clashes with something you have, and leaves alone what you haven't decided.
+- For each thing, change the words, pages or status, then choose **Accept** or **Skip**. Nothing is saved in your campaign until you accept it.
+- If you already have something close, choose whether it's the same thing, replace it, or keep both.
+
+### Change your mind
+
+Open any idea, prep or working canon. **Replace it** writes something new in its place. The old one is dropped but kept, and whatever was built on it is marked to check. **Copy it to try another version** leaves the original as it is, and you can swap them later. What happened in play only changes in a debrief.
 
 ## Tables, items and stat blocks
 

@@ -72,6 +72,27 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public async Task Organize_shows_the_list_beside_what_was_said()
+    {
+        var c = store.Load("my game")!;
+        var b = Brainstorms.New(c, null);
+        c.Brainstorms.Add(b);
+        var part = Brainstorms.Say(c, b, "The bell rings twice. Nobody hears it.", "gm")!;
+        store.Save(c, b);
+        var plan = new Organizing();
+        Assert.Null(plan.Add(c, part, 0, 21));
+        plan.PutNew(c, plan.Things[0], "Wren", "npc");
+        plan.Save(c, b);
+        Dictionary<string, object?> at = new() { ["Slug"] = "my game" };
+        var html = await Render(typeof(OrganizePage), at, $"organize/my%20game?from={Uri.EscapeDataString(b.Key)}");
+        Assert.Contains("1 thing to place", html);
+        Assert.Contains("New page and idea", html);
+        Assert.Contains("data-n=\"1\"", html);
+        Assert.Contains("Accept", html);
+        Assert.Contains("There is nothing to organize here", await Render(typeof(OrganizePage), at, "organize/my%20game?from=threads/a"));
+    }
+
+    [Fact]
     public async Task A_brainstorm_shows_who_said_what_and_has_no_file_until_something_is_written()
     {
         var html = await Render(typeof(BrainstormPage), new() { ["Slug"] = "my game", ["Name"] = "new" }, "b/my%20game/new?from=threads%2Fa");
@@ -321,6 +342,17 @@ public sealed class PageTests : IDisposable
             var html = await Render(page, with);
             Assert.DoesNotContain("wasn't found", System.Net.WebUtility.HtmlDecode(html));
             Assert.DoesNotContain("Claude", html);
+        }
+        var storm = Brainstorms.New(c, null, "The bell");
+        c.Brainstorms.Add(storm);
+        Brainstorms.Say(c, storm, "Who rang it?", "gm");
+        store.Save(c, storm);
+        foreach (var on in new[] { true, false })
+        {
+            claude = on;
+            var html = await Render(typeof(OrganizePage), new() { ["Slug"] = slug }, $"organize/my%20game?from={Uri.EscapeDataString(storm.Key)}");
+            Assert.Contains("Place something yourself", html);
+            Assert.Equal(on, html.Contains("Claude"));
         }
     }
 

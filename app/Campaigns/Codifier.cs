@@ -79,7 +79,7 @@ public static class Codifier
         if (item.Secret) Knowledge.HideFromParty(f); else Knowledge.TellEveryone(f);
     }
 
-    private static void Retire(Entry f)
+    internal static void Retire(Entry f)
     {
         f.State = FactState.Retired;
         f.Early = false;
