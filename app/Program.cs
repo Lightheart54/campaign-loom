@@ -68,6 +68,8 @@ async Task<NextFolder?> Start(NextFolder? change)
     builder.Services.AddSingleton(new ClaudeSetup(settings, builder.Configuration));
     builder.Services.AddSingleton<IChatProvider, ClaudeCode>();
     builder.Services.AddSingleton<Assistant>();
+    var updates = new AppUpdates(settings, builder.Configuration["Updates"]);
+    builder.Services.AddSingleton(updates);
     // On Windows only this account can decrypt the sign-in. On a Mac the key is a file that only this account can read.
     builder.Services.AddDataProtection().SetApplicationName("CampaignLoom");
     foreach (var m in Module.All) m.Register(builder.Services, new(settings, Throwaway: copy is not null, builder.Configuration));
@@ -90,10 +92,17 @@ async Task<NextFolder?> Start(NextFolder? change)
     app.MapDefaultEndpoints();
     app.MapImages();
     app.MapCopies();
-    app.MapGet("/run", () => places.Run);
-    launch.Map(app);
+    // After an update, the page that asked for it is still open and asks for this until the app is back.
+    var awaited = false;
+    app.MapGet("/run", () => { awaited = true; return places.Run; });
+    launch.Map(app, places.Run);
     // When the app starts over, the page that asked for it is still open.
-    if (starting && launch.Desktop) app.Lifetime.ApplicationStarted.Register(() => Launch.OpenBrowser(address));
+    if (starting && launch.Desktop) app.Lifetime.ApplicationStarted.Register(async () =>
+    {
+        // If the GM closed that page meanwhile, the app would be back without showing it.
+        if (builder.Configuration.GetValue("Updated", false)) await Task.Delay(TimeSpan.FromSeconds(10));
+        if (!awaited) Launch.OpenBrowser(address);
+    });
     app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
     var (saves, campaigns) = (app.Services.GetRequiredService<Saves>(), app.Services.GetRequiredService<NewCampaigns>());
     await app.RunAsync();
@@ -104,5 +113,6 @@ async Task<NextFolder?> Start(NextFolder? change)
         saves.Close();
     }
     if (standIn is not null) Directory.Delete(standIn, true);
+    if (updates.Restarting && places.Next is null) updates.Install(args);
     return places.Next;
 }

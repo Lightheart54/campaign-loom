@@ -24,6 +24,8 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - run: installer/build-mac.sh ${{ inputs.chip }}
+        env:
+          TRY_UPDATE_TO: 99.0.0
       - uses: actions/upload-artifact@v7
         with:
           name: installer-osx-${{ inputs.chip }}
@@ -32,7 +34,7 @@ jobs:
       - name: Get a browser to try it with
         run: |
           mkdir "$RUNNER_TEMP/try" && cd "$RUNNER_TEMP/try"
-          cp "$GITHUB_WORKSPACE/installer/try.mjs" .
+          cp "$GITHUB_WORKSPACE/installer/try.mjs" "$GITHUB_WORKSPACE/installer/try-update.mjs" .
           npm install --silent playwright && npx playwright install webkit
       - name: Make this Mac like one without developer tools
         run: |
@@ -74,6 +76,23 @@ jobs:
           open "$app"
           answers
           ls -la "$HOME/Campaign Loom" "$HOME/Library/Application Support/CampaignLoom" "$HOME/.aspnet/DataProtection-Keys"
+          test -n "$(ls "$HOME/Campaign Loom")"
+      - name: Update it from inside the app
+        timeout-minutes: 10
+        run: |
+          app='/Applications/Campaign Loom.app'
+          pkill -f 'Campaign Loom.app/Contents/MacOS/CampaignLoom' && sleep 3
+          # Nobody is here to allow the change of an app that the installer put there as an administrator. So this Mac is like one that was
+          # updated before, where the app belongs to the user. What macOS asks the first time can't be tried here.
+          sudo chown -R "$(id -un)" "$app"
+          open "$app" --args "--Updates=$PWD/installer/next"
+          for _ in $(seq 60); do curl -fs http://localhost:5210/run && echo && break; sleep 1; done
+          failed=0
+          node "$RUNNER_TEMP/try/try-update.mjs" webkit "$PWD/pictures" 99.0.0 || failed=1
+          screencapture -x pictures/desktop-after-update.png || true
+          grep -hv 'Creating symlink' "$HOME"/Library/Logs/velopack*.log | tail -n 40 || true
+          test "$failed" = 0
+          test "$(pgrep -f 'Campaign Loom.app/Contents/MacOS/CampaignLoom' | wc -l | tr -d ' ')" = 1
           test -n "$(ls "$HOME/Campaign Loom")"
       - uses: actions/upload-artifact@v7
         if: always()

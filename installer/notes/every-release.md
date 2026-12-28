@@ -18,7 +18,9 @@ It is made for macOS 14 and later.
 
 ## Update from an older version
 
-- **Quit Campaign Loom first**, on its first page. Then install this version over the old one. Your campaigns and settings stay. If the setup fails, wait a minute and run it again.
+- **If the first page has an Updates link**, choose that. Campaign Loom then downloads and installs the new version itself.
+- **If it doesn't**, quit Campaign Loom on its first page, then install this version over the old one. If the setup fails, wait a minute and run it again.
+- Your campaigns and settings stay.
 - **Coming from 0.1.0?** Your campaigns are updated the first time you open the app. It saves a backup of their text files first. After that, 0.1.0 can't open them, so update every computer you use for the same campaign.
 
 ## Good to know
@@ -28,7 +30,7 @@ It is made for macOS 14 and later.
 - **Claude is optional.** It needs a paid Claude plan or API credit.
 - **Your campaigns** are in the **Campaign Loom** folder in your user folder, unless you chose another one. Removing the app leaves them there.
 - **To keep a backup**, open the campaign's Sync page from the top bar and choose **Save a copy**, or connect GitHub.
-- **Updates** aren't automatic yet. Look for newer versions on this page.
+- **New versions** are announced on the app's first page. You decide when to install them.
 
 ## Licenses and source
 

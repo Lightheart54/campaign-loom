@@ -13,7 +13,7 @@ public sealed partial class Launch(bool desktop)
     private const string Title = "Campaign Loom";
     // Windows forgets the name when the program ends, however it ends. It is kept while the app starts over, such as during a move.
     private static Mutex? only;
-    private volatile bool quitting;
+    private volatile bool quitting, updating;
 
     /// <summary>True if the app was started from an icon, so there is no terminal to stop it in.</summary>
     public bool Desktop => desktop;
@@ -121,11 +121,33 @@ public sealed partial class Launch(bool desktop)
     /// <summary>The GM chose to quit. The app stops once the browser has the page that says so.</summary>
     public void Quit() => quitting = true;
 
-    public void Map(WebApplication app) => app.MapGet("/stopped", (HttpContext context, IHostApplicationLifetime host) =>
+    /// <summary>The GM chose to restart into a new version. The same goes for this, and that page waits until the app is back.</summary>
+    public void Update() => updating = true;
+
+    public void Map(WebApplication app, string run)
     {
-        // Another website can send the browser here, but only the button makes it stop the app.
-        if (!quitting) return Results.Redirect("/");
-        context.Response.OnCompleted(() => { host.StopApplication(); return Task.CompletedTask; });
+        app.MapGet("/stopped", (HttpContext context) => quitting ? Last(app, context, "Campaign Loom has stopped", "<p>You can close this tab. To start again, open Campaign Loom from its icon.</p>") : Results.Redirect("/"));
+        app.MapGet("/updating", (HttpContext context) => updating ? Last(app, context, "Updating Campaign Loom", $$"""
+            <p>This usually takes less than a minute, and can take a few on an older computer. Then Campaign Loom opens here by itself. If a window asks for permission, allow it.</p>
+            <p>If nothing has happened after five minutes, open Campaign Loom from its icon.</p>
+            <script>
+                (async () => {
+                    for (;;) {
+                        await new Promise(r => setTimeout(r, 1000));
+                        try { const r = await fetch("/run", { cache: "no-store" }); if (r.ok && await r.text() !== "{{run}}") break; } catch { }
+                    }
+                    location.replace("/");
+                })();
+            </script>
+            """) : Results.Redirect("/"));
+    }
+
+    /// <summary>
+    /// The last page before the app stops, which then stops it. Another website can send the browser here, but only the GM's button makes the page available.
+    /// </summary>
+    private static IResult Last(WebApplication app, HttpContext context, string title, string body)
+    {
+        context.Response.OnCompleted(() => { app.Lifetime.StopApplication(); return Task.CompletedTask; });
         // The icon is part of the page, because the app may be gone before the browser could ask for it.
         var icon = app.Environment.WebRootFileProvider.GetFileInfo("icon.svg");
         var picture = "";
@@ -133,10 +155,10 @@ public sealed partial class Launch(bool desktop)
         return Results.Content($$"""
             <!DOCTYPE html>
             <html lang="en">
-            <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Campaign Loom has stopped</title>
+            <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>{{title}}</title>
             <style>body { margin: 15vh auto; max-width: 480px; padding: 0 20px; background: #101516; color: #e3e9e8; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; } h1 { font-size: 24px; } svg { width: 56px; height: 56px; }</style></head>
-            <body>{{picture}}<h1>Campaign Loom has stopped</h1><p>You can close this tab. To start again, open Campaign Loom from its icon.</p></body>
+            <body>{{picture}}<h1>{{title}}</h1>{{body}}</body>
             </html>
             """, "text/html");
-    });
+    }
 }

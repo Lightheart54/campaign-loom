@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Hosting;
@@ -13,9 +14,15 @@ public sealed class LaunchTests
 
     private static string Free()
     {
-        using var l = new TcpListener(IPAddress.Loopback, 0);
-        l.Start();
-        return $"http://localhost:{((IPEndPoint)l.LocalEndpoint).Port}";
+        int port;
+        using (var l = new TcpListener(IPAddress.Loopback, 0))
+        {
+            l.Start();
+            port = ((IPEndPoint)l.LocalEndpoint).Port;
+        }
+        // A process that another test starts at this moment holds on to the port until it runs, for a few milliseconds.
+        SpinWait.SpinUntil(() => IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().All(l => l.Port != port), TimeSpan.FromSeconds(5));
+        return $"http://localhost:{port}";
     }
 
     private static async Task<WebApplication> Serve(string address, string run)
@@ -83,7 +90,7 @@ public sealed class LaunchTests
         await using var app = WebApplication.CreateSlimBuilder().Build();
         app.Urls.Add(address);
         var launch = new Launch(true);
-        launch.Map(app);
+        launch.Map(app, "");
         await app.StartAsync();
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
         Assert.Equal(HttpStatusCode.Redirect, (await http.GetAsync($"{address}/stopped")).StatusCode);
@@ -91,6 +98,22 @@ public sealed class LaunchTests
 
         launch.Quit();
         Assert.Contains("has stopped", await http.GetStringAsync($"{address}/stopped"));
+        await app.WaitForShutdownAsync().WaitAsync(TimeSpan.FromSeconds(20));
+    }
+
+    [Fact]
+    public async Task The_updating_page_stops_the_app_and_waits_for_the_next_one()
+    {
+        var address = Free();
+        await using var app = WebApplication.CreateSlimBuilder().Build();
+        app.Urls.Add(address);
+        var launch = new Launch(true);
+        launch.Map(app, "this-run");
+        await app.StartAsync();
+        using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
+        Assert.Equal(HttpStatusCode.Redirect, (await http.GetAsync($"{address}/updating")).StatusCode);
+        launch.Update();
+        Assert.Contains("\"this-run\"", await http.GetStringAsync($"{address}/updating"));
         await app.WaitForShutdownAsync().WaitAsync(TimeSpan.FromSeconds(20));
     }
 }

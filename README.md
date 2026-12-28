@@ -31,7 +31,11 @@ It has no icon in the Dock while it runs, because its window is your browser. To
 
 ### Update it
 
-Updates aren't automatic yet. Quit Campaign Loom on its first page, then install the new version over the old one. Your campaigns and settings stay. If you use a campaign on more than one computer, update all of them.
+If the first page has an **Updates** link, Campaign Loom can update itself. It tells you there when a new version is out. Choose **See what's new**, download it, and then choose **Restart and update**. Nothing is downloaded or installed until you say so, and you can turn off looking for new versions on the same page.
+
+Version 0.2.2 and older don't have that link. For those, quit Campaign Loom on its first page, then install the new version over the old one.
+
+Either way, your campaigns and settings stay. If you use a campaign on more than one computer, update all of them.
 
 ## Use only what you need
 
@@ -280,7 +284,7 @@ GitHub gives up on a job after 15 minutes or more without a free Mac, and the ac
 
 ### Rehearse a release
 
-Pull requests run the tests, but build no installers. After a change to the installers or to how the app starts, choose **Run workflow** on [Release](https://github.com/Lightheart54/campaign-loom/actions/workflows/release.yml) with your branch, and tick **Only try it**. It builds and tries every installer and publishes nothing. The page of the run shows the notes, and has the installers under **Artifacts**.
+Pull requests run the tests, but build no installers. After a change to the installers or to how the app starts, choose **Run workflow** on [Release](https://github.com/Lightheart54/campaign-loom/actions/workflows/release.yml) with your branch, and tick **Only try it**. It builds and tries every installer, updates each installed app from inside it, and publishes nothing. The page of the run shows the notes, and has the installers under **Artifacts**.
 
 ## Change the landing page
 
