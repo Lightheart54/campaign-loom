@@ -138,6 +138,16 @@ The first page shows where your campaigns folder is, if you have changed it.
 
 A campaign you clone this way syncs with Git's own sign-in on this PC, not with **Connect GitHub**. Git for Windows asks you to sign in the first time.
 
+## Brainstorm
+
+Choose **New Brainstorm** in the top bar, or **+ Brainstorm from here** beside a page. Write whatever comes up, without deciding where it goes. **Add as a note** keeps it, and **✦ Ask Claude** keeps it and gets an answer in the same place. You don't need Claude to use it.
+
+- Select any words, yours or Claude's, to make them an idea, prep, working canon or canon on a page you choose.
+- The list on the right shows what Claude can see. Pages join when you name them, and you can take them out.
+- Brainstorms are saved with the campaign, including Claude's answers, and are synced with it.
+- When you're done with one, choose **Archive**. It leaves the left column, and **Show archived** there finds it again.
+- To keep a chat, choose **Make this chat a brainstorm** below it.
+
 ## Tables, items and stat blocks
 
 An entry can be Markdown, HTML, plain text or a mix. A table looks like this:
@@ -204,6 +214,11 @@ An installed Campaign Loom uses the same campaigns folder, colors and GitHub sig
 
 4. Build the installer, install it, and choose **Try the example**.
 5. On GitHub, [draft a new release](https://github.com/Lightheart54/campaign-loom/releases/new) with the tag `v0.2.0`, on the commit you built. Attach the Setup file, the `.nupkg` file and `releases.win-x64.json` from `installer/output`, and publish it.
+6. In `site/index.html`, change the version and the download links, and merge that. This puts the new version on the landing page.
+
+## Change the landing page
+
+[campaignloom.net](https://campaignloom.net) is the `site/` folder. Open `site/index.html` in a browser to see it. Merging a change to `main` publishes it, unless its download link doesn't work. The page is kept out of search engines during the early test: remove its `robots` line for the public release.
 
 ## Run the tests
 

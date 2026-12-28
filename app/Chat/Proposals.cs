@@ -38,6 +38,8 @@ public static class Proposals
         return word is "fits" or "explain" or "breaks" ? (word, end < 0 ? "" : text[(end + 1)..].Trim()) : (null, reply);
     }
 
+    public static string FitLabel(string fit) => fit switch { "fits" => "Fits", "explain" => "Fits with an explanation", _ => "Breaks something" };
+
     /// <summary>Scenes the app can use: only pages and secrets the campaign has.</summary>
     public static List<Scene> Scenes(Campaign c, string? block) => (Read<List<SceneProposal>>(block) ?? [])
         .Where(p => !string.IsNullOrWhiteSpace(p?.Title)).Select(p => new Scene

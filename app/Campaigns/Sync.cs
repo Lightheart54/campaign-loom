@@ -361,7 +361,7 @@ public sealed partial class Sync(CampaignStore store, GitHubAccount? account = n
     {
         var name = path.EndsWith(".md") ? path[..^3] : path;
         var whole = new System.Text.RegularExpressions.Regex($@"(?<![\w/-]){System.Text.RegularExpressions.Regex.Escape(name)}(?![\w-])");
-        return new[] { "threads", "sessions", "entries" }.Select(f => System.IO.Path.Combine(c.Folder, f)).Where(Directory.Exists)
+        return CampaignStore.Kinds.Select(f => System.IO.Path.Combine(c.Folder, f)).Where(Directory.Exists)
             .SelectMany(f => Directory.GetFiles(f, "*.md")).Append(Full(c, "topics.md")).Where(File.Exists)
             .Select(f => (Path: System.IO.Path.GetRelativePath(c.Folder, f).Replace('\\', '/'), Bytes: File.ReadAllBytes(f)))
             .Where(f => f.Path != path && whole.IsMatch(Encoding.UTF8.GetString(f.Bytes)))

@@ -222,7 +222,7 @@ public static partial class Links
         pages is [var only] ? $"{only.Title}, {Label(only)}" : $"Could be {pages.Count} pages: {string.Join(", ", pages.Select(p => p.Title))}";
 
     /// <summary>What a page is, such as "NPC" or "Stat block".</summary>
-    public static string Label(IPage page) => page switch { CampaignThread t => ThreadType.Label(t.Type), Entry e => EntryKind.Label(e.Kind), _ => "Session" };
+    public static string Label(IPage page) => page switch { CampaignThread t => ThreadType.Label(t.Type), Entry e => EntryKind.Label(e.Kind), Brainstorm => "Brainstorm", _ => "Session" };
 
     /// <summary>What the links in some text point at.</summary>
     internal static IEnumerable<string> Targets(string text) => FindPlain(text).Select(l => l.Target);

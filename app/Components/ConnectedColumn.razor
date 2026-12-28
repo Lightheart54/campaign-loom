@@ -10,6 +10,13 @@
     var used = picks.Where(p => p.Pick.State == PickState.Picked).ToList();
     var missing = Links.All(Campaign).Where(r => r.From == Page && r.Targets.Count != 1).DistinctBy(r => r.Target.ToLowerInvariant()).ToList();
 }
+@if (Page is not CampaignThread { Type: ThreadType.Taste })
+{
+    <h2>Brainstorms</h2>
+    @foreach (var b in Started.Where(b => !b.Archived || archived)) { <p @key="b.Key"><Named Page="b" Href="@b.Url(Campaign)" /> <span class="quiet">@Journal.Day(b.Started, DateTime.Now)@(b.Archived ? ", archived" : "")</span></p> }
+    @if (!archived && Started.Count(b => b.Archived) is > 0 and var put) { <p><button type="button" class="link" @onclick="() => archived = true">Show @put archived</button></p> }
+    <p><a href="@Urls.NewBrainstormUrl(Campaign, Page)">+ Brainstorm from here</a></p>
+}
 <h2>Connected threads</h2>
 <h3>Mentioned</h3>
 @foreach (var (pick, to) in used)
@@ -19,7 +26,7 @@
         <p><span class="way">Picked</span> <span class="quiet">For this session</span></p>
     </MudPaper>
 }
-@foreach (var m in mentioned.Where(m => used.All(u => u.To!.Key != m.Page.Key)))
+@foreach (var m in mentioned.Where(m => used.All(u => u.To!.Key != m.Page.Key) && !Started.Contains(m.Page)))
 {
     <MudPaper Elevation="0" Class="@($"conn {Tints.Class(m.Page, "tinted-card")}")" Style="@Tints.Style(m.Page)" @key="m.Page.Key">
         <div class="conn-head"><Named Page="m.Page" Href="@m.Page.Url(Campaign)" />@ChatLink(m.Page)</div>
@@ -34,7 +41,7 @@
         <p class="quiet">@(r.Targets.Count == 0 ? "No page yet. Open it to make one." : $"Could mean {r.Targets.Count} pages. Open it to choose.")</p>
     </MudPaper>
 }
-@if (used.Count + mentioned.Count + missing.Count == 0) { <p class="quiet">Nothing yet. Write [[ in an entry to link a page.</p> }
+@if (used.Count + mentioned.Count(m => !Started.Contains(m.Page)) + missing.Count == 0) { <p class="quiet">Nothing yet. Write [[ in an entry to link a page.</p> }
 
 <hr />
 <h3>Recommended</h3>
@@ -76,6 +83,10 @@ else { <p class="quiet">Notes about the table stay on their own.</p> }
     /// <summary>True if the GM already put that page into the open chat.</summary>
     [Parameter] public Func<string, bool>? InChat { get; set; }
 
+    /// <summary>The brainstorms that started on this page, the latest first.</summary>
+    private List<Brainstorm> Started => Campaign.Brainstorms.Where(b => b.StartedOn == Page.Key).OrderByDescending(b => b.Started, StringComparer.Ordinal).ToList();
+
+    private bool archived;
     private CancellationTokenSource? asking;
     private string? problem, nothing;
 

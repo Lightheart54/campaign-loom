@@ -48,6 +48,7 @@ public static class Urls
     {
         CampaignThread t => $"/t/{Uri.EscapeDataString(c.Slug)}/{Uri.EscapeDataString(t.Name)}",
         Session s => s.StepUrl(c, StepFor(s)),
+        Brainstorm b => $"/b/{Uri.EscapeDataString(c.Slug)}/{Uri.EscapeDataString(b.Name)}",
         Entry e => EntryUrl(c, e),
         _ => c.Url(),
     };
@@ -63,6 +64,7 @@ public static class Urls
     /// <summary>The page to go back to. Only a place in this app, because anyone can write a link.</summary>
     public static string Back(string? url) => url is { Length: > 1 } b && b[0] == '/' && b[1] is not ('/' or '\\') ? b : "/";
 
+    public static string NewBrainstormUrl(Campaign c, IPage? from = null) => $"/b/{Uri.EscapeDataString(c.Slug)}/new{(from is null ? "" : $"?from={Uri.EscapeDataString(from.Key)}")}";
     public static string SyncUrl(Campaign c) => $"{c.Url()}/sync";
     public static string HistoryUrl(Campaign c) => $"{c.Url()}/history";
     public static string DeleteUrl(Campaign c) => $"/delete/{Uri.EscapeDataString(c.Slug)}";

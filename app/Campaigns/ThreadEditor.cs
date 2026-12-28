@@ -31,7 +31,7 @@ public static class ThreadEditor
 
     /// <summary>Canon marked here is early: it hasn't come up in play. What play established and what was replaced can't be changed.</summary>
     public static bool CanSetState(Campaign c, Entry f, string state) =>
-        !f.Settled && f.State != state && EntryPages.Home(c, f) is not Session && (f.State is not null || Journal.CanPromoteAll(f))
+        !f.Settled && f.State != state && !EntryPages.OnlyWords(EntryPages.Home(c, f)) && (f.State is not null || Journal.CanPromoteAll(f))
         && state is (FactState.Idea or FactState.Prepped or FactState.Working or FactState.Canon or FactState.Retired)
         && (f.State != FactState.Retired || !c.Entries.Any(o => o.Replaces == f.Id));
 
@@ -54,8 +54,8 @@ public static class ThreadEditor
         return Changed(c, t, f, flag: true);
     }
 
-    /// <summary>Changes a note in a session's journal, or drops it and brings it back.</summary>
-    public static bool ChangeNote(Session s, Entry e, string? text, bool dropped = false)
+    /// <summary>Changes a note in a session or a brainstorm, or drops it and brings it back.</summary>
+    public static bool ChangeNote(IPage s, Entry e, string? text, bool dropped = false)
     {
         text = text?.Trim();
         if (!s.Entries.Contains(e) || string.IsNullOrEmpty(text)) return false;

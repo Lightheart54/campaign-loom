@@ -72,6 +72,35 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public async Task A_brainstorm_shows_who_said_what_and_has_no_file_until_something_is_written()
+    {
+        var html = await Render(typeof(BrainstormPage), new() { ["Slug"] = "my game", ["Name"] = "new" }, "b/my%20game/new?from=threads%2Fa");
+        Assert.Contains("Started on A", html);
+        Assert.False(Directory.Exists(Path.Combine(root, "my game", "brainstorms")));
+
+        var c = store.Load("my game")!;
+        var b = Brainstorms.New(c, "threads/a", "The rope");
+        c.Brainstorms.Add(b);
+        Brainstorms.Say(c, b, "First thing.", "gm");
+        Brainstorms.Say(c, b, "Second thing.", "claude");
+        store.Save(c, b);
+        html = await Render(typeof(BrainstormPage), new() { ["Slug"] = "my game", ["Name"] = b.Name }, $"b/my%20game/{b.Name}");
+        Assert.True(html.IndexOf("First thing.") is > 0 and var first && html.IndexOf("Second thing.") > first);
+        Assert.Contains("claudes", html);
+        Assert.Contains("Ask Claude", html);
+        // Sessions are always above brainstorms in the left column.
+        Assert.True(html.IndexOf("Plan Session 1") is > 0 and var plan && html.IndexOf(">Brainstorms<") > plan);
+        // The page it started on leads to it, until it is archived.
+        Assert.Contains($"/{b.Name}\"", await Render(typeof(ThreadPage), new() { ["Slug"] = "my game", ["Name"] = "a" }));
+        b.Archived = true;
+        store.Save(c, b);
+        html = await Render(typeof(ThreadPage), new() { ["Slug"] = "my game", ["Name"] = "a" });
+        Assert.DoesNotContain($"/{b.Name}\"", html);
+        Assert.Contains("Show 1 archived", html);
+        Assert.Contains("That brainstorm was", await Render(typeof(BrainstormPage), new() { ["Slug"] = "my game", ["Name"] = "gone" }));
+    }
+
+    [Fact]
     public async Task An_entry_from_another_page_can_be_opened_changed_and_taken_off()
     {
         var c = store.Load("my game")!;
@@ -281,7 +310,7 @@ public sealed class PageTests : IDisposable
         Directory.CreateDirectory(Path.Combine(c.Folder, "sessions"));
         store.Save(c, thread);
         store.Save(c, session);
-        (Type Page, Dictionary<string, object?> With)[] pages = [(typeof(ThreadPage), new() { ["Slug"] = slug, ["Name"] = "plain" }),
+        (Type Page, Dictionary<string, object?> With)[] pages = [(typeof(BrainstormPage), new() { ["Slug"] = slug, ["Name"] = "new" }), (typeof(ThreadPage), new() { ["Slug"] = slug, ["Name"] = "plain" }),
             .. new[] { typeof(InterviewStep), typeof(ThreadsStep), typeof(ConceptStep), typeof(PrepStep), typeof(Debrief), typeof(TablePage) }
                 .Select(p => (p, new Dictionary<string, object?> { ["Slug"] = slug, ["SessionId"] = "s90" }))];
         foreach (var (page, with) in pages)
