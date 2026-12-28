@@ -680,6 +680,19 @@ Asked for by the GM on 2026-12-27: many people in this hobby don't want AI, so t
 - Every problem with Claude has a link to that page. No message in the app sends the GM to a terminal or a file.
 - **The guide** (`/guide`) explains the app's words on one page. Change it when a word or step changes.
 
+## Feedback
+
+Asked for by the GM on 2026-12-27: a GM can report a bug or an idea from the app, with their own GitHub account. Collecting usage information was put off.
+
+- **Send feedback** (`/feedback`) is linked from the first page, the guide and the message shown when a page stops working. The code is `app/Feedback.cs` and `Components/Pages/FeedbackPage.razor`.
+- **The app sends nothing itself.** It opens GitHub's own page for a new issue with the text filled in, and the GM creates it there. So the GM sees all of it first, and the app's GitHub sign-in
+  isn't used: sending with it would need permission to write issues, which every GM would have to grant for their campaigns too.
+- **Issues are public**, and the page says so before the GM writes. Only what the GM typed goes in, and for a bug the versions of the app and the system. Never add anything from a campaign,
+  and that includes error messages, because some hold file names.
+- GitHub shows an error if somebody who can't label issues follows a link with labels, so the title starts with `Bug:` or `Idea:` instead.
+- Text that is too long for an address isn't cut. The page asks the GM to shorten it.
+- `Feedback` in `app/appsettings.json` is the list it goes to. Someone who shares a changed version should use their own, or leave it empty.
+
 ## Draft: journals and working canon
 
 Built, approved by the GM on 2026-12-26: entry files, writing entries, promoting part of one, chats with chosen context,

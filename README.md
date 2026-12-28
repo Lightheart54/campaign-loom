@@ -252,6 +252,10 @@ Three of them use the example campaign, and are skipped when it isn't in `librar
 - Only run a copy of this app from someone you trust. A changed copy can do anything your account on this PC can.
 - Found a security problem? Use **Security > Report a vulnerability** on GitHub instead of an issue, so it can be fixed before others see it.
 
+## Report a bug or an idea
+
+Choose **Send feedback** on the first page or in the guide. It opens a new issue on GitHub with your text filled in, and you create it there with your own GitHub account. Anyone can read it, so leave out your campaign's secrets.
+
 ## If something doesn't work
 
 | What you see | What to do |
