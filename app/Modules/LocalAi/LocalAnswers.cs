@@ -14,8 +14,20 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IOtherAi
     // One request for both gave replies that broke off, and ideas that were only in the reply.
     private const string Later = "\n\nHere you write your reply first, without the block. You are asked for the block after it.";
     private const string OnlyBlock = "\n\nHere you write only the block, as one JSON object: `propose` has what the ```propose block would hold. Nobody reads anything else.";
-    private const string NowBlock = "Now write the block that belongs to your last reply, as one JSON object: `propose` has what the ```propose block would hold. "
-        + "Put in everything new that your reply offers, each on its own, and nothing that it doesn't offer. If it only answers a question or repeats what is known, there is nothing to put in.";
+    private const string Fence = "```propose";
+    private const string Now = "Now write the block that belongs to your last reply, as one JSON object: `propose` has what the ```propose block would hold. ";
+
+    /// <summary>How to ask for the block after a reply. Each wording was tried on the steps it is for, and did worse on the others.</summary>
+    private static string NowBlock(string step) => Now + step switch
+    {
+        // Most messages here are only talk. Without the first two sentences, known facts came back as ideas.
+        "ideate" => "First look at what the GM asked for. If they asked what is known, `propose` is empty. If they asked for something new, or your reply suggests something that isn't "
+            + "in the campaign brief, put in each suggestion on its own, in the words of your reply. Add nothing that your reply doesn't say.",
+        // These hold what the GM said, and not what the reply offers.
+        "debrief" or "interview" => "Put in what the GM told you, as the instructions say, and nothing that they didn't say. If the instructions say it isn't time for the block yet, there is nothing to put in.",
+        _ => "Put in everything new that your reply offers, each on its own, and nothing that it doesn't offer. If it only answers a question or repeats what is known, there is nothing to put in.",
+    };
+
 
     /// <summary>Goes straight to this PC. A proxy or a redirect would take the question somewhere else.</summary>
     public static HttpClient Direct() => new(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
@@ -84,15 +96,16 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IOtherAi
             if (piece.Text is not { Length: > 0 } words) continue;
             text.Append(words);
             yield return new ChatText(words);
+            // The instructions show the block, so a model can write it here all the same. It is often wrong then, so don't wait for it.
+            if (form is not null && text.ToString().Contains(Fence, StringComparison.Ordinal)) { stop = "stop"; break; }
         }
         if (cancel.IsCancellationRequested) yield break;
         if (Wrong(server, error, stop, text.Length) is { } wrong) { yield return new ChatFailed(wrong); yield break; }
-        // The instructions show the block, so a model can write it here all the same. It is often wrong then.
-        var reply = form is null ? text.ToString().Trim() : Proposals.Cut(text.ToString()).Text;
+        var reply = (form is null ? text.ToString() : text.ToString().Split(Fence)[0]).Trim();
         if (form is not null)
         {
             messages.Add(Message("assistant", reply));
-            messages.Add(Message("user", NowBlock));
+            messages.Add(Message("user", NowBlock(q.Step)));
             // The GM has read the reply by now, so it stays, whatever comes of this.
             var (block, _) = await Whole(server, model, messages, form, cancel);
             if (cancel.IsCancellationRequested) yield break;
@@ -102,7 +115,7 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IOtherAi
     }
 
     /// <summary>What a step reads from any AI. This way of writing JSON never leaves a ` in it, which could end the block too early.</summary>
-    private static string Fenced(string reply, JsonNode block) => $"{reply}\n\n```propose\n{block.ToJsonString()}\n```".TrimStart();
+    private static string Fenced(string reply, JsonNode block) => $"{reply}\n\n{Fence}\n{block.ToJsonString()}\n```".TrimStart();
 
     /// <summary>What a model puts in the block, or what went wrong.</summary>
     private async Task<(JsonNode? Block, string? Problem)> Whole(LocalServer server, LocalModel model, JsonArray messages, JsonNode form, CancellationToken cancel)

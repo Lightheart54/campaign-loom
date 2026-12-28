@@ -83,7 +83,9 @@ public sealed class LocalAiTests : IDisposable
 
             data: {"choices":[{"delta":{"content":"Two "}}]}
 
-            data: {"choices":[{"delta":{"content":"ideas.\n\n```propose\n[wrong]\n```"}}]}
+            data: {"choices":[{"delta":{"content":"ideas.\n\n```propose\n[wrong]\n```\n\n```propose\n[too]\n```"}}]}
+
+            data: {"choices":[{"delta":{"content":" And more that nobody waits for."}}]}
 
             data: {"choices":[{"delta":{},"finish_reason":"stop"}]}
 
@@ -93,7 +95,7 @@ public sealed class LocalAiTests : IDisposable
             data: {"choices":[{"delta":{"content":"{\"propose\":[{\"text\":\"It rang ```twice```.\",\"thread\":null}]}"},"finish_reason":"stop"}]}
             """);
         var said = await Send(new("Help.", "", "Ideas?") { Form = Form });
-        Assert.StartsWith("Two ideas.", string.Concat(said.OfType<ChatText>().Select(t => t.Text)));
+        Assert.DoesNotContain("nobody waits", string.Concat(said.OfType<ChatText>().Select(t => t.Text)));
         var (text, items) = Proposals.Split(Assert.IsType<ChatDone>(said[^1]).Text);
         Assert.Equal(("Two ideas.", new Proposal("It rang ```twice```.", null)), (text, Assert.Single(items)));
         Assert.All(server.Asked, a => Assert.Equal("http://127.0.0.1:1234/v1/chat/completions", a.Address.ToString()));
