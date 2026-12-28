@@ -553,6 +553,8 @@ Asked for by the GM on 2026-12-27: a GitHub action makes the release, `.github/w
 - So a release can lack that installer for a while. `installer/notes/write.sh` and `site.yml` leave out its download until the release has the file. Lines for the one case or the other start with
   `<!-- with-apple-chip -->` or `<!-- without-apple-chip -->`.
 - The Mac tests run on an Intel Mac for the same reason. The Apple-chip app itself is only tried by its installer's run.
+- **The Mac tests take 6 to 7 minutes**, against 3 on Windows and 1 on Linux. Measured on 2026-12-28: that Mac does plain computing 4 times slower than the Linux one, and takes 20 to 35 ms to start
+  Git, against 1 to 2 ms. The tests start Git a lot. Turning Spotlight off hardly helped the whole run. The log names each test as it ends, and a test that takes over 3 minutes is stopped and named.
 
 ### The landing page
 
