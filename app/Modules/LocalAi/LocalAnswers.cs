@@ -24,11 +24,11 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IOtherAi
         // Most messages here are only talk. Without the first two sentences, known facts came back as ideas.
         "ideate" => "First look at what the GM asked for. If they asked what is known, `propose` is empty. If they asked for something new, or your reply suggests something that isn't "
             + "in the campaign brief, put in each suggestion on its own, in the words of your reply. Add nothing that your reply doesn't say.",
-        // These hold what the GM said, and not what the reply offers. Without the first part, a question alone brought suggestions too.
-        "debrief" => "First look at the GM's last message. If they only asked or wondered about something, `propose` is empty. If they told you that something happened, put in what happened, "
-            + "in their words. Leave out what is on the debrief list or in the campaign brief already. Leave out what the GM says is undecided, and your own guesses.",
-        "interview" => "First look at the GM's last message. If they only answered your question or asked you one, `propose` is null. If they asked you to write the direction down or to change it, "
-            + "put in the whole direction, with only what the GM told you. `undecided` has only what the GM said is open, and never a question that you asked.",
+        // These hold what the GM said, and not what the reply offers. Stricter wordings also left out what the GM had asked for.
+        "debrief" => "First look at the GM's last message. If it tells you that something happened, or that somebody said or promised something, put that in, in the GM's words, even if your reply asks more about it. "
+            + "If it is only a question or a thought about what may come, `propose` is empty. Never put in what is undecided, or what only the brief says.",
+        "interview" => "Put in the whole direction as it is now, with only what the GM told you. Leave empty what they told you nothing about. "
+            + "`undecided` has only what the GM said is open, and never a question that you asked. Only if the GM's last message says nothing about the next session, `propose` is null.",
         _ => "Put in everything new that your reply offers, each on its own, and nothing that it doesn't offer. If it only answers a question or repeats what is known, there is nothing to put in.",
     };
 
