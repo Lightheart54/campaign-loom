@@ -137,8 +137,7 @@ public sealed class ClaudeTests : IDisposable
         var program = Path.Combine(root, "O'Neil $(claude)");
         foreach (var (code, says) in new[] { (0, "Done."), (3, "did not work") })
         {
-            File.WriteAllText(program, $"#!/bin/sh\necho \"[$*]\"\nexit {code}\n");
-            File.SetUnixFileMode(program, UnixFileMode.UserRead | UnixFileMode.UserExecute | UnixFileMode.UserWrite);
+            StandIn.Write(program, $"#!/bin/sh\necho \"[$*]\"\nexit {code}\n");
             var file = Path.Combine(root, "sign-in.command");
             File.WriteAllText(file, ClaudeSetup.TerminalScript(ClaudeSetup.SignInCommand(program, true, powershell: false)));
             using var run = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("/bin/bash", [file]) { RedirectStandardOutput = true })!;
