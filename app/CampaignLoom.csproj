@@ -5,7 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>CampaignLoom</RootNamespace>
     <!-- The installer takes its version from here. Raise it for every release. -->
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Product>Campaign Loom</Product>
     <AssemblyTitle>Campaign Loom</AssemblyTitle>
     <ApplicationIcon>../installer/campaign-loom.ico</ApplicationIcon>
