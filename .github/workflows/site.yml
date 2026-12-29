@@ -28,7 +28,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          new=$(gh release list --exclude-drafts --limit 20 --json tagName --jq '[.[].tagName | select(test("^v[0-9.]+$"))][0]')
+          new=$(gh release list --exclude-drafts --limit 200 --json tagName --jq '[.[].tagName | select(test("^v[0-9.]+$"))][0]')
           old=$(grep -o 'releases/download/v[0-9.]*' site/index.html | head -1)
           old=${old##*/}
           [[ $new =~ ^v[0-9.]+$ && $old =~ ^v[0-9.]+$ ]]
@@ -39,12 +39,28 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          new=$(gh release list --exclude-drafts --limit 20 --json tagName --jq '[.[].tagName | select(test("^v[0-9.]+$"))][0]')
+          new=$(gh release list --exclude-drafts --limit 200 --json tagName --jq '[.[].tagName | select(test("^v[0-9.]+$"))][0]')
           has=without; other=with
           if gh release view "$new-apple-chip" > /dev/null 2>&1; then has=with; other=without; fi
           echo "$new is $has the installer for Apple chips."
           sed -i "/<!-- $other-apple-chip -->/d; /<!-- $has-apple-chip -->/ { s/<!-- $has-apple-chip -->//; s/<p hidden /<p /; }" site/index.html
           if [ $has = without ] && grep -q osx-arm64 site/index.html; then echo '::error::The page still offers the installer for Apple chips.'; exit 1; fi
+      # A preview is only offered while it is ahead of the newest release: see preview.yml.
+      - name: Offer the newest preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tags=$(gh release list --exclude-drafts --limit 200 --json tagName --jq '.[].tagName')
+          new=$(grep -E '^v[0-9.]+$' <<< "$tags" | sort -V | tail -1)
+          preview=$(grep -E '^v[0-9.]+-preview\.[0-9]+$' <<< "$tags" | sort -V | tail -1 || true)
+          ahead=${preview%%-*}
+          if [ -n "$preview" ] && [ "$ahead" != "$new" ] && [ "$(printf '%s\n' "$new" "$ahead" | sort -V | tail -1)" = "$ahead" ]; then
+            echo "The newest preview is $preview."
+            sed -i "/<!-- preview -->/ { s/<!-- preview -->//; s/ hidden / /; s/PREVIEW/${preview#v}/g }" site/index.html
+          else
+            echo 'There is no preview that is newer than the release.'
+            sed -i '/<!-- preview -->/d' site/index.html
+          fi
       - name: Check that the download works
         run: |
           links=$(grep -o 'https://[^"]*/releases/download/[^"]*' site/index.html | sort -u)

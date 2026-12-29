@@ -480,6 +480,7 @@ public sealed class PageTests : IDisposable
             await updates.Look();
             Assert.Contains("Version 1.1.0 of Campaign Loom is out", await Render(typeof(Home), []));
             html = await Render(typeof(UpdatesPage), []);
+            Assert.Contains("Offer previews too", html);
             Assert.Contains("<strong>bell</strong>", html);
             Assert.Contains("Download it", html);
             Assert.Equal(format > CampaignStore.Format, html.Contains("older versions can't open it", StringComparison.Ordinal));

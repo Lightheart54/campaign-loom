@@ -547,7 +547,7 @@ Asked for by the GM on 2026-12-27: a GitHub action makes the release, `.github/w
 - The notes are `installer/notes/<version>.md` and then `every-release.md`, so they are reviewed in a pull request. It publishes a pre-release while this is an early test.
 - **It releases the example with the same version, just before the app**, also when the example hasn't changed. The GM asked for the two to stay in sync. If the example already has that version, it is left alone.
 - The access GitHub gives each run doesn't reach the example's repository. So there is one secret, `EXAMPLE_TOKEN`, which can only write to that one. Without it, the run stops before it builds anything.
-- **Pull requests build no installers**, only a release does. The GM asked for that on 2026-12-27. The cost is that a change that breaks an installer can go unnoticed until a release. A rehearsal, on any branch, finds it earlier.
+- **Pull requests build no installers**, only a release and a preview do. The GM asked for that on 2026-12-27. The cost is that a change that breaks an installer can go unnoticed until it is merged. A rehearsal, on any branch, finds it earlier.
 - **A release doesn't wait for the Apple-chip installer** (`apple-chip.yml`), also asked for that day. GitHub cancels a job that has waited 15 minutes or more for a free Mac, and that happened to
   3 of the first 7 of those jobs, while Intel Macs were always free. It is a run of its own after the release, so it can be repeated alone, and a build that is really broken shows as failed.
 - **The Apple-chip installer has a release of its own**, such as `v0.2.2-apple-chip`, at the same commit. The repository has immutable releases, so that nobody can swap a file that testers
@@ -582,9 +582,9 @@ Asked for by the GM on 2026-12-28: the app updates from inside. The code is `app
   because an update in the middle of a session would be worse than a late one.
 - **It looks by itself when the first page is opened**, every 12 hours at most, and the GM can turn that off. It only asks GitHub for the list of releases and sends nothing about the GM. If that fails, nothing is said unless
   the GM pressed the button. News is only on the first page and never in a campaign, so it isn't in the way at the table.
-- **It finds pre-releases**, because all of them are during the early test. That has to be decided again for the first public release.
+- **It finds pre-releases**, because all of them are during the early test. That has to be decided again for the first public release. Previews are told apart by their version: see "Previews".
 - An installed app only looks at releases that have a list for its own channel, such as `releases.osx-arm64.json`. So an Apple-chip Mac finds the release of its own, and other computers skip that one.
-  Only the newest 10 releases are looked at.
+  Only the newest 10 that fit are looked at. The code is `app/GitHubReleases.cs`.
 - **The app stops first, and Velopack replaces the folder after that.** `Install` is the last thing the process does, when Git is finished, because an open file or a running Git keeps Windows from replacing the folder.
   Velopack tries that for 10 seconds, and starts the old version again if it can't. `updates.json`, with the app's settings, says which version was tried, so the next start can say whether it worked.
 - The tab stays open on a page that waits, and shows the app again. After an update, the app opens the browser itself only if no page has asked for it within 10 seconds.
@@ -600,6 +600,23 @@ Asked for by the GM on 2026-12-28: the app updates from inside. The code is `app
 - In the rehearsal of 2026-12-28 the restart took 3 to 8 seconds on Windows and an Apple chip, and 157 on GitHub's Intel Mac, where Velopack needed over two minutes before it began to unpack. The cause isn't known.
 - **To try it**, a release and a rehearsal build the same app twice, the second time as 99.0.0 (`TRY_UPDATE_TO`). `installer/try-update.mjs` then updates the installed app in a browser. `--Updates=FOLDER` makes the
   app look in a folder and not on GitHub.
+
+### Previews
+
+Asked for by the GM on 2026-12-28: builds between releases, for the GM's own computer and whoever else wants them, without getting in the way of the releases. `.github/workflows/preview.yml` makes them.
+
+- **Each merge that changes the app makes one**, once the tests on `main` have passed. Changes to only the landing page, the tests or the documents don't. If more is merged meanwhile, only the newest is built.
+  Nobody has to start it, unlike a release, because only those who asked for previews get it. It is installed, tried and updated first, like a release.
+- **The version is the next one with `-preview.` and a number**, such as `0.2.3-preview.4`. That is newer than 0.2.2 and older than 0.2.3, so a preview leads to its release by itself. If `Version` in
+  `app/CampaignLoom.csproj` is released already, the last of its numbers goes up by one. `installer/preview.sh` works that out, and lists what was merged since the last release as the notes.
+- **A release never leads to a preview by itself.** The GM turns on **Offer previews too** on the Updates page, or installs a preview, which counts as wanting more of them. Turned off again, the app stays at the preview
+  until a newer release is out. It doesn't go back, because the campaigns may already have a newer format.
+- The mark "pre-release" on GitHub can't tell the two apart, because releases have it too during the early test. So the app, the landing page and the Apple-chip action all go by the version. The app also reads
+  the newest 100 releases and not 10, or a row of previews would hide the newest release.
+- A preview uses the same package name and channel as a release, so either installs over the other.
+- **Previews are only for Windows.** GitHub is often short of Macs. On a Mac, the switch isn't there.
+- The landing page offers the newest preview in small print, and only while it is ahead of the release. It is also under "Deployments" on GitHub.
+- The example campaign gets no preview. A preview uses the example of the newest release, and updates it like any other campaign.
 
 ### Starting
 

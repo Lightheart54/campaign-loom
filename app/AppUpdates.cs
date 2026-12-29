@@ -26,7 +26,7 @@ public sealed record NewVersion(string Version, long Size, string Notes, int? Fo
 /// </summary>
 public sealed partial class AppUpdates
 {
-    private sealed record Saved(bool Automatic = true, string? Trying = null);
+    private sealed record Saved(bool Automatic = true, string? Trying = null, bool? Previews = null);
 
     private static readonly TimeSpan Often = TimeSpan.FromHours(12);
     private static readonly MarkdownPipeline Plain = new MarkdownPipelineBuilder().DisableHtml().Build();
@@ -46,10 +46,10 @@ public sealed partial class AppUpdates
         locator ??= VelopackLocator.IsCurrentSet ? VelopackLocator.Current : null;
         if (locator is not null && this.releases.Length > 0)
         {
-            // Every release is a pre-release during the early test, so those count too.
-            source ??= this.releases.StartsWith("https://github.com/") ? new GithubSource(this.releases, null, prerelease: true) : new SimpleFileSource(new(this.releases));
+            source ??= this.releases.StartsWith("https://github.com/") ? new GitHubReleases(this.releases, () => Previews) : new SimpleFileSource(new(this.releases));
             var m = new UpdateManager(source, locator: locator);
             if (m.IsInstalled) manager = m;
+            HasPreviews = locator.Channel == "win-x64";
         }
         try { if (File.Exists(file)) saved = JsonSerializer.Deserialize<Saved>(File.ReadAllText(file)) ?? new(); }
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { }
@@ -84,6 +84,19 @@ public sealed partial class AppUpdates
     /// <summary>Whether the app looks by itself, when the first page is opened.</summary>
     public bool Automatic => saved.Automatic;
     public void LookByItself(bool on) => Save(saved with { Automatic = on });
+
+    /// <summary>Whether previews are made for this kind of computer: see "Previews" in DESIGN.md.</summary>
+    public bool HasPreviews { get; }
+
+    /// <summary>Whether previews are offered too. Until the GM chooses, that is so if they installed one.</summary>
+    public bool Previews => HasPreviews && (saved.Previews ?? manager?.CurrentVersion?.IsPrerelease ?? false);
+
+    /// <summary>Looks again right away, because what was found before may not be on offer any more.</summary>
+    public Task OfferPreviews(bool on)
+    {
+        Save(saved with { Previews = on });
+        return Look();
+    }
 
     /// <summary>The page with what is new in a version.</summary>
     public string? NotesUrl(string version) => releases.StartsWith("https://") ? $"{releases}/releases/tag/v{version}" : null;
