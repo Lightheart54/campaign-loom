@@ -162,6 +162,15 @@ public sealed class LocalAiTests : IDisposable
         Assert.Contains("Not enough memory", Assert.IsType<ChatFailed>(Assert.Single(await Send(new("", "", "Well?")))).Message);
     }
 
+    [Theory]
+    [InlineData(""" "state":"loaded","loaded_context_length":8192,"max_context_length":131072 """, true)]
+    [InlineData(""" "state":"loaded","loaded_context_length":8192 """, true)]
+    [InlineData(""" "state":"loaded","loaded_context_length":16384,"max_context_length":131072 """, false)]
+    [InlineData(""" "state":"loaded","loaded_context_length":8192,"max_context_length":8192 """, false)]
+    [InlineData(""" "state":"not-loaded","max_context_length":131072 """, false)]
+    public void LM_Studio_says_when_a_model_was_loaded_with_too_little_room(string model, bool cramped) =>
+        Assert.Equal(cramped, Assert.Single(Studio.Models(JsonNode.Parse($$"""{"data":[{"id":"gemma","type":"llm",{{model}}}]}""")!)).Cramped);
+
     [Fact]
     public async Task A_model_that_has_to_think_is_asked_to_do_little_of_it()
     {
@@ -202,7 +211,7 @@ public sealed class LocalAiTests : IDisposable
     {
         setup.UseAddress(Ollama, "localhost:1");
         await foreach (var e in new LocalAnswers(setup, LocalAnswers.Direct()).Send(new("", "", "Hello"), default))
-            Assert.Contains("Ollama isn't running", Assert.IsType<ChatFailed>(e).Message);
+            Assert.Contains("Ollama isn't answering", Assert.IsType<ChatFailed>(e).Message);
     }
 
     [Theory]
