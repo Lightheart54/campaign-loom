@@ -1,0 +1,168 @@
+@page "/openrouter"
+@inject OpenRouterAccount Account
+@inject ChosenAi Ai
+@inject NavigationManager Nav
+@implements IDisposable
+@* The GM's OpenRouter account, and which model there answers instead of Claude Code. OpenRouter sends the GM back to this page with a code. *@
+
+<PageTitle>OpenRouter</PageTitle>
+<main class="page plain">
+    <a href="@Urls.Back(Back)">← Back</a>
+    <h1>OpenRouter</h1>
+    <p>With an <a href="https://openrouter.ai" target="_blank" rel="noopener">OpenRouter</a> account you can use models from Anthropic, OpenAI, Google and many others here. You buy credits there, and each answer costs a little.</p>
+    <p class="quiet">This is still being tried out. Buttons, chats and saved ideas say which AI it was.</p>
+    <div class="choices" role="group" aria-label="Use OpenRouter">
+        <Choice On="Account.Use" OnClick="() => Turn(true)">Use OpenRouter</Choice>
+        <Choice On="@(!Account.Use)" OnClick="() => Turn(false)">Don't use it</Choice>
+    </div>
+    @if (problem is not null) { <Problem>@problem</Problem> }
+    @if (Account.Use)
+    {
+        <p role="status">
+            @if (!Account.Connected) { <text>Connect your account first. Until then, nothing changes.</text> }
+            else if (Account.Model is not { } model) { <text>Choose a model below. Until then, nothing changes.</text> }
+            else if (Ai.Settings != Address) { <text>@Ai.Name answers now, because it is chosen too. <a href="@Ai.Settings">Turn it off there</a> to use @model.Short.</text> }
+            else { <strong>@model.Short answers now.</strong> }
+        </p>
+
+        <h2>Your account</h2>
+        @if (Account.Connected)
+        {
+            <p>Connected. @if (spending is { } s) { <text>This key has spent @Dollars(s.Used) so far@(s.Left is { } left ? $", and may spend {Dollars(left)} more" : "").</text> }</p>
+            @if (spending is { Left: null }) { <p class="warn">This key has no limit of its own. <a href="@Account.KeyPage" target="_blank" rel="noopener">Set one at OpenRouter</a>, so it can't cost more than you want.</p> }
+            <p class="quiet"><button type="button" class="link" @onclick="Disconnect">Disconnect</button> removes the key from this PC. To make it useless everywhere, <a href="@Account.KeyPage" target="_blank" rel="noopener">delete it at OpenRouter</a> first.</p>
+        }
+        else
+        {
+            <div class="choices"><MainBtn Disabled="busy" OnClick="Connect">@(busy ? "Connecting…" : "Connect OpenRouter")</MainBtn></div>
+            <p class="quiet">This opens OpenRouter's own page. You sign in there and allow Campaign Loom, and come back here.</p>
+            <form class="add" @onsubmit="UseKey">
+                <TextBox Label="Or use a key you made there" InputType="InputType.Password" Immediate="true" autocomplete="off" @bind-Value="typed" />
+                <Btn ButtonType="ButtonType.Submit" Disabled="@(busy || string.IsNullOrWhiteSpace(typed))">Use this key</Btn>
+            </form>
+        }
+
+        @if (Account.Connected)
+        {
+            <h2>Model</h2>
+            @if (models is null) { <p>@(looking ? "Looking for the models…" : "The models couldn't be listed.")</p> }
+            else
+            {
+                <TextBox Class="field" Label="Find a model" Placeholder="Such as Claude, GPT or Gemini" Immediate="true" @bind-Value="wanted" />
+                <div class="choices" role="group" aria-label="Models">
+                    @foreach (var m in Shown.Take(Most)) { <Choice @key="m.Id" On="@(Account.Model?.Id == m.Id)" OnClick="() => Try(() => Account.Choose(m))">@m.Name@Price(m)</Choice> }
+                </div>
+                <p class="quiet">
+                    @(Shown.Count == 0 ? "No model has that name." : Shown.Count > Most ? $"These are {Most} of {Shown.Count}, the newest first." : "")
+                    The prices are for a million tokens read, and a million written. A token is about three quarters of a word. Each message sends the whole chat and what it can see again.
+                </p>
+            }
+            @if (!looking && models is null) { <div class="choices"><Btn Variant="Variant.Text" OnClick="Look">Check again</Btn></div> }
+        }
+
+        <h2>What it sees</h2>
+        <p>Only what a chat lists under “@Ai.Name can see”, what a button is about, and what you write. That goes to OpenRouter, and from there to the company that runs the model. Campaign Loom only allows companies that don't keep it for training. OpenRouter's own terms and your settings there apply too.</p>
+
+        <h2>Your key</h2>
+        <p>The key is kept on this PC, apart from your campaigns, so it is never in a copy, on GitHub or in feedback. @(OperatingSystem.IsWindows() ? "It is encrypted, and only your Windows account can read it." : "It is encrypted, but other programs that run under your account could read it.")</p>
+    }
+</main>
+
+@code {
+    public const string Address = "/openrouter";
+    private const int Most = 20;
+
+    [SupplyParameterFromQuery(Name = "back")] public string? Back { get; set; }
+    [SupplyParameterFromQuery(Name = "code")] public string? Code { get; set; }
+
+    private readonly CancellationTokenSource gone = new();
+    private IReadOnlyList<RouterModel>? models;
+    private RouterSpending? spending;
+    private bool busy, looking;
+    private string? problem, typed, wanted;
+
+    private List<RouterModel> Shown => (models ?? []).Where(m => (wanted ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries)
+        .All(w => m.Name.Contains(w, StringComparison.OrdinalIgnoreCase) || m.Id.Contains(w, StringComparison.OrdinalIgnoreCase))).ToList();
+
+    private static string Dollars(decimal amount) => "$" + amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+    private static string Price(RouterModel m) => m switch
+    {
+        { Read: 0, Write: 0 } => " (free)",
+        { Read: { } r, Write: { } w } => $" ({Dollars(r)} / {Dollars(w)})",
+        _ => "",
+    };
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (!first) return;
+        if (Code is { Length: > 0 } code)
+        {
+            // The code works only once, so it doesn't stay in the address.
+            Nav.NavigateTo(Address, replace: true);
+            if (!Account.Connected) await Change(() => Account.Finish(code, gone.Token));
+        }
+        if (Account is { Use: true, Connected: true } && models is null) await Look();
+    }
+
+    private void Try(Action change)
+    {
+        try { change(); problem = null; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"Not saved: {e.Message}"; }
+    }
+
+    private async Task Turn(bool on)
+    {
+        Try(() => Account.Turn(on));
+        if (Account is { Use: true, Connected: true }) await Look();
+    }
+
+    private void Connect() => Nav.NavigateTo(Account.SignInPage(Nav.ToAbsoluteUri(Address).ToString()), forceLoad: true);
+
+    private async Task UseKey()
+    {
+        if (string.IsNullOrWhiteSpace(typed)) return;
+        var key = typed;
+        typed = null;
+        await Change(() => Account.UseKey(key, gone.Token));
+        if (Account.Connected) await Look();
+    }
+
+    private async Task Change(Func<Task<string?>> connect)
+    {
+        if (busy) return;
+        (busy, problem) = (true, null);
+        StateHasChanged();
+        try { problem = await connect(); }
+        catch (OperationCanceledException) { return; }
+        finally { busy = false; }
+        StateHasChanged();
+    }
+
+    private void Disconnect()
+    {
+        Try(Account.Disconnect);
+        if (!Account.Connected) (models, spending) = (null, null);
+    }
+
+    private async Task Look()
+    {
+        if (looking) return;
+        looking = true;
+        StateHasChanged();
+        try
+        {
+            var asked = Account.Spending(gone.Token);
+            (models, problem) = await Account.Models(gone.Token);
+            spending = await asked;
+        }
+        catch (OperationCanceledException) { return; }
+        finally { looking = false; }
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        gone.Cancel();
+        gone.Dispose();
+    }
+}

@@ -786,7 +786,7 @@ Asked for by the GM on 2026-12-27: many people in this hobby don't want AI, so t
 
 Asked for by the GM on 2026-12-28, for version 0.3: a GM can use a model on their own PC instead of Claude. It is a module, `LocalAi`, and a `Trial` until it is finished.
 
-- **The app connects to Ollama or LM Studio** if the GM has one of them. It installs neither, and starts neither. Bringing a server along with the app, API keys and other subscriptions come later.
+- **The app connects to Ollama or LM Studio** if the GM has one of them. It installs neither, and starts neither. Bringing a server along with the app comes later.
 - **Nothing leaves the PC.** Only an address on this PC is accepted, without a proxy or redirects. Ollama also lists models that run on its makers' computers. Those are left out, and
   the list is read again before every question.
 - **The model gets the whole conversation each time**, because a local server keeps none. The oldest messages are left out when it gets too long. A brief that is too long is never cut: the GM is told.
@@ -799,6 +799,21 @@ Asked for by the GM on 2026-12-28, for version 0.3: a GM can use a model on thei
 - **Screens and saved ideas say which AI it was**, by a short name such as Gemma 4. A new screen uses `ChosenAi.Name` for the one that answers now, and `Entry.Writer` or `Session.WriterOf` for what was written earlier.
 - What another AI wrote has `source: claude`, like Claude's, and its name in `ai`. An older app reads any other source as the GM's own words, so it couldn't be there. In a session, `ai` is a list at the top
   of the file, by piece, thread or draft, because an older app can't read a new field deeper down. So the format number stays the same, and campaigns need no update.
+
+## OpenRouter
+
+Asked for by the GM on 2026-12-28, for version 0.3: a GM can bring their own key, and OpenRouter is the way to do it, because one account reaches the models of many companies. It is a module, `OpenRouter`, and
+a `Trial` until it is finished. It answers instead of Claude Code in the same way as Local AI, and what it writes says so in the same way. If both are chosen, Local AI answers, and the page OpenRouter says so.
+
+- **The GM connects on OpenRouter's own page**, and comes back to `/openrouter` with a code. The app gets the key for that code with a secret that never left it, so a code from someone else isn't accepted.
+  A GM can also paste a key they made there.
+- **The key is encrypted** in `openrouter-key` with the app's own settings, like the GitHub sign-in, and never in a campaign. On Windows only the GM's account can read it. On a Mac, other programs that run under the GM's
+  account could, because what unlocks it is a plain file. The Mac's Keychain would be better. No screen, message or address shows the key.
+- **Only companies that don't keep what they are sent for training** may answer: every question asks OpenRouter for that. So a few models, mostly free ones, can't be used.
+- **OpenRouter isn't told which app is asking.** It would list the app in public, with how much it is used.
+- **The model is asked once**, for the reply with its block, like Claude. The forms are only for local models.
+- **It costs the GM money.** The page shows each model's price, what the key has spent, and where to limit it. An answer can't get longer than 16,000 tokens, and a question with its chat not longer than about 100,000. The oldest messages go first.
+- The choice of model is in `openrouter.json`, with its name, because the first page shows it without asking OpenRouter.
 
 ## Feedback
 
@@ -1081,6 +1096,7 @@ Decided by the GM on 2026-12-28: the app is one program made of modules, with a 
 | GitHub: syncing, importing and the sign-in | A module. Saving on this PC and its history are the core |
 | Claude | Part of the core, with its own switch on the page Claude. All screens reach it in one way: see "Where the chat runs" |
 | Local AI: Ollama and LM Studio | A module that is still a trial: see "Local AI" |
+| OpenRouter: the GM's own key | A module that is still a trial: see "OpenRouter" |
 | Sessions: planning, At the table and the debrief | A module with one switch, because each works on what the one before it left in the session's file. The file itself is in the core |
 | Making, importing and copying campaigns | Later |
 

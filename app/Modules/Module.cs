@@ -65,5 +65,6 @@ public abstract class Module
     public bool Owns(Type type) => type.Namespace is { } n && (n == GetType().Namespace || n.StartsWith(GetType().Namespace + "."));
 
     /// <summary>Every module there is, in the order the GM sees them.</summary>
-    public static readonly IReadOnlyList<Module> All = [new Sessions.SessionsModule(), new Brainstorming.BrainstormingModule(), new GitHub.GitHubModule(), new LocalAi.LocalAiModule()];
+    public static readonly IReadOnlyList<Module> All = [new Sessions.SessionsModule(), new Brainstorming.BrainstormingModule(), new GitHub.GitHubModule(), new LocalAi.LocalAiModule(),
+        new OpenRouter.OpenRouterModule()];
 }

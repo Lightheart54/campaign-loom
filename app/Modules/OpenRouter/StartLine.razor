@@ -1,0 +1,3 @@
+@inject OpenRouterAccount Account
+@* Once a model is chosen, the first page names it by itself. *@
+@if (!Account.Ready) { <p class="quiet">OpenRouter isn't set up yet. <a href="@OpenRouterPage.Address">Set up OpenRouter</a></p> }
