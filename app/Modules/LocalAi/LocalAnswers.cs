@@ -76,7 +76,7 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IOtherAi
         }
         catch (OperationCanceledException) { }
         if (cancel.IsCancellationRequested) yield break;
-        if (models is null) { yield return new ChatFailed($"{server.Name} isn't running on this PC. {server.Start} Then try again."); yield break; }
+        if (models is null) { yield return new ChatFailed($"{server.Name} isn't answering on this PC. {server.Start} Then try again."); yield break; }
         if (models.FirstOrDefault(m => m.Name == name) is not { } model) { yield return new ChatFailed($"{server.Name} doesn't have {name} any more. Choose another model."); yield break; }
         if (error is not null) { yield return new ChatFailed(Plainly(error, server, Name)); yield break; }
 

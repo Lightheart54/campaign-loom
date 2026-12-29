@@ -3,8 +3,8 @@ using System.Text.Json.Nodes;
 
 namespace CampaignLoom.Modules.LocalAi;
 
-/// <summary>A model on this PC. Context is how much it can read and write at once, in tokens, if the server says. Loaded is false if it has to be loaded first.</summary>
-public sealed record LocalModel(string Name, long? Size = null, int? Context = null, bool Loaded = true);
+/// <summary>A model on this PC. Context is how much it can read and write at once, in tokens, if the server says. Loaded is false if it has to be loaded first. Cramped is true if it was loaded with less room than it should have.</summary>
+public sealed record LocalModel(string Name, long? Size = null, int? Context = null, bool Loaded = true, bool Cramped = false);
 
 /// <summary>One line of an answer: some of its words, and why it stopped or what went wrong once it has.</summary>
 public sealed record LocalPiece(string? Text = null, string? Stop = null, string? Error = null);
@@ -40,7 +40,7 @@ public abstract class LocalServer
     /// <summary>How much fits in one question with its answer, in tokens.</summary>
     public virtual int Room(LocalModel model) => model.Context ?? Tokens;
     /// <summary>Fits the longest briefs so far with a conversation, and a 12B model still fits on a 16 GB graphics card with it.</summary>
-    protected const int Tokens = 16384;
+    public const int Tokens = 16384;
     /// <summary>The longest answer. Keeps a model that repeats itself from going on for ever.</summary>
     public const int Longest = 4096;
 
@@ -93,13 +93,15 @@ public sealed class LmStudio : LocalServer
     public override string Name => "LM Studio";
     public override Uri Usual { get; } = new("http://127.0.0.1:1234/");
     public override string Site => "https://lmstudio.ai/download";
-    public override string Start => "Open LM Studio, and start its server on the Developer page.";
+    public override string Start => "Start its server on the Developer page in LM Studio. It isn't enough that LM Studio is open.";
     public override string List => "api/v0/models";
     public override string Ask => "v1/chat/completions";
 
     public override IReadOnlyList<LocalModel> Models(JsonNode list) => (list["data"]?.AsArray() ?? [])
         .Where(m => (string?)m!["type"] is null or "llm" or "vlm")
-        .Select(m => new LocalModel((string)m!["id"]!, null, (int?)m["loaded_context_length"], (string?)m["state"] != "not-loaded")).ToList();
+        .Select(m => new LocalModel((string)m!["id"]!, null, (int?)m["loaded_context_length"], (string?)m["state"] != "not-loaded",
+            // Some models can't have as much as the app wants, and then nothing is wrong.
+            (int?)m["loaded_context_length"] < Math.Min(Tokens, (int?)m["max_context_length"] ?? Tokens))).ToList();
 
     /// <summary>By itself it gives a model half of this. Loading one that is loaded already would put a second copy in memory.</summary>
     public override (string Address, JsonObject Body)? Load(LocalModel model) =>

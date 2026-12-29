@@ -791,7 +791,9 @@ Asked for by the GM on 2026-12-28, for version 0.3: a GM can use a model on thei
   the list is read again before every question.
 - **The model gets the whole conversation each time**, because a local server keeps none. The oldest messages are left out when it gets too long. A brief that is too long is never cut: the GM is told.
 - **Ollama is asked in its own way**, `/api/chat`. The shared way can't set how much a model reads at once, and Ollama's usual amount is too small for a brief. LM Studio is asked in the shared way,
-  after the app has loaded the model with enough room, because LM Studio by itself gives it half.
+  after the app has loaded the model with enough room, because LM Studio by itself gives it half. A model that was already loaded with too little room is used as it is, because a second copy may not fit on the
+  graphics card. The page then asks the GM to eject it.
+- **The page keeps looking** every few seconds while the chosen server doesn't answer, or while none does. LM Studio can be open with its server off, and the page says so.
 - **In a chat, a local model is asked twice**: for the reply, and then for the block that belongs to it, held to the form. Asked for both at once, Gemma's replies often broke off in the middle, and
   ideas were often in the reply but not in the block. Without a form, the block itself was wrong in 1 to 5 of 14 answers. A screen that uses only the block asks only for that.
   A model that writes only the block in its reply gets a short sentence in its place, because an empty message would look like nothing happened.

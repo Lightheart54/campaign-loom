@@ -24,18 +24,22 @@
             <h2>@server.Name</h2>
             <MudPaper Elevation="0" Class="card" role="region" aria-label="@server.Name" @key="server.Id">
                 @if (!found.TryGetValue(server.Id, out var models)) { <p>Looking for it…</p> }
-                else if (models is null) { <p>It isn't running on this PC. @server.Start If you don't have it, <a href="@server.Site" target="_blank" rel="noopener">get @server.Name</a>.</p> }
+                else if (models is null) { <p>It isn't answering on this PC. @server.Start This page keeps looking for it. If you don't have it, <a href="@server.Site" target="_blank" rel="noopener">get @server.Name</a>.</p> }
                 else if (models.Count == 0) { <p>It is running, but has no models on this PC yet. Get one in @server.Name, then check again.</p> }
                 else
                 {
                     <div class="choices" role="group" aria-label="Models in @server.Name">
                         @foreach (var m in models) { <Choice @key="m.Name" On="@(Setup.Server == server && Setup.Model == m.Name)" OnClick="() => Try(() => Setup.Choose(server, m.Name))">@m.Name@(m.Size is { } size ? $" ({size / 1e9:0.#} GB)" : "")</Choice> }
                     </div>
+                    @if (models.FirstOrDefault(m => m.Cramped && Setup.Server == server && Setup.Model == m.Name) is { } small)
+                    {
+                        <p class="warn">@small.Name was loaded with room for only @($"{small.Context:N0}") tokens, and Campaign Loom wants @($"{LocalServer.Tokens:N0}"). Long chats may fail. Eject it in @server.Name, then check again and choose it here. It is then loaded with enough room.</p>
+                    }
                 }
                 <TextBox Class="field" Label="Address" HelperText="Leave this empty unless you changed it. Only an address on this PC works." Placeholder="@server.Usual.ToString()" Value="@Shown(server)" ValueChanged="a => UseAddress(server, a)" />
             </MudPaper>
         }
-        <div class="choices"><Btn Variant="Variant.Text" Disabled="looking" OnClick="Look">@(looking ? "Checking…" : "Check again")</Btn></div>
+        <div class="choices"><Btn Variant="Variant.Text" Disabled="looking" OnClick="() => Look()">@(looking ? "Checking…" : "Check again")</Btn></div>
 
         <h2>Which model</h2>
         <p>Of the ones we tried, Gemma 4 12B wrote best and kept to the campaign best. It takes about 9 GB of a graphics card's memory. Qwen 3.5 9B takes about 7 GB and is faster, but sometimes settles what you left open.</p>
@@ -62,8 +66,17 @@
 
     protected override async Task OnAfterRenderAsync(bool first)
     {
-        if (first && Setup.Use) await Look();
+        if (!first) return;
+        var end = gone.Token;
+        if (Setup.Use) await Look();
+        // The GM may only now start the server, in another window.
+        using var again = new PeriodicTimer(TimeSpan.FromSeconds(5));
+        try { while (await again.WaitForNextTickAsync(end)) if (Setup.Use && Missing) await Look(quietly: true); }
+        catch (OperationCanceledException) { }
     }
+
+    /// <summary>True if the chosen server doesn't answer, or none does while none is chosen.</summary>
+    private bool Missing => Setup.Server is { } s ? found.GetValueOrDefault(s.Id) is null : found.Values.All(m => m is null);
 
     private void Try(Action change)
     {
@@ -85,10 +98,10 @@
         if (problem is null) await Look();
     }
 
-    private async Task Look()
+    private async Task Look(bool quietly = false)
     {
         if (looking) return;
-        looking = true;
+        looking = !quietly;
         StateHasChanged();
         try
         {
