@@ -5,7 +5,8 @@
 # its own beside it, such as v0.2.2-apple-chip.
 #
 # GitHub gives up on a job that has waited 15 minutes or more for a free Mac, and that happens often with this kind. So this asks
-# twice. If there was no Mac both times, the run fails and says so. Choose "Run workflow" later. It does nothing if the newest release already has the installer.
+# twice. If there was no Mac both times, the run fails and says so. Choose "Run workflow" later, with the
+# tag of the release and not the branch main, so that the steps fit its code. It does nothing if the newest release already has the installer.
 name: Apple chip installer
 
 on:
@@ -102,9 +103,10 @@ jobs:
       - name: Release it, then offer it
         run: |
           installer/notes/write.sh "${tag#v}" with-apple-chip > notes.md
+          # The release already made this tag, at its own commit: see release.yml.
           if ! gh release view "$tag-apple-chip" > /dev/null 2>&1; then
             gh release create "$tag-apple-chip" built/*-Setup.pkg built/*-full.nupkg built/releases.osx-arm64.json --prerelease \
-              --target "$(git ls-remote origin "refs/tags/$tag" | cut -f1)" --title "Campaign Loom ${tag#v} for Macs with an Apple chip" \
+              --verify-tag --title "Campaign Loom ${tag#v} for Macs with an Apple chip" \
               --notes "The installer is **CampaignLoom-osx-arm64-Setup.pkg** below. What is new, and how to install it, is in [Campaign Loom ${tag#v}](https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag)."
           fi
           gh release edit "$tag" --notes-file notes.md
@@ -118,5 +120,5 @@ jobs:
     steps:
       - run: |
           started=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" --jq '[.jobs[] | select(.name | contains("Second try")) | .steps | length] | add // 0')
-          if [ "$started" = 0 ]; then echo '::error::GitHub had no free Mac with an Apple chip, twice. Nothing is wrong with the installer. Choose "Run workflow" on the page of this action later.'; exit 1; fi
+          if [ "$started" = 0 ]; then echo '::error::GitHub had no free Mac with an Apple chip, twice. Nothing is wrong with the installer. Choose "Run workflow" on the page of this action later, with the tag of the release.'; exit 1; fi
           echo 'The second try got a Mac and failed. Its own page says why.'

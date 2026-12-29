@@ -193,12 +193,17 @@ jobs:
       - name: Publish it as an early test
         if: ${{ !inputs.rehearsal }}
         run: gh release create "v$version" files/* --target "$GITHUB_SHA" --title "Campaign Loom $version (early test)" --notes-file notes.md --prerelease
+      - name: Keep a place for the installer for Apple chips
+        # GitHub lets a workflow tag a commit only while its workflow files are the same as on main. When that installer is ready, main may have moved on.
+        if: ${{ !inputs.rehearsal }}
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/v$version-apple-chip" -f sha="$GITHUB_SHA"
       - name: Update the landing page
         if: ${{ !inputs.rehearsal }}
         run: gh workflow run site.yml --ref main
       - name: Start on the installer for Apple chips
         if: ${{ !inputs.rehearsal }}
-        run: gh workflow run apple-chip.yml --ref main
+        # At the release's own tag, because the steps on main can already expect files that this release doesn't have.
+        run: gh workflow run apple-chip.yml --ref "v$version"
 
   apple-chip:
     name: Apple chip
