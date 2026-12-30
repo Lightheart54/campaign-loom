@@ -570,6 +570,7 @@ Asked for by the GM on 2026-12-27: campaignloom.net is where a GM who isn't a de
 - **`features.html` says what uses AI and what doesn't**, side by side, and both pages say that the app works without it. Keep both lists true when a feature is added.
 - It warns about the unsigned installer before the download, and says this is an early test. Search engines are asked to leave it out until the public release.
 - Its pictures and names are only from the example campaign, never from a real one.
+- The front page offers the web app as a preview, asked for by the GM on 2026-12-29.
 - It loads nothing from other sites, and has no scripts, cookies or visitor counting. The fonts are in `site/fonts`.
 - **`trial/` is a temporary test**, and not part of the app or the landing page. It checks what phones can do at a table with no internet, before the app is built around that. Nothing links to it.
   It has scripts and keeps a copy of itself on the device, but loads nothing from other sites and sends nothing. `trial/table.cs` in the repository is the laptop's side of it. Remove both once the results are in.
