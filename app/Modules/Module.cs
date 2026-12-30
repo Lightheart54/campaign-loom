@@ -21,6 +21,8 @@ public enum Place
     Connected,
     /// <summary>The menu of a journal entry. It cascades the Entry.</summary>
     EntryMenu,
+    /// <summary>The top of an entry that is opened, or that is at hand while playing. The page is the entry.</summary>
+    EntryTop,
     /// <summary>Below a chat beside a page, once something was said. It cascades the ChatLog.</summary>
     Chat,
     /// <summary>The top of the save history. Without a module there, it has what is needed to save on this PC.</summary>
@@ -69,6 +71,6 @@ public abstract class Module
     public bool Owns(Type type) => type.Namespace is { } n && (n == GetType().Namespace || n.StartsWith(GetType().Namespace + "."));
 
     /// <summary>Every module there is, in the order the GM sees them.</summary>
-    public static readonly IReadOnlyList<Module> All = [new Sessions.SessionsModule(), new Brainstorming.BrainstormingModule(), new GitHub.GitHubModule(), new Claude.ClaudeModule(), new LocalAi.LocalAiModule(),
+    public static readonly IReadOnlyList<Module> All = [new Sessions.SessionsModule(), new Players.PlayersModule(), new Brainstorming.BrainstormingModule(), new GitHub.GitHubModule(), new Claude.ClaudeModule(), new LocalAi.LocalAiModule(),
         new OpenRouter.OpenRouterModule()];
 }

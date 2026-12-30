@@ -574,7 +574,7 @@ Asked for by the GM on 2026-12-27: campaignloom.net is where a GM who isn't a de
 - It loads nothing from other sites, and has no scripts, cookies or visitor counting. The fonts are in `site/fonts`.
 - **`trial/` is a temporary test**, and not part of the app or the landing page. It checks what phones can do at a table with no internet, before the app is built around that. Nothing links to it.
   It has scripts and keeps a copy of itself on the device, but loads nothing from other sites and sends nothing. `trial/table.cs` in the repository is the laptop's side of it. Remove both once the results are in.
-- The web app is in its folder `app/`: see "The web app".
+- The web app is in its folder `app/`: see "The web app". The players' page is `play/`: see "Players".
 - `.github/workflows/site.yml` publishes it, and stops if the download link doesn't work. So a version on the page is always one that a GM can get.
   It fills in the newest release, so the version in `site/index.html` itself can be older.
 
@@ -1114,6 +1114,7 @@ Decided by the GM on 2026-12-28: the app is one program made of modules, with a 
 | Local AI: Ollama and LM Studio | A module that is still a trial: see "Local AI" |
 | OpenRouter: the GM's own key | A module that is still a trial: see "OpenRouter" |
 | Sessions: planning, At the table and the debrief | A module with one switch, because each works on what the one before it left in the session's file. The file itself is in the core |
+| Players: handouts and their notes | A module: see "Players" |
 | Making, importing and copying campaigns | Later |
 
 ## Technology
@@ -1174,7 +1175,31 @@ GitHub's sign-in doesn't answer a web page of another site. The GM decided on 20
 - While it is down, signing in and renewing don't work. Campaigns on the device still open.
 - Cloudflare takes it from this repository, folder `signin`, and updates it with each change on `main`. Test it with `node --test signin/worker.test.mjs`.
 
-Still to come: writing, sending changes to GitHub, the pages for players and syncing at the table.
+Still to come: writing, sending changes to GitHub, and syncing at the table with a GM who has no PC.
+
+## Players
+
+Asked for by the GM on 2026-12-29, for an in-person session: players take notes, and the GM sends them handouts. It is a module, `app/Modules/Players/`, and a page for phones, `site/play/`.
+
+- **There are two ways, and both use the same page.** Neither needs internet at the table, an account or a service of ours.
+  - **Without a connection:** the player opened campaignloom.net/play once before, and it keeps itself on the phone. **Show to players** on an entry shows a code to scan. Notes are shared through the
+    group's own chat, and the GM pastes them on the page Players.
+  - **On the same Wi-Fi or hotspot:** the GM chooses **Let phones connect**. Phones open the page from the PC, handouts arrive by themselves, and notes come straight back.
+- **The second way can fail for reasons the app can't mend**, such as a phone's VPN, Windows Firewall, or Wi-Fi that keeps devices apart. So the first always has to work alone.
+- **Players only get words, plain formatting and pictures** (`Handout.cs`). Only the names of the tags are kept, so where a link leads, comments and what was taken over never leave the PC. The GM sees exactly what they
+  get, and can change the name or leave something out just for them. The entry itself stays the same. Showing something doesn't mark it as known, because the GM may show it to one player. There is a button for that.
+- **A small handout is a link in a still code.** What is after the `#` isn't sent to the site. A bigger one is a code that keeps moving, about 3.5 KB a second, so pictures are shrunk to about 45 KB. Any codes will do, in any
+  order, a few more than there are pieces. The format is in `codes.js`, which is in the app and the page: a test compares them.
+- **The page trusts nothing it is given**, because anyone can make a link. It builds the text anew from a list of tags, and may only run its own files.
+- **The page from the PC is a server of its own** (`TableServer.cs`, port 5211), on only while the GM wants it. It has the page, the handouts that were sent and a place for notes, so nothing else of the app is on the network. The
+  address has a key. It isn't encrypted, so somebody on the same open Wi-Fi could read along.
+- A browser gives such a page no camera and no way to open without the PC, and what it keeps belongs to that address. So **Take them along** moves a player's handouts and notes to campaignloom.net/play.
+- **A player's notes are what that player thinks**, and never canon. They become an entry of the session's journal, from the table and without a status. Links and HTML in them stay plain words.
+  The phone calls them sent only once they are in the campaign's files.
+- When a file in `site/play/` changes, raise the number in `sw.js`, or phones keep the old one.
+- `PlayersPort` in the settings chooses another port.
+
+Still to come: a GM who runs the game from a phone, and what only one player gets.
 
 ## Trying things out
 

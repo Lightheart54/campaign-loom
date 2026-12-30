@@ -1,0 +1,5 @@
+<a class="sync" href="@PlayersModule.Url(Campaign)" title="Handouts and notes for your players"><MudIcon Icon="@Icons.Material.Outlined.Groups" Size="Size.Small" /><span>Players</span></a>
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter] public IPage? Page { get; set; }
+}

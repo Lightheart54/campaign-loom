@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- A link can hold a handout from anybody, so the page runs nothing but its own files and sends nothing anywhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#101516">
+<title>Campaign Loom for players</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="play.css">
+</head>
+<body>
+<header><h1>Campaign Loom</h1><span>For players</span></header>
+<main>
+<p id="problem" role="alert" hidden></p>
+<section id="iphone" class="card" hidden><h2>Put this on your Home Screen first</h2><p>Tap Share, then Add to Home Screen, and open it from there. Otherwise your iPhone can delete your notes when you haven't opened this page for a week.</p></section>
+<p id="table" class="quiet" role="status" hidden>Looking for your GM's laptop…</p>
+<button id="news" class="main" hidden></button>
+<nav role="tablist"><button id="tab-handouts" role="tab" aria-controls="handouts">Handouts</button><button id="tab-notes" role="tab" aria-controls="notes">My notes</button></nav>
+
+<section id="handouts" role="tabpanel" aria-labelledby="tab-handouts">
+<button id="scan" class="main">Scan a code from your GM</button>
+<details id="elsewhere"><summary>Got a link instead?</summary><p>Copy the link from your chat and paste it here.</p><input id="link" type="url" inputmode="url" autocomplete="off" aria-label="The link" placeholder="https://campaignloom.net/play/…"></details>
+<p id="none" class="quiet">What your GM gives you is kept here, also without internet.</p>
+<ul id="list"></ul>
+</section>
+
+<section id="notes" role="tabpanel" aria-labelledby="tab-notes" hidden>
+<label for="note">What do you want to remember?</label>
+<textarea id="note" rows="4"></textarea>
+<button id="add" class="main">Save the note</button>
+<ul id="written"></ul>
+<div id="sending" class="card" hidden>
+<h2>Send them to your GM</h2>
+<label for="name">Your name</label><input id="name" autocomplete="off" maxlength="60">
+<button id="send" class="main"></button>
+<button id="again" class="link" hidden>Send all of them again</button>
+<p id="sent" class="quiet" role="status"></p>
+</div>
+<section id="home" class="card" hidden><h2>Before you leave the table</h2><p>This page is on your GM's laptop. Take your handouts and notes along to campaignloom.net, where you can open them later. They stay on this phone.</p><button id="take">Take them along</button></section>
+<p class="quiet">Notes stay on this phone until you send them. Nobody else sees them before that.</p>
+</section>
+<p id="ready" class="quiet" role="status">Getting ready to work without internet…</p>
+</main>
+
+<dialog id="camera" aria-label="Scan a code"><video playsinline muted></video><p id="aim" role="status"></p><progress id="part" hidden></progress><button id="stop">Stop</button></dialog>
+<dialog id="open" aria-labelledby="open-title"><div class="top"><h2 id="open-title"></h2><button id="close">Close</button></div><p id="open-from" class="quiet"></p><div id="open-text" class="text"></div><div id="open-pictures"></div><button id="remove" class="link">Remove this handout</button></dialog>
+<script src="codes.js"></script>
+<script src="jsqr.js"></script>
+<script src="play.js"></script>
+</body>
+</html>

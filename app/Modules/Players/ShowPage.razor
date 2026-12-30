@@ -1,0 +1,136 @@
+@page "/c/{Slug}/players/show/{Name}"
+@inherits CampaignPage
+@implements IAsyncDisposable
+@inject TableServer Server
+@inject IJSRuntime Js
+@* Only what the players may see is on this page, so the screen can be turned to them. *@
+@if (campaign is null || entry is null)
+{
+    <main class="page"><p>That entry wasn't found. <a href="/">Go to your campaigns</a></p></main>
+    return;
+}
+<PageTitle>@title</PageTitle>
+<main class="page players">
+    <Problems Campaign="campaign" />
+    <div class="players-two">
+        <section>
+            <canvas @ref="canvas" class="code" role="img" aria-label="The code for the players' phones"></canvas>
+            @if (problem is not null) { <p class="warn" role="alert">@problem</p> }
+            else if (made is null) { <p class="quiet">Making the code…</p> }
+            else
+            {
+                <p>@(made.Seconds == 0 ? "Players open campaignloom.net/play, tap Scan, and point at this code." : $"Players open campaignloom.net/play, tap Scan, and hold still for about {made.Seconds} seconds. The code keeps moving, so anyone can start at any time.")</p>
+                <div class="choices">
+                    @if (Server.On && Server.Slug == campaign.Slug) { <MainBtn OnClick="Send" Disabled="sending">@(sent ? "Send it again" : "Send to connected phones")</MainBtn> }
+                    @if (made.Link is not null) { <Btn OnClick="Copy">@(copied ? "Copied" : "Copy a link for your chat")</Btn> }
+                </div>
+                @if (sent) { <p class="quiet" role="status">Sent. Phones that connect later get it too.</p> }
+            }
+        </section>
+        <section>
+            <h2>This is what they get</h2>
+            <MudTextField T="string" Label="The name they see" Value="@title" ValueChanged="Rename" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="120" />
+            <MudPaper Elevation="0" Class="card"><h3>@title</h3><div class="prose">@((MarkupString)handout!.Html)</div>
+                @foreach (var p in handout.Pictures) { <img src="@p" alt="" @key="p" /> }</MudPaper>
+            @if (words is not null)
+            {
+                <MudTextField T="string" Label="What players get. The entry itself stays as it is." @bind-Value="words" @bind-Value:after="Render" Immediate="true" DebounceInterval="500" Lines="8" Variant="Variant.Outlined" />
+                <button type="button" class="link" @onclick="() => { words = null; Render(); }">Use the entry's own words</button>
+            }
+            <div class="choices">
+                @if (words is null) { <Btn OnClick="() => words = Links.Remaining(entry.Text)">Leave something out</Btn> }
+                @if (Knowledge.IsPublic(entry)) { <span class="quiet">Known to all players.</span> }
+                else { <Btn OnClick="Known">Mark it as known to all players</Btn> }
+                <a href="@PlayersModule.Url(campaign)">Connect phones and collect notes</a>
+            </div>
+        </section>
+    </div>
+</main>
+
+@code {
+    private sealed record Made(int Seconds, string? Link, bool TooBig);
+
+    [Parameter] public string Name { get; set; } = "";
+    private Entry? entry;
+    private Handout? handout;
+    private string? title, words, shown, problem;
+    private Made? made;
+    private bool sending, sent, copied;
+    private ElementReference canvas;
+    private IJSObjectReference? module;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Server.Changed += Again;
+    }
+
+    private void Again() => _ = InvokeAsync(StateHasChanged);
+
+    protected override void Reload()
+    {
+        base.Reload();
+        entry = campaign?.Entries.FirstOrDefault(e => e.Name == Name && e.Title is not null);
+        if (entry is null) return;
+        Render();
+        title ??= entry.Title;
+    }
+
+    private void Render() => handout = Handout.Of(campaign!, entry!, words);
+
+    private void Rename(string value) => title = string.IsNullOrWhiteSpace(value) ? "Handout" : value.Trim();
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (entry is null || handout is null) return;
+        var now = $"{title}\n{handout.Html}\n{string.Join('\n', handout.Pictures)}";
+        if (now == shown) return;
+        (shown, made, sent, copied, problem) = (now, null, false, false, null);
+        try
+        {
+            module ??= await Js.InvokeAsync<IJSObjectReference>("import", "/players.js");
+            var done = await module.InvokeAsync<Made?>("show", canvas, new { id = handout.Id, title, campaign = campaign!.Name, html = handout.Html }, handout.Pictures);
+            // The GM changed something meanwhile, and that one is on its way.
+            if (done is null) return;
+            if (done.TooBig) problem = "This is too much for a code. Split it up, or connect the phones and send it.";
+            made = done;
+        }
+        catch (JSException) { problem = "The code couldn't be made. If a picture in it is damaged, take it out and try again."; }
+        StateHasChanged();
+    }
+
+    private async Task Send()
+    {
+        sending = true;
+        try
+        {
+            var bytes = await module!.InvokeAsync<IJSStreamReference>("forTable");
+            await using var stream = await bytes.OpenReadStreamAsync(TableServer.Most);
+            using var memory = new MemoryStream();
+            await stream.CopyToAsync(memory);
+            Server.Send(handout!.Id, title!, memory.ToArray());
+            sent = true;
+        }
+        catch (Exception e) when (e is JSException or ArgumentOutOfRangeException or IOException) { problem = "It is too big to send. Split it up."; }
+        finally { sending = false; }
+    }
+
+    private async Task Copy()
+    {
+        try { await module!.InvokeVoidAsync("copy", made!.Link); copied = true; }
+        catch (JSException) { problem = "The browser didn't allow copying."; }
+    }
+
+    private void Known()
+    {
+        Knowledge.TellEveryone(entry!);
+        Saver.Save(campaign!, EntryPages.Home(campaign!, entry!)!);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Server.Changed -= Again;
+        Dispose();
+        try { if (module is not null) await module.DisposeAsync(); } catch (JSDisconnectedException) { }
+    }
+}
