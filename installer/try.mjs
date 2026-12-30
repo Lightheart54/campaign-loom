@@ -19,7 +19,6 @@ try {
     await shot('campaign');
 
     await page.goto(`${address}/claude`, { waitUntil: 'networkidle' });
-    await page.getByRole('button', { name: 'Use Claude', exact: true }).click();
     await page.getByRole('button', { name: 'Install Claude Code' }).waitFor({ timeout: 60000 });
     await shot('claude');
 
