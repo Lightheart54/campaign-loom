@@ -1,5 +1,5 @@
 // Keeps this page on the phone, so it opens without internet. When any file here changes, raise the number.
-const name = "loom-play-1";
+const name = "loom-play-2";
 const files = ["./", "play.css", "play.js", "codes.js", "jsqr.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(name).then(c => c.addAll(files.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil((async () => {

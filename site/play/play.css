@@ -17,3 +17,5 @@ dialog { width: 100%; max-width: 640px; max-height: 100dvh; height: 100dvh; marg
 .text .stat-block, .text .item-card { padding: 10px 14px; border: 1px solid var(--line); border-top: 4px solid var(--accent); border-radius: 6px; background: var(--raised); }
 button:disabled { opacity: .5; }
 #table { padding-left: 12px; border-left: 4px solid var(--accent); } #table.off { border-color: #f0c078; color: var(--text); }
+.photo { display: block; padding: 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); text-align: center; } .photo input { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; opacity: 0; } .photo:focus-within { outline: 2px solid var(--accent); }
+#written img { display: block; max-width: 100%; margin: 8px 0; border-radius: 6px; }

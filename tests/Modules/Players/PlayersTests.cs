@@ -64,14 +64,14 @@ public sealed class PlayersTests : IDisposable
     [Fact]
     public void What_a_player_writes_is_a_note_from_the_table_and_nothing_more()
     {
-        Assert.True(PlayerNotes.Add(store, "g", "s1", "Sam\n# x", ["I trust [[Secret Villain]] <b>not</b>\n![x](http://example.com/a.png)", " "]));
+        Assert.True(PlayerNotes.Add(store, "g", "s1", "Sam\n# x", [("I trust [[Secret Villain]] <b>not</b>\n![x](http://example.com/a.png)", []), (" ", [])]));
         var c = Load();
         var e = Assert.Single(c.Sessions[0].Entries);
         Assert.Equal(("table", null, 0), (e.Source, e.State, e.KnownBy.Count));
         Assert.Empty(Links.All(c));
         Assert.Contains("I trust [[Secret Villain]] <b>not</b>", Links.Said(e.Text));
         Assert.DoesNotContain("<img", Links.Html(c, e.Text, (_, _) => ""));
-        Assert.False(PlayerNotes.Add(store, "g", "s9", "Sam", ["Hello"]));
+        Assert.False(PlayerNotes.Add(store, "g", "s9", "Sam", [("Hello", [])]));
     }
 
     [Fact]
@@ -113,6 +113,19 @@ public sealed class PlayersTests : IDisposable
 
         await server.Stop();
         await Assert.ThrowsAsync<HttpRequestException>(() => http.GetAsync("live"));
+    }
+
+    [Fact]
+    public void A_photo_goes_in_the_campaign_and_anything_else_does_not()
+    {
+        var picture = new byte[] { 0xFF, 0xD8, 0xFF, 1 };
+        Assert.True(PlayerNotes.Add(store, "g", "s1", "Sam", [("", [picture, picture, "MZ not a picture"u8.ToArray()])]));
+        var c = Load();
+        var e = Assert.Single(c.Sessions[0].Entries);
+        var found = Images.In(c, e.Text);
+        Assert.Equal(2, found.Count);
+        Assert.All(found, f => Assert.Equal(("image/jpeg", picture.Length), (f.Type, File.ReadAllBytes(f.Path).Length)));
+        Assert.Equal(2, Directory.GetFiles(Path.Combine(root, "g", "images")).Length);
     }
 
     private sealed record Live(List<string> Handouts);

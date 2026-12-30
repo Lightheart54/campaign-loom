@@ -3,6 +3,7 @@
 @inject CampaignStore Store
 @inject IJSRuntime Js
 @inject ChosenAi Ai
+@inject Assistant Assistant
 @inject ThemeStore Tints
 @inject NavigationManager Nav
 
@@ -33,6 +34,7 @@
                         @if (Storm is null || n.Source != "claude") { <MudMenuItem OnClick="() => Edit(n)">Edit</MudMenuItem> }
                         @if (n.Kind is not null) { <MudMenuItem Href="@Urls.EntryUrl(Campaign, n, Page)">Open, to change its name, status or pages</MudMenuItem> }
                         else if (CanPromote && Storm is null) { <CascadingValue Value="n"><Slot At="Place.EntryMenu" Campaign="Campaign" Page="Page" /></CascadingValue> }
+                        @if (Ai.On && Images.In(Campaign, n.Text).Count > 0) { <MudMenuItem Disabled="@(reading is not null)" OnClick="() => ReadPicture(n)">Read the words in its picture</MudMenuItem> }
                         @if (n.Kind is null && CanPromote) { <MudMenuItem OnClick="@(() => sorting = sorting == n.Id ? null : n.Id)">Make it a stat block, table, map…</MudMenuItem> }
                         @if (CanPromote) { <MudMenuItem OnClick="@(() => placing = placing == n.Id ? null : n.Id)">@(placing == n.Id ? "Hide the pages it shows on" : "Choose the pages it shows on")</MudMenuItem> }
                         @if (Journal.CanPromoteAll(n) && n.Kind is null)
@@ -57,6 +59,7 @@
                     @EditBox(true)
                 }
                 else { <div class="prose" data-entry="@note.Id">@Html(note)</div> }
+                @if (reading == note.Id) { <p class="quiet" role="status">@Ai.Name is reading the picture… <button type="button" class="link" @onclick="() => stopReading?.Cancel()">Stop</button></p> }
                 @if (placing == note.Id) { <ShownOn Campaign="Campaign" Page="Page" Entry="note" OnSave="@(pages => Save(pages))" OnGone="@(to => Nav.NavigateTo(Urls.EntryUrl(Campaign, note, to)))" /> }
                 else if (Elsewhere(note) is { Count: > 0 } others) { <p class="quiet also">@Also(others)</p> }
                 @if (CanPromote && picked is { } p && p.Id == note.Id && close is null)
@@ -294,6 +297,8 @@
             opened = editing;
             var draft = await Js.InvokeAsync<Draft?>("notes.open", editBox, null, Key(editing), basis, Writing.Names(Campaign, Page, Tints));
             if (draft is not null) basis = draft.Basis;
+            // What was read goes in the box after the entry's own words. The GM corrects it, and nothing is saved before that.
+            if (read is { } words) { read = null; await Js.InvokeVoidAsync("notes.suggest", editBox, $"{(draft?.Text ?? basis).TrimEnd()}\n\n{words}"); }
         }
     }
 
@@ -318,6 +323,30 @@
     {
         (editing, opened, basis) = (e.Id, null, e.Text);
         Forget();
+    }
+
+    private string? reading, read;
+    private CancellationTokenSource? stopReading;
+
+    private async Task ReadPicture(Entry e)
+    {
+        var files = Images.In(Campaign, e.Text);
+        if (files.Any(f => new FileInfo(f.Path).Length > 3_500_000)) { problem = "That picture is too big to send. Make it smaller, or take the photo with the players' page."; return; }
+        (reading, problem) = (e.Id, null);
+        stopReading = new();
+        try
+        {
+            var pictures = files.Take(8).Select(f => new ChatPicture(f.Type, File.ReadAllBytes(f.Path))).ToList();
+            var (text, error) = await Assistant.Ask("read-picture", Campaign, $"Names in this campaign: {string.Join(", ", Campaign.Threads.Select(t => t.Title))}\n", "Read this.", stopReading.Token, pictures);
+            if (error is not null) problem = error;
+            else if (text is { Length: > 0 } && Find(e.Id) is { } now)
+            {
+                read = text.Trim();
+                Edit(now);
+            }
+        }
+        catch (Exception x) when (x is IOException or UnauthorizedAccessException) { problem = $"The picture couldn't be read: {x.Message}"; }
+        finally { reading = null; }
     }
 
     private async Task SaveEdit()

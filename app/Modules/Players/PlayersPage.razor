@@ -23,7 +23,7 @@
         <h2>At the table, on the same network</h2>
         @if (!Mine)
         {
-            <p>Phones on the same Wi-Fi or hotspot as this computer can get handouts and send notes straight away. They don't need internet for that.</p>
+            <p>Phones on the same Wi-Fi or hotspot as this computer can get handouts and send notes straight away. They don't need internet for that. Connect your own phone too, to photograph your notes and drawings.</p>
             <MainBtn OnClick="Start" Disabled="busy">Let phones connect</MainBtn>
         }
         else
@@ -61,8 +61,9 @@
         <h2>Without a connection</h2>
         <p>Players open <strong>campaignloom.net/play</strong> once at home, and it then works without internet. There they scan handouts from your screen, write notes, and send them through your usual chat. Paste what they send here:</p>
         <MudTextField T="string" @bind-Value="pasted" Immediate="true" Lines="4" Label="Notes from a player" Variant="Variant.Outlined" />
-        @if (pasted is { Length: > 0 } && PlayerNotes.Read(pasted).Name is null) { <MudTextField T="string" @bind-Value="who" Immediate="true" Label="Who wrote them?" Variant="Variant.Outlined" Margin="Margin.Dense" /> }
-        <div class="choices"><MainBtn OnClick="Add" Disabled="@string.IsNullOrWhiteSpace(pasted)">Add them to the journal</MainBtn>@if (added is not null) { <span role="status">@added</span> }</div>
+        <p><label>Photos of notes or drawings, from a player or your own: <InputFile OnChange="Photos" accept="image/*" multiple /></label>@if (photos.Count > 0) { <span role="status"> @photos.Count ready to add</span> }</p>
+        @if ((pasted is { Length: > 0 } || photos.Count > 0) && PlayerNotes.Read(pasted ?? "").Name is null) { <MudTextField T="string" @bind-Value="who" Immediate="true" Label="Who wrote them?" Variant="Variant.Outlined" Margin="Margin.Dense" /> }
+        <div class="choices"><MainBtn OnClick="Add" Disabled="@(string.IsNullOrWhiteSpace(pasted) && photos.Count == 0)">Add them to the journal</MainBtn>@if (added is not null) { <span role="status">@added</span> }</div>
         <h2>What they have sent</h2>
         var notes = campaign.Sessions.FirstOrDefault(s => s.Id == session)?.Entries.Where(e => e.Source == "table" && e.State is null && e.Text.StartsWith("**Notes from ")).OrderByDescending(e => e.Written).ToList() ?? [];
         @foreach (var e in notes) { <MudPaper Elevation="0" Class="card" @key="e.Id"><Rich Small="true" Campaign="campaign" Text="@Links.Remaining(e.Text)" From="e" /><a href="@Urls.EntryUrl(campaign, e)">Open in the journal</a></MudPaper> }
@@ -123,12 +124,34 @@
         (busy, firewall) = (false, null);
     }
 
+    private IReadOnlyList<byte[]> photos = [];
+
+    private async Task Photos(InputFileChangeEventArgs e)
+    {
+        problem = null;
+        var got = new List<byte[]>();
+        try
+        {
+            foreach (var f in e.GetMultipleFiles(20))
+            {
+                // The browser makes it smaller, and into a kind of picture that every browser shows.
+                var small = await f.RequestImageFileAsync("image/jpeg", 2000, 2000);
+                await using var stream = small.OpenReadStream(20_000_000);
+                using var memory = new MemoryStream();
+                await stream.CopyToAsync(memory);
+                got.Add(memory.ToArray());
+            }
+            photos = got;
+        }
+        catch (Exception x) when (x is IOException or JSException or InvalidOperationException) { problem = "That photo couldn't be read. Save it as a JPEG or PNG and try again."; }
+    }
+
     private void Add()
     {
-        var (name, text) = PlayerNotes.Read(pasted!);
+        var (name, text) = PlayerNotes.Read(pasted ?? "");
         name ??= string.IsNullOrWhiteSpace(who) ? "a player" : who.Trim();
-        if (!Saver.Try(() => { if (!PlayerNotes.Add(Store, campaign!.Slug, session!, name, [text])) throw new IOException("the session is gone."); })) return;
-        (added, pasted, who) = ($"Added {name}'s notes.", null, null);
+        if (!Saver.Try(() => { if (!PlayerNotes.Add(Store, campaign!.Slug, session!, name, [(text, photos)])) throw new IOException("the session is gone."); })) return;
+        (added, pasted, who, photos) = ($"Added {name}'s notes.", null, null, []);
         Reload();
     }
 

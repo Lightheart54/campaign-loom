@@ -9,15 +9,25 @@ namespace CampaignLoom.Modules.Players;
 public static partial class PlayerNotes
 {
     /// <summary>False if the session is gone. Throws if it can't be saved, so the player's phone keeps trying.</summary>
-    public static bool Add(CampaignStore store, string slug, string sessionId, string name, IEnumerable<string> notes) => store.Locked(() =>
+    public static bool Add(CampaignStore store, string slug, string sessionId, string name, IEnumerable<(string Text, IReadOnlyList<byte[]> Photos)> notes) => store.Locked(() =>
     {
         if (store.Load(slug) is not { Closed: null } c || c.Sessions.FirstOrDefault(s => s.Id == sessionId) is not { } session) return false;
-        var text = string.Join("\n\n", notes.Select(n => n.Trim()).Where(n => n.Length > 0).Select(Harmless));
+        var text = string.Join("\n\n", notes.SelectMany(n => new[] { Harmless(n.Text.Trim()) }.Concat(n.Photos.Select(p => Keep(c, p)))).Where(n => n.Length > 0));
         if (text.Length == 0) return true;
         Entry.New(c, session, $"**Notes from {Harmless(OneLine().Replace(name, " ").Trim())}**\n\n{text}", "table", null);
         store.Save(c, session);
         return true;
     });
+
+    // The app names a picture by the millisecond.
+    private static string Keep(Campaign c, byte[] photo)
+    {
+        for (var again = 0; ; again++)
+        {
+            try { return Images.Save(c, photo) ?? "(A photo that couldn't be read)"; }
+            catch (IOException) when (again < 5) { Thread.Sleep(3); }
+        }
+    }
 
     /// <summary>What the players' page shared, with the name from its first line. Anything else is kept as it is.</summary>
     public static (string? Name, string Text) Read(string pasted)

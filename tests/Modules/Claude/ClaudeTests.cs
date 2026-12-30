@@ -141,6 +141,22 @@ public sealed class ClaudeTests : IDisposable
     }
 
     [Fact]
+    public async Task A_picture_goes_along_in_the_form_claude_code_reads()
+    {
+        if (OperatingSystem.IsWindows()) return; // The stand-in for Claude Code is a shell script.
+        var (args, sent) = (Path.Combine(root, "args"), Path.Combine(root, "sent"));
+        Program($$"""echo "$*" > "{{args}}"; cat > "{{sent}}"; echo '{"type":"result","result":"Bran lied","session_id":"1"}' """);
+        var events = new List<ChatEvent>();
+        await foreach (var e in new ClaudeCode(Setup()).Send(new("Read it.", "", "Read this.") { Folder = root, Pictures = [new("image/png", [1, 2, 3])] }, default)) events.Add(e);
+        Assert.Equal("Bran lied", Assert.IsType<ChatDone>(Assert.Single(events)).Text);
+        Assert.Contains("--input-format stream-json", File.ReadAllText(args));
+        var line = Assert.Single(File.ReadAllLines(sent));
+        var content = System.Text.Json.Nodes.JsonNode.Parse(line)!["message"]!["content"]!;
+        Assert.Equal(("image/png", "AQID"), ((string?)content[0]!["source"]!["media_type"], (string?)content[0]!["source"]!["data"]));
+        Assert.EndsWith("Read this.", (string?)content[1]!["text"]);
+    }
+
+    [Fact]
     public async Task A_chat_without_claude_code_says_so_in_words()
     {
         var events = new List<ChatEvent>();

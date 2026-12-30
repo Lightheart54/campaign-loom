@@ -385,6 +385,13 @@ is a copy of `installer/campaign-loom.svg`, and so is `site/icon.svg`, so change
 Pictures can be pasted, dropped or drawn into an entry. They are saved in the campaign's `images/`. Claude is told that
 a picture is there, but doesn't see it. Generating pictures is not built.
 
+**Photos of paper** were asked for by the GM on 2026-12-30: players and the GM photograph a drawing or handwritten notes, and that goes into the campaign.
+
+- The players' page takes the photo, and the GM's own phone can use it too: see "Players". The photo itself always stays in the entry.
+- **Read the words in its picture**, in the menu of an entry, asks the AI to write out what is on it (`Steps/read-picture.md`). This is the only time that an AI sees a picture, and only the one the GM chose.
+- What it read goes in the edit box after the entry's own words, with [?] where it isn't sure. Nothing is saved before the GM has looked at it. Then it is text like any other, for Organize or for making it an idea.
+- It works with Claude and with OpenRouter models that see pictures. Models on the PC can't do it yet.
+
 **At the table** shows one scene at a time: text to read aloud, what might happen, the secrets in play, who is in it, and
 quick notes. Every tap and note goes in the session's `log`. Nothing there is canon. The debrief lists what was logged,
 with "Revealed" already answered as happened, and the GM checks it.
@@ -1202,6 +1209,7 @@ Asked for by the GM on 2026-12-29, for an in-person session: players take notes,
 - A browser gives such a page no camera and no way to open without the PC, and what it keeps belongs to that address. So **Take them along** moves a player's handouts and notes to campaignloom.net/play.
 - **A player's notes are what that player thinks**, and never canon. They become an entry of the session's journal, from the table and without a status. Links and HTML in them stay plain words.
   The phone calls them sent only once they are in the campaign's files.
+- **A photo is a note of its own and saved at once**, because a phone can close the page while the camera is open. It is made smaller first, to 1800 pixels. The GM can also add photos on the page Players, such as ones from the chat.
 - When a file in `site/play/` changes, raise the number in `sw.js`, or phones keep the old one.
 - `PlayersPort` in the settings chooses another port.
 

@@ -15,7 +15,7 @@ namespace CampaignLoom.Modules.Players;
 public sealed class TableServer(CampaignStore store, int port) : IAsyncDisposable
 {
     private sealed record Sent(string Id, string Version, string Title, byte[] Bytes);
-    public sealed record Note(string Id, string Text);
+    public sealed record Note(string Id, string Text, List<byte[]>? Photos = null);
     private sealed record Posted(string? Name, List<Note>? Notes);
 
     public const int Most = 400_000;
@@ -92,7 +92,7 @@ public sealed class TableServer(CampaignStore store, int port) : IAsyncDisposabl
     {
         // It takes nothing from the app's own settings, such as its address.
         var b = WebApplication.CreateEmptyBuilder(new());
-        b.WebHost.UseKestrelCore().ConfigureKestrel(o => { o.ListenAnyIP(port); o.Limits.MaxRequestBodySize = 200_000; o.AddServerHeader = false; });
+        b.WebHost.UseKestrelCore().ConfigureKestrel(o => { o.ListenAnyIP(port); o.Limits.MaxRequestBodySize = 20_000_000; o.AddServerHeader = false; });
         b.Services.AddRoutingCore();
         var made = b.Build();
         made.Use(async (context, next) =>
@@ -131,7 +131,7 @@ public sealed class TableServer(CampaignStore store, int port) : IAsyncDisposabl
             if (!Allowed(c)) return;
             Posted? posted;
             try { posted = await c.Request.ReadFromJsonAsync<Posted>(); } catch (System.Text.Json.JsonException) { posted = null; }
-            if (posted?.Notes is not { Count: > 0 } notes || posted.Name is not { Length: > 0 and <= 60 } name || notes.Any(n => n is not { Id: not null, Text: not null })) { c.Response.StatusCode = 400; return; }
+            if (posted?.Notes is not { Count: > 0 } notes || posted.Name is not { Length: > 0 and <= 60 } name || notes.Any(n => n is not { Id: not null, Text.Length: < 100_000 } || n.Photos is { Count: > 20 })) { c.Response.StatusCode = 400; return; }
             try { Take(name, notes); }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException) { c.Response.StatusCode = 503; return; }
             Changed?.Invoke();
@@ -147,7 +147,7 @@ public sealed class TableServer(CampaignStore store, int port) : IAsyncDisposabl
         lock (had)
         {
             var fresh = notes.Where(n => !had.Contains($"{n.Id} {n.Text}")).ToList();
-            if (fresh.Count > 0 && !PlayerNotes.Add(store, Slug!, Session!, name, fresh.Select(n => n.Text))) throw new IOException("The session is gone.");
+            if (fresh.Count > 0 && !PlayerNotes.Add(store, Slug!, Session!, name, fresh.Select(n => (n.Text, (IReadOnlyList<byte[]>)(n.Photos ?? []))))) throw new IOException("The session is gone.");
             foreach (var n in fresh) had.Add($"{n.Id} {n.Text}");
         }
     }

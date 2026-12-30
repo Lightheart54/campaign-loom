@@ -119,12 +119,12 @@ async function bring(text) {
         const all = await codes.unpack(codes.fromText(text));
         let at = 0;
         const handouts = all.handouts.map(h => ({ id: String(h.id), title: String(h.title), campaign: String(h.campaign), html: String(h.html), got: Number(h.got), pictures: all.pictures.slice(at, at += h.pictures) }));
-        const notes = all.notes.map(n => ({ id: String(n.id), at: Number(n.at), text: String(n.text), sent: n.sent === true }));
+        const notes = all.notes.map(n => ({ id: String(n.id), at: Number(n.at), text: String(n.text), sent: n.sent === true, ...n.photos > 0 && { photos: all.pictures.slice(at, at += n.photos).map(p => p.bytes) } }));
         await guard(async () => {
             await change("handouts", s => handouts.forEach(h => s.put(h)));
             await change("notes", s => notes.forEach(n => s.put(n)));
             if (all.name && !$("name").value) { $("name").value = String(all.name).slice(0, 60); keep("name", $("name").value); }
-            say("Your handouts and notes are kept here now.");
+            say(all.left ? "Your handouts and notes are kept here now. Some pictures were too big to come along." : "Your handouts and notes are kept here now.");
         })();
         await list();
         await written();
@@ -214,14 +214,46 @@ $("note").oninput = () => keep("draft", $("note").value);
 $("name").value = read("name");
 $("name").oninput = () => { keep("name", $("name").value); $("name").removeAttribute("aria-invalid"); };
 
+// Small enough to send, and big enough to read handwriting on.
+async function shrink(file) {
+    const at = URL.createObjectURL(file), i = new Image();
+    try {
+        i.src = at;
+        await i.decode();
+        const size = Math.min(1, 1800 / Math.max(i.naturalWidth, i.naturalHeight)), canvas = document.createElement("canvas");
+        [canvas.width, canvas.height] = [Math.round(i.naturalWidth * size), Math.round(i.naturalHeight * size)];
+        const draw = canvas.getContext("2d");
+        draw.fillStyle = "#fff";
+        draw.fillRect(0, 0, canvas.width, canvas.height);
+        draw.drawImage(i, 0, 0, canvas.width, canvas.height);
+        const blob = await new Promise(r => canvas.toBlob(r, "image/jpeg", .8));
+        return new Uint8Array(await blob.arrayBuffer());
+    } finally { URL.revokeObjectURL(at); }
+}
+// Saved at once. A phone can close this page while its camera is open, and then only what is saved is still there.
+$("photo").onchange = async () => {
+    const files = [...$("photo").files];
+    let photos;
+    problem();
+    try { photos = await Promise.all(files.slice(0, 10).map(shrink)); }
+    catch (e) { console.error(e); problem("That photo couldn't be read. Try a screenshot of it."); return; }
+    finally { $("photo").value = ""; }
+    if (photos.length) await guard(() => save($("note").value.trim(), photos))();
+};
+
+let seenPhotos = [];
 const written = guard(async () => {
     const notes = (await all("notes")).sort((a, b) => b.at - a.at), fresh = notes.filter(n => !n.sent).length;
+    seenPhotos.forEach(URL.revokeObjectURL);
+    seenPhotos = [];
     $("written").replaceChildren(...notes.map(n => {
-        const li = make("li"), text = make("p", n.text), edit = make("button", "Edit", "link"), gone = make("button", "Delete", "link");
+        const li = make("li"), text = make("div"), edit = make("button", "Edit", "link"), gone = make("button", "Delete", "link");
+        if (n.text) text.append(make("p", n.text));
+        for (const p of n.photos ?? []) { const i = make("img"); i.src = URL.createObjectURL(new Blob([p], { type: "image/jpeg" })); i.alt = "Your photo"; seenPhotos.push(i.src); text.append(i); }
         edit.onclick = () => {
             const box = make("textarea"), save = make("button", "Save");
             box.value = n.text; box.rows = 4; box.setAttribute("aria-label", "The note");
-            save.onclick = guard(async () => { if (box.value.trim()) await change("notes", s => s.put({ ...n, text: box.value.trim(), sent: n.sent && box.value.trim() === n.text })); await written(); });
+            save.onclick = guard(async () => { if (box.value.trim() || n.photos) await change("notes", s => s.put({ ...n, text: box.value.trim(), sent: n.sent && box.value.trim() === n.text })); await written(); });
             li.replaceChildren(box, save);
             box.focus();
         };
@@ -237,20 +269,31 @@ const written = guard(async () => {
 $("add").onclick = guard(async () => {
     const text = $("note").value.trim();
     if (!text) { $("note").focus(); return; }
+    await save(text);
+});
+async function save(text, photos) {
     const at = Date.now();
-    await change("notes", s => s.add({ id: `${at}-${Math.random().toString(36).slice(2)}`, at, text, sent: false }));
+    await change("notes", s => s.add({ id: `${at}-${Math.random().toString(36).slice(2)}`, at, text, sent: false, ...photos && { photos } }));
     $("note").value = "";
     keep("draft", "");
     $("sent").textContent = "";
     await written();
-});
+}
 
+const plain = bytes => codes.toText(bytes).replaceAll("-", "+").replaceAll("_", "/").replace(/^(.*)$/, t => t.padEnd(Math.ceil(t.length / 4) * 4, "="));
 let waiting = false;
 async function hand(name, notes) {
     waiting = true;
     try {
-        const r = await fetch("notes", { method: "POST", headers: { "Content-Type": "application/json", "X-Table": table }, body: JSON.stringify({ name, notes: notes.map(({ id, text }) => ({ id, text })) }), signal: AbortSignal.timeout(8000) });
-        if (!r.ok) throw new Error(await r.text());
+        const post = async some => {
+            const body = JSON.stringify({ name, notes: some.map(({ id, text, photos }) => ({ id, text, photos: photos?.map(plain) })) });
+            const r = await fetch("notes", { method: "POST", headers: { "Content-Type": "application/json", "X-Table": table }, body, signal: AbortSignal.timeout(60000) });
+            if (!r.ok) throw new Error(await r.text());
+        };
+        // Those with photos are big, so each goes on its own.
+        const words = notes.filter(n => !n.photos);
+        if (words.length) await post(words);
+        for (const n of notes.filter(n => n.photos)) await post([n]);
     } catch (e) { console.error(e); $("sent").textContent = "Your GM's laptop didn't take them yet. They are safe here, and this page keeps trying."; return false; }
     waiting = false;
     return true;
@@ -269,12 +312,13 @@ async function send(which) {
         return;
     }
     // The PC app knows the first line: see PlayerNotes.cs.
-    const text = `Notes from ${name}, ${day(Date.now())}\n\n${notes.map(n => n.text).join("\n\n")}`;
+    const text = `Notes from ${name}, ${day(Date.now())}\n\n${notes.map(n => n.text).filter(Boolean).join("\n\n")}`;
+    const files = notes.flatMap(n => n.photos ?? []).map((p, i) => new File([p], `notes-${i + 1}.jpg`, { type: "image/jpeg" }));
     let how = "Shared. If something went wrong, send them again.";
-    try { if (!navigator.share) throw new TypeError(); await navigator.share({ text }); }
+    try { if (!navigator.share) throw new TypeError(); await navigator.share(files.length && navigator.canShare?.({ text, files }) ? { text, files } : { text }); if (files.length) how = "Shared. Check that your photos went along, and send any that are missing from your gallery."; }
     catch (e) {
         if (e.name === "AbortError") return;
-        try { await navigator.clipboard.writeText(text); how = "Copied. Paste them into a message to your GM."; }
+        try { await navigator.clipboard.writeText(text); how = files.length ? "The words are copied. Paste them into a message to your GM, and add the photos from your gallery." : "Copied. Paste them into a message to your GM."; }
         catch { $("sent").textContent = "They couldn't be shared or copied. Select the text of a note and copy it by hand."; return; }
     }
     await change("notes", s => notes.forEach(n => s.put({ ...n, sent: true })));
@@ -317,10 +361,13 @@ async function ask() {
 $("news").onclick = () => { say(); tab("handouts"); scrollTo(0, 0); };
 $("take").onclick = guard(async () => {
     const handouts = await all("handouts"), notes = await all("notes");
-    const pack = async pictures => codes.toText(await codes.pack({ name: read("name"), notes, handouts: handouts.map(h => ({ ...h, pictures: pictures ? h.pictures.length : 0 })) }, pictures ? handouts.flatMap(h => h.pictures) : []));
-    let text = await pack(true);
-    // Browsers stop at 2 million characters. The words matter most.
-    if (text.length > 1500000) text = await pack(false);
+    const pack = async (pictures, photos) => codes.toText(await codes.pack({
+        name: read("name"), left: !photos, notes: notes.map(n => ({ ...n, photos: photos ? n.photos?.length ?? 0 : 0 })), handouts: handouts.map(h => ({ ...h, pictures: pictures ? h.pictures.length : 0 })),
+    }, [...pictures ? handouts.flatMap(h => h.pictures) : [], ...photos ? notes.flatMap(n => (n.photos ?? []).map(bytes => ({ type: "image/jpeg", bytes }))) : []]));
+    // Browsers stop at 2 million characters. The words matter most, and the player's own photos are in their gallery.
+    let text = await pack(true, true);
+    if (text.length > 1500000) text = await pack(true, false);
+    if (text.length > 1500000) text = await pack(false, false);
     location.href = `https://campaignloom.net/play/#k=${text}`;
 });
 
