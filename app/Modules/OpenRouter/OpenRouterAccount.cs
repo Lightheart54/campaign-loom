@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.DataProtection;
 
 namespace CampaignLoom.Modules.OpenRouter;
@@ -13,6 +14,18 @@ namespace CampaignLoom.Modules.OpenRouter;
 /// <summary>A model at OpenRouter. Context is how much it can read and write at once, in tokens. The prices are in dollars for a million tokens, and null if they change.</summary>
 public sealed record RouterModel(string Id, string Name, int? Context = null, decimal? Read = null, decimal? Write = null)
 {
+    /// <summary>What a million tokens cost to read, and to write.</summary>
+    [JsonIgnore] public string? Price => this switch
+    {
+        { Read: 0, Write: 0 } => "free",
+        { Read: { } r, Write: { } w } => $"{Dollars(r)} / {Dollars(w)}",
+        _ => null,
+    };
+    public static string Dollars(decimal amount) => "$" + amount.ToString("0.00", CultureInfo.InvariantCulture);
+
+    /// <summary>The company that made it: "Anthropic" for "Anthropic: Claude Opus 5.6".</summary>
+    [JsonIgnore] public string Maker => Name.IndexOf(": ", StringComparison.Ordinal) is > 0 and var i ? Name[..i] : "Other";
+
     /// <summary>What the screens call it: "Claude Opus 5.6" for "Anthropic: Claude Opus 5.6".</summary>
     public string Short => Name[(Name.IndexOf(": ", StringComparison.Ordinal) is >= 0 and var i ? i + 2 : 0)..].Trim() is { Length: > 0 } s ? s : Id;
 }
@@ -26,7 +39,7 @@ public sealed record RouterSpending(decimal Used, decimal? Left);
 /// </summary>
 public sealed class OpenRouterAccount
 {
-    private sealed record Saved(bool Use, RouterModel? Model);
+    private sealed record Saved(RouterModel? Model, IReadOnlyList<RouterModel>? Mine = null);
 
     private static readonly Uri Home = new("https://openrouter.ai/");
     private const string Offline = "OpenRouter couldn't be reached. Check your connection.";
@@ -35,7 +48,7 @@ public sealed class OpenRouterAccount
     // Changing this would make every saved key unreadable.
     private readonly IDataProtector protector;
     private readonly string file, keyFile;
-    private Saved saved = new(false, null);
+    private Saved saved = new(null);
     private string? key, verifier;
 
     public OpenRouterAccount(HttpClient http, IDataProtectionProvider protection, string folder)
@@ -52,17 +65,28 @@ public sealed class OpenRouterAccount
     /// <summary>Doesn't follow a redirect, so a question and the key only go to OpenRouter.</summary>
     public static HttpClient Direct() => new(new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
 
-    public bool Use => saved.Use;
     public RouterModel? Model => saved.Model;
+    /// <summary>The models the GM wants to choose from in a chat, without a search. An older file only has the one that answers.</summary>
+    public IReadOnlyList<RouterModel> Mine => saved.Mine ?? (Model is { } m ? [m] : []);
     public bool Connected => key is not null;
     /// <summary>True if it can be asked something.</summary>
-    public bool Ready => Use && Connected && Model is not null;
+    public bool Ready => Connected && Model is not null;
 
     /// <summary>The page at OpenRouter for this key, where the GM can limit what it may spend. It is named by a fingerprint, not by the key.</summary>
     public string KeyPage => key is null ? "https://openrouter.ai/keys" : $"https://openrouter.ai/keys/{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)))}";
 
-    public void Turn(bool on) => Save(saved with { Use = on });
-    public void Choose(RouterModel model) => Save(new(true, model));
+    public void Choose(RouterModel model) => Save(new(model, With(model)));
+    /// <summary>Adds a model to the GM's own. The first one answers right away.</summary>
+    public void Add(RouterModel model) => Save(new(Model ?? model, With(model)));
+    /// <summary>Takes a model out. If it was the one that answers, the first that is left does.</summary>
+    public void Remove(RouterModel model)
+    {
+        var left = Mine.Where(m => m.Id != model.Id).ToList();
+        Save(new(Model?.Id == model.Id ? left.FirstOrDefault() : Model, left));
+    }
+    // The same place in the list, but with what it costs now.
+    private List<RouterModel> With(RouterModel model) => Mine.Any(m => m.Id == model.Id) ? [.. Mine.Select(m => m.Id == model.Id ? model : m)] : [.. Mine, model];
+
 
     /// <summary>
     /// OpenRouter's page where the GM allows the app to use their account. It sends them back to the address with a code. The code
@@ -112,7 +136,7 @@ public sealed class OpenRouterAccount
         return answer?["data"] is JsonObject d && Number(d["usage"]) is { } used ? new(used, Number(d["limit_remaining"])) : null;
     }
 
-    /// <summary>The models that write text, as far as the GM's settings at OpenRouter allow them. The newest come first.</summary>
+    /// <summary>The models that can hold a chat, as far as the GM's settings at OpenRouter allow them. The newest come first.</summary>
     public async Task<(IReadOnlyList<RouterModel>? Models, string? Problem)> Models(CancellationToken cancel)
     {
         if (key is null) return (null, "Connect OpenRouter first.");
@@ -132,8 +156,9 @@ public sealed class OpenRouterAccount
     /// <summary>A message from OpenRouter, without the key if it should ever be in there.</summary>
     public string Clean(string message) => key is null ? message : message.Replace(key, "…");
 
-    private static bool Writes(JsonObject m) =>
-        m["architecture"]?["output_modalities"] is not JsonArray kinds || kinds.Any(k => k is JsonValue v && v.TryGetValue(out string? s) && s == "text");
+    /// <summary>True if it reads and writes text. One that also makes sound or pictures is for that, and can refuse to only write.</summary>
+    private static bool Writes(JsonObject m) => Kinds(m, "output_modalities") is null or ["text"] && Kinds(m, "input_modalities") is var reads && (reads is null || reads.Contains("text"));
+    private static List<string>? Kinds(JsonObject m, string way) => (m["architecture"]?[way] as JsonArray)?.Select(k => k?.ToString() ?? "").ToList();
 
     private static RouterModel? Read(JsonObject m)
     {

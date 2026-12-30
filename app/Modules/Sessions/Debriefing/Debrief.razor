@@ -135,7 +135,7 @@
     private string SourceText(DebriefItem item) => item.Source switch
     {
         "table" => "From the table.", "gm" => "You decided this.",
-        "claude" => $"{campaign!.Entries.FirstOrDefault(e => e.Id == item.Entry)?.Writer ?? ClaudeCode.Name}'s guess.", "chat" => "From the chat.", _ => "",
+        "claude" => $"{campaign!.Entries.FirstOrDefault(e => e.Id == item.Entry)?.Writer ?? FirstAi.Name}'s guess.", "chat" => "From the chat.", _ => "",
     };
 
     private void Choose(DebriefItem item, string outcome)

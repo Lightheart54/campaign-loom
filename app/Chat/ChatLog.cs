@@ -21,7 +21,7 @@ public class ChatLog
     [JsonIgnore]
     public ChatKept? Kept
     {
-        get => SessionId is null ? null : new(By ?? ClaudeCode.Id, SessionId, LastBrief);
+        get => SessionId is null ? null : new(By ?? FirstAi.Id, SessionId, LastBrief);
         set => (By, SessionId, LastBrief) = (value?.By, value?.Id, value?.Brief);
     }
     /// <summary>What the GM wrote but Claude hasn't answered, so leaving the page doesn't lose it.</summary>

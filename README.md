@@ -47,7 +47,7 @@ Choose **Turn features on or off** on the first page. The choice is for every ca
 - **GitHub:** see [Connect GitHub](#connect-github). Without it, everything is still saved on your computer, with its history.
 - **Sessions:** planning a session, running it at the table and the debrief.
 
-Claude has a page of its own, under **Claude settings** or **Set up Claude** on the first page. The app works without it.
+Claude is one of the **Features**, with its settings there. If Claude Code isn't on your PC yet, the first page has **Set up Claude**. The app works without it.
 
 ## Run it from the source code
 
@@ -93,7 +93,7 @@ The chat in the app uses Claude Code and its sign-in. You need a paid Claude pla
 claude auth login
 ```
 
-The app can also do this for you, and install Claude Code: choose **Set up Claude** on the first page. That page is where you turn Claude off or pick another model too.
+The app can also do this for you, and install Claude Code: choose **Set up Claude** on the first page. You pick its model there or in any chat, and turn Claude off under **Features**.
 
 ### 4. Get Campaign Loom
 

@@ -9,6 +9,7 @@ public abstract class CampaignPage : ComponentBase, IDisposable
     [Inject] protected CampaignStore Store { get; set; } = null!;
     [Inject] protected Saver Saver { get; set; } = null!;
     [Inject] protected ThemeStore Tints { get; set; } = null!;
+    [Inject] private Chat.ChosenAi Answering { get; set; } = null!;
     [Inject] protected NavigationManager Nav { get; set; } = null!;
     [Parameter] public string Slug { get; set; } = "";
 
@@ -19,6 +20,8 @@ public abstract class CampaignPage : ComponentBase, IDisposable
         Store.Changed += Refresh;
         // Names are drawn in colors that depend on the theme.
         Tints.Changed += Refresh;
+        // The name of the AI is on many buttons.
+        Answering.Changed += Show;
     }
 
     protected override void OnParametersSet() => Reload();
@@ -36,10 +39,13 @@ public abstract class CampaignPage : ComponentBase, IDisposable
 
     private void Refresh() => _ = InvokeAsync(() => { Reload(); StateHasChanged(); });
 
+    private void Show() => _ = InvokeAsync(StateHasChanged);
+
     public virtual void Dispose()
     {
         Store.Changed -= Refresh;
         Tints.Changed -= Refresh;
+        Answering.Changed -= Show;
     }
 }
 
@@ -57,7 +63,6 @@ public static class Urls
     public static string Url(this Campaign c) => $"/c/{Uri.EscapeDataString(c.Slug)}";
     /// <summary>The app's own pages, with a way back to the page the GM is on.</summary>
     public static string ColorsUrl(NavigationManager nav) => $"/colors?back={Here(nav)}";
-    public static string ClaudeUrl(NavigationManager nav) => With("/claude", nav);
     public static string With(string page, NavigationManager nav) => $"{page}?back={Here(nav)}";
     public static string GuideUrl(NavigationManager nav) => $"/guide?back={Here(nav)}";
     public static string FeedbackUrl(NavigationManager nav) => $"/feedback?back={Here(nav)}";

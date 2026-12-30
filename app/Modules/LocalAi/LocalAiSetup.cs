@@ -10,20 +10,19 @@ namespace CampaignLoom.Modules.LocalAi;
 /// </summary>
 public sealed partial class LocalAiSetup
 {
-    private sealed record Saved(bool Use, string? Server, string? Model, Dictionary<string, string>? Addresses);
+    private sealed record Saved(string? Server, string? Model, Dictionary<string, string>? Addresses);
 
     private readonly string file;
-    private Saved saved = new(false, null, null, null);
+    private Saved saved = new(null, null, null);
 
     public LocalAiSetup(string folder)
     {
         file = Path.Combine(Path.GetFullPath(folder), "local-ai.json");
         try { if (File.Exists(file)) saved = JsonSerializer.Deserialize<Saved>(File.ReadAllText(file)) ?? saved; }
-        // It is then off, and the file is only replaced when the GM chooses something.
+        // No model is chosen then, and the file is only replaced when the GM chooses something.
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { }
     }
 
-    public bool Use => saved.Use;
     public LocalServer? Server => LocalServer.All.FirstOrDefault(s => s.Id == saved.Server);
     public string? Model => saved.Model;
     /// <summary>
@@ -44,12 +43,11 @@ public sealed partial class LocalAiSetup
     private static partial Regex Version();
 
     /// <summary>True if it can be asked something.</summary>
-    public bool Ready => Use && Server is not null && !string.IsNullOrEmpty(Model);
+    public bool Ready => Server is not null && !string.IsNullOrEmpty(Model);
 
     public Uri Address(LocalServer server) => (saved.Addresses?.GetValueOrDefault(server.Id) is { } a ? Local(a) : null) ?? server.Usual;
 
-    public void Turn(bool on) => Save(saved with { Use = on });
-    public void Choose(LocalServer server, string model) => Save(saved with { Use = true, Server = server.Id, Model = model });
+    public void Choose(LocalServer server, string model) => Save(saved with { Server = server.Id, Model = model });
 
     /// <summary>Uses this address for a server, or the usual one if it is empty. Returns a problem, if there is one.</summary>
     public string? UseAddress(LocalServer server, string? typed)

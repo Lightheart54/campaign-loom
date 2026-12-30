@@ -1,8 +1,10 @@
 using CampaignLoom.Chat;
+using CampaignLoom.Modules;
+using CampaignLoom.Modules.Claude;
 using Microsoft.Extensions.Configuration;
 using Xunit;
 
-namespace CampaignLoom.Tests;
+namespace CampaignLoom.Tests.Modules.Claude;
 
 public sealed class ClaudeTests : IDisposable
 {
@@ -24,21 +26,49 @@ public sealed class ClaudeTests : IDisposable
     }
 
     [Fact]
-    public void Claude_is_only_shown_by_itself_when_it_is_already_on_this_pc()
+    public void Claude_only_answers_once_it_is_on_this_pc_and_is_a_feature_like_any_other()
     {
-        var setup = Setup();
-        Assert.False(setup.On);
-        Assert.Null(setup.Program);
+        var (setup, features) = (Setup(), new Features(root, new ConfigurationBuilder().Build()));
+        var ai = new ChosenAi(features, [new ClaudeCode(setup)]);
+        Assert.False(ai.On);
         // Installed while the app is open.
         var file = Program();
         Assert.Equal(file, setup.Find());
-        Assert.True(setup.On);
-        // Once the GM has chosen, that is what counts.
-        setup.Use(false);
-        Assert.False(Setup().On);
-        File.Delete(file);
-        setup.Use(true);
-        Assert.True(Setup().On);
+        Assert.Equal((true, "Claude", "Claude Sonnet"), (ai.On, ai.Name, ai.Label));
+        features.Use(features.Modules.OfType<ClaudeModule>().Single(), false);
+        Assert.False(ai.On);
+        Assert.Empty(ai.Offered);
+    }
+
+    [Fact]
+    public void Claude_stays_off_for_a_gm_who_turned_it_off_before_it_was_a_feature()
+    {
+        File.WriteAllText(Path.Combine(root, "claude.json"), """{"Use":false,"Program":null,"Model":null}""");
+        var features = new Features(root, new ConfigurationBuilder().Build());
+        var claude = features.Modules.OfType<ClaudeModule>().Single();
+        Assert.False(features.On(claude));
+        features.Use(claude, true);
+        Setup().UseModel("opus");
+        features = new Features(root, new ConfigurationBuilder().Build());
+        Assert.True(features.On(claude));
+        features.Use(claude, false);
+        Assert.False(new Features(root, new ConfigurationBuilder().Build()).On(claude));
+    }
+
+    [Fact]
+    public async Task Each_of_its_models_can_be_chosen()
+    {
+        Program();
+        var (setup, features) = (Setup(), new Features(root, new ConfigurationBuilder().Build()));
+        var claude = new ClaudeCode(setup);
+        var ai = new ChosenAi(features, [claude], root);
+        Assert.Equal(["sonnet", "opus", "haiku", "fable"], (await claude.Offer(default)).Models.Select(m => m.Id));
+        ai.Choose(claude.Id, "opus");
+        Assert.Equal(("opus", "Claude Opus"), (Setup().Model, ai.Label));
+        ai.Choose(claude.Id, "sonnet");
+        Assert.Null(setup.ChosenModel);
+        // One that was typed into the settings is there too.
+        Assert.Equal("claude-x", Setup(model: "claude-x").Models[0]);
     }
 
     [Fact]
@@ -67,7 +97,8 @@ public sealed class ClaudeTests : IDisposable
     public void Broken_settings_dont_keep_the_app_from_starting()
     {
         File.WriteAllText(Path.Combine(root, "claude.json"), "{");
-        Assert.False(Setup().On);
+        Assert.Equal("sonnet", Setup().Model);
+        Assert.True(new ClaudeModule().Usual(root));
     }
 
     [Theory]

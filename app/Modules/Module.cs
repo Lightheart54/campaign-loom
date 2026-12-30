@@ -53,6 +53,10 @@ public abstract class Module
     public abstract string About { get; }
     /// <summary>Still being tried out, so it is off until the GM turns it on.</summary>
     public virtual bool Trial => false;
+    /// <summary>Whether it is on until the GM chooses. Settings is the folder with the app's own settings.</summary>
+    public virtual bool Usual(string settings) => !Trial;
+    /// <summary>The address of the page with its settings, if it has one.</summary>
+    public virtual string? Settings => null;
     /// <summary>The components it adds to the app's own screens. Each gets the campaign, and the page that is open, if the place has them.</summary>
     public virtual IReadOnlyDictionary<Place, Type> Adds => new Dictionary<Place, Type>();
 
@@ -65,6 +69,6 @@ public abstract class Module
     public bool Owns(Type type) => type.Namespace is { } n && (n == GetType().Namespace || n.StartsWith(GetType().Namespace + "."));
 
     /// <summary>Every module there is, in the order the GM sees them.</summary>
-    public static readonly IReadOnlyList<Module> All = [new Sessions.SessionsModule(), new Brainstorming.BrainstormingModule(), new GitHub.GitHubModule(), new LocalAi.LocalAiModule(),
+    public static readonly IReadOnlyList<Module> All = [new Sessions.SessionsModule(), new Brainstorming.BrainstormingModule(), new GitHub.GitHubModule(), new Claude.ClaudeModule(), new LocalAi.LocalAiModule(),
         new OpenRouter.OpenRouterModule()];
 }

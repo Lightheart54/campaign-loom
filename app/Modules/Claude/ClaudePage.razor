@@ -1,26 +1,16 @@
 @page "/claude"
 @inject ClaudeSetup Setup
+@inject ClaudeCode Claude
 @inject ChosenAi Ai
 @implements IDisposable
-@* Whether to use Claude at all, and everything it takes to get it working. The app only opens Anthropic's own installer and sign-in. *@
+@* Everything it takes to get it working. The app only opens Anthropic's own installer and sign-in. *@
 
-<PageTitle>Claude</PageTitle>
-<main class="page plain">
-    <a href="@Urls.Back(Back)">← Back</a>
-    <h1>Claude</h1>
-    <p>Claude is an AI made by Anthropic. In Campaign Loom it can talk through your ideas, suggest threads, draft scenes and summaries, and answer questions at the table. What it suggests stays out of your pages until you accept it, and only you make something canon.</p>
-    <p>You don't need it. You can write pages and entries, prepare a session, run it, debrief it and save it all without AI. Only the chat, and what has ✦ or Claude's name on it, uses it.</p>
-    @if (Ai.Name != ClaudeCode.Name) { <p><strong>@Ai.Name answers at the moment, not Claude.</strong> <a href="@Ai.Settings">Change that</a></p> }
-    <div class="choices" role="group" aria-label="Use Claude">
-        <Choice On="Setup.On" OnClick="() => Use(true)">Use Claude</Choice>
-        <Choice On="@(!Setup.On)" OnClick="() => Use(false)">Don't use it</Choice>
-    </div>
-    @if (problem is not null) { <Problem>@problem</Problem> }
-
-    @if (!Setup.On) { <p class="quiet">The chat and Claude's buttons are hidden. Chats you already have are kept, and come back if you turn it on.</p> }
-    else
-    {
-        <h2>On this PC</h2>
+<AiSettings Ai="Claude" Title="Claude" Back="@Back" Problem="@problem" Use="() => Try(() => Ai.Choose(Claude.Id))">
+    <About>
+        <p>Claude is an AI made by Anthropic. In Campaign Loom it can talk through your ideas, suggest threads, draft scenes and summaries, and answer questions at the table. What it suggests stays out of your pages until you accept it, and only you make something canon.</p>
+        <p>You don't need it. You can write pages and entries, prepare a session, run it, debrief it and save it all without AI. Only the chat, and what has ✦ or an AI's name on it, uses it.</p>
+    </About>
+    <Connection>
         <MudPaper Elevation="0" Class="card" role="region" aria-label="Claude Code on this PC">
             <div role="status">
                 @if (state is null) { <p>Looking for Claude Code…</p> }
@@ -51,24 +41,24 @@
             @if (waiting is not null) { <p class="quiet" role="status">@(installing ? "A window has opened to get it. That can take a few minutes. This page goes on by itself when it is done." : "A window and your browser have opened. This page goes on by itself once you've signed in.")</p> }
             @if (state is not null) { <div class="choices"><Btn Variant="Variant.Text" Disabled="checking" OnClick="Again">@(checking ? "Checking…" : "Check again")</Btn></div> }
         </MudPaper>
-
-        <h2>Settings</h2>
-        <Picker Class="field" Label="Model" HelperText="A bigger model can answer better, and uses up your plan or credit faster. Not every plan has all of them." Value="@(Setup.ChosenModel ?? "")" ValueChanged="@(m => Try(() => Setup.UseModel(m)))" ToStringFunc="@(m => ModelName(m))">
-            @foreach (var m in Models.Union([Setup.ChosenModel ?? ""])) { <MudSelectItem T="string" Value="@m" @key="m">@ModelName(m)</MudSelectItem> }
-        </Picker>
         <TextBox Class="field" Label="Where Claude Code is" HelperText="Leave this empty unless the app can't find it." Placeholder="@(Setup.Chosen is null ? Setup.Program : null)" Value="@(path ?? Setup.Chosen)" ValueChanged="UsePath" />
-
-        <h2>What Claude sees</h2>
-        <p>Only what a chat lists under “Claude can see”, what a button is about, and what you write. That is sent to Anthropic under your account, and their terms apply to it. Claude can't open, change or delete files on this PC.</p>
-    }
-</main>
+    </Connection>
+    <Models>
+        <div class="ai-group" role="group" aria-label="Models">
+            @foreach (var m in Setup.Models) { <ModelRow @key="m" Name="@ClaudeSetup.ModelName(m)" Note="@(m == (Setup.UsualModel ?? "") ? "the usual one" : null)" On="@(Claude.Model == m)" OnClick="() => Try(() => Ai.Choose(Claude.Id, m))" /> }
+        </div>
+        <p class="quiet">A bigger model can answer better, and uses up your plan or credit faster. Not every plan has all of them.</p>
+    </Models>
+    <Sees>
+        <p>Only what a chat lists at its top as what the AI can see, what a button is about, and what you write. That is sent to Anthropic under your account, and their terms apply to it. Claude can't open, change or delete files on this PC.</p>
+    </Sees>
+</AiSettings>
 
 @code {
+    public const string Address = "/claude";
+
     /// <summary>The page the GM came from.</summary>
     [SupplyParameterFromQuery(Name = "back")] public string? Back { get; set; }
-
-    // Names that Claude Code keeps pointing at its newest models.
-    private static readonly string[] Models = ["", "sonnet", "opus", "haiku", "fable"];
 
     private readonly CancellationTokenSource gone = new();
     private CancellationTokenSource? waiting;
@@ -76,12 +66,9 @@
     private string? problem, path;
     private bool checking, installing;
 
-    private string ModelName(string? m) => string.IsNullOrEmpty(m) ? Setup.UsualModel is { } usual ? $"The usual one ({Capital(usual)})" : "The usual one" : Capital(m);
-    private static string Capital(string m) => char.ToUpperInvariant(m[0]) + m[1..];
-
     protected override async Task OnAfterRenderAsync(bool first)
     {
-        if (first && Setup.On) await Again();
+        if (first) await Again();
     }
 
     private bool Try(Action change)
@@ -89,12 +76,6 @@
         try { change(); problem = null; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"Not saved: {e.Message}"; }
         return problem is null;
-    }
-
-    private async Task Use(bool on)
-    {
-        if (!Try(() => Setup.Use(on))) return;
-        if (on) await Again(); else waiting?.Cancel();
     }
 
     private async Task UsePath(string? typed)
@@ -133,8 +114,6 @@
     {
         waiting?.Cancel();
         if (!opened) { problem = "The window for that couldn't be opened. Try again, or restart your PC first."; return; }
-        // Asking for it is choosing it, also once Claude Code is found.
-        Try(() => Setup.Use(true));
         installing = install;
         var stop = CancellationTokenSource.CreateLinkedTokenSource(gone.Token);
         stop.CancelAfter(TimeSpan.FromMinutes(20));

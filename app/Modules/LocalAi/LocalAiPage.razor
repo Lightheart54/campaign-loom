@@ -5,32 +5,19 @@
 @implements IDisposable
 @* Which model on this PC answers instead of Claude. Installing the server and its models is left to the server's own program. *@
 
-<PageTitle>Local AI</PageTitle>
-<main class="page plain">
-    <a href="@Urls.Back(Back)">← Back</a>
-    <h1>Local AI</h1>
-    <p>A model on this PC can answer instead of Claude. It costs nothing to use, needs no account, and works without the internet. It is usually less clever than Claude, and how fast it is depends on your graphics card.</p>
-    <p class="quiet">This is still being tried out. Buttons, chats and saved ideas say which AI it was.</p>
-    <div class="choices" role="group" aria-label="Use a model on this PC">
-        <Choice On="Setup.Use" OnClick="() => Turn(true)">Use a model on this PC</Choice>
-        <Choice On="@(!Setup.Use)" OnClick="() => Turn(false)">Don't use one</Choice>
-    </div>
-    @if (problem is not null) { <Problem>@problem</Problem> }
-    @if (Setup.Use)
-    {
-        <p role="status">@if (Setup.Ready) { <strong>@Setup.Model in @Setup.Server!.Name answers now.</strong> } else { <text>Choose a model below. Until then, nothing changes.</text> }</p>
+<AiSettings Ai="Answers" Title="Local AI" Back="@Back" Problem="@problem" Use="() => Try(() => Ai.Choose(Answers.Id))">
+    <About><p>A model on this PC can answer in the chats. It costs nothing to use, needs no account, and works without the internet. It is usually less clever than Claude, and how fast it is depends on your graphics card.</p></About>
+    <Connection>
         @foreach (var server in LocalServer.All)
         {
-            <h2>@server.Name</h2>
             <MudPaper Elevation="0" Class="card" role="region" aria-label="@server.Name" @key="server.Id">
+                <h3>@server.Name</h3>
                 @if (!found.TryGetValue(server.Id, out var models)) { <p>Looking for it…</p> }
                 else if (models is null) { <p>It isn't answering on this PC. @server.Start This page keeps looking for it. If you don't have it, <a href="@server.Site" target="_blank" rel="noopener">get @server.Name</a>.</p> }
                 else if (models.Count == 0) { <p>It is running, but has no models on this PC yet. Get one in @server.Name, then check again.</p> }
                 else
                 {
-                    <div class="choices" role="group" aria-label="Models in @server.Name">
-                        @foreach (var m in models) { <Choice @key="m.Name" On="@(Setup.Server == server && Setup.Model == m.Name)" OnClick="() => Try(() => Setup.Choose(server, m.Name))">@m.Name@(m.Size is { } size ? $" ({size / 1e9:0.#} GB)" : "")</Choice> }
-                    </div>
+                    <p>It is running, with @(models.Count == 1 ? "1 model" : $"{models.Count} models").</p>
                     @if (models.FirstOrDefault(m => m.Cramped && Setup.Server == server && Setup.Model == m.Name) is { } small)
                     {
                         <p class="warn">@small.Name was loaded with room for only @($"{small.Context:N0}") tokens, and Campaign Loom wants @($"{LocalServer.Tokens:N0}"). Long chats may fail. Eject it in @server.Name, then check again and choose it here. It is then loaded with enough room.</p>
@@ -40,16 +27,21 @@
             </MudPaper>
         }
         <div class="choices"><Btn Variant="Variant.Text" Disabled="looking" OnClick="() => Look()">@(looking ? "Checking…" : "Check again")</Btn></div>
-
-        <h2>Which model</h2>
+    </Connection>
+    <Models>
+        <div class="ai-group" role="group" aria-label="Models">
+            @foreach (var server in LocalServer.All)
+            foreach (var m in found.GetValueOrDefault(server.Id) ?? []) { <ModelRow @key="(server.Id, m.Name)" Name="@m.Name" Note="@(server.Name + (m.Size is { } size ? $", {size / 1e9:0.#} GB" : ""))" On="@(Setup.Server == server && Setup.Model == m.Name)" OnClick="() => Try(() => Ai.Choose(Answers.Id, LocalAnswers.Key(server, m.Name)))" /> }
+        </div>
+        @if (found.Values.All(m => m is null or { Count: 0 })) { <p>None yet. They are listed here once one of the programs above is running and has a model.</p> }
         <p>Of the ones we tried, Gemma 4 12B wrote best and kept to the campaign best. It takes about 9 GB of a graphics card's memory. Qwen 3.5 9B takes about 7 GB and is faster, but sometimes settles what you left open.</p>
         <p>If your PC has an older graphics card beside the one you want to use, turn it off for this. In LM Studio that is under the hardware settings. Otherwise a part of the model can end up on it, and answers fail.</p>
         <p>The first answer takes longer, because the model has to be loaded.</p>
-
-        <h2>What it sees</h2>
-        <p>The same as Claude would: only what a chat lists under “@Ai.Name can see”, what a button is about, and what you write. It stays on this PC. Models that Ollama runs on its own computers aren't listed here.</p>
-    }
-</main>
+    </Models>
+    <Sees>
+        <p>Only what a chat lists at its top as what the AI can see, what a button is about, and what you write. It stays on this PC. Models that Ollama runs on its own computers aren't listed here.</p>
+    </Sees>
+</AiSettings>
 
 @code {
     public const string Address = "/local-ai";
@@ -68,10 +60,10 @@
     {
         if (!first) return;
         var end = gone.Token;
-        if (Setup.Use) await Look();
+        await Look();
         // The GM may only now start the server, in another window.
         using var again = new PeriodicTimer(TimeSpan.FromSeconds(5));
-        try { while (await again.WaitForNextTickAsync(end)) if (Setup.Use && Missing) await Look(quietly: true); }
+        try { while (await again.WaitForNextTickAsync(end)) if (Missing) await Look(quietly: true); }
         catch (OperationCanceledException) { }
     }
 
@@ -82,12 +74,6 @@
     {
         try { change(); problem = null; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"Not saved: {e.Message}"; }
-    }
-
-    private async Task Turn(bool on)
-    {
-        Try(() => Setup.Turn(on));
-        if (Setup.Use) await Look();
     }
 
     private async Task UseAddress(LocalServer server, string? typed)

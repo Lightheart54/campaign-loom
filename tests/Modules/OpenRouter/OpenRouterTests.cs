@@ -118,6 +118,7 @@ public sealed class OpenRouterTests : IDisposable
             {"data":[
               {"id":"a/old","name":"A: Old","created":1,"context_length":8000,"architecture":{"output_modalities":["text"]},"pricing":{"prompt":"0.000002","completion":"0.00001"}},
               {"id":"a/draws","name":"A: Draws","created":3,"architecture":{"output_modalities":["image"]}},
+              {"id":"google/lyria","name":"Google: Lyria","created":4,"architecture":{"input_modalities":["text"],"output_modalities":["text","audio"]}},
               {"id":"a/auto","name":"Auto","created":2,"architecture":{"output_modalities":["text"]},"pricing":{"prompt":"-1","completion":"-1"}}]}
             """;
         // This key may not ask for its own list.
@@ -175,11 +176,12 @@ public sealed class OpenRouterTests : IDisposable
     [InlineData(HttpStatusCode.PaymentRequired, "credits")]
     [InlineData(HttpStatusCode.NotFound, "Choose another model")]
     [InlineData(HttpStatusCode.TooManyRequests, "Wait a moment")]
+    [InlineData(HttpStatusCode.BadRequest, "can't hold a chat", "It requires \\\"modalities\\\" to include \\\"audio\\\"")]
     [InlineData(HttpStatusCode.BadRequest, "Odd … thing")]
-    public async Task A_refusal_says_what_to_do_and_never_shows_the_key(HttpStatusCode code, string expected)
+    public async Task A_refusal_says_what_to_do_and_never_shows_the_key(HttpStatusCode code, string expected, string says = $"Odd {Key} thing")
     {
         await Ready();
-        Says($$$"""{"error":{"code":{{{(int)code}}},"message":"Odd {{{Key}}} thing"}}""", code);
+        Says($$$"""{"error":{"code":{{{(int)code}}},"message":"{{{says}}}"}}""", code);
         var message = Assert.IsType<ChatFailed>(Assert.Single(await Send())).Message;
         Assert.Contains(expected, message);
         Assert.DoesNotContain(Key, message);
@@ -204,10 +206,8 @@ public sealed class OpenRouterTests : IDisposable
     [Fact]
     public async Task It_is_off_until_the_gm_turns_it_on_connects_and_chooses_a_model()
     {
-        var config = new ConfigurationBuilder().Build();
-        var (features, claude) = (new Features(root, config), new ClaudeSetup(root, config, []));
-        claude.Use(false);
-        var ai = new ChosenAi(claude, new(claude), features, [answers]);
+        var features = new Features(root, new ConfigurationBuilder().Build());
+        var ai = new ChosenAi(features, [answers]);
         await Ready();
         Assert.False(ai.On);
         features.Use(features.Modules.OfType<OpenRouterModule>().Single(), true);
@@ -216,4 +216,37 @@ public sealed class OpenRouterTests : IDisposable
         Assert.False(ai.On);
         Assert.IsType<ChatFailed>(Assert.Single(await Send()));
     }
+
+    [Fact]
+    public async Task The_gm_keeps_several_models_and_can_choose_any_other_from_the_list()
+    {
+        await Ready();
+        account.Add(new("b/two", "B: Two"));
+        Assert.Equal("anthropic/claude-x", account.Model!.Id);
+        Says("""{"data":[{"id":"b/two","name":"B: Two"},{"id":"c/gpt-5.2","name":"C: GPT-5.2"}]}""");
+        var offer = await answers.Offer(default);
+        Assert.Equal([("anthropic/claude-x", true), ("b/two", true), ("c/gpt-5.2", false)], offer.Models.Select(m => (m.Id, m.Usual)));
+        answers.Use("c/gpt-5.2");
+        // The list is kept for a while, so this asks for nothing.
+        Assert.All((await answers.Offer(default)).Models, m => Assert.True(m.Usual));
+        Assert.Equal(["anthropic/claude-x", "b/two", "c/gpt-5.2"], Open().Mine.Select(m => m.Id));
+        account.Remove(account.Model!);
+        Assert.Equal("anthropic/claude-x", Open().Model!.Id);
+    }
+
+    [Fact]
+    public async Task A_small_model_gets_room_for_what_it_reads_and_what_it_writes()
+    {
+        await Ready(new("a/small", "A: Small", 8000));
+        Says("""data: {"choices":[{"delta":{"content":"Yes."},"finish_reason":"stop"}]}""");
+        await Send();
+        Assert.Equal(4000, (int)Assert.Single(router.Asked).Body!["max_tokens"]!);
+    }
+
+    [Theory]
+    [InlineData("gpt5", true)]
+    [InlineData("openai 5.2", true)]
+    [InlineData("  ", true)]
+    [InlineData("gpt 6", false)]
+    public void A_search_doesnt_mind_dashes_and_the_order_of_words(string search, bool fits) => Assert.Equal(fits, AiModel.Fits(search, "OpenAI: GPT-5.2", "openai/gpt-5.2"));
 }

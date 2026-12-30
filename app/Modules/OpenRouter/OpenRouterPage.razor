@@ -1,31 +1,14 @@
 @page "/openrouter"
 @inject OpenRouterAccount Account
+@inject OpenRouterAnswers Answers
 @inject ChosenAi Ai
 @inject NavigationManager Nav
 @implements IDisposable
 @* The GM's OpenRouter account, and which model there answers instead of Claude Code. OpenRouter sends the GM back to this page with a code. *@
 
-<PageTitle>OpenRouter</PageTitle>
-<main class="page plain">
-    <a href="@Urls.Back(Back)">← Back</a>
-    <h1>OpenRouter</h1>
-    <p>With an <a href="https://openrouter.ai" target="_blank" rel="noopener">OpenRouter</a> account you can use models from Anthropic, OpenAI, Google and many others here. You buy credits there, and each answer costs a little.</p>
-    <p class="quiet">This is still being tried out. Buttons, chats and saved ideas say which AI it was.</p>
-    <div class="choices" role="group" aria-label="Use OpenRouter">
-        <Choice On="Account.Use" OnClick="() => Turn(true)">Use OpenRouter</Choice>
-        <Choice On="@(!Account.Use)" OnClick="() => Turn(false)">Don't use it</Choice>
-    </div>
-    @if (problem is not null) { <Problem>@problem</Problem> }
-    @if (Account.Use)
-    {
-        <p role="status">
-            @if (!Account.Connected) { <text>Connect your account first. Until then, nothing changes.</text> }
-            else if (Account.Model is not { } model) { <text>Choose a model below. Until then, nothing changes.</text> }
-            else if (Ai.Settings != Address) { <text>@Ai.Name answers now, because it is chosen too. <a href="@Ai.Settings">Turn it off there</a> to use @model.Short.</text> }
-            else { <strong>@model.Short answers now.</strong> }
-        </p>
-
-        <h2>Your account</h2>
+<AiSettings Ai="Answers" Title="OpenRouter" Back="@Back" Problem="@problem" Use="() => Try(() => Ai.Choose(Answers.Id))" Models="@(Account.Connected ? Choose : null)">
+    <About><p>With an <a href="https://openrouter.ai" target="_blank" rel="noopener">OpenRouter</a> account you can use models from Anthropic, OpenAI, Google and many others here. You buy credits there, and each answer costs a little.</p></About>
+    <Connection>
         @if (Account.Connected)
         {
             <p>Connected. @if (spending is { } s) { <text>This key has spent @Dollars(s.Used) so far@(s.Left is { } left ? $", and may spend {Dollars(left)} more" : "").</text> }</p>
@@ -41,36 +24,57 @@
                 <Btn ButtonType="ButtonType.Submit" Disabled="@(busy || string.IsNullOrWhiteSpace(typed))">Use this key</Btn>
             </form>
         }
-
-        @if (Account.Connected)
-        {
-            <h2>Model</h2>
-            @if (models is null) { <p>@(looking ? "Looking for the models…" : "The models couldn't be listed.")</p> }
-            else
-            {
-                <TextBox Class="field" Label="Find a model" Placeholder="Such as Claude, GPT or Gemini" Immediate="true" @bind-Value="wanted" />
-                <div class="choices" role="group" aria-label="Models">
-                    @foreach (var m in Shown.Take(Most)) { <Choice @key="m.Id" On="@(Account.Model?.Id == m.Id)" OnClick="() => Try(() => Account.Choose(m))">@m.Name@Price(m)</Choice> }
-                </div>
-                <p class="quiet">
-                    @(Shown.Count == 0 ? "No model has that name." : Shown.Count > Most ? $"These are {Most} of {Shown.Count}, the newest first." : "")
-                    The prices are for a million tokens read, and a million written. A token is about three quarters of a word. Each message sends the whole chat and what it can see again.
-                </p>
-            }
-            @if (!looking && models is null) { <div class="choices"><Btn Variant="Variant.Text" OnClick="Look">Check again</Btn></div> }
-        }
-
-        <h2>What it sees</h2>
-        <p>Only what a chat lists under “@Ai.Name can see”, what a button is about, and what you write. That goes to OpenRouter, and from there to the company that runs the model. Campaign Loom only allows companies that don't keep it for training. OpenRouter's own terms and your settings there apply too.</p>
-
-        <h2>Your key</h2>
-        <p>The key is kept on this PC, apart from your campaigns, so it is never in a copy, on GitHub or in feedback. @(OperatingSystem.IsWindows() ? "It is encrypted, and only your Windows account can read it." : "It is encrypted, but other programs that run under your account could read it.")</p>
-    }
-</main>
+        <p class="quiet">The key is kept on this PC, apart from your campaigns, so it is never in a copy, on GitHub or in feedback. @(OperatingSystem.IsWindows() ? "It is encrypted, and only your Windows account can read it." : "It is encrypted, but other programs that run under your account could read it.")</p>
+    </Connection>
+    <Sees>
+        <p>Only what a chat lists at its top as what the AI can see, what a button is about, and what you write. That goes to OpenRouter, and from there to the company that runs the model. Campaign Loom only allows companies that don't keep it for training. OpenRouter's own terms and your settings there apply too.</p>
+    </Sees>
+</AiSettings>
 
 @code {
+    private RenderFragment Choose => @<text>
+        @if (Account.Mine.Count == 0) { <p>Add the models you want to choose from in a chat.</p> }
+        else
+        {
+            <p>These are yours to choose from in a chat. You can also search for any other there.</p>
+            <div class="ai-group" role="group" aria-label="Your models">
+                @foreach (var m in Account.Mine)
+                {
+                    <div class="ai-mine" @key="m.Id">
+                        <ModelRow Name="@m.Name" Note="@m.Price" On="@(Account.Model?.Id == m.Id)" OnClick="() => Try(() => { Account.Choose(m); Ai.Choose(Answers.Id); })" />
+                        <button type="button" class="x" aria-label="@($"Take out {m.Name}")" @onclick="() => Toggle(m)">×</button>
+                    </div>
+                }
+            </div>
+        }
+        <h3>Add models</h3>
+        @if (models is null) { <p>@(looking ? "Looking for the models…" : "The models couldn't be listed.")</p> }
+        else
+        {
+            <TextBox Class="field" Label="Find a model" Placeholder="Such as Claude, GPT or Gemini" Immediate="true" Clearable="true" Value="@wanted" ValueChanged="w => (wanted, most) = (w, Step)" />
+            <div class="router-filters">
+                <Picker Label="Made by" Value="@maker" ValueChanged="m => (maker, most) = (m, Step)" ToStringFunc="@(m => string.IsNullOrEmpty(m) ? "Anyone" : m)">
+                    @foreach (var m in Makers) { <MudSelectItem T="string" Value="@m" @key="m">@(m.Length == 0 ? "Anyone" : m)</MudSelectItem> }
+                </Picker>
+                <Picker Label="Order" @bind-Value="order">@foreach (var o in Orders) { <MudSelectItem T="string" Value="@o" @key="o">@o</MudSelectItem> }</Picker>
+            </div>
+            var shown = Shown;
+            <p class="quiet" role="status">@(shown.Count switch { 0 => "No model fits that.", 1 => "1 model", var n => $"{n} models" })</p>
+            <div class="ai-group" role="group" aria-label="Models to add">
+                @foreach (var m in shown.Take(most)) { <ModelRow @key="m.Id" Name="@m.Name" Note="@m.Price" On="@Account.Mine.Any(x => x.Id == m.Id)" OnClick="() => Toggle(m)" /> }
+            </div>
+            @if (shown.Count > most) { <div class="choices"><Btn OnClick="() => most += Step">Show more</Btn></div> }
+            <p class="quiet">
+                Models that make sound or pictures are left out. The prices are for a million tokens read, and a million written. A token is about three quarters of a word. Each message sends the whole chat and what it can see again.
+            </p>
+        }
+        @if (!looking && models is null) { <div class="choices"><Btn Variant="Variant.Text" OnClick="Look">Check again</Btn></div> }
+    </text>;
+
     public const string Address = "/openrouter";
-    private const int Most = 20;
+    private const int Step = 20;
+    private const string Newest = "Newest first", Cheapest = "Cheapest first", ByName = "By name";
+    private static readonly string[] Orders = [Newest, Cheapest, ByName];
 
     [SupplyParameterFromQuery(Name = "back")] public string? Back { get; set; }
     [SupplyParameterFromQuery(Name = "code")] public string? Code { get; set; }
@@ -79,18 +83,27 @@
     private IReadOnlyList<RouterModel>? models;
     private RouterSpending? spending;
     private bool busy, looking;
-    private string? problem, typed, wanted;
+    private string? problem, typed, wanted, maker = "", order = Newest;
+    private int most = Step;
 
-    private List<RouterModel> Shown => (models ?? []).Where(m => (wanted ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries)
-        .All(w => m.Name.Contains(w, StringComparison.OrdinalIgnoreCase) || m.Id.Contains(w, StringComparison.OrdinalIgnoreCase))).ToList();
+    private IEnumerable<string> Makers => (models ?? []).Select(m => m.Maker).Distinct().Order(StringComparer.OrdinalIgnoreCase).Prepend("");
 
-    private static string Dollars(decimal amount) => "$" + amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
-    private static string Price(RouterModel m) => m switch
+    private List<RouterModel> Shown
     {
-        { Read: 0, Write: 0 } => " (free)",
-        { Read: { } r, Write: { } w } => $" ({Dollars(r)} / {Dollars(w)})",
-        _ => "",
-    };
+        get
+        {
+            var fit = (models ?? []).Where(m => (string.IsNullOrEmpty(maker) || m.Maker == maker) && AiModel.Fits(wanted, m.Name, m.Id));
+            return (order switch
+            {
+                // Those without a price go last, because it depends on the question.
+                Cheapest => fit.OrderBy(m => m.Read + m.Write ?? decimal.MaxValue),
+                ByName => fit.OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase),
+                _ => fit,
+            }).ToList();
+        }
+    }
+
+    private static string Dollars(decimal amount) => RouterModel.Dollars(amount);
 
     protected override async Task OnAfterRenderAsync(bool first)
     {
@@ -101,7 +114,7 @@
             Nav.NavigateTo(Address, replace: true);
             if (!Account.Connected) await Change(() => Account.Finish(code, gone.Token));
         }
-        if (Account is { Use: true, Connected: true } && models is null) await Look();
+        if (Account.Connected && models is null) await Look();
     }
 
     private void Try(Action change)
@@ -110,11 +123,14 @@
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"Not saved: {e.Message}"; }
     }
 
-    private async Task Turn(bool on)
+    /// <summary>Adds it to the GM's models, or takes it out. The first one answers from now on.</summary>
+    private void Toggle(RouterModel m) => Try(() =>
     {
-        Try(() => Account.Turn(on));
-        if (Account is { Use: true, Connected: true }) await Look();
-    }
+        if (Account.Mine.Any(x => x.Id == m.Id)) { Account.Remove(m); return; }
+        var first = Account.Mine.Count == 0;
+        Account.Add(m);
+        if (first) Ai.Choose(Answers.Id);
+    });
 
     private void Connect() => Nav.NavigateTo(Account.SignInPage(Nav.ToAbsoluteUri(Address).ToString()), forceLoad: true);
 

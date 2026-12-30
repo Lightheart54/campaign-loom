@@ -3,8 +3,9 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
+using CampaignLoom.Chat;
 
-namespace CampaignLoom.Chat;
+namespace CampaignLoom.Modules.Claude;
 
 /// <summary>Claude Code doesn't have the conversation any more. It deletes them after a while.</summary>
 public record ChatLost() : ChatFailed("Claude no longer has this conversation. Start a new chat.");
@@ -13,11 +14,18 @@ public record ChatLost() : ChatFailed("Claude no longer has this conversation. S
 /// Runs the installed Claude Code for one turn at a time, using whatever sign-in it already has.
 /// It gets no tools, so it can only see the brief it is sent and cannot change files.
 /// </summary>
-public sealed class ClaudeCode(ClaudeSetup setup) : IChatProvider
+public sealed class ClaudeCode(ClaudeSetup setup) : IAi
 {
-    /// <summary>Who a conversation belongs to. Saved with every chat, so it can't change.</summary>
-    public const string Id = "claude-code";
-    public const string Name = "Claude";
+    public string Id => FirstAi.Id;
+    public string Name => FirstAi.Name;
+    public string Label => ClaudeSetup.ModelName(setup.Model);
+    public string Title => FirstAi.Name;
+    public string Settings => ClaudePage.Address;
+    public bool Chosen => setup.Program is not null;
+    public bool Offered => Chosen;
+    public string? Model => setup.Model ?? "";
+    public Task<AiOffer> Offer(CancellationToken cancel) => Task.FromResult(new AiOffer(setup.Models.Select(m => new AiModel(m, ClaudeSetup.ModelName(m), m == (setup.UsualModel ?? "") ? "the usual one" : null)).ToList()));
+    public void Use(string model) => setup.UseModel(model == (setup.UsualModel ?? "") ? null : model);
 
     // Every place that shows a problem with Claude has a link to its settings below it: see ClaudeProblem.
     private const string Missing = "Claude Code wasn't found on this PC.";
@@ -29,7 +37,7 @@ public sealed class ClaudeCode(ClaudeSetup setup) : IChatProvider
     {
         // Claude Code keeps the conversation itself, with the last brief it got.
         ChatEvent Keep(ChatEvent e) => e is ChatDone { Kept: { } k } d ? d with { Kept = k with { Brief = q.Brief } } : e;
-        if (q.Kept is { By: Id } kept)
+        if (q.Kept is { By: FirstAi.Id } kept)
         {
             var lost = false;
             await foreach (var e in Send(Prompt(q.Brief, kept.Brief, q.Text), q.Instructions, q.Folder, kept.Id, cancel))
@@ -120,7 +128,7 @@ public sealed class ClaudeCode(ClaudeSetup setup) : IChatProvider
                         : message.Contains("/login") || message.Contains("authentication")
                         ? "Claude Code is signed out. Sign in, then try again."
                         : message.Length > 0 ? message : "Claude Code reported an error.");
-                return new ChatDone(message, new(Id, root.GetProperty("session_id").GetString()!, null));
+                return new ChatDone(message, new(FirstAi.Id, root.GetProperty("session_id").GetString()!, null));
             default: return null;
         }
     }

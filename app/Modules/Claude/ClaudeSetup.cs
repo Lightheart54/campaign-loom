@@ -2,13 +2,13 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Text.Json;
 
-namespace CampaignLoom.Chat;
+namespace CampaignLoom.Modules.Claude;
 
 /// <summary>Whether the Claude Code on this PC can be used: it isn't there, it is too old, nobody is signed in, it works, or it gave no answer the app understands.</summary>
 public enum ClaudeState { Missing, Old, SignedOut, Ready, Trouble }
 
 /// <summary>
-/// Whether the GM wants Claude in the app, and how the app finds the Claude Code on this PC. The choices are for every campaign, in
+/// How the app finds the Claude Code on this PC, and which model it uses. The choices are for every campaign, in
 /// claude.json with the app's own settings. Claude Code is installed and signed in to by Anthropic's own programs, in a window the
 /// GM can see. The app never handles the sign-in.
 /// </summary>
@@ -20,6 +20,7 @@ public sealed class ClaudeSetup
     /// <summary>The first one that knows all of "auth login --console". One from before 2.1.41 doesn't know "auth" at all: it takes those words for a message to Claude, and answers it at the GM's cost.</summary>
     private static readonly Version Oldest = new(2, 1, 79);
 
+    /// <summary>Use is from before Claude was a module. It is only kept, because it is what the module is until the GM turns it on.</summary>
     private sealed record Saved(bool? Use, string? Program, string? Model);
 
     private readonly string file;
@@ -37,9 +38,6 @@ public sealed class ClaudeSetup
         Find();
     }
 
-    /// <summary>True if the app shows what uses Claude. Until the GM chooses, that is only if Claude Code is already on this PC.</summary>
-    public bool On => saved.Use ?? Program is not null;
-
     /// <summary>The Claude Code to run, or null if none was found.</summary>
     public string? Program { get; private set; }
 
@@ -51,7 +49,20 @@ public sealed class ClaudeSetup
     public string? UsualModel => config["Claude:Model"] is { Length: > 0 } m ? m : null;
     public string? Model => saved.Model ?? UsualModel;
 
-    public void Use(bool on) => Save(saved with { Use = on });
+    /// <summary>The models to choose from. These are names that Claude Code keeps pointing at its newest ones. An empty one leaves the choice to Claude Code.</summary>
+    public IReadOnlyList<string> Models => new[] { Model ?? "", UsualModel ?? "" }.Where(m => !Newest.Contains(m)).Distinct().Concat(Newest).ToList();
+    private static readonly string[] Newest = ["sonnet", "opus", "haiku", "fable"];
+
+    /// <summary>"Claude Opus" for "opus".</summary>
+    public static string ModelName(string? m) => string.IsNullOrEmpty(m) ? "Claude" : m.StartsWith("claude", StringComparison.OrdinalIgnoreCase) ? "C" + m[1..] : $"Claude {char.ToUpperInvariant(m[0])}{m[1..]}";
+
+    /// <summary>True if the GM turned Claude off in a version from before 2026-12-30, when it wasn't a module yet.</summary>
+    internal static bool WasOff(string folder)
+    {
+        try { return File.Exists(Path.Combine(folder, "claude.json")) && JsonDocument.Parse(File.ReadAllText(Path.Combine(folder, "claude.json"))).RootElement is { ValueKind: JsonValueKind.Object } o && o.TryGetProperty("Use", out var use) && use.ValueKind == JsonValueKind.False; }
+        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { return false; }
+    }
+
     public void UseModel(string? model) => Save(saved with { Model = string.IsNullOrWhiteSpace(model) ? null : model });
 
     /// <summary>Uses the Claude Code at this path, or looks for one if it is empty. Returns a problem, if there is one.</summary>

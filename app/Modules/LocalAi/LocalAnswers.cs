@@ -9,7 +9,7 @@ namespace CampaignLoom.Modules.LocalAi;
 /// <summary>
 /// Asks the model the GM chose. A server on this PC keeps no conversation, so all of it goes along each time.
 /// </summary>
-public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IOtherAi
+public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IAi
 {
     // One request for both gave replies that broke off, and ideas that were only in the reply.
     private const string Later = "\n\nHere you write your reply first, without the block. You are asked for the block after it.";
@@ -41,6 +41,26 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IOtherAi
     public bool Chosen => setup.Ready;
     public string Name => LocalAiSetup.Short(setup.Model ?? "Local AI");
     public string Settings => LocalAiPage.Address;
+    public string Id => "local-ai";
+    public string Title => "On this PC";
+    public bool Offered => true;
+    public string? Model => setup is { Server: { } s, Model: { } m } ? Key(s, m) : null;
+
+    public static string Key(LocalServer server, string model) => $"{server.Id}/{model}";
+
+    public async Task<AiOffer> Offer(CancellationToken cancel)
+    {
+        var found = await Task.WhenAll(LocalServer.All.Select(async s => (Server: s, Models: await Models(s, cancel))));
+        var models = found.SelectMany(f => (f.Models ?? []).Select(m => new AiModel(Key(f.Server, m.Name), m.Name, f.Server.Name))).ToList();
+        return new(models, found.All(f => f.Models is null) ? $"{string.Join(" and ", LocalServer.All.Select(s => s.Name))} aren't answering on this PC. The settings say how to start them."
+            : models.Count == 0 ? "There are no models on this PC yet." : null);
+    }
+
+    public void Use(string model)
+    {
+        var at = model.IndexOf('/');
+        setup.Choose(LocalServer.All.First(s => s.Id == model[..at]), model[(at + 1)..]);
+    }
 
     /// <summary>The models a server has on this PC. Null if it isn't running.</summary>
     public async Task<IReadOnlyList<LocalModel>?> Models(LocalServer server, CancellationToken cancel)
