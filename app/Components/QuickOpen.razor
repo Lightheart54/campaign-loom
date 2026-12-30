@@ -86,7 +86,7 @@
             .ToList();
         if (q.Length > 1)
             results.AddRange(campaigns.SelectMany(c => c.Pages.Append(c.Unplaced).SelectMany(p => p.Entries.Where(e => e.State != FactState.Retired && Links.Said(e.Text).Contains(q, StringComparison.OrdinalIgnoreCase))
-                .Select(e => new Result(ChatLog.ShortTitle(Links.Said(e.State is null ? Links.Remaining(e.Text) : e.Text), 60), $"{(e.Kind is null ? FactState.Label(e.State) : $"In {e.Title}")}, ", Urls.EntryUrl(c, e), p, true)))).Take(12));
+                .Select(e => new Result(Links.ShortTitle(Links.Said(e.State is null ? Links.Remaining(e.Text) : e.Text), 60), $"{(e.Kind is null ? FactState.Label(e.State) : $"In {e.Title}")}, ", Urls.EntryUrl(c, e), p, true)))).Take(12));
         if (q.Length > 0 && campaigns is [var only] && Links.Resolve(only, q).Count == 0)
             results.Add(new($"Create \"{q}\"", "New page", Urls.LinkUrl(only, q, [], null)));
     }

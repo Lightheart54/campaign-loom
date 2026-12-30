@@ -35,7 +35,7 @@ public sealed class CampaignStore : IDisposable
 
     private readonly string root;
     private readonly object gate = new();
-    private readonly FileSystemWatcher watcher;
+    private readonly FileSystemWatcher? watcher;
 
     /// <summary>Raised when a campaign file changes on disk, whoever changed it.</summary>
     public event Action? Changed;
@@ -44,6 +44,8 @@ public sealed class CampaignStore : IDisposable
     {
         this.root = Path.GetFullPath(root);
         Directory.CreateDirectory(this.root);
+        // In a browser the files are in memory, and nothing but the app can reach them.
+        if (OperatingSystem.IsBrowser()) return;
         watcher = new FileSystemWatcher(this.root, "*.md") { IncludeSubdirectories = true };
         watcher.Changed += OnChange;
         watcher.Created += OnChange;
@@ -52,6 +54,7 @@ public sealed class CampaignStore : IDisposable
         watcher.EnableRaisingEvents = true;
     }
 
+    [System.Runtime.Versioning.UnsupportedOSPlatform("browser")]
     private void OnChange(object sender, FileSystemEventArgs e)
     {
         if (!e.FullPath.Contains(".studio")) Changed?.Invoke();
@@ -477,5 +480,5 @@ public sealed class CampaignStore : IDisposable
         return (body.Split('\n').FirstOrDefault(l => l.StartsWith("# "))?[2..].Trim(), format, problem);
     }
 
-    public void Dispose() => watcher.Dispose();
+    public void Dispose() => watcher?.Dispose();
 }

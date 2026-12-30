@@ -1,10 +1,10 @@
-# Puts site/ on GitHub Pages, as https://campaignloom.net
+# Puts site/ on GitHub Pages, as https://campaignloom.net, with the web app from web/ in its folder app/
 name: Landing page
 
 on:
   push:
     branches: [main]
-    paths: [site/**, .github/workflows/site.yml]
+    paths: [site/**, web/**, app/Campaigns/**, app/Components/**, app/wwwroot/**, .github/workflows/site.yml]
   workflow_dispatch:
 
 permissions:
@@ -68,6 +68,15 @@ jobs:
           for link in $links; do
             curl -fsSIL --retry 3 -o /dev/null "$link" || { echo "::error::$link doesn't work. Publish that release first, then run this again."; exit 1; }
           done
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      # GitHub Pages compresses files itself, so it has no use for the compressed copies.
+      - name: Build the web app
+        run: |
+          dotnet publish web -c Release -o built
+          find built/wwwroot -name '*.gz' -delete -o -name '*.br' -delete
+          mv built/wwwroot site/app
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

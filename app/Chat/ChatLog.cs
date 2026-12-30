@@ -48,14 +48,6 @@ public class ChatLog
         return name;
     }
 
-    public static string ShortTitle(string text, int most = 28)
-    {
-        text = text.ReplaceLineEndings(" ").Trim();
-        if (text.Length <= most) return text;
-        var cut = text[..most].LastIndexOf(' ');
-        return text[..(cut > 10 ? cut : most)].TrimEnd('.', ',') + "…";
-    }
-
     private static IEnumerable<int> Numbers(string folder, string first)
     {
         var chats = Path.Combine(folder, ".studio", "chats");

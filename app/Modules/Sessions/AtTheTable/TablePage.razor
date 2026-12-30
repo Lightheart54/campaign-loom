@@ -185,7 +185,7 @@
             <button type="button" class="link" aria-pressed="@(Table.Logged(session!, e, NoteKind.Revealed) ? "true" : "false")" @onclick="() => Change(() => Table.Tap(campaign!, session!, e, NoteKind.Revealed))">Revealed</button></div>
     </MudPaper>;
 
-    private static string Chat_(Entry e) => $"“{ChatLog.ShortTitle(Links.Said(e.Text), 48)}”";
+    private static string Chat_(Entry e) => $"“{Links.ShortTitle(Links.Said(e.Text), 48)}”";
 
     private void Go(int by)
     {
@@ -236,7 +236,7 @@
     {
         // The line to say is what reached the players, if there was one.
         var said = System.Text.RegularExpressions.Regex.Match(answer, "Say: *[\"“](.+?)[\"”]").Groups[1].Value;
-        if (said.Length == 0) said = ChatLog.ShortTitle(answer.Replace("*", ""), 160);
+        if (said.Length == 0) said = Links.ShortTitle(answer.Replace("*", ""), 160);
         used = true;
         Change(() => Table.Note(session!, about is null ? said : $"{about}: {said}", NoteKind.Used));
     }

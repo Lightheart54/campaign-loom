@@ -72,7 +72,7 @@
     public async Task Start(Entry e)
     {
         var text = Links.Said(e.State is null ? Links.Remaining(e.Text) : e.Text).ReplaceLineEndings(" ");
-        Start(ChatLog.ShortTitle(text), e.Id);
+        Start(Links.ShortTitle(text), e.Id);
         StateHasChanged();
         // The GM may have hidden the chat.
         await Js.InvokeVoidAsync("studio.showChat");

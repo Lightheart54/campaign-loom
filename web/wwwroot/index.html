@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- An entry can hold HTML from someone else. Markup.cs already keeps it from loading anything, and this makes the browser refuse too. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com; frame-src 'none'; object-src 'none'; form-action 'self'; base-uri 'self'" />
+    <!-- The folder of the web site it is in. -->
+    <base href="/app/" />
+    <title>Campaign Loom</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#101516" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <link rel="stylesheet" href="_content/MudBlazor/MudBlazor.min.css" />
+    <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="web.css" />
+</head>
+<body>
+    <div id="newer" role="status" hidden>A new version is ready. <button type="button">Use it now</button></div>
+    <div id="app"><main class="page"><p>Opening Campaign Loom…</p></main></div>
+    <div id="blazor-error-ui" role="alert">Something went wrong and this page stopped working. <a href="">Reload the page</a></div>
+    <script src="device.js"></script>
+    <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+    <script src="_framework/blazor.webassembly.js"></script>
+</body>
+</html>

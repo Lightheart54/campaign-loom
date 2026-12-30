@@ -36,7 +36,7 @@
                     }
                     <MudPaper Elevation="0" Class="@($"card entry {Tints.Class(e, "tinted-card")}")" Style="@Tints.Style(e)" @key="e.Id">
                         <div class="entry-head"><h3><Named Page="e" Href="@e.Url(campaign)" /></h3><StateChip State="@e.State" Label="@(e.State is null ? "No status" : null)" /></div>
-                        <p class="gist">@(e.Text.Length == 0 ? "Nothing written here yet." : ChatLog.ShortTitle(Links.Said(e.Text).ReplaceLineEndings(" "), 180))</p>
+                        <p class="gist">@(e.Text.Length == 0 ? "Nothing written here yet." : Links.ShortTitle(Links.Said(e.Text).ReplaceLineEndings(" "), 180))</p>
                         <p class="quiet">@(NoPage(e) ? "" : "On ")@if (NoPage(e)) { <a href="@e.Url(campaign)">Put it on a page</a> } @foreach (var p in EntryPages.Of(campaign, e)) { <span class="on-page" @key="p.Key"><Named Page="p" Href="@Urls.EntryUrl(campaign, e, p)" /></span> }</p>
                     </MudPaper>
                 }

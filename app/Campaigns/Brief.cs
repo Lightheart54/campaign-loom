@@ -165,7 +165,7 @@ public static class Brief
             if (f.Session is not null) b.Append($", {f.Session}");
             b.Append($", {Knowledge.ForClaude(c, f)}");
             if (f.ForkOf is { } original && c.Entries.FirstOrDefault(e => e.Id == original && e.State != FactState.Retired) is { } other)
-                b.Append($", another version of \"{ChatLog.ShortTitle(Links.Said(other.Title ?? other.Text), 60)}\", and only one of the two can be true");
+                b.Append($", another version of \"{Links.ShortTitle(Links.Said(other.Title ?? other.Text), 60)}\", and only one of the two can be true");
             if (f.Shelved) b.Append(", on the shelf: prepared but not used yet");
             if (f.Review) b.Append(", needs review: something it was built on changed");
             b.Append(")\n");

@@ -144,7 +144,7 @@
         (busy, error, partial, draft) = (true, null, "", "");
         chat.Draft = text.Trim();
         var named = chat.Title == "New chat";
-        if (named) chat.Title = ChatLog.ShortTitle(text);
+        if (named) chat.Title = Links.ShortTitle(text);
         chat.Save(Campaign.Folder, Conversation);
         if (named) await OnNamed.InvokeAsync();
         var before = chat.Messages.ToList();

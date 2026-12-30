@@ -22,7 +22,7 @@ public static class Connections
         }).Where(x => x.Out || x.In || x.ByHand || x.Shared).ToList();
     }
 
-    private static string Short(Entry e) => Chat.ChatLog.ShortTitle(Links.Said(e.State is null ? Links.Remaining(e.Text) : e.Text), 90);
+    private static string Short(Entry e) => Links.ShortTitle(Links.Said(e.State is null ? Links.Remaining(e.Text) : e.Text), 90);
 
     private static string Where(LinkRef r, bool other, DateTime now)
     {

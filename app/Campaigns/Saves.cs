@@ -568,7 +568,7 @@ public sealed partial class Saves(CampaignStore store, Func<IElsewhere?>? elsewh
             {
                 var (yaml, body) = CampaignStore.Split(Encoding.UTF8.GetString(bytes));
                 if (yaml.Split('\n').FirstOrDefault(l => l.StartsWith("title:")) is { } t) return t[6..].Trim().Trim('"', '\'');
-                if (path.StartsWith("entries/") && !string.IsNullOrWhiteSpace(body)) return Chat.ChatLog.ShortTitle(Links.Said(body).Trim(), 80);
+                if (path.StartsWith("entries/") && !string.IsNullOrWhiteSpace(body)) return Links.ShortTitle(Links.Said(body).Trim(), 80);
             }
             catch (InvalidDataException) { }
         return path;

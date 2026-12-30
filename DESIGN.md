@@ -573,6 +573,7 @@ Asked for by the GM on 2026-12-27: campaignloom.net is where a GM who isn't a de
 - It loads nothing from other sites, and has no scripts, cookies or visitor counting. The fonts are in `site/fonts`.
 - **`trial/` is a temporary test**, and not part of the app or the landing page. It checks what phones can do at a table with no internet, before the app is built around that. Nothing links to it.
   It has scripts and keeps a copy of itself on the device, but loads nothing from other sites and sends nothing. `trial/table.cs` in the repository is the laptop's side of it. Remove both once the results are in.
+- The web app is in its folder `app/`: see "The web app".
 - `.github/workflows/site.yml` publishes it, and stops if the download link doesn't work. So a version on the page is always one that a GM can get.
   It fills in the newest release, so the version in `site/index.html` itself can be older.
 
@@ -1139,6 +1140,28 @@ Hosting and sign-in are not being built now. Aspire describes and deploys the ap
 | One copy of the app reads and writes the files | Either stay at one copy, or add locking |
 
 To keep that possible, file access stays inside the campaign store, and starting Claude stays inside the runner.
+
+## The web app
+
+Asked for by the GM on 2026-12-29: Campaign Loom in a browser, on any device and without internet, because a table can be in the middle of nowhere. The code is in `web/`, and it is at campaignloom.net/app/.
+It is built in small steps. **The first one only reads**, and only the example campaign, to see how much of the app works in a browser.
+
+- **It is Blazor WebAssembly**, so the same C# runs on the device. There is no server of ours. The service worker keeps the app itself on the device, which is about 4.5 MB to download.
+- **What both apps need is the same file**, linked in `web/CampaignLoom.Web.csproj`: nearly all of `app/Campaigns/`, the theme, `app.css` and the parts that draw names and text. Don't copy one of them.
+  Saving with Git, the AI and anything else that starts a program can't be shared.
+- **It reads GitHub directly, without Git** (`Download.cs`): the newest commit, its list of files, and then each file. Every file is checked against the name Git gives it. Later it only gets the files that changed.
+- **The browser's database keeps the campaigns** (`device.js`). An update replaces the old copy in one step, so an interrupted one changes nothing. To read a campaign, its files are put in a folder in memory, and
+  `CampaignStore` reads that as on a PC (`Shelf.cs`).
+- **Its addresses start with `/app`**, which is `Address.Root`. Use `Urls` for links, so they work in both apps. An address inside a campaign only opens on a device that has the app already.
+- A new version downloads by itself, but a page that is open goes on with the old one until the GM chooses the new one or closes the app.
+- The browser may refuse to keep things, as in a private window. On an iPhone the icon on the home screen has its own storage, apart from Safari.
+- **To run it:** `dotnet run --project web -- --pathbase=/app`, and open localhost:5212/app/. Working without internet only works once it is published.
+
+- **A big campaign is slow to open on a slow phone.** Measured on 2026-12-29 with a made-up campaign of 668 files and a processor slowed down 4 times: 10 seconds to open it and 2.4 seconds for a page with many links.
+  The example, with 74 files, takes under a second at full speed. Keep what was read, and work out the links once, before real campaigns go on phones.
+- GitHub's sign-in can't be finished by a web page alone, because GitHub doesn't answer a page of another site there. A private campaign needs a small service of ours for the sign-in, or a key that the GM makes at GitHub and pastes.
+
+Still to come: writing, sending changes to GitHub, the GM's own private campaigns, the pages for players and syncing at the table.
 
 ## Trying things out
 
