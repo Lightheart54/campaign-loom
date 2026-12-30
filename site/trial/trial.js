@@ -44,7 +44,7 @@ async function online() {
   finally { clearTimeout(timer); }
 }
 async function start() {
-  note('Version of this page', 2);
+  note('Version of this page', 3);
   await network();
   const before = log.first;
   if (!before) note('first', new Date().toISOString());
@@ -151,15 +151,32 @@ $('scan-key').onclick = async () => {
 
 // 3. A direct link. There is no server to introduce the two devices, so each shows the other what it needs in a code.
 const kind = c => c.endsWith('.local') ? 'hidden name' : c.includes(':') ? 'IPv6 address' : 'plain address';
+// A phone that is the hotspot may offer only its mobile address, which nobody on the hotspot can reach. Comparing the two sides shows that.
+// Only the kind of network is noted, never the address.
+const plain = ways => ways.map(w => w[0]).filter(a => /^\d+\.\d+\.\d+\.\d+$/.test(a));
+const net = a => a.split('.').slice(0, 3).join('.');
+const sort = a => a.startsWith('192.168.') ? '192.168 (usual for Wi-Fi)' : a.startsWith('172.20.10.') ? '172.20.10 (iPhone hotspot)' : /^10\./.test(a) ? '10 (Wi-Fi or mobile)'
+  : /^172\.(1[6-9]|2\d|3[01])\./.test(a) ? '172.16 (Wi-Fi or a program on a computer)' : 'another kind (usually mobile)';
+let mine = [], theirWays = [], unreachable = false;
+function compare(ways) {
+  const theirs = plain(ways);
+  unreachable = mine.length > 0 && theirs.length > 0 && !theirs.some(t => mine.some(m => net(m) === net(t)));
+  note('Networks the other device gave', theirs.map(sort).join(', ') || 'hidden');
+  note('Both gave an address on the same network', !mine.length || !theirs.length ? "can't tell, one is hidden" : unreachable ? 'no' : 'yes');
+}
 function pack(sdp) {
   const one = r => sdp.match(r)?.[1] ?? '';
   const ways = [...sdp.matchAll(/^a=candidate:\S+ 1 udp (\d+) (\S+) (\d+) typ host/gim)].map(m => [m[2], +m[3], +m[1]])
     .filter(([a]) => !/^(fe80|::1|127\.)/i.test(a)).slice(0, 5);
   note('How this device gave its address', [...new Set(ways.map(w => kind(w[0])))].join(', ') || 'no address found');
+  mine = plain(ways);
+  note('Networks this device gave', mine.map(sort).join(', ') || 'hidden');
   return JSON.stringify([one(/^a=ice-ufrag:(.+?)\r?$/m), one(/^a=ice-pwd:(.+?)\r?$/m), one(/^a=fingerprint:sha-256 (.+?)\r?$/im).replaceAll(':', ''), one(/^a=mid:(.+?)\r?$/m), ways]);
 }
 function unpack(text, setup) {
   const [user, pass, print, mid, ways] = JSON.parse(text);
+  theirWays = ways;
+  if (setup === 'active') compare(ways);
   return ['v=0', 'o=- 1 2 IN IP4 127.0.0.1', 's=-', 't=0 0', `a=group:BUNDLE ${mid}`, 'm=application 9 UDP/DTLS/SCTP webrtc-datachannel', 'c=IN IP4 0.0.0.0',
     `a=ice-ufrag:${user}`, `a=ice-pwd:${pass}`, `a=fingerprint:sha-256 ${print.match(/../g).join(':')}`, `a=setup:${setup}`, `a=mid:${mid}`, 'a=sctp-port:5000', 'a=max-message-size:262144',
     ...ways.map(([address, port, first], i) => `a=candidate:${i + 1} 1 udp ${first} ${address} ${port} typ host`), ''].join('\r\n');
@@ -212,7 +229,8 @@ const waiting = l => {
     note('Last state of a direct link', l.pc.connectionState);
     if (l.pc.connectionState === 'failed' && !l.began) {
       count('Direct links that failed');
-      say('link', "The two devices didn't find each other. Check the permissions above on both, and that both are on the hotspot. Then try again.", 'bad');
+      say('link', unreachable ? "The two devices gave addresses on different networks, so they can't reach each other. This can happen when the GM's phone is the hotspot. Turn off mobile data on it, or use a different phone as the hotspot, and try again."
+        : "The two devices didn't find each other. Check the permissions above on both, and that both are on the hotspot. Then try again.", 'bad');
       help(true);
     }
   };
@@ -285,7 +303,9 @@ $('join').onclick = () => tryLink(async () => {
   await l.pc.setRemoteDescription({ type: 'offer', sdp: unpack(offer, 'actpass') });
   await l.pc.setLocalDescription(await l.pc.createAnswer());
   await gathered(l.pc);
-  step('Now the GM scans this code. Keep it on the screen until it says "Linked".', `LOOMPLAYER:${pack(l.pc.localDescription.sdp)}`);
+  const answer = pack(l.pc.localDescription.sdp);
+  compare(theirWays);
+  step('Now the GM scans this code. Keep it on the screen until it says "Linked".', `LOOMPLAYER:${answer}`);
 });
 $('send').onclick = () => {
   const text = `Hello at ${new Date().toLocaleTimeString()}`, to = links.filter(l => l.line.readyState === 'open');
