@@ -14,6 +14,51 @@ function note(key, value) {
 }
 const count = key => note(key, (Number(log[key]) || 0) + 1);
 
+// What the browser and the phone allow on the local network. The page can ask about its own permission. Android's permission for the whole
+// browser can't be seen from here, so the page explains it on every phone that has it. The usual browser name hides the real version.
+let android = 0, allowed = 'not said';
+async function network() {
+  const real = await navigator.userAgentData?.getHighEntropyValues?.(['platformVersion', 'fullVersionList']).catch(() => null);
+  if (real?.platformVersion) note('System', `${real.platform} ${real.platformVersion}`);
+  if (real?.platform === 'Android') android = parseInt(real.platformVersion) || 0;
+  for (const name of ['local-network', 'local-network-access']) try {
+    const p = await navigator.permissions.query({ name });
+    const tell = () => { note('This page may reach nearby devices', allowed = p.state === 'prompt' ? 'not asked yet' : p.state); help(); };
+    p.onchange = tell;
+    tell();
+    return;
+  } catch { }
+  note('This page may reach nearby devices', 'the browser doesn\'t say');
+  help();
+}
+function help(failed = false) {
+  $('blocked').hidden = allowed !== 'denied';
+  $('nearby').hidden = !(android >= 17 || failed && /Android/.test(navigator.userAgent));
+}
+
+// Reaching for a local address makes the browser ask, and since Android 17 the browser then asks the phone too. Nothing has to answer at that address.
+// A phone that blocks it gives up at once, while an address that nobody has takes seconds.
+$('ask').onclick = async () => {
+  $('ask').disabled = true;
+  say('asked', 'Checking. If you are asked about nearby devices or your local network, choose Allow.');
+  const reach = async most => {
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), most), began = Date.now();
+    let end = 'something answered';
+    try { await fetch('http://192.168.255.254:5299/', { mode: 'no-cors', cache: 'no-store', targetAddressSpace: 'local', signal: stop.signal }); }
+    catch (e) { end = e.name === 'AbortError' ? 'no answer' : 'refused or no answer'; }
+    clearTimeout(timer);
+    return [end, ((Date.now() - began) / 1000).toFixed(1)];
+  };
+  // The first one waits for whoever answers the questions, so only the second one is timed.
+  await reach(45000);
+  const [end, took] = await reach(6000);
+  note('Nearby devices check', `${end} after ${took} seconds`);
+  if (allowed === 'denied') say('asked', 'This page was not allowed to reach nearby devices. See the steps above.', 'bad');
+  else if (end !== 'something answered' && took < 1) say('asked', "It was refused at once. Either this device isn't on Wi-Fi or a hotspot, or something on it blocks nearby devices, such as a VPN, an ad blocker or the setting above.", 'bad');
+  else say('asked', 'Nothing blocked it straight away. Go on with parts 3 and 4.', 'good');
+  $('ask').disabled = false;
+};
+
 // 1. Opening with no internet
 async function online() {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 6000);
@@ -22,6 +67,8 @@ async function online() {
   finally { clearTimeout(timer); }
 }
 async function start() {
+  note('Version of this page', 5);
+  await network();
   const before = log.first;
   if (!before) note('first', new Date().toISOString());
   note('Kept from an earlier visit', before ? `yes, ${Math.floor((Date.now() - Date.parse(before)) / 864e5)} days old` : 'first visit');
@@ -127,15 +174,32 @@ $('scan-key').onclick = async () => {
 
 // 3. A direct link. There is no server to introduce the two devices, so each shows the other what it needs in a code.
 const kind = c => c.endsWith('.local') ? 'hidden name' : c.includes(':') ? 'IPv6 address' : 'plain address';
+// A phone that is the hotspot may offer only its mobile address, which nobody on the hotspot can reach. Comparing the two sides shows that.
+// Only the kind of network is noted, never the address.
+const plain = ways => ways.map(w => w[0]).filter(a => /^\d+\.\d+\.\d+\.\d+$/.test(a));
+const net = a => a.split('.').slice(0, 3).join('.');
+const sort = a => a.startsWith('192.168.') ? '192.168 (usual for Wi-Fi)' : a.startsWith('172.20.10.') ? '172.20.10 (iPhone hotspot)' : /^10\./.test(a) ? '10 (Wi-Fi or mobile)'
+  : /^172\.(1[6-9]|2\d|3[01])\./.test(a) ? '172.16 (Wi-Fi or a program on a computer)' : 'another kind (usually mobile)';
+let mine = [], theirWays = [], unreachable = false;
+function compare(ways) {
+  const theirs = plain(ways);
+  unreachable = mine.length > 0 && theirs.length > 0 && !theirs.some(t => mine.some(m => net(m) === net(t)));
+  note('Networks the other device gave', theirs.map(sort).join(', ') || 'hidden');
+  note('Both gave an address on the same network', !mine.length || !theirs.length ? "can't tell, one is hidden" : unreachable ? 'no' : 'yes');
+}
 function pack(sdp) {
   const one = r => sdp.match(r)?.[1] ?? '';
   const ways = [...sdp.matchAll(/^a=candidate:\S+ 1 udp (\d+) (\S+) (\d+) typ host/gim)].map(m => [m[2], +m[3], +m[1]])
     .filter(([a]) => !/^(fe80|::1|127\.)/i.test(a)).slice(0, 5);
   note('How this device gave its address', [...new Set(ways.map(w => kind(w[0])))].join(', ') || 'no address found');
+  mine = plain(ways);
+  note('Networks this device gave', mine.map(sort).join(', ') || 'hidden');
   return JSON.stringify([one(/^a=ice-ufrag:(.+?)\r?$/m), one(/^a=ice-pwd:(.+?)\r?$/m), one(/^a=fingerprint:sha-256 (.+?)\r?$/im).replaceAll(':', ''), one(/^a=mid:(.+?)\r?$/m), ways]);
 }
 function unpack(text, setup) {
   const [user, pass, print, mid, ways] = JSON.parse(text);
+  theirWays = ways;
+  if (setup === 'active') compare(ways);
   return ['v=0', 'o=- 1 2 IN IP4 127.0.0.1', 's=-', 't=0 0', `a=group:BUNDLE ${mid}`, 'm=application 9 UDP/DTLS/SCTP webrtc-datachannel', 'c=IN IP4 0.0.0.0',
     `a=ice-ufrag:${user}`, `a=ice-pwd:${pass}`, `a=fingerprint:sha-256 ${print.match(/../g).join(':')}`, `a=setup:${setup}`, `a=mid:${mid}`, 'a=sctp-port:5000', 'a=max-message-size:262144',
     ...ways.map(([address, port, first], i) => `a=candidate:${i + 1} 1 udp ${first} ${address} ${port} typ host`), ''].join('\r\n');
@@ -174,11 +238,23 @@ function link(who) {
   return l;
 }
 const waiting = l => {
+  // Tells a device that nothing leaves from one that gets no answer.
+  const look = setInterval(async () => {
+    if (l.began || l.pc.connectionState === 'closed') return clearInterval(look);
+    let sent = 0, answers = 0, heard = 0;
+    (await l.pc.getStats()).forEach(s => {
+      if (s.type === 'candidate-pair') [sent, answers, heard] = [sent + (s.requestsSent || 0), answers + (s.responsesReceived || 0), heard + (s.requestsReceived || 0)];
+    });
+    if (l.pc.remoteDescription) note('While linking', `${sent} tries sent, ${answers} answered, ${heard} heard from the other device`);
+    if (l.pc.connectionState === 'failed') clearInterval(look);
+  }, 1000);
   l.pc.onconnectionstatechange = () => {
     note('Last state of a direct link', l.pc.connectionState);
     if (l.pc.connectionState === 'failed' && !l.began) {
       count('Direct links that failed');
-      say('link', "The two devices didn't find each other. Check that both are on the hotspot, then try again.", 'bad');
+      say('link', unreachable ? "The two devices gave addresses on different networks, so they can't reach each other. This can happen when the GM's phone is the hotspot. Turn off mobile data on it, or use a different phone as the hotspot, and try again."
+        : "The two devices didn't find each other. Check that any VPN is off on both, that both allow nearby devices, and that both are on the hotspot. Then try again.", 'bad');
+      help(true);
     }
   };
 };
@@ -250,7 +326,9 @@ $('join').onclick = () => tryLink(async () => {
   await l.pc.setRemoteDescription({ type: 'offer', sdp: unpack(offer, 'actpass') });
   await l.pc.setLocalDescription(await l.pc.createAnswer());
   await gathered(l.pc);
-  step('Now the GM scans this code. Keep it on the screen until it says "Linked".', `LOOMPLAYER:${pack(l.pc.localDescription.sdp)}`);
+  const answer = pack(l.pc.localDescription.sdp);
+  compare(theirWays);
+  step('Now the GM scans this code. Keep it on the screen until it says "Linked".', `LOOMPLAYER:${answer}`);
 });
 $('send').onclick = () => {
   const text = `Hello at ${new Date().toLocaleTimeString()}`, to = links.filter(l => l.line.readyState === 'open');
