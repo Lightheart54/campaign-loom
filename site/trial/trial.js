@@ -54,7 +54,7 @@ $('ask').onclick = async () => {
   const [end, took] = await reach(6000);
   note('Nearby devices check', `${end} after ${took} seconds`);
   if (allowed === 'denied') say('asked', 'This page was not allowed to reach nearby devices. See the steps above.', 'bad');
-  else if (end !== 'something answered' && took < 1) say('asked', "It was refused at once. Either this device isn't on Wi-Fi or a hotspot, or something on it blocks nearby devices, such as the setting above, a VPN or an ad blocker.", 'bad');
+  else if (end !== 'something answered' && took < 1) say('asked', "It was refused at once. Either this device isn't on Wi-Fi or a hotspot, or something on it blocks nearby devices, such as a VPN, an ad blocker or the setting above.", 'bad');
   else say('asked', 'Nothing blocked it straight away. Go on with parts 3 and 4.', 'good');
   $('ask').disabled = false;
 };
@@ -67,7 +67,7 @@ async function online() {
   finally { clearTimeout(timer); }
 }
 async function start() {
-  note('Version of this page', 4);
+  note('Version of this page', 5);
   await network();
   const before = log.first;
   if (!before) note('first', new Date().toISOString());
@@ -253,7 +253,7 @@ const waiting = l => {
     if (l.pc.connectionState === 'failed' && !l.began) {
       count('Direct links that failed');
       say('link', unreachable ? "The two devices gave addresses on different networks, so they can't reach each other. This can happen when the GM's phone is the hotspot. Turn off mobile data on it, or use a different phone as the hotspot, and try again."
-        : "The two devices didn't find each other. Check the permissions above on both, and that both are on the hotspot. Then try again.", 'bad');
+        : "The two devices didn't find each other. Check that any VPN is off on both, that both allow nearby devices, and that both are on the hotspot. Then try again.", 'bad');
       help(true);
     }
   };

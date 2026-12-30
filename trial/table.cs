@@ -90,7 +90,7 @@ partial class Program
 {
     const string Laptop = """
         <h1>Reach this laptop</h1><p>Join the same hotspot with the phones, then scan a code with a phone's camera.</p>
-        <p id="state" role="status"></p><p id="firewall"></p><div id="codes"></div><p>Joined another network since? Reload this page.</p>
+        <p id="state" role="status"></p><p id="firewall"></p><div id="codes"></div><p>If a phone says the connection was aborted, turn off its VPN, also one that is part of the phone plan.</p><p>Joined another network since? Reload this page.</p>
         <script src="/qrcode.js"></script><script>
         const show = async () => { try { const s = await (await fetch('/state')).json();
           state.textContent = `Phones here now: ${s.now}. Phones since the start: ${s.all}. Taps: ${s.taps}.`; } catch { state.textContent = 'The program has stopped.'; } };

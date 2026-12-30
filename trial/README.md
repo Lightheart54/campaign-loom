@@ -2,9 +2,11 @@
 
 Checks what phones can do at a table with no internet. The page is `site/trial/`, at campaignloom.net/trial once it is on `main`. `table.cs` is the laptop's side.
 
-## First, on every Android phone
+## First, on every phone
 
-Android 17 and later keep a browser away from nearby devices until the phone's owner allows it, which blocks both the direct link and the laptop. In the phone's Settings, open Apps, Chrome, Permissions, Nearby devices, and choose Allow. Chrome can also ask for this page itself: choose Allow there too.
+Turn off any VPN, also one that is part of the phone plan. In the first real try, Google Fi's VPN kept an Android phone from reaching a laptop on the same Wi-Fi, with "connection aborted". Ad blocker and security apps can do the same.
+
+Android 17 and later can also keep a browser away from nearby devices until the phone's owner allows it. In the phone's Settings, open Apps, Chrome, Permissions, Nearby devices, and choose Allow. Chrome can also ask for this page itself: choose Allow there too.
 The page can see only the second one, so it shows how to do the first on every phone with Android 17 or later.
 
 ## On your own
