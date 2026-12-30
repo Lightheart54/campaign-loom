@@ -27,7 +27,7 @@ It is made for macOS 14 and later.
 
 - **To stop it**, choose **Quit Campaign Loom** on the first page. Closing the tab leaves it running.
 - **To look around first**, choose **Try the example** on the first page.
-- **Claude is optional.** It needs a paid Claude plan or API credit.
+- **AI is optional.** Claude needs a paid Claude plan or API credit.
 - **Your campaigns** are in the **Campaign Loom** folder in your user folder, unless you chose another one. Removing the app leaves them there.
 - **To keep a backup**, open the campaign's Sync page from the top bar and choose **Save a copy**, or connect GitHub.
 - **New versions** are announced on the app's first page. You decide when to install them.

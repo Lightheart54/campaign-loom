@@ -1,6 +1,6 @@
 # Campaign Loom
 
-A local web app for running a tabletop campaign. It keeps track of your story threads, and of which facts your players have actually seen. It helps you prepare a session, run it at the table and debrief afterwards. Claude can help at each step, but only you decide what becomes canon.
+A local web app for running a tabletop campaign. It keeps track of your story threads, and of which facts your players have actually seen. It helps you prepare a session, run it at the table and debrief afterwards. An AI can help at each step if you want one, but only you decide what becomes canon.
 
 It runs on your own Windows PC or Mac. Each campaign is a folder of plain text files with its own Git repository. Connect your GitHub account, and the app can keep a private copy of each campaign there too. How it works, and why, is in [DESIGN.md](DESIGN.md).
 
@@ -47,7 +47,19 @@ Choose **Turn features on or off** on the first page. The choice is for every ca
 - **GitHub:** see [Connect GitHub](#connect-github). Without it, everything is still saved on your computer, with its history.
 - **Sessions:** planning a session, running it at the table and the debrief.
 
-Claude is one of the **Features**, with its settings there. If Claude Code isn't on your PC yet, the first page has **Set up Claude**. The app works without it.
+- **Claude, Local AI and OpenRouter:** see [Choose an AI, or none](#choose-an-ai-or-none).
+
+## Choose an AI, or none
+
+The app works without AI. If you want one, turn on any of these under **Turn features on or off**, and open its settings there:
+
+- **Claude** uses your own Claude account through Anthropic's Claude Code. It is on from the start, but does nothing until you choose **Set up Claude** on the first page. It needs a paid Claude plan or an Anthropic Console account.
+- **Local AI** uses the models you have in [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai) on the same computer. Nothing you ask leaves it. In LM Studio, its server has to be on.
+- **OpenRouter** uses models from many companies through your own [OpenRouter](https://openrouter.ai) account, which you pay for what you use. What you ask goes to OpenRouter and the company that runs the model.
+
+Local AI and OpenRouter are still being tried out, so they are off until you turn them on.
+
+You can set up several. To choose the model, use the line that ends in **answers** above your question in a chat, a brainstorm or at the table. The choice is for the whole app. If that model can't answer, the app says why, and your question isn't sent to another one.
 
 ## Run it from the source code
 
