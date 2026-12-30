@@ -18,11 +18,11 @@ public sealed class GitHubModule : Module
 
     public override void Register(IServiceCollection services, Installed app)
     {
-        services.AddSingleton(s => new GitHubAccount(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, s.GetRequiredService<IDataProtectionProvider>(),
-            app.Throwaway ? null : app.Config["GitHub:ClientId"], Path.Combine(app.Settings, "github-sign-in"), appName: app.Config["GitHub:AppName"],
+        services.AddSingleton(s => new GitHubAccount(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, new SignInFile(s.GetRequiredService<IDataProtectionProvider>(), Path.Combine(app.Settings, "github-sign-in"),
             // Where the sign-in was while the app was called Fractal Stories, and GM Studio before that.
             old: app.Throwaway ? null : [Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "FractalStories", "github-sign-in"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GmStudio", "github-sign-in")]));
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GmStudio", "github-sign-in")]),
+            app.Throwaway ? null : app.Config["GitHub:ClientId"], appName: app.Config["GitHub:AppName"]));
         services.AddSingleton<Sync>();
         services.AddSingleton<IElsewhere>(s => s.GetRequiredService<Sync>());
         services.AddSingleton<Imports>();

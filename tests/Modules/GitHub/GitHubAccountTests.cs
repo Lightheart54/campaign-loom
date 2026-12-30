@@ -46,7 +46,7 @@ public sealed class GitHubAccountTests : IDisposable
     private readonly FakeClock clock = new();
     private readonly IDataProtectionProvider keys = new EphemeralDataProtectionProvider();
     private string Place => Path.Combine(root, "kept", "github");
-    private GitHubAccount Account(string? id = "public-id") => new(new HttpClient(github), keys, id, Place, clock);
+    private GitHubAccount Account(string? id = "public-id") => new(new HttpClient(github), new SignInFile(keys, Place), id, clock);
     public void Dispose()
     {
         foreach (var f in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal);
@@ -78,6 +78,28 @@ public sealed class GitHubAccountTests : IDisposable
     }
 
     [Fact]
+    public async Task Two_pages_of_the_web_app_can_renew_the_same_sign_in()
+    {
+        var first = await SignedIn();
+        var second = Account();
+        Assert.Equal(first.Login, second.Login);
+        clock.Time += TimeSpan.FromHours(9);
+        ReplyTokens(2);
+        Assert.Equal("token-2", (await first.Token()).Token);
+        // The second still has the old one, which GitHub no longer takes.
+        Reply("""{"error":"bad_refresh_token"}""");
+        Assert.Equal("token-2", (await second.Token()).Token);
+    }
+
+    [Fact]
+    public async Task The_web_app_asks_its_own_service_for_the_sign_in()
+    {
+        Reply("""{"error":"no"}""");
+        await new GitHubAccount(new HttpClient(github), new SignInFile(keys, Place), "public-id", clock, service: "https://sign-in.example").Begin();
+        Assert.Equal("https://sign-in.example/device/code", github.Asked.Single().Url);
+    }
+
+    [Fact]
     public async Task Signing_in_waits_for_the_code_as_slowly_as_github_asks()
     {
         var account = await SignedIn();
@@ -95,7 +117,7 @@ public sealed class GitHubAccountTests : IDisposable
         Assert.DoesNotContain("refresh-1", text);
         Assert.Equal(("token-1", null), await Account().Token());
         // Another PC has other keys.
-        Assert.Null(new GitHubAccount(new HttpClient(github), new EphemeralDataProtectionProvider(), "public-id", Place, clock).Login);
+        Assert.Null(new GitHubAccount(new HttpClient(github), new SignInFile(new EphemeralDataProtectionProvider(), Place), "public-id", clock).Login);
     }
 
     [Fact]
@@ -104,7 +126,7 @@ public sealed class GitHubAccountTests : IDisposable
         var before = Path.Combine(root, "FractalStories", "github-sign-in");
         Directory.CreateDirectory(Path.GetDirectoryName(before)!);
         File.WriteAllText(before, "of another app");
-        var account = new GitHubAccount(new HttpClient(github), keys, "public-id", Place, clock, old: [before, Path.Combine(root, "never", "there")]);
+        var account = new GitHubAccount(new HttpClient(github), new SignInFile(keys, Place, old: [before, Path.Combine(root, "never", "there")]), "public-id", clock);
         Assert.Null(account.Login);
         Assert.True(File.Exists(before));
         await SignIn(account);

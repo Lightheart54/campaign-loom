@@ -1,12 +1,10 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using CampaignLoom.Campaigns;
-using Microsoft.AspNetCore.DataProtection;
 
 namespace CampaignLoom.Modules.GitHub;
 
@@ -24,17 +22,14 @@ public sealed record OnlineCampaigns(List<OnlineCampaign> Found, int Others = 0,
 
 /// <summary>
 /// The GM's GitHub sign-in, through Campaign Loom's GitHub App. The GM enters a code on GitHub, which needs no secret in this
-/// app. The sign-in is kept encrypted in one file outside the library. It is sent to GitHub and nowhere else, and is never
-/// logged or put in an error. Old holds the sign-ins of GitHub Apps this app no longer uses. They can't be renewed, so they
-/// are only removed, once the GM has connected again.
+/// app. The sign-in is sent to GitHub and nowhere else, and is never logged or put in an error. Service is where the sign-in is asked
+/// for. A web page can't ask GitHub itself, so the web app has a service in between: see signin/worker.js.
 /// </summary>
-public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider protection, string? clientId, string file, TimeProvider? time = null, string? appName = null, IReadOnlyList<string>? old = null)
+public sealed class GitHubAccount(HttpClient http, ISignInPlace place, string? clientId, TimeProvider? time = null, string? appName = null, string service = "https://github.com/login")
 {
     private sealed record Saved(string Token, DateTimeOffset Expires, string Refresh, DateTimeOffset RefreshExpires, string Login, long Id);
     private sealed class SignInException(string message) : Exception(message);
 
-    // Changing this would make every saved sign-in unreadable.
-    private readonly IDataProtector protector = protection.CreateProtector("CampaignLoom.GitHub.SignIn");
     private readonly TimeProvider clock = time ?? TimeProvider.System;
     private readonly SemaphoreSlim gate = new(1, 1);
     private Saved? saved;
@@ -65,7 +60,7 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
         if (!Available) return (null, "This copy of Campaign Loom isn't set up to connect to GitHub.");
         try
         {
-            var r = await Ask("https://github.com/login/device/code", new() { ["client_id"] = clientId! }, cancel);
+            var r = await Ask(service + "/device/code", new() { ["client_id"] = clientId! }, cancel);
             if ((string?)r["error"] is { } error) return (null, $"GitHub didn't start the sign-in ({error}).");
             return (new((string)r["user_code"]!, "https://github.com/login/device", Now.AddSeconds((int)r["expires_in"]!).LocalDateTime,
                 (string)r["device_code"]!, (int?)r["interval"] ?? 5), null);
@@ -83,7 +78,7 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
             JsonNode r;
             try
             {
-                r = await Ask("https://github.com/login/oauth/access_token", new()
+                r = await Ask(service + "/oauth/access_token", new()
                 {
                     ["client_id"] = clientId!, ["device_code"] = code.Device, ["grant_type"] = "urn:ietf:params:oauth:grant-type:device_code",
                 }, cancel);
@@ -108,7 +103,7 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
                 try
                 {
                     Keep(fresh with { Login = (string)user["login"]!, Id = (long)user["id"]! });
-                    RemoveOld();
+                    place.Tidy();
                 }
                 finally { gate.Release(); }
             }
@@ -138,13 +133,15 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
             if (Current is not { } s) return (null, "Connect GitHub first.");
             if (s.Expires - Now > TimeSpan.FromMinutes(5)) return (s.Token, null);
             if (s.RefreshExpires <= Now) { Forget(); ended = true; return (null, Again); }
-            var r = await Ask("https://github.com/login/oauth/access_token", new()
+            var r = await Ask(service + "/oauth/access_token", new()
             {
                 ["client_id"] = clientId!, ["grant_type"] = "refresh_token", ["refresh_token"] = s.Refresh,
             }, cancel);
             if ((string?)r["error"] is { } error)
             {
                 if (error != "bad_refresh_token") return (null, $"GitHub didn't renew the sign-in ({error}). Try again.");
+                // Another page of the web app can have renewed it a moment ago.
+                if (Stored() is { } newer && newer.Refresh != s.Refresh && newer.Expires > Now) { saved = newer; return (newer.Token, null); }
                 Forget();
                 ended = true;
                 return (null, Again);
@@ -223,8 +220,8 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
         try
         {
             var all = new List<JsonNode>();
-            foreach (var place in await Pages("user/installations", "installations", token, cancel))
-                if (place["suspended_at"] is null) all.AddRange(await Pages($"user/installations/{(long)place["id"]!}/repositories", "repositories", token, cancel));
+            foreach (var spot in await Pages("user/installations", "installations", token, cancel))
+                if (spot["suspended_at"] is null) all.AddRange(await Pages($"user/installations/{(long)spot["id"]!}/repositories", "repositories", token, cancel));
             using var few = new SemaphoreSlim(8);
             var found = await Task.WhenAll(all.DistinctBy(r => (string)r["full_name"]!).Select(async r =>
             {
@@ -298,7 +295,7 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
     {
         using var ask = new HttpRequestMessage(HttpMethod.Post, url) { Content = new FormUrlEncodedContent(fields) };
         ask.Headers.Accept.Add(new("application/json"));
-        ask.Headers.UserAgent.Add(new ProductInfoHeaderValue("Campaign-Loom", null));
+        if (!OperatingSystem.IsBrowser()) ask.Headers.UserAgent.Add(new ProductInfoHeaderValue("Campaign-Loom", null));
         using var reply = await http.SendAsync(ask, cancel);
         // Some refusals come with an error status, and say why in the same way.
         if ((int)reply.StatusCode >= 500) throw new HttpRequestException("unavailable");
@@ -309,7 +306,7 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
     {
         using var ask = new HttpRequestMessage(method, $"https://api.github.com/{path}") { Content = body is null ? null : JsonContent.Create(body) };
         ask.Headers.Accept.Add(new("application/vnd.github+json"));
-        ask.Headers.UserAgent.Add(new ProductInfoHeaderValue("Campaign-Loom", null));
+        if (!OperatingSystem.IsBrowser()) ask.Headers.UserAgent.Add(new ProductInfoHeaderValue("Campaign-Loom", null));
         ask.Headers.Authorization = new("Bearer", token);
         return await http.SendAsync(ask, cancel);
     }
@@ -319,36 +316,28 @@ public sealed class GitHubAccount(HttpClient http, IDataProtectionProvider prote
         get
         {
             if (read) return saved;
-            try
-            {
-                if (File.Exists(file)) saved = JsonSerializer.Deserialize<Saved>(protector.Unprotect(File.ReadAllText(file)));
-            }
-            // Copied from another PC or damaged, so it can't be used. The GM connects again.
-            catch (Exception e) when (e is CryptographicException or JsonException or IOException or UnauthorizedAccessException) { }
+            saved = Stored();
             read = true;
             return saved;
         }
     }
 
+    private Saved? Stored()
+    {
+        try { return place.Read() is { } text ? JsonSerializer.Deserialize<Saved>(text) : null; }
+        // Damaged, so it can't be used. The GM connects again.
+        catch (JsonException) { return null; }
+    }
+
     private void Keep(Saved s)
     {
         (saved, read) = (s, true);
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        var temp = file + ".tmp";
-        File.WriteAllText(temp, protector.Protect(JsonSerializer.Serialize(s)));
-        File.Move(temp, file, overwrite: true);
-    }
-
-    private void RemoveOld()
-    {
-        foreach (var gone in old ?? [])
-            try { if (File.Exists(gone)) File.Delete(gone); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* The next sign-in tries again. */ }
+        place.Write(JsonSerializer.Serialize(s));
     }
 
     private void Forget()
     {
         (saved, read) = (null, true);
-        File.Delete(file);
+        place.Clear();
     }
 }

@@ -1,0 +1,10 @@
+// How Cloudflare runs worker.js. It puts every change on main online by itself.
+{
+  "name": "campaign-loom-sign-in",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Nothing about a sign-in is kept, not even in a log.
+  "observability": { "enabled": false }
+}

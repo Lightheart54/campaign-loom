@@ -1,6 +1,8 @@
 @page "/"
 @inject Shelf Shelf
 @inject IJSRuntime Js
+@inject GitHubAccount Account
+@implements IDisposable
 <PageTitle>Campaign Loom</PageTitle>
 <main class="page">
     <header class="masthead"><img src="icon.svg" alt="" width="72" height="72" /><div><h1>Campaign Loom</h1><p>In your browser, on any device</p></div></header>
@@ -24,6 +26,29 @@
             <div class="choices"><MudButton Variant="Variant.Filled" Color="Color.Primary" DropShadow="false" Disabled="@busy" OnClick="() => Get(Shelf.Example)">Get the example</MudButton></div>
         }
     }
+    @if (Account.Available)
+    {
+        <div class="plain">
+            <h2>Your campaigns on GitHub</h2>
+            @if (Account.Login is null) { <p>Connect GitHub to get the campaigns that your PC keeps there.</p> }
+            <ConnectGitHub />
+            @if (Account.Login is not null)
+            {
+                @if (online is null) { <MainBtn Disabled="looking" OnClick="Look">@(looking ? "Looking…" : "Show my campaigns")</MainBtn> }
+                else
+                {
+                    @if (online.Problem is not null) { <Problem>@online.Problem</Problem> }
+                    @foreach (var c in online.Found.Where(o => kept?.All(k => k.Repo != o.Repository) == true))
+                    {
+                        <div class="campaign online" @key="c.Repository"><span><strong>@c.Name</strong> <span class="quiet">@c.Repository</span></span><Btn Disabled="@busy" OnClick="() => Get(c.Repository)">Get it</Btn></div>
+                    }
+                    @if (online.Problem is null && online.Found.All(o => kept?.Any(k => k.Repo == o.Repository) == true)) { <p>@(online.Found.Count == 0 ? "No campaigns were found." : "All of them are on this device.")</p> }
+                    <p class="quiet">Is one missing? <a href="@Account.InstallPage" target="_blank" rel="noopener">Choose which repositories Campaign Loom may use</a>, then <button type="button" class="link" disabled="@looking" @onclick="Look">look again</button>.</p>
+                }
+                <p class="quiet">Campaigns stay on this device after you disconnect. On a device that isn't yours, remove them too.</p>
+            }
+        </div>
+    }
     <div class="plain">
         <h2>Without internet</h2>
         <p>@(ready ? "This app is on your device. It opens without internet." : "This app is still being put on your device. Stay online for a moment.")</p>
@@ -35,6 +60,19 @@
     private List<Kept>? kept;
     private bool busy, ready;
     private string? problem, said;
+    private OnlineCampaigns? online;
+    private bool looking;
+
+    protected override void OnInitialized() => Account.Changed += Refresh;
+    private void Refresh() => _ = InvokeAsync(() => { online = null; StateHasChanged(); });
+    public void Dispose() => Account.Changed -= Refresh;
+
+    private async Task Look()
+    {
+        looking = true;
+        try { online = await Account.Campaigns(); }
+        finally { looking = false; }
+    }
 
     protected override async Task OnInitializedAsync()
     {

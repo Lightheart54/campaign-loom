@@ -1144,9 +1144,9 @@ To keep that possible, file access stays inside the campaign store, and starting
 ## The web app
 
 Asked for by the GM on 2026-12-29: Campaign Loom in a browser, on any device and without internet, because a table can be in the middle of nowhere. The code is in `web/`, and it is at campaignloom.net/app/.
-It is built in small steps. **The first one only reads**, and only the example campaign, to see how much of the app works in a browser.
+It is built in small steps. **So far it only reads.**
 
-- **It is Blazor WebAssembly**, so the same C# runs on the device. There is no server of ours. The service worker keeps the app itself on the device, which is about 4.5 MB to download.
+- **It is Blazor WebAssembly**, so the same C# runs on the device. There is no server of ours. The service worker keeps the app itself on the device, so it opens with no connection.
 - **What both apps need is the same file**, linked in `web/CampaignLoom.Web.csproj`: nearly all of `app/Campaigns/`, the theme, `app.css` and the parts that draw names and text. Don't copy one of them.
   Saving with Git, the AI and anything else that starts a program can't be shared.
 - **It reads GitHub directly, without Git** (`Download.cs`): the newest commit, its list of files, and then each file. Every file is checked against the name Git gives it. Later it only gets the files that changed.
@@ -1157,11 +1157,23 @@ It is built in small steps. **The first one only reads**, and only the example c
 - The browser may refuse to keep things, as in a private window. On an iPhone the icon on the home screen has its own storage, apart from Safari.
 - **To run it:** `dotnet run --project web -- --pathbase=/app`, and open localhost:5212/app/. Working without internet only works once it is published.
 
-- **A big campaign is slow to open on a slow phone.** Measured on 2026-12-29 with a made-up campaign of 668 files and a processor slowed down 4 times: 10 seconds to open it and 2.4 seconds for a page with many links.
-  The example, with 74 files, takes under a second at full speed. Keep what was read, and work out the links once, before real campaigns go on phones.
-- GitHub's sign-in can't be finished by a web page alone, because GitHub doesn't answer a page of another site there. A private campaign needs a small service of ours for the sign-in, or a key that the GM makes at GitHub and pastes.
+- **It is compiled ahead of time for the site**, in `site.yml` only, because that takes 4 minutes. Together with reading less, that brought a made-up campaign of 668 files from 10 seconds to 2.4, on a
+  processor slowed down 4 times. Its first page then takes 1 second, and the links are known after that. The price is a first download of 12 MB instead of 4.5.
+  Delete `web/obj` when changing between the two kinds of build, or the app stops as it starts.
+- **A GM's own campaigns** come from the same GitHub App as on the PC, with the same code (`GitHubAccount.cs`). The sign-in is kept in the browser's storage, so `index.html` allows no script from anywhere else.
+  Without `GitHub:SignIn` in `web/wwwroot/appsettings.json`, nothing about connecting GitHub is shown. That address also has to be in the `connect-src` of `index.html`.
+- `Saved` isn't worked out while the app only reads. Writing needs it, and can work it out from `Seen` for the pages that change.
 
-Still to come: writing, sending changes to GitHub, the GM's own private campaigns, the pages for players and syncing at the table.
+### The sign-in service
+
+GitHub's sign-in doesn't answer a web page of another site. The GM decided on 2026-12-29 to run a small service for it, instead of having every GM make a key at GitHub. It is `signin/worker.js`, for Cloudflare's free plan.
+
+- It passes on three questions: a new code, whether the code was entered, and the renewal every eight hours. It refuses everything else, and other sites. Campaigns never go through it.
+- **It has no secret and keeps nothing**, also no log. The GM enters a code on GitHub, as on the PC. A sign-in without a code would need the GitHub App's secret in the service, and somebody to look after it.
+- While it is down, signing in and renewing don't work. Campaigns on the device still open.
+- Cloudflare takes it from this repository, folder `signin`, and updates it with each change on `main`. Test it with `node --test signin/worker.test.mjs`.
+
+Still to come: writing, sending changes to GitHub, the pages for players and syncing at the table.
 
 ## Trying things out
 

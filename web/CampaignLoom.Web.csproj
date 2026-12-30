@@ -7,6 +7,8 @@
     <RootNamespace>CampaignLoom.Web</RootNamespace>
     <!-- The campaign files are read by looking at the classes in Models.cs, so none of their parts may be left out as unused. -->
     <TrimmerRootAssembly>CampaignLoom.Web</TrimmerRootAssembly>
+    <!-- GitHub's answers are read as they are, without a class for each. -->
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
     <ServiceWorkerAssetsManifest>service-worker-assets.js</ServiceWorkerAssetsManifest>
   </PropertyGroup>
   <ItemGroup>
@@ -20,8 +22,8 @@
   <ItemGroup>
     <!-- What the PC app and this one share is the same file, so they can't come to read a campaign differently. What is left out needs Git, a server or an AI on the PC. -->
     <Compile Include="../app/Campaigns/*.cs" LinkBase="Campaigns" Exclude="../app/Campaigns/Brief.cs;../app/Campaigns/ChatContext.cs;../app/Campaigns/Copies.cs;../app/Campaigns/Images.cs;../app/Campaigns/MoveLibrary.cs;../app/Campaigns/NewCampaigns.cs;../app/Campaigns/Places.cs;../app/Campaigns/Saves.cs;../app/Campaigns/Saves.History.cs;../app/Campaigns/Throwaway.cs" />
-    <Compile Include="../app/Components/Shade.cs;../app/Components/Theme.cs;../app/Components/ThemeStore.cs;../app/Components/Urls.cs" LinkBase="Shared" />
-    <Content Include="../app/Components/Named.razor;../app/Components/Rich.razor;../app/Components/StateChip.razor;../app/Components/Problem.razor" LinkBase="Shared" />
+    <Compile Include="../app/Components/Shade.cs;../app/Components/Theme.cs;../app/Components/ThemeStore.cs;../app/Components/Urls.cs;../app/Components/Controls.cs;../app/Modules/GitHub/GitHubAccount.cs;../app/Modules/GitHub/ISignInPlace.cs" LinkBase="Shared" />
+    <Content Include="../app/Components/Named.razor;../app/Components/Rich.razor;../app/Components/StateChip.razor;../app/Components/Problem.razor;../app/Modules/GitHub/ConnectGitHub.razor" LinkBase="Shared" />
     <Content Include="../app/wwwroot/app.css" Link="wwwroot/app.css" />
     <Content Include="../app/wwwroot/icon.svg" Link="wwwroot/icon.svg" />
   </ItemGroup>

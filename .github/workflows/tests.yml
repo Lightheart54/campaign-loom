@@ -40,7 +40,7 @@ jobs:
       - run: dotnet test tests --logger "console;verbosity=normal" --blame-hang-timeout 3m --blame-hang-dump-type none
 
   web:
-    name: Build the web app
+    name: Web app and sign-in service
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -49,3 +49,4 @@ jobs:
           dotnet-version: 10.0.x
       # Publishing also leaves out unused code, which can fail where an ordinary build doesn't.
       - run: dotnet publish web -c Release
+      - run: node --test signin/worker.test.mjs
