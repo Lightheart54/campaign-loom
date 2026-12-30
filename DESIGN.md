@@ -776,6 +776,10 @@ Asked for by the GM on 2026-12-30: several AIs can be set up at once, each with 
 
 - **Every AI is a module, also Claude.** Each has an `IAi`, a switch under Features, and a settings page made with `AiSettings`: Connection, Models, What it sees. None is special. `FirstAi` is only there because what was saved without a name is from Claude.
 - **The GM chooses the model where they ask**, with `AiPicker`: in the chats, a brainstorm and at the table. Anything new that asks has it too. It has all models of Claude and of this PC, the GM's own ones from OpenRouter, and a search through all of them.
+- **It is one button in the message box**, with the model's name, where it runs and an arrow. The GM picked this from three mockups on 2026-12-30, because names in a line of text didn't look like something to press. In the list, each model is a row with **Use**, or a check mark.
+- **Several can answer at once** in a chat or a brainstorm. Each answer has its model's name and its own Stop, and stands beneath its question, also when a later one was ready first. The box is always free. A question that fails or is stopped goes back
+  to the box if that is empty, and otherwise stays with "Ask again" and "Remove". An AI can only go on from its own saved conversation if nothing else was asked meanwhile; otherwise it starts from the messages. At the table there is one question at a time.
+- **A chat message keeps the model and where it ran**, `Model` and `From`, in the chat's file. Older messages have none, and an older app ignores them.
 - **The choice is for the whole app**, in `ai.json` with the app's own settings, so every button says the same name. Each AI keeps its own model in its own file. A chat goes on with another AI from its messages.
 - **The one the GM chose stays the one**, also when it can't answer. It says why, and no other AI gets the GM's words instead. Only if its feature is turned off does the first other one that is ready take over.
 
@@ -810,8 +814,10 @@ Asked for by the GM on 2026-12-28, for version 0.3: a GM can use a model on thei
 - **In a chat, a local model is asked twice**: for the reply, and then for the block that belongs to it, held to the form. Asked for both at once, Gemma's replies often broke off in the middle, and
   ideas were often in the reply but not in the block. Without a form, the block itself was wrong in 1 to 5 of 14 answers. A screen that uses only the block asks only for that.
   A model that writes only the block in its reply gets a short sentence in its place, because an empty message would look like nothing happened.
+- **Two versions of a model never have the same name.** The size is always in it. If that isn't enough, how it was packed is added, such as Q4 or Q8, then the program, then the name the program uses. A name that was unique gets longer when another like it is added.
+- **A local model answers one question at a time**, and the next waits. Two at once would share the room for reading, or load a second model that doesn't fit on the graphics card.
 - The choice is in `local-ai.json` with the app's own settings, and the page is `/local-ai`.
-- **Screens and saved ideas say which AI it was**, by a short name such as Gemma 4. A new screen uses `ChosenAi.Name` for the one that answers now, and `Entry.Writer` or `Session.WriterOf` for what was written earlier.
+- **Screens and saved ideas say which AI it was**, by a short name such as Gemma 4 12B. A new screen uses `ChosenAi.Name` for the one that answers now, and `Entry.Writer` or `Session.WriterOf` for what was written earlier.
 - What another AI wrote has `source: claude`, like Claude's, and its name in `ai`. An older app reads any other source as the GM's own words, so it couldn't be there. In a session, `ai` is a list at the top
   of the file, by piece, thread or draft, because an older app can't read a new field deeper down. So the format number stays the same, and campaigns need no update.
 

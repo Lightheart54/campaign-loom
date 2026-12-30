@@ -3,8 +3,8 @@ using System.Text.Json.Nodes;
 
 namespace CampaignLoom.Modules.LocalAi;
 
-/// <summary>A model on this PC. Context is how much it can read and write at once, in tokens, if the server says. Loaded is false if it has to be loaded first. Cramped is true if it was loaded with less room than it should have.</summary>
-public sealed record LocalModel(string Name, long? Size = null, int? Context = null, bool Loaded = true, bool Cramped = false);
+/// <summary>A model on this PC. Packed is how much it was made smaller, such as Q4_K_M, if the server says. Context is how much it can read and write at once, in tokens, if the server says. Loaded is false if it has to be loaded first. Cramped is true if it was loaded with less room than it should have.</summary>
+public sealed record LocalModel(string Name, long? Size = null, int? Context = null, bool Loaded = true, bool Cramped = false, string? Packed = null);
 
 /// <summary>One line of an answer: some of its words, and why it stopped or what went wrong once it has.</summary>
 public sealed record LocalPiece(string? Text = null, string? Stop = null, string? Error = null);
@@ -61,7 +61,7 @@ public sealed class Ollama : LocalServer
     /// <summary>Leaves out the ones that Ollama passes on to its makers' own computers.</summary>
     public override IReadOnlyList<LocalModel> Models(JsonNode list) => (list["models"]?.AsArray() ?? [])
         .Where(m => string.IsNullOrEmpty((string?)m!["remote_host"]) && string.IsNullOrEmpty((string?)m["remote_model"]))
-        .Select(m => new LocalModel((string)m!["name"]!, (long?)m["size"])).Where(m => !m.Name.EndsWith("cloud", StringComparison.OrdinalIgnoreCase)).ToList();
+        .Select(m => new LocalModel((string)m!["name"]!, (long?)m["size"], Packed: (string?)m["details"]?["quantization_level"])).Where(m => !m.Name.EndsWith("cloud", StringComparison.OrdinalIgnoreCase)).ToList();
 
     public override JsonObject Question(string model, JsonArray messages, JsonNode? form, bool brieflyThink)
     {
@@ -101,7 +101,7 @@ public sealed class LmStudio : LocalServer
         .Where(m => (string?)m!["type"] is null or "llm" or "vlm")
         .Select(m => new LocalModel((string)m!["id"]!, null, (int?)m["loaded_context_length"], (string?)m["state"] != "not-loaded",
             // Some models can't have as much as the app wants, and then nothing is wrong.
-            (int?)m["loaded_context_length"] < Math.Min(Tokens, (int?)m["max_context_length"] ?? Tokens))).ToList();
+            (int?)m["loaded_context_length"] < Math.Min(Tokens, (int?)m["max_context_length"] ?? Tokens), (string?)m["quantization"])).ToList();
 
     /// <summary>By itself it gives a model half of this. Loading one that is loaded already would put a second copy in memory.</summary>
     public override (string Address, JsonObject Body)? Load(LocalModel model) =>

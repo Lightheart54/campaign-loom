@@ -31,7 +31,7 @@
     <Models>
         <div class="ai-group" role="group" aria-label="Models">
             @foreach (var server in LocalServer.All)
-            foreach (var m in found.GetValueOrDefault(server.Id) ?? []) { <ModelRow @key="(server.Id, m.Name)" Name="@m.Name" Note="@(server.Name + (m.Size is { } size ? $", {size / 1e9:0.#} GB" : ""))" On="@(Setup.Server == server && Setup.Model == m.Name)" OnClick="() => Try(() => Ai.Choose(Answers.Id, LocalAnswers.Key(server, m.Name)))" /> }
+            foreach (var m in found.GetValueOrDefault(server.Id) ?? []) { <ModelRow @key="(server.Id, m.Name)" Name="@Answers.Names.GetValueOrDefault((server.Id, m.Name), m.Name)" Note="@($"{m.Name}, {LocalAnswers.About(server, m)}")" On="@(Setup.Server == server && Setup.Model == m.Name)" OnClick="() => Try(() => Ai.Choose(Answers.Id, LocalAnswers.Key(server, m.Name)))" /> }
         </div>
         @if (found.Values.All(m => m is null or { Count: 0 })) { <p>None yet. They are listed here once one of the programs above is running and has a model.</p> }
         <p>Of the ones we tried, Gemma 4 12B wrote best and kept to the campaign best. It takes about 9 GB of a graphics card's memory. Qwen 3.5 9B takes about 7 GB and is faster, but sometimes settles what you left open.</p>
