@@ -45,7 +45,9 @@
 <p>Turn on the hotspot on the GM's phone and join it with the others, with mobile data off if the phone allows that. The GM then does this once for each player. Link as many players as you can, with iPhones and Android phones together.</p>
 <div class="buttons"><button id="add">GM: add a player</button><button id="join">Player: join the GM</button></div>
 <div id="step"></div>
-<p>If the browser asks to find or connect to devices on your local network, choose <b>Allow</b>.</p>
+<p>First, on every phone and once it is on the hotspot, ask for permission. Choose <b>Allow</b> each time you are asked. Turn off any VPN or ad blocker app.</p>
+<div class="buttons"><button id="ask">Allow nearby devices</button></div>
+<p id="asked" class="state" role="status"></p>
 <p id="link" class="state" role="status"></p>
 <div id="links"></div>
 <div class="buttons" id="talk" hidden><button id="send">Send a test message</button></div>

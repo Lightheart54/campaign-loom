@@ -1,5 +1,5 @@
 // Keeps a copy of the test page on the device, so it opens with no internet. Raise the number when a file changes.
-const copy = 'loom-trial-3';
+const copy = 'loom-trial-4';
 const files = ['./', 'trial.css', 'trial.js', 'jsqr.js', 'qrcode.js', 'handout.locked', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(copy)
   .then(c => c.addAll(files.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));

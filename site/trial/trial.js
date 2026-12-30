@@ -36,6 +36,29 @@ function help(failed = false) {
   $('nearby').hidden = !(android >= 17 || failed && /Android/.test(navigator.userAgent));
 }
 
+// Reaching for a local address makes the browser ask, and since Android 17 the browser then asks the phone too. Nothing has to answer at that address.
+// A phone that blocks it gives up at once, while an address that nobody has takes seconds.
+$('ask').onclick = async () => {
+  $('ask').disabled = true;
+  say('asked', 'Checking. If you are asked about nearby devices or your local network, choose Allow.');
+  const reach = async most => {
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), most), began = Date.now();
+    let end = 'something answered';
+    try { await fetch('http://192.168.255.254:5299/', { mode: 'no-cors', cache: 'no-store', targetAddressSpace: 'local', signal: stop.signal }); }
+    catch (e) { end = e.name === 'AbortError' ? 'no answer' : 'refused or no answer'; }
+    clearTimeout(timer);
+    return [end, ((Date.now() - began) / 1000).toFixed(1)];
+  };
+  // The first one waits for whoever answers the questions, so only the second one is timed.
+  await reach(45000);
+  const [end, took] = await reach(6000);
+  note('Nearby devices check', `${end} after ${took} seconds`);
+  if (allowed === 'denied') say('asked', 'This page was not allowed to reach nearby devices. See the steps above.', 'bad');
+  else if (end !== 'something answered' && took < 1) say('asked', "It was refused at once. Either this device isn't on Wi-Fi or a hotspot, or something on it blocks nearby devices, such as the setting above, a VPN or an ad blocker.", 'bad');
+  else say('asked', 'Nothing blocked it straight away. Go on with parts 3 and 4.', 'good');
+  $('ask').disabled = false;
+};
+
 // 1. Opening with no internet
 async function online() {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 6000);
@@ -44,7 +67,7 @@ async function online() {
   finally { clearTimeout(timer); }
 }
 async function start() {
-  note('Version of this page', 3);
+  note('Version of this page', 4);
   await network();
   const before = log.first;
   if (!before) note('first', new Date().toISOString());
