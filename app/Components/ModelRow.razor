@@ -1,8 +1,11 @@
 @* One model in a list of them. *@
-<button type="button" class="ai-model" aria-pressed="@(On ? "true" : "false")" @onclick="OnClick"><span>@Name</span><span class="quiet">@Note</span></button>
+<button type="button" class="ai-model" aria-pressed="@(On ? "true" : "false")" @onclick="OnClick"><span><strong>@Name</strong>@if (!string.IsNullOrEmpty(Note)) { <span class="quiet">@Note</span> }</span>
+    @if (On) { <MudIcon Icon="@Icons.Material.Filled.Check" Size="Size.Small" /> } else { <span class="link">@Do</span> }</button>
 @code {
     [Parameter, EditorRequired] public string Name { get; set; } = "";
     [Parameter] public string? Note { get; set; }
     [Parameter] public bool On { get; set; }
+    /// <summary>What choosing it does.</summary>
+    [Parameter] public string Do { get; set; } = "Use";
     [Parameter] public EventCallback OnClick { get; set; }
 }

@@ -59,7 +59,7 @@ The app works without AI. If you want one, turn on any of these under **Turn fea
 
 Local AI and OpenRouter are still being tried out, so they are off until you turn them on.
 
-You can set up several. To choose the model, use the line that ends in **answers** above your question in a chat, a brainstorm or at the table. The choice is for the whole app. If that model can't answer, the app says why, and your question isn't sent to another one.
+You can set up several. To choose the model, press the button with the name of the model where you write your question: in a chat, a brainstorm or at the table. The choice is for the whole app. In a chat or a brainstorm you can ask another model while one is still answering. If that model can't answer, the app says why, and your question isn't sent to another one.
 
 ## Run it from the source code
 

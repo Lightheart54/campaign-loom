@@ -4,8 +4,11 @@ using CampaignLoom.Campaigns;
 
 namespace CampaignLoom.Chat;
 
-/// <summary>The role is gm, or claude for any AI. By is the name of that AI, unless it is Claude.</summary>
-public record ChatMessage(string Role, string Text, int Proposed = 0, string? By = null);
+/// <summary>
+/// The role is gm, or claude for any AI. By is the name of that AI, unless it is Claude. Model and From are what the GM saw where they
+/// chose it, such as "Claude Opus" and "Claude". Messages from before 2026-12-30 don't have those two.
+/// </summary>
+public record ChatMessage(string Role, string Text, int Proposed = 0, string? By = null, string? Model = null, string? From = null);
 
 /// <summary>A conversation. Each session step has one and a thread can have several, so none inherits another's chatter.</summary>
 public class ChatLog

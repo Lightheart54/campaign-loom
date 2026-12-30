@@ -61,7 +61,7 @@
             var shown = Shown;
             <p class="quiet" role="status">@(shown.Count switch { 0 => "No model fits that.", 1 => "1 model", var n => $"{n} models" })</p>
             <div class="ai-group" role="group" aria-label="Models to add">
-                @foreach (var m in shown.Take(most)) { <ModelRow @key="m.Id" Name="@m.Name" Note="@m.Price" On="@Account.Mine.Any(x => x.Id == m.Id)" OnClick="() => Toggle(m)" /> }
+                @foreach (var m in shown.Take(most)) { <ModelRow @key="m.Id" Name="@m.Name" Note="@m.Price" On="@Account.Mine.Any(x => x.Id == m.Id)" Do="Add" OnClick="() => Toggle(m)" /> }
             </div>
             @if (shown.Count > most) { <div class="choices"><Btn OnClick="() => most += Step">Show more</Btn></div> }
             <p class="quiet">

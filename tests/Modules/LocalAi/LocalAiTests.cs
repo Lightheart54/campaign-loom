@@ -62,7 +62,7 @@ public sealed class LocalAiTests : IDisposable
             {"message":{"content":""},"done":true,"done_reason":"stop"}
             """);
         var said = await Send(new("Be brief.", "The brief\n", "Why?") { Before = [new("gm", "Who?"), new("claude", "Cass.")], Kept = new(FirstAi.Id, "x", null) });
-        Assert.Equal([new ChatText("Per"), new ChatText("haps."), new ChatDone("Perhaps.", By: "Gemma 4")], said);
+        Assert.Equal([new ChatText("Per"), new ChatText("haps."), new ChatDone("Perhaps.", By: "Gemma 4 12B")], said);
         var (address, body) = Assert.Single(server.Asked);
         Assert.Equal("http://127.0.0.1:11434/api/chat", address.ToString());
         Assert.Equal(["system: Be brief.", "user: Who?", "assistant: Cass.", "user: <campaign_brief>\nThe brief\n</campaign_brief>\n\nWhy?"],
@@ -134,7 +134,7 @@ public sealed class LocalAiTests : IDisposable
     {
         Says(Line("Who rang it?"));
         Says(Line(second));
-        Assert.Equal(new ChatDone("Who rang it?", By: "Gemma 4"), (await Send(new("", "", "Well?") { Form = Form }))[^1]);
+        Assert.Equal(new ChatDone("Who rang it?", By: "Gemma 4 12B"), (await Send(new("", "", "Well?") { Form = Form }))[^1]);
     }
 
     [Fact]
@@ -176,14 +176,14 @@ public sealed class LocalAiTests : IDisposable
     {
         Says("""{"error":"think value false is not supported for this model"}""", HttpStatusCode.BadRequest);
         Says("""{"message":{"content":"Yes."},"done":true,"done_reason":"stop"}""");
-        Assert.Equal(new ChatDone("Yes.", By: "Gemma 4"), (await Send(new("", "", "Well?")))[^1]);
+        Assert.Equal(new ChatDone("Yes.", By: "Gemma 4 12B"), (await Send(new("", "", "Well?")))[^1]);
         Assert.Equal("low", (string?)server.Asked[1].Body["think"]);
     }
 
     [Theory]
-    [InlineData("""{"error":"prompt exceeds the available context size"}""", HttpStatusCode.BadRequest, "more than Gemma 4 can read")]
+    [InlineData("""{"error":"prompt exceeds the available context size"}""", HttpStatusCode.BadRequest, "more than Gemma 4 12B can read")]
     [InlineData("""{"error":{"message":"No memory left"}}""", HttpStatusCode.InternalServerError, "couldn't answer: No memory left")]
-    [InlineData("""{"error":"Engine protocol predict request returned 400: {\"error\":{\"message\":\"request (36031 tokens) exceeds the available context size\"}}"}""", HttpStatusCode.BadRequest, "more than Gemma 4 can read")]
+    [InlineData("""{"error":"Engine protocol predict request returned 400: {\"error\":{\"message\":\"request (36031 tokens) exceeds the available context size\"}}"}""", HttpStatusCode.BadRequest, "more than Gemma 4 12B can read")]
     [InlineData("""{"error":"Engine protocol predict stream returned an error: {\"code\":500,\"message\":\"Compute error.\"}"}""", HttpStatusCode.BadRequest, "turn off the older one")]
     [InlineData("""{"error":"It broke"}""", HttpStatusCode.OK, "couldn't answer: It broke")]
     [InlineData("""{"message":{"content":"And then"},"done":true,"done_reason":"length"}""", HttpStatusCode.OK, "cut off")]
@@ -258,14 +258,50 @@ public sealed class LocalAiTests : IDisposable
     }
 
     [Theory]
-    [InlineData("gemma4:12b", "Gemma 4")]
-    [InlineData("google/gemma-4-12b-it", "Gemma 4")]
-    [InlineData("qwen3.5:9b", "Qwen 3.5")]
-    [InlineData("gpt-oss:20b", "GPT oss")]
-    [InlineData("hf.co/unsloth/Mistral-Small-24B-GGUF:Q4_K_M", "Mistral Small")]
+    [InlineData("gemma4:12b", "Gemma 4 12B")]
+    [InlineData("google/gemma-4-12b-it", "Gemma 4 12B")]
+    [InlineData("qwen3.5:9b", "Qwen 3.5 9B")]
+    [InlineData("gpt-oss:20b", "GPT oss 20B")]
+    [InlineData("hf.co/unsloth/Mistral-Small-24B-GGUF:Q4_K_M", "Mistral Small 24B")]
     [InlineData("q08:latest", "Q08")]
     [InlineData(":", ":")]
-    public void A_model_has_a_short_name(string model, string expected) => Assert.Equal(expected, LocalAiSetup.Short(model));
+    [InlineData("gemma-4-e4b@q8_0", "Gemma 4 E4B")]
+    public void A_model_is_named_with_its_size(string model, string expected) => Assert.Equal(expected, LocalAiSetup.Sized(model));
+
+    [Fact]
+    public void Models_that_differ_only_in_part_are_told_apart()
+    {
+        string[] Names(params (LocalServer, LocalModel)[] all) => [.. LocalAiSetup.Names(all).Values];
+        Assert.Equal(["Gemma 4 12B", "Gemma 4 4B"], Names((Studio, new("gemma-4-12b", Packed: "Q4_K_M")), (Ollama, new("gemma4:4b", Packed: "Q4_K_M"))));
+        Assert.Equal(["Gemma 4 12B Q4", "Gemma 4 12B Q8"], Names((Studio, new("gemma-4-12b", Packed: "Q4_K_M")), (Studio, new("gemma-4-12b@q8_0", Packed: "Q4_K_M"))));
+        Assert.Equal(["Gemma 4 12B Q4_K_M", "Gemma 4 12B Q4_K_S"], Names((Studio, new("gemma-4-12b@q4_k_m")), (Studio, new("gemma-4-12b@q4_k_s"))));
+        Assert.Equal(["Gemma 4 12B, LM Studio", "Gemma 4 12B, Ollama"], Names((Studio, new("gemma-4-12b", Packed: "Q4_K_M")), (Ollama, new("gemma4:12b", Packed: "Q4_K_M"))));
+        Assert.Equal(["google/gemma-4-12b", "other/gemma-4-12b-loud"], Names((Studio, new("google/gemma-4-12b")), (Studio, new("other/gemma-4-12b-loud"))));
+    }
+
+    [Fact]
+    public async Task The_chosen_model_gets_a_clearer_name_once_there_is_another_like_it()
+    {
+        Assert.Equal("Gemma 4 12B", answers.Name);
+        server.List = """{"models":[{"name":"gemma4:12b","details":{"quantization_level":"Q4_K_M"}},{"name":"gemma4:12b-it-q8_0","details":{"quantization_level":"Q8_0"}}]}""";
+        Assert.Equal(["Gemma 4 12B Q4", "Gemma 4 12B Q8"], (await answers.Offer(default)).Models.Select(m => m.Name));
+        Assert.Equal(("Gemma 4 12B Q4", "Ollama", "Gemma 4 12B Q4"), (answers.Name, answers.Source, new LocalAiSetup(root).Name));
+    }
+
+    [Fact]
+    public async Task Questions_to_this_pc_take_turns()
+    {
+        Says(Line("One."));
+        Says(Line("Two."));
+        await using var first = answers.Send(new("", "", "1"), default).GetAsyncEnumerator();
+        Assert.True(await first.MoveNextAsync());
+        var second = Send(new("", "", "2"));
+        await Task.Delay(100);
+        Assert.False(second.IsCompleted);
+        Assert.Single(server.Asked);
+        while (await first.MoveNextAsync()) { }
+        Assert.Equal("Two.", Assert.IsType<ChatDone>((await second)[^1]).Text);
+    }
 
     /// <summary>A step whose instructions show a block needs a form for it, or a small model often gets it wrong.</summary>
     [Fact]

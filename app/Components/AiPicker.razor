@@ -3,9 +3,10 @@
 @inject NavigationManager Nav
 @implements IDisposable
 <div class="ai-picker">
-    <button type="button" class="link" disabled="@Busy" aria-expanded="@(open ? "true" : "false")" @onclick="Toggle">@Ai.Label answers&nbsp;<span aria-hidden="true">@(open ? "▴" : "▾")</span></button>
+    <button type="button" class="ai-now" aria-expanded="@(open ? "true" : "false")" aria-label="@($"Who answers: {Ai.Label}, {Ai.Source}")" title="Choose who answers" @onclick="Toggle"><strong>@Ai.Label</strong> <span>@Ai.Source</span><MudIcon Icon="@Icons.Material.Filled.KeyboardArrowDown" Size="Size.Small" /></button>
     @if (open)
     {
+        <div class="ai-away" @onclick="() => open = false"></div>
         <section aria-label="Choose who answers" @onkeydown="e => { if (e.Key == Escape) open = false; }">
             @* It can be inside a form, and Enter mustn't send that. *@
             <TextBox Label="Find a model" Immediate="true" AutoFocus="true" autocomplete="off" form="" @bind-Value="search" />
@@ -36,9 +37,6 @@
 </div>
 
 @code {
-    /// <summary>An answer is on its way here, so another AI can't take over now.</summary>
-    [Parameter] public bool Busy { get; set; }
-
     private const string Escape = "Escape";
     private const int Most = 12;
 
@@ -49,7 +47,7 @@
 
     private bool Searching => !string.IsNullOrWhiteSpace(search);
     private List<AiModel> Fitting(IAi g, AiOffer offer) =>
-        offer.Models.Where(m => Searching ? AiModel.Fits(search, m.Name, m.Id, g.Title) : m.Usual || m.Id == g.Model).ToList();
+        offer.Models.Where(m => Searching ? AiModel.Fits(search, m.Name, m.Id, m.Note ?? "", g.Title) : m.Usual || m.Id == g.Model).ToList();
 
     private async Task Toggle()
     {
