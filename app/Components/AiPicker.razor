@@ -1,0 +1,80 @@
+@* Which AI and model answers. The choice is for the whole app, and every place that asks has this beside it. *@
+@inject ChosenAi Ai
+@inject NavigationManager Nav
+@implements IDisposable
+<div class="ai-picker">
+    <button type="button" class="link" disabled="@Busy" aria-expanded="@(open ? "true" : "false")" @onclick="Toggle">@Ai.Label answers&nbsp;<span aria-hidden="true">@(open ? "▴" : "▾")</span></button>
+    @if (open)
+    {
+        <section aria-label="Choose who answers" @onkeydown="e => { if (e.Key == Escape) open = false; }">
+            @* It can be inside a form, and Enter mustn't send that. *@
+            <TextBox Label="Find a model" Immediate="true" AutoFocus="true" autocomplete="off" form="" @bind-Value="search" />
+            @if (problem is not null) { <Problem>@problem</Problem> }
+            @foreach (var g in Ai.Offered)
+            {
+                <div class="ai-group" role="group" aria-label="@g.Title" @key="g.Id">
+                    <div class="ai-head"><strong>@g.Title</strong><a href="@Urls.With(g.Settings, Nav)">Settings</a></div>
+                    @if (!offers.TryGetValue(g.Id, out var offer)) { <p class="quiet">Looking…</p> }
+                    else
+                    {
+                        var fit = Fitting(g, offer);
+                        @if (offer.Problem is not null) { <p class="quiet">@offer.Problem</p> }
+                        @foreach (var m in fit.Take(Most))
+                        {
+                            var on = Ai.Id == g.Id && g.Model == m.Id;
+                            <ModelRow @key="m.Id" Name="@m.Name" Note="@m.Note" On="on" OnClick="() => Choose(g, m)" />
+                        }
+                        @if (Searching && fit.Count == 0 && offer.Problem is null) { <p class="quiet">Nothing here has that name.</p> }
+                        else if (fit.Count > Most) { <p class="quiet">And @(fit.Count - Most) more. Add a word to find fewer.</p> }
+                        else if (!Searching && offer.Models.Count > fit.Count) { <p class="quiet">Search for @(offer.Models.Count - fit.Count) more, such as Claude, GPT or Gemini.</p> }
+                    }
+                </div>
+            }
+            <p class="quiet">This is for the whole app. The chat goes on where it was.</p>
+        </section>
+    }
+</div>
+
+@code {
+    /// <summary>An answer is on its way here, so another AI can't take over now.</summary>
+    [Parameter] public bool Busy { get; set; }
+
+    private const string Escape = "Escape";
+    private const int Most = 12;
+
+    private readonly CancellationTokenSource gone = new();
+    private readonly Dictionary<string, AiOffer> offers = [];
+    private bool open;
+    private string? search, problem;
+
+    private bool Searching => !string.IsNullOrWhiteSpace(search);
+    private List<AiModel> Fitting(IAi g, AiOffer offer) =>
+        offer.Models.Where(m => Searching ? AiModel.Fits(search, m.Name, m.Id, g.Title) : m.Usual || m.Id == g.Model).ToList();
+
+    private async Task Toggle()
+    {
+        (open, search, problem) = (!open, null, null);
+        if (!open) return;
+        offers.Clear();
+        // Each is shown as soon as it is there. One that isn't running takes a moment to find out.
+        var end = gone.Token;
+        await Task.WhenAll(Ai.Offered.Select(async g =>
+        {
+            try { offers[g.Id] = await g.Offer(end); }
+            catch (OperationCanceledException) { return; }
+            StateHasChanged();
+        }));
+    }
+
+    private void Choose(IAi g, AiModel m)
+    {
+        try { Ai.Choose(g.Id, m.Id); open = false; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"Not saved: {e.Message}"; }
+    }
+
+    public void Dispose()
+    {
+        gone.Cancel();
+        gone.Dispose();
+    }
+}

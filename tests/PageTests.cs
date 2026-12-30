@@ -2,6 +2,7 @@ using CampaignLoom.Campaigns;
 using CampaignLoom.Modules;
 using CampaignLoom.Modules.Brainstorming;
 using CampaignLoom.Chat;
+using CampaignLoom.Modules.Claude;
 using CampaignLoom.Components;
 using CampaignLoom.Components.Pages;
 using CampaignLoom.Modules.GitHub;
@@ -458,9 +459,9 @@ public sealed class PageTests : IDisposable
             claude = on;
             Assert.Contains("Working canon", await Render(typeof(GuidePage), []));
             var html = await Render(typeof(ClaudePage), [], "claude?back=%2F%2Fevil.example");
-            Assert.Equal(on, html.Contains("What Claude sees"));
+            Assert.Contains("What it sees", html);
             Assert.DoesNotContain("evil.example", html);
-            Assert.Contains(on ? "Claude is turned on" : "Set up Claude", await Render(typeof(Home), []));
+            Assert.Contains(on ? "Claude answers in the chats" : "No AI is in use", await Render(typeof(Home), []));
         }
     }
 
@@ -505,19 +506,34 @@ public sealed class PageTests : IDisposable
     private readonly Dictionary<string, string?> settings = [];
     private bool claude = true;
     private bool gemma;
-    private sealed class Gemma(bool chosen) : IOtherAi
+    private sealed class Gemma(bool chosen) : IAi
     {
         public bool Chosen => chosen;
         public string Name => "Gemma 4";
         public string Settings => "/gemma";
+        public string Id => "gemma";
+        public string Title => "Gemma";
+        public bool Offered => chosen;
+        public string? Model => "gemma";
+        public Task<AiOffer> Offer(CancellationToken cancel) => Task.FromResult(new AiOffer([]));
+        public void Use(string model) { }
         public IAsyncEnumerable<ChatEvent> Send(ChatQuestion question, CancellationToken cancel) => throw new NotSupportedException();
     }
 
-    private ClaudeSetup Claude(bool on)
+    /// <summary>With a stand-in for Claude Code that is there, but does nothing.</summary>
+    private ClaudeSetup Claude()
     {
-        var setup = new ClaudeSetup(root, new ConfigurationBuilder().Build(), []);
-        setup.Use(on);
-        return setup;
+        var file = Path.Combine(Directory.CreateDirectory(Path.Combine(root, ".claude-code")).FullName, "claude");
+        File.WriteAllText(file, "");
+        return new(root, new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Claude:Path"] = file }).Build(), []);
+    }
+
+    /// <summary>Claude is on or off as the test wants. The rest is as usual.</summary>
+    private Features Usual()
+    {
+        var usual = features ?? new Features(root, new ConfigurationBuilder().Build());
+        if (usual.On<ClaudeModule>() != claude) usual.Use(usual.Modules.OfType<ClaudeModule>().Single(), claude);
+        return usual;
     }
 
     private Places? places;
@@ -541,13 +557,13 @@ public sealed class PageTests : IDisposable
         var services = new ServiceCollection().AddLogging().AddMudServices()
             .AddSingleton(store).AddScoped<Saver>().AddSingleton(new ThemeStore(root))
             .AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(settings).Build())
-            .AddSingleton(Claude(claude)).AddSingleton<ClaudeCode>().AddSingleton<ChosenAi>().AddSingleton<IChatProvider>(s => s.GetRequiredService<ChosenAi>()).AddSingleton<Assistant>().AddSingleton<Sync>().AddSingleton<IElsewhere>(s => s.GetRequiredService<Sync>()).AddSingleton<Imports>().AddSingleton(s => new Saves(store, () => s.GetRequiredService<Features>().Using(s.GetServices<IElsewhere>()))).AddSingleton(places ?? Places.Fixed(root, root, root)).AddSingleton<Microsoft.Extensions.Hosting.IHostApplicationLifetime, FakeLife>().AddSingleton(account).AddSingleton(launch).AddSingleton(updates ?? new AppUpdates(root, null))
+            .AddSingleton(Claude()).AddSingleton<ClaudeCode>().AddSingleton<IAi>(s => s.GetRequiredService<ClaudeCode>()).AddSingleton<ChosenAi>().AddSingleton<IChatProvider>(s => s.GetRequiredService<ChosenAi>()).AddSingleton<Assistant>().AddSingleton<Sync>().AddSingleton<IElsewhere>(s => s.GetRequiredService<Sync>()).AddSingleton<Imports>().AddSingleton(s => new Saves(store, () => s.GetRequiredService<Features>().Using(s.GetServices<IElsewhere>()))).AddSingleton(places ?? Places.Fixed(root, root, root)).AddSingleton<Microsoft.Extensions.Hosting.IHostApplicationLifetime, FakeLife>().AddSingleton(account).AddSingleton(launch).AddSingleton(updates ?? new AppUpdates(root, null))
             .AddSingleton(s => new NewCampaigns(store, s.GetRequiredService<Saves>(), root, "nowhere"))
             .AddSingleton<NavigationManager>(new FakeNavigation(url))
             .AddSupplyValueFromQueryProvider()
-            .AddSingleton<IJSRuntime, FakeJs>().AddSingleton(features ?? new Features(root, new ConfigurationBuilder().Build()))
+            .AddSingleton<IJSRuntime, FakeJs>().AddSingleton(Usual())
             .AddSingleton<IWebHostEnvironment, FakeHost>()
-            .AddSingleton<IOtherAi>(new Gemma(gemma))
+            .AddSingleton<IAi>(new Gemma(gemma))
             .BuildServiceProvider();
         if (look is not null) services.GetRequiredService<Saves>().Look(look, false);
         await using var renderer = new HtmlRenderer(services, services.GetRequiredService<Microsoft.Extensions.Logging.ILoggerFactory>());

@@ -7,7 +7,7 @@ using CampaignLoom.Chat;
 namespace CampaignLoom.Modules.OpenRouter;
 
 /// <summary>Asks the model that the GM chose at OpenRouter. It keeps no conversation, so all of it goes along each time.</summary>
-public sealed class OpenRouterAnswers(OpenRouterAccount account) : IOtherAi
+public sealed class OpenRouterAnswers(OpenRouterAccount account) : IAi
 {
     /// <summary>The longest answer, with what the model thinks before it. OpenRouter refuses a question if the GM's credits couldn't pay for all of it.</summary>
     private const int Longest = 16000;
@@ -17,14 +17,41 @@ public sealed class OpenRouterAnswers(OpenRouterAccount account) : IOtherAi
     public bool Chosen => account.Ready;
     public string Name => account.Model?.Short ?? "OpenRouter";
     public string Settings => OpenRouterPage.Address;
+    public string Id => "openrouter";
+    public string Title => "OpenRouter";
+    public bool Offered => account.Connected;
+    public string? Model => account.Model?.Id;
+
+    // The list is long and seldom changes, and the GM opens it often.
+    private (DateTime At, IReadOnlyList<RouterModel> Models)? listed;
+
+    public async Task<AiOffer> Offer(CancellationToken cancel)
+    {
+        string? problem = null;
+        if (listed is not { } known || DateTime.UtcNow - known.At > TimeSpan.FromMinutes(10))
+        {
+            (var models, problem) = await account.Models(cancel);
+            if (models is not null) listed = (DateTime.UtcNow, models);
+        }
+        var mine = account.Mine;
+        return new([.. mine.Select(m => new AiModel(m.Id, m.Name, m.Price)),
+            .. (listed?.Models ?? []).Where(m => mine.All(r => r.Id != m.Id)).Select(m => new AiModel(m.Id, m.Name, m.Price, Usual: false))], problem);
+    }
+
+    public void Use(string model)
+    {
+        if ((listed?.Models ?? []).Concat(account.Mine).FirstOrDefault(m => m.Id == model) is { } m) account.Choose(m);
+    }
 
     public async IAsyncEnumerable<ChatEvent> Send(ChatQuestion q, [EnumeratorCancellation] CancellationToken cancel)
     {
-        if (account is not { Ready: true, Model: { } model }) { yield return new ChatFailed("No model at OpenRouter is chosen."); yield break; }
-        var room = Math.Min(model.Context is > 2 * Longest and var c ? c - Longest : Most, Most);
+        if (account is not { Ready: true, Model: { } model }) { yield return new ChatFailed(account.Connected ? "No model at OpenRouter is chosen." : "OpenRouter isn't connected."); yield break; }
+        // A small model has to share its room between what it reads and what it writes.
+        var longest = Math.Min(Longest, (model.Context ?? int.MaxValue) / 2);
+        var room = Math.Min((model.Context ?? int.MaxValue) - longest, Most);
         var body = new JsonObject
         {
-            ["model"] = model.Id, ["messages"] = Conversation.Messages(q, q.Instructions, room), ["stream"] = true, ["max_tokens"] = Longest,
+            ["model"] = model.Id, ["messages"] = Conversation.Messages(q, q.Instructions, room), ["stream"] = true, ["max_tokens"] = longest,
             // It may think first, but the GM only reads the answer.
             ["reasoning"] = new JsonObject { ["exclude"] = true },
             // Only companies that don't keep what they are sent to train on it.
@@ -109,6 +136,8 @@ public sealed class OpenRouterAnswers(OpenRouterAccount account) : IOtherAi
         402 => "There aren't enough credits left at OpenRouter for this, or the key has reached its limit. Add credits or raise the limit there, then try again.",
         429 => $"{name} is busy, or was asked too often. Wait a moment, then try again.",
         404 or 503 => $"No company runs {name} right now without keeping what it is sent for training. Choose another model, or try again later.",
+        // Chosen before the list left these out.
+        _ when message.Contains("modalities", StringComparison.OrdinalIgnoreCase) => $"{name} makes sound or pictures and can't hold a chat. Choose another model.",
         _ => $"OpenRouter couldn't answer{(message.Length > 0 ? $": {account.Clean(message)}" : $" ({code}). Try again in a moment.")}",
     };
 }

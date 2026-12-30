@@ -65,9 +65,7 @@ async Task<NextFolder?> Start(NextFolder? change)
     builder.Services.AddScoped<Saver>();
     builder.Services.AddSingleton(new ThemeStore(settings, old: library));
     builder.Services.AddSingleton(new Features(settings, builder.Configuration));
-    builder.Services.AddSingleton(new ClaudeSetup(settings, builder.Configuration));
-    builder.Services.AddSingleton<ClaudeCode>();
-    builder.Services.AddSingleton<ChosenAi>();
+    builder.Services.AddSingleton(s => ActivatorUtilities.CreateInstance<ChosenAi>(s, settings));
     builder.Services.AddSingleton<IChatProvider>(s => s.GetRequiredService<ChosenAi>());
     builder.Services.AddSingleton<Assistant>();
     var updates = new AppUpdates(settings, builder.Configuration["Updates"]);

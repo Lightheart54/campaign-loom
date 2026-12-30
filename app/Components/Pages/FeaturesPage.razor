@@ -12,11 +12,11 @@
         <MudPaper Elevation="0" Class="card place" @key="m.Id">
             <MudSwitch T="bool" Color="Color.Primary" Value="Features.On(m)" ValueChanged="@(on => Use(m, on))" Disabled="Features.Fixed(m)" Label="@m.Name" />
             <p>@m.About</p>
+            @if (m.Settings is { } page && Features.On(m)) { <p><a href="@($"{page}?back=/features")">@m.Name settings</a></p> }
             @if (m.Trial) { <p class="quiet">Still being tried out, so it can change.</p> }
             @if (Features.Fixed(m)) { <p class="quiet">This is decided in the app's settings.</p> }
         </MudPaper>
     }
-    <p class="quiet">Claude has <a href="/claude?back=/features">a page of its own</a>.</p>
 </main>
 
 @code {

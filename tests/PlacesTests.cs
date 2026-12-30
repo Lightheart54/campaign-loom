@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using CampaignLoom.Campaigns;
 using CampaignLoom.Chat;
+using CampaignLoom.Modules.Claude;
 using CampaignLoom.Components;
 using Microsoft.Extensions.Configuration;
 using Xunit;
@@ -273,7 +274,7 @@ public sealed class PlacesTests : IDisposable
         var chat = new ChatLog { SessionId = "old", LastBrief = "The brief", Messages = [new("gm", "Who rang the bell?"), new("claude", "Perhaps Cass.")] };
         var events = new List<ChatEvent>();
         await foreach (var e in code.Send(new("Be brief.", "The brief", "Why?") { Before = chat.Messages, Kept = chat.Kept, Folder = root }, default)) events.Add(e);
-        Assert.Equal(new ChatDone("Hello again", new(ClaudeCode.Id, "new", "The brief")), Assert.Single(events));
+        Assert.Equal(new ChatDone("Hello again", new(FirstAi.Id, "new", "The brief")), Assert.Single(events));
         var prompt = File.ReadAllText(Path.Combine(root, "prompt"));
         foreach (var part in new[] { "The brief", "GM: Who rang the bell?", "You: Perhaps Cass." }) Assert.Contains(part, prompt);
         Assert.EndsWith("Why?", prompt);

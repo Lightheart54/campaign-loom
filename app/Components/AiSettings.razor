@@ -1,0 +1,34 @@
+@* The settings of one AI. All of them look like this, whatever it takes to connect them. *@
+@inject ChosenAi Chosen
+<PageTitle>@Title</PageTitle>
+<main class="page plain ai-settings">
+    <a href="@Urls.Back(Back)">← Back</a>
+    <h1>@Title</h1>
+    @About
+    <p class="quiet">You can choose any of its models in a chat. Buttons, chats and saved ideas say which AI it was. To hide it, <a href="/features">turn it off under Features</a>.</p>
+    @if (Problem is not null) { <Problem>@Problem</Problem> }
+    <p role="status">
+        @if (!Ai.Chosen) { <text>It isn't ready yet. Connect it and choose a model below.</text> }
+        else if (Chosen.Id == Ai.Id) { <strong>@Ai.Label answers now.</strong> }
+        else { <text>@Chosen.Label answers now.</text> <button type="button" class="link" @onclick="Use">Use @Ai.Label instead</button> }
+    </p>
+    <h2>Connection</h2>
+    @Connection
+    @if (Models is not null) { <h2>Models</h2> @Models }
+    <h2>What it sees</h2>
+    @Sees
+</main>
+
+@code {
+    [Parameter, EditorRequired] public IAi Ai { get; set; } = null!;
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    /// <summary>The page the GM came from.</summary>
+    [Parameter] public string? Back { get; set; }
+    [Parameter] public string? Problem { get; set; }
+    [Parameter, EditorRequired] public RenderFragment About { get; set; } = null!;
+    [Parameter, EditorRequired] public RenderFragment Connection { get; set; } = null!;
+    /// <summary>Left out while there are none to choose from.</summary>
+    [Parameter] public RenderFragment? Models { get; set; }
+    [Parameter, EditorRequired] public RenderFragment Sees { get; set; } = null!;
+    [Parameter] public EventCallback Use { get; set; }
+}

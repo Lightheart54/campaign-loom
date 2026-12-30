@@ -19,7 +19,7 @@
                 else
                 {
                     var (fit, text) = Proposals.Fit(m.Text);
-                    @if ((m.By ?? ClaudeCode.Name) is var by && by != Ai.Name) { <p class="quiet">@by</p> }
+                    @if ((m.By ?? FirstAi.Name) is var by && by != Ai.Name) { <p class="quiet">@by</p> }
                     @if (fit is not null) { <p><span class="@($"fit {fit}")">@Proposals.FitLabel(fit)</span></p> }
                     <Rich Small="true" Campaign="Campaign" Text="@text" />
                 }
@@ -63,6 +63,7 @@
     {
         <p class="mentions" role="status">Names you're using: @foreach (var t in Used) { <Named @key="t.Key" Page="t" /> @(" ") }</p>
     }
+    <AiPicker Busy="busy" />
     <form class="ask" @onsubmit="() => Send(draft)" onkeydown="studio.enterSends(event)">
         <TextArea Variant="Variant.Text" Underline="false" Lines="1" MaxLines="10" Immediate="true" @bind-Value="draft" OnKeyDown="Key"
             Placeholder="@Placeholder" aria-label="@($"Message {Ai.Name}")" />

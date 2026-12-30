@@ -133,6 +133,7 @@
             <div class="editor"><textarea @ref="box" rows="3" aria-label="Add to the brainstorm" placeholder="@(Shown.Count == 0 ? "Start anywhere. Nothing here has to be sorted yet." : "Keep going. Nothing here has to be sorted yet.")" spellcheck="true"></textarea></div>
             <div>
                 <button type="button" class="link" data-draw="true">Draw</button>
+                @if (Ai.On) { <AiPicker Busy="Asking" /> }
                 <Btn ButtonType="ButtonType.Submit">Add as a note</Btn>
                 @if (Ai.On) { <MainBtn Disabled="@Asking" OnClick="Ask">✦ Ask @Ai.Name</MainBtn> }
             </div>

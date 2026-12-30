@@ -761,19 +761,28 @@ using the GM's own sign-in.
   requests through one person's plan, so a hosted version would need API keys. Only what is behind
   `IChatProvider` would change.
 - **Every screen asks in one way**, since 2026-12-28: `Assistant` in `app/Chat/Assistant.cs`. It names the step, gives the brief, what was said before and the new message, each apart, and
-  doesn't know which AI answers. `ChosenAi` passes it to the one the GM uses: an `IOtherAi` from a module that is on, if they chose it, and otherwise `ClaudeCode`.
+  doesn't know which AI answers. `ChosenAi` passes it to the one the GM uses: see "Choosing who answers".
 - **A step with a block also has a form**, `app/Steps/<step>.json`, for an AI that can be held to one. It is for what the block holds.
   Change it together with the step's instructions. Claude doesn't need it.
 - What an AI needs to go on with a chat is saved with the name of that AI. Another one ignores it and starts from the messages, so a chat survives a change of AI.
 - The app has no sign-in, so it answers only requests addressed to this PC: `AllowedHosts` in `app/appsettings.json`. Without
   that, a website could point its own address at this PC and read a campaign through the GM's browser.
 
+## Choosing who answers
+
+Asked for by the GM on 2026-12-30: several AIs can be set up at once, each with several models, and the GM chooses in the chat.
+
+- **Every AI is a module, also Claude.** Each has an `IAi`, a switch under Features, and a settings page made with `AiSettings`: Connection, Models, What it sees. None is special. `FirstAi` is only there because what was saved without a name is from Claude.
+- **The GM chooses the model where they ask**, with `AiPicker`: in the chats, a brainstorm and at the table. Anything new that asks has it too. It has all models of Claude and of this PC, the GM's own ones from OpenRouter, and a search through all of them.
+- **The choice is for the whole app**, in `ai.json` with the app's own settings, so every button says the same name. Each AI keeps its own model in its own file. A chat goes on with another AI from its messages.
+- **The one the GM chose stays the one**, also when it can't answer. It says why, and no other AI gets the GM's words instead. Only if its feature is turned off does the first other one that is ready take over.
+
 ## Setting up Claude, or going without
 
 Asked for by the GM on 2026-12-27: many people in this hobby don't want AI, so the app has to be useful without it and clear about what uses it.
 
-- **Claude can be turned off** on the page Claude, which the first page links to. The chat and everything else that uses it then isn't shown. Chats are kept.
-  Until the GM chooses, it is on only if Claude Code is already on the PC, so a new GM isn't shown buttons that don't work.
+- **Claude can be turned off** under Features, like any other AI. With none in use, the chat and everything else that uses one isn't shown. Chats are kept.
+  It is only in use once Claude Code is on the PC, so a new GM isn't shown buttons that don't work. A GM who turned it off before 2026-12-30, on its own page, still has it off.
 - **Whatever uses AI says Claude**, or the name of the AI used instead, on its button, usually after a ✦, or is in the chat. Anything new that uses it has to do the same, and check `ChosenAi.On`. A test looks for the name on every step with Claude off.
 - **The page Claude sets it up in two steps**, install and sign in. Each opens a window the GM can see, which runs Anthropic's own installer or `claude auth login`, and the page
   goes on by itself once `claude auth status` says it worked. The app reads only whether somebody is signed in. Both kinds of account are offered, and a GM who signs in another way can.
@@ -807,7 +816,7 @@ Asked for by the GM on 2026-12-28, for version 0.3: a GM can use a model on thei
 ## OpenRouter
 
 Asked for by the GM on 2026-12-28, for version 0.3: a GM can bring their own key, and OpenRouter is the way to do it, because one account reaches the models of many companies. It is a module, `OpenRouter`, and
-a `Trial` until it is finished. It answers instead of Claude Code in the same way as Local AI, and what it writes says so in the same way. If both are chosen, Local AI answers, and the page OpenRouter says so.
+a `Trial` until it is finished. It is chosen like any other AI, and what it writes says so in the same way.
 
 - **The GM connects on OpenRouter's own page**, and comes back to `/openrouter` with a code. The app gets the key for that code with a secret that never left it, so a code from someone else isn't accepted.
   A GM can also paste a key they made there.
@@ -817,7 +826,8 @@ a `Trial` until it is finished. It answers instead of Claude Code in the same wa
 - **OpenRouter isn't told which app is asking.** It would list the app in public, with how much it is used.
 - **The model is asked once**, for the reply with its block, like Claude. The forms are only for local models.
 - **It costs the GM money.** The page shows each model's price, what the key has spent, and where to limit it. An answer can't get longer than 16,000 tokens, and a question with its chat not longer than about 100,000. The oldest messages go first.
-- The choice of model is in `openrouter.json`, with its name, because the first page shows it without asking OpenRouter.
+- **The GM keeps a list of their own models**, because OpenRouter has hundreds. A model that is chosen from the search joins it. The list is in `openrouter.json`, with names and prices, so the app can show it without asking OpenRouter.
+- **Only models that read text and write nothing else are listed.** One that also makes sound or pictures can refuse a chat, as Google's Lyria did when the GM tried it.
 
 ## Feedback
 
@@ -1092,13 +1102,13 @@ Decided by the GM on 2026-12-28: the app is one program made of modules, with a 
 - Turning a module off hides it: its buttons, its lists and its pages. Nothing is deleted. A link to one of its pages says that it is turned off.
 - **Something new can be merged before it is finished.** With `Trial`, it is off until the GM turns it on. Take `Trial` away once it is ready for everyone.
 - `Features:brainstorming=false` in the settings or on the command line decides it instead, such as to try something out. `OnlyFeatures=github` turns on only
-  the ones it names, and `OnlyFeatures=none` leaves just the core.
+  the ones it names, and `OnlyFeatures=none` leaves just the core, also without Claude.
 
 | Part | State |
 |:--|:--|
 | Brainstorming, with Organize | A module, with what Claude is told in it. The kind of page itself is in the core, because it is in the file format |
 | GitHub: syncing, importing and the sign-in | A module. Saving on this PC and its history are the core |
-| Claude | Part of the core, with its own switch on the page Claude. All screens reach it in one way: see "Where the chat runs" |
+| Claude | A module, on from the start: see "Choosing who answers". All screens reach it in one way: see "Where the chat runs" |
 | Local AI: Ollama and LM Studio | A module that is still a trial: see "Local AI" |
 | OpenRouter: the GM's own key | A module that is still a trial: see "OpenRouter" |
 | Sessions: planning, At the table and the debrief | A module with one switch, because each works on what the one before it left in the session's file. The file itself is in the core |

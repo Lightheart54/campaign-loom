@@ -67,7 +67,7 @@ public sealed class AssistantTests : IDisposable
         Directory.CreateDirectory(Path.Combine(root, ".studio", "chats"));
         File.WriteAllText(Path.Combine(root, ".studio", "chats", "old.json"), """{"sessionId":"x","lastBrief":"The brief"}""");
         var chat = ChatLog.Load(root, "old");
-        Assert.Equal(new ChatKept(ClaudeCode.Id, "x", "The brief"), chat.Kept);
+        Assert.Equal(new ChatKept(FirstAi.Id, "x", "The brief"), chat.Kept);
         chat.Kept = new("another", "7", null);
         chat.Save(root, "old");
         Assert.Equal(new ChatKept("another", "7", null), ChatLog.Load(root, "old").Kept);

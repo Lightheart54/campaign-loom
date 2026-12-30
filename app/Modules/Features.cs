@@ -10,12 +10,14 @@ public sealed class Features
 {
     private readonly string file;
     private readonly IConfiguration config;
+    private readonly Dictionary<string, bool> usual;
     /// <summary>Only what differs from the usual. An id this version doesn't know is kept, because a newer one may have written it.</summary>
     private Dictionary<string, bool> chosen = [];
 
     public Features(string folder, IConfiguration config, IReadOnlyList<Module>? modules = null)
     {
         (file, this.config, Modules) = (Path.Combine(Path.GetFullPath(folder), "features.json"), config, modules ?? Module.All);
+        usual = Modules.ToDictionary(m => m.Id, m => m.Usual(folder));
         try { if (File.Exists(file)) chosen = JsonSerializer.Deserialize<Dictionary<string, bool>>(File.ReadAllText(file)) ?? []; }
         // Everything is then as usual, and the file is only replaced when the GM chooses something.
         catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException) { }
@@ -25,7 +27,7 @@ public sealed class Features
 
     public event Action? Changed;
 
-    public bool On(Module m) => Told(m) ?? (chosen.TryGetValue(m.Id, out var on) ? on : !m.Trial);
+    public bool On(Module m) => Told(m) ?? (chosen.TryGetValue(m.Id, out var on) ? on : usual[m.Id]);
     public bool On<T>() where T : Module => Modules.OfType<T>().Any(On);
 
     /// <summary>
@@ -45,7 +47,7 @@ public sealed class Features
     public void Use(Module m, bool on)
     {
         var next = new Dictionary<string, bool>(chosen);
-        if (on == !m.Trial) next.Remove(m.Id); else next[m.Id] = on;
+        if (on == usual[m.Id]) next.Remove(m.Id); else next[m.Id] = on;
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllText(file + ".tmp", JsonSerializer.Serialize(next, new JsonSerializerOptions { WriteIndented = true }));
         File.Move(file + ".tmp", file, overwrite: true);

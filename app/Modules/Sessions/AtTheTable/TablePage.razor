@@ -121,6 +121,7 @@
             @if (asking)
             {
                 <div class="title-row"><h2>@(about is null ? $"Asking {Ai.Name}" : $"Asking {Ai.Name} about {about}")</h2><button type="button" class="link" @onclick="CloseChat">Close</button></div>
+                <AiPicker Busy="busy" />
                 <MudPaper Elevation="0" Class="card answer" id="answer" aria-live="polite">
                     @if (question is not null) { <p class="mine"><Mentioned Campaign="campaign" Text="@question" Link="false" /></p> }
                     @if (busy && partial.Length == 0) { <p class="quiet">Thinking…</p> }

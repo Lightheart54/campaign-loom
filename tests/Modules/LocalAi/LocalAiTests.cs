@@ -61,7 +61,7 @@ public sealed class LocalAiTests : IDisposable
             {"message":{"content":"haps."},"done":false}
             {"message":{"content":""},"done":true,"done_reason":"stop"}
             """);
-        var said = await Send(new("Be brief.", "The brief\n", "Why?") { Before = [new("gm", "Who?"), new("claude", "Cass.")], Kept = new(ClaudeCode.Id, "x", null) });
+        var said = await Send(new("Be brief.", "The brief\n", "Why?") { Before = [new("gm", "Who?"), new("claude", "Cass.")], Kept = new(FirstAi.Id, "x", null) });
         Assert.Equal([new ChatText("Per"), new ChatText("haps."), new ChatDone("Perhaps.", By: "Gemma 4")], said);
         var (address, body) = Assert.Single(server.Asked);
         Assert.Equal("http://127.0.0.1:11434/api/chat", address.ToString());
@@ -243,22 +243,18 @@ public sealed class LocalAiTests : IDisposable
     }
 
     [Fact]
-    public void It_answers_only_while_the_module_is_on_and_a_model_is_chosen()
+    public async Task Every_model_on_this_pc_can_be_chosen_while_the_module_is_on()
     {
-        var config = new ConfigurationBuilder().Build();
-        var (features, claude) = (new Features(root, config), new ClaudeSetup(root, config, []));
-        claude.Use(false);
-        var ai = new ChosenAi(claude, new(claude), features, [answers]);
-        Assert.Equal((false, "/claude"), (ai.On, ai.Settings));
+        var features = new Features(root, new ConfigurationBuilder().Build());
+        var ai = new ChosenAi(features, [answers]);
+        Assert.Equal((false, "/features"), (ai.On, ai.Settings));
         features.Use(features.Modules.OfType<LocalAiModule>().Single(), true);
         Assert.Equal((true, "/local-ai"), (ai.On, ai.Settings));
-        setup.Turn(false);
-        Assert.False(ai.On);
-        claude.Use(true);
-        Assert.Equal((true, "/claude"), (ai.On, ai.Settings));
-        // The choice is kept, and the model comes back with it.
-        setup.Turn(true);
-        Assert.Equal((true, "gemma4:12b"), (new LocalAiSetup(root).Ready, new LocalAiSetup(root).Model));
+        var offer = await answers.Offer(default);
+        Assert.Contains("ollama/gemma4:12b", offer.Models.Select(m => m.Id));
+        // A name can have a / of its own.
+        ai.Choose(answers.Id, "lm-studio/google/gemma-3");
+        Assert.Equal(("lm-studio", "google/gemma-3"), (new LocalAiSetup(root).Server!.Id, new LocalAiSetup(root).Model));
     }
 
     [Theory]
