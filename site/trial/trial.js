@@ -14,6 +14,28 @@ function note(key, value) {
 }
 const count = key => note(key, (Number(log[key]) || 0) + 1);
 
+// What the browser and the phone allow on the local network. The page can ask about its own permission. Android's permission for the whole
+// browser can't be seen from here, so the page explains it on every phone that has it. The usual browser name hides the real version.
+let android = 0, allowed = 'not said';
+async function network() {
+  const real = await navigator.userAgentData?.getHighEntropyValues?.(['platformVersion', 'fullVersionList']).catch(() => null);
+  if (real?.platformVersion) note('System', `${real.platform} ${real.platformVersion}`);
+  if (real?.platform === 'Android') android = parseInt(real.platformVersion) || 0;
+  for (const name of ['local-network', 'local-network-access']) try {
+    const p = await navigator.permissions.query({ name });
+    const tell = () => { note('This page may reach nearby devices', allowed = p.state === 'prompt' ? 'not asked yet' : p.state); help(); };
+    p.onchange = tell;
+    tell();
+    return;
+  } catch { }
+  note('This page may reach nearby devices', 'the browser doesn\'t say');
+  help();
+}
+function help(failed = false) {
+  $('blocked').hidden = allowed !== 'denied';
+  $('nearby').hidden = !(android >= 17 || failed && /Android/.test(navigator.userAgent));
+}
+
 // 1. Opening with no internet
 async function online() {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 6000);
@@ -22,6 +44,8 @@ async function online() {
   finally { clearTimeout(timer); }
 }
 async function start() {
+  note('Version of this page', 2);
+  await network();
   const before = log.first;
   if (!before) note('first', new Date().toISOString());
   note('Kept from an earlier visit', before ? `yes, ${Math.floor((Date.now() - Date.parse(before)) / 864e5)} days old` : 'first visit');
@@ -174,11 +198,22 @@ function link(who) {
   return l;
 }
 const waiting = l => {
+  // Tells a device that nothing leaves from one that gets no answer.
+  const look = setInterval(async () => {
+    if (l.began || l.pc.connectionState === 'closed') return clearInterval(look);
+    let sent = 0, answers = 0, heard = 0;
+    (await l.pc.getStats()).forEach(s => {
+      if (s.type === 'candidate-pair') [sent, answers, heard] = [sent + (s.requestsSent || 0), answers + (s.responsesReceived || 0), heard + (s.requestsReceived || 0)];
+    });
+    if (l.pc.remoteDescription) note('While linking', `${sent} tries sent, ${answers} answered, ${heard} heard from the other device`);
+    if (l.pc.connectionState === 'failed') clearInterval(look);
+  }, 1000);
   l.pc.onconnectionstatechange = () => {
     note('Last state of a direct link', l.pc.connectionState);
     if (l.pc.connectionState === 'failed' && !l.began) {
       count('Direct links that failed');
-      say('link', "The two devices didn't find each other. Check that both are on the hotspot, then try again.", 'bad');
+      say('link', "The two devices didn't find each other. Check the permissions above on both, and that both are on the hotspot. Then try again.", 'bad');
+      help(true);
     }
   };
 };
