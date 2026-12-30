@@ -1191,7 +1191,7 @@ Asked for by the GM on 2026-12-29, for an in-person session: players take notes,
 - **A small handout is a link in a still code.** What is after the `#` isn't sent to the site. A bigger one is a code that keeps moving, about 3.5 KB a second, so pictures are shrunk to about 45 KB. Any codes will do, in any
   order, a few more than there are pieces. The format is in `codes.js`, which is in the app and the page: a test compares them.
 - **The page trusts nothing it is given**, because anyone can make a link. It builds the text anew from a list of tags, and may only run its own files.
-- **The page from the PC is a server of its own** (`TableServer.cs`, port 5211), on only while the GM wants it. It has the page, the handouts that were sent and a place for notes, so nothing else of the app is on the network. The
+- **The page from the PC is a server of its own** (`TableServer.cs`, port 5213), on only while the GM wants it. It has the page, the handouts that were sent and a place for notes, so nothing else of the app is on the network. The
   address has a key. It isn't encrypted, so somebody on the same open Wi-Fi could read along.
 - A browser gives such a page no camera and no way to open without the PC, and what it keeps belongs to that address. So **Take them along** moves a player's handouts and notes to campaignloom.net/play.
 - **A player's notes are what that player thinks**, and never canon. They become an entry of the session's journal, from the table and without a status. Links and HTML in them stay plain words.
