@@ -158,5 +158,5 @@ public class ChatContextTests
     [Theory]
     [InlineData("Short", "Short")]
     [InlineData("What if the bell rings by itself at dusk?", "What if the bell rings by…")]
-    public void A_chat_is_named_after_its_first_words(string text, string title) => Assert.Equal(title, ChatLog.ShortTitle(text));
+    public void A_chat_is_named_after_its_first_words(string text, string title) => Assert.Equal(title, Links.ShortTitle(text));
 }

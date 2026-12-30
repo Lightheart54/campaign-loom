@@ -38,3 +38,14 @@ jobs:
           dotnet-version: 10.0.x
       # Names each test as it finishes. One that takes over 3 minutes is stopped, and named at the end of the log.
       - run: dotnet test tests --logger "console;verbosity=normal" --blame-hang-timeout 3m --blame-hang-dump-type none
+
+  web:
+    name: Build the web app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      # Publishing also leaves out unused code, which can fail where an ordinary build doesn't.
+      - run: dotnet publish web -c Release

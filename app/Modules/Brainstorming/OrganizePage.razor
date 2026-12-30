@@ -135,7 +135,7 @@
                     <div class="own-row"><span class="quiet">Instead of</span><div class="choices">
                         <select class="instead" aria-label="What it replaces" value="" @onchange="@(e => Change(() => { if (e.Value?.ToString() is { Length: > 0 } id) (t.Existing, t.Choice, t.Reason) = (id, Clash.Replace, null); }))">
                             <option value="">Nothing, it is new</option>
-                            @foreach (var e in old) { <option value="@e.Id">@FactState.Label(e.State): @ChatLog.ShortTitle(Links.Said(e.Text), 90)</option> }
+                            @foreach (var e in old) { <option value="@e.Id">@FactState.Label(e.State): @Links.ShortTitle(Links.Said(e.Text), 90)</option> }
                         </select></div></div>
                 }
                 @if (problemOf == t.Number) { <p class="warn" role="alert">@problem</p> }

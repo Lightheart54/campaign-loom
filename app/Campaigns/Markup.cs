@@ -192,7 +192,7 @@ public static partial class Markup
         var words = WebUtility.HtmlEncode(string.IsNullOrWhiteSpace(alt) ? "" : alt.Trim());
         if (url?.StartsWith("images/") == true || url is not null && Inside().IsMatch(url))
         {
-            var from = url.StartsWith("images/") ? $"/image/{Uri.EscapeDataString(c.Slug)}/{Uri.EscapeDataString(Uri.UnescapeDataString(url["images/".Length..]))}" : url;
+            var from = url.StartsWith("images/") ? $"{Campaigns.Address.Root}/image/{Uri.EscapeDataString(c.Slug)}/{Uri.EscapeDataString(Uri.UnescapeDataString(url["images/".Length..]))}" : url;
             return $"<img src=\"{from}\" alt=\"{words}\"{Extra("title", title)}{Extra("width", width)}{Extra("height", height)}>";
         }
         return IsOutside(url) ? $"<a class=\"left-out\"{Lead(url!)}>Picture on {WebUtility.HtmlEncode(new Uri(url!).Host)}{(words.Length > 0 ? $": {words}" : "")}</a>"

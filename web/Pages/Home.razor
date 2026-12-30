@@ -1,0 +1,65 @@
+@page "/"
+@inject Shelf Shelf
+@inject IJSRuntime Js
+<PageTitle>Campaign Loom</PageTitle>
+<main class="page">
+    <header class="masthead"><img src="icon.svg" alt="" width="72" height="72" /><div><h1>Campaign Loom</h1><p>In your browser, on any device</p></div></header>
+    <h2 class="list-title">On this device</h2>
+    @if (problem is not null) { <Problem>@problem</Problem> }
+    @if (said is not null) { <p role="status">@said</p> }
+    @if (kept is null) { <p>Looking…</p> }
+    else
+    {
+        @foreach (var k in kept)
+        {
+            <a class="campaign" href="@($"c/{Uri.EscapeDataString(k.Slug)}")" @key="k.Slug"><strong>@k.Name</strong><span class="quiet">Downloaded @(Journal.Day(k.Got.ToLocalTime().ToString("s"), DateTime.Now) switch { "Today" => "today", "Yesterday" => "yesterday", var day => day })</span></a>
+            <div class="campaign-tools">
+                <button type="button" class="link" disabled="@busy" @onclick="() => Get(k.Repo)">Get the latest</button>
+                <button type="button" class="link" disabled="@busy" @onclick="() => Remove(k)">Remove from this device</button>
+            </div>
+        }
+        @if (kept.All(k => k.Repo != Shelf.Example))
+        {
+            <p>The example campaign is <em>The Empty Ferry</em>. Once it is on this device, it opens without internet.</p>
+            <div class="choices"><MudButton Variant="Variant.Filled" Color="Color.Primary" DropShadow="false" Disabled="@busy" OnClick="() => Get(Shelf.Example)">Get the example</MudButton></div>
+        }
+    }
+    <div class="plain">
+        <h2>Without internet</h2>
+        <p>@(ready ? "This app is on your device. It opens without internet." : "This app is still being put on your device. Stay online for a moment.")</p>
+        <p class="quiet">To open it like any other app, choose Add to Home Screen or Install in your browser's menu. On an iPhone or iPad, do that first and get your campaigns there, because the icon keeps its own copy.</p>
+        <p class="quiet">This is an early try. You can read a campaign here, but not change it yet.</p>
+    </div>
+</main>
+@code {
+    private List<Kept>? kept;
+    private bool busy, ready;
+    private string? problem, said;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { kept = await Shelf.List(); }
+        catch (JSException) { (kept, problem) = ([], "This browser doesn't let the app keep anything, so campaigns can't be stored. A private window does that."); }
+        for (var n = 0; n < 60 && !(ready = await Js.InvokeAsync<bool>("device.ready")); n++) await Task.Delay(1000);
+    }
+
+    private async Task Get(string repo)
+    {
+        (busy, problem, said) = (true, null, "Asking GitHub…");
+        try
+        {
+            var files = await Shelf.Get(repo, (done, all) => { said = $"Getting {done} of {all} files…"; StateHasChanged(); });
+            said = files == 0 ? "You already had the latest." : $"Done. {(files == 1 ? "1 file was" : $"{files} files were")} new.";
+            kept = await Shelf.List();
+        }
+        catch (DownloadException e) { (problem, said) = (e.Message, null); }
+        catch (JSException) { (problem, said) = ("The browser couldn't store it. There may be no room left on this device.", null); }
+        finally { busy = false; }
+    }
+
+    private async Task Remove(Kept k)
+    {
+        await Shelf.Remove(k.Slug);
+        (kept, said) = (await Shelf.List(), $"{k.Name} is no longer on this device. It is still at GitHub.");
+    }
+}

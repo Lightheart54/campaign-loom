@@ -217,6 +217,14 @@ public static partial class Links
         }
     }
 
+    public static string ShortTitle(string text, int most = 28)
+    {
+        text = text.ReplaceLineEndings(" ").Trim();
+        if (text.Length <= most) return text;
+        var cut = text[..most].LastIndexOf(' ');
+        return text[..(cut > 10 ? cut : most)].TrimEnd('.', ',') + "…";
+    }
+
     /// <summary>What a mark on a name says: the page it is, or that it could be several.</summary>
     public static string About(IReadOnlyList<IPage> pages) =>
         pages is [var only] ? $"{only.Title}, {Label(only)}" : $"Could be {pages.Count} pages: {string.Join(", ", pages.Select(p => p.Title))}";

@@ -33,7 +33,7 @@ public static class Brainstorms
             part.Written = then.AddSeconds(1).ToString(Stamp, CultureInfo.InvariantCulture);
         // Whoever adds to it is working on it again.
         b.Archived = false;
-        if (b.Title == Brainstorm.Unnamed && Links.Said(text).Trim() is { Length: > 0 } said) b.Title = ChatLog.ShortTitle(said, 48);
+        if (b.Title == Brainstorm.Unnamed && Links.Said(text).Trim() is { Length: > 0 } said) b.Title = Links.ShortTitle(said, 48);
         return part;
     }
 

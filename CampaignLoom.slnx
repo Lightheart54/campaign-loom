@@ -8,6 +8,9 @@
   <Folder Name="/defaults/">
     <Project Path="defaults/CampaignLoom.ServiceDefaults.csproj" />
   </Folder>
+  <Folder Name="/web/">
+    <Project Path="web/CampaignLoom.Web.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CampaignLoom.Tests.csproj" />
   </Folder>
