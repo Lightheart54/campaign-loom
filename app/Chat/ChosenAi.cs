@@ -37,6 +37,8 @@ public interface IAi : IChatProvider
     string Name { get; }
     /// <summary>The same with its model, where the GM chooses.</summary>
     string Label => Name;
+    /// <summary>Where that model comes from, which is shown beside it.</summary>
+    string Source => Title;
     /// <summary>The address of the page with its settings.</summary>
     string Settings { get; }
     /// <summary>The id of the model it answers with.</summary>
@@ -93,6 +95,7 @@ public sealed class ChosenAi : IChatProvider
     /// <summary>What the screens call the one that answers now. What it wrote earlier can be from another: see <see cref="Campaigns.Entry.Writer"/>.</summary>
     public string Name => Now?.Name ?? "AI";
     public string Label => Now?.Label ?? "AI";
+    public string? Source => Now?.Source;
 
     /// <summary>Where the GM can put a problem with it right.</summary>
     public string Settings => Now?.Settings ?? "/features";

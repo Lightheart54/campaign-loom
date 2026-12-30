@@ -133,9 +133,9 @@
             <div class="editor"><textarea @ref="box" rows="3" aria-label="Add to the brainstorm" placeholder="@(Shown.Count == 0 ? "Start anywhere. Nothing here has to be sorted yet." : "Keep going. Nothing here has to be sorted yet.")" spellcheck="true"></textarea></div>
             <div>
                 <button type="button" class="link" data-draw="true">Draw</button>
-                @if (Ai.On) { <AiPicker Busy="Asking" /> }
+                @if (Ai.On) { <AiPicker /> }
                 <Btn ButtonType="ButtonType.Submit">Add as a note</Btn>
-                @if (Ai.On) { <MainBtn Disabled="@Asking" OnClick="Ask">✦ Ask @Ai.Name</MainBtn> }
+                @if (Ai.On) { <MainBtn OnClick="Ask">✦ Ask @Ai.Name</MainBtn> }
             </div>
         </form>
     }
@@ -172,7 +172,6 @@
     [Parameter] public Func<string, Entry?>? Write { get; set; }
     /// <summary>In a brainstorm, Claude answers in the same stream. This asks for that, after what the GM wrote was added.</summary>
     [Parameter] public EventCallback OnAsk { get; set; }
-    [Parameter] public bool Asking { get; set; }
     /// <summary>Shown between the last part and the box, such as an answer that is still coming in.</summary>
     [Parameter] public RenderFragment? Below { get; set; }
     /// <summary>Something new was written and saved.</summary>

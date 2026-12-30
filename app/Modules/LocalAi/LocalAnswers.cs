@@ -36,10 +36,14 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IAi
     /// <summary>Goes straight to this PC. A proxy or a redirect would take the question somewhere else.</summary>
     public static HttpClient Direct() => new(new SocketsHttpHandler { UseProxy = false, AllowAutoRedirect = false }) { Timeout = Timeout.InfiniteTimeSpan };
 
-    private readonly SemaphoreSlim loading = new(1);
+    /// <summary>One answer at a time. Two models at once may not fit on the graphics card, and two questions could load the same one twice.</summary>
+    private readonly SemaphoreSlim turn = new(1);
+    /// <summary>The models each server had when it was last asked.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, IReadOnlyList<LocalModel>> known = [];
 
     public bool Chosen => setup.Ready;
-    public string Name => LocalAiSetup.Short(setup.Model ?? "Local AI");
+    public string Name => setup.Name ?? "Local AI";
+    public string Source => setup.Server?.Name ?? Title;
     public string Settings => LocalAiPage.Address;
     public string Id => "local-ai";
     public string Title => "On this PC";
@@ -51,7 +55,11 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IAi
     public async Task<AiOffer> Offer(CancellationToken cancel)
     {
         var found = await Task.WhenAll(LocalServer.All.Select(async s => (Server: s, Models: await Models(s, cancel))));
-        var models = found.SelectMany(f => (f.Models ?? []).Select(m => new AiModel(Key(f.Server, m.Name), m.Name, f.Server.Name))).ToList();
+        var names = Names;
+        var models = found.SelectMany(f => (f.Models ?? []).Select(m => new AiModel(Key(f.Server, m.Name), names[(f.Server.Id, m.Name)], About(f.Server, m)))).ToList();
+        // Another one like it was added since the GM chose, so now it needs a longer name. A shorter one can come from a server that is off.
+        if (Model is { } now && models.FirstOrDefault(m => m.Id == now) is { } mine && mine.Name.Length > Name.Length)
+            try { Use(now); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         return new(models, found.All(f => f.Models is null) ? $"{string.Join(" and ", LocalServer.All.Select(s => s.Name))} aren't answering on this PC. The settings say how to start them."
             : models.Count == 0 ? "There are no models on this PC yet." : null);
     }
@@ -59,8 +67,15 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IAi
     public void Use(string model)
     {
         var at = model.IndexOf('/');
-        setup.Choose(LocalServer.All.First(s => s.Id == model[..at]), model[(at + 1)..]);
+        var (server, name) = (LocalServer.All.First(s => s.Id == model[..at]), model[(at + 1)..]);
+        setup.Choose(server, name, Names.GetValueOrDefault((server.Id, name)));
     }
+
+    /// <summary>What to call the models that are on this PC.</summary>
+    public Dictionary<(string Server, string Model), string> Names => LocalAiSetup.Names(LocalServer.All.SelectMany(s => known.GetValueOrDefault(s.Id, []).Select(m => (s, m))));
+
+    /// <summary>What helps to choose between them.</summary>
+    public static string About(LocalServer server, LocalModel m) => string.Join(", ", new[] { server.Name, m.Packed, m.Size is { } size ? $"{size / 1e9:0.#} GB" : null }.Where(x => !string.IsNullOrEmpty(x)));
 
     /// <summary>The models a server has on this PC. Null if it isn't running.</summary>
     public async Task<IReadOnlyList<LocalModel>?> Models(LocalServer server, CancellationToken cancel)
@@ -70,7 +85,7 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IAi
         try
         {
             using var answer = await http.GetAsync(new Uri(setup.Address(server), server.List), patience.Token);
-            return answer.IsSuccessStatusCode && JsonNode.Parse(await answer.Content.ReadAsStringAsync(patience.Token)) is { } list ? server.Models(list) : null;
+            return answer.IsSuccessStatusCode && JsonNode.Parse(await answer.Content.ReadAsStringAsync(patience.Token)) is { } list ? known[server.Id] = server.Models(list) : null;
         }
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested) { return null; }
         // Something else can be at that address.
@@ -80,32 +95,34 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IAi
     public async IAsyncEnumerable<ChatEvent> Send(ChatQuestion q, [EnumeratorCancellation] CancellationToken cancel)
     {
         if (setup is not { Ready: true, Server: { } server, Model: { } name }) { yield return new ChatFailed("No model on this PC is chosen."); yield break; }
+        var by = Name;
+        try { await turn.WaitAsync(cancel); }
+        catch (OperationCanceledException) { yield break; }
+        try { await foreach (var e in Send(q, server, name, by, cancel)) yield return e; }
+        finally { turn.Release(); }
+    }
+
+    private async IAsyncEnumerable<ChatEvent> Send(ChatQuestion q, LocalServer server, string name, string by, [EnumeratorCancellation] CancellationToken cancel)
+    {
         IReadOnlyList<LocalModel>? models = null;
         string? error = null;
         try
         {
-            // One at a time, so two questions don't load the model twice.
-            await loading.WaitAsync(cancel);
-            try
-            {
-                // Asked every time, so a question only goes to a model that is on this PC now.
-                models = await Models(server, cancel);
-                if (models?.FirstOrDefault(m => m.Name == name) is { } found) error = await Load(server, found, cancel);
-            }
-            finally { loading.Release(); }
+            // Asked every time, so a question only goes to a model that is on this PC now.
+            models = await Models(server, cancel);
+            if (models?.FirstOrDefault(m => m.Name == name) is { } found) error = await Load(server, found, cancel);
         }
         catch (OperationCanceledException) { }
         if (cancel.IsCancellationRequested) yield break;
         if (models is null) { yield return new ChatFailed($"{server.Name} isn't answering on this PC. {server.Start} Then try again."); yield break; }
         if (models.FirstOrDefault(m => m.Name == name) is not { } model) { yield return new ChatFailed($"{server.Name} doesn't have {name} any more. Choose another model."); yield break; }
-        if (error is not null) { yield return new ChatFailed(Plainly(error, server, Name)); yield break; }
+        if (error is not null) { yield return new ChatFailed(Plainly(error, server, by)); yield break; }
 
-        var by = LocalAiSetup.Short(name);
         var form = q.Form is null ? null : JsonNode.Parse(q.Form);
         var messages = Messages(q, server.Room(model));
         if (form is not null && q.OnlyBlock)
         {
-            var (block, problem) = await Whole(server, model, messages, form, cancel);
+            var (block, problem) = await Whole(server, model, messages, form, by, cancel);
             if (cancel.IsCancellationRequested) yield break;
             yield return block is null ? new ChatFailed(problem!) : new ChatDone(Fenced("", block), By: by);
             yield break;
@@ -124,7 +141,7 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IAi
             if (form is not null && text.ToString().Contains(Fence, StringComparison.Ordinal)) { stop = "stop"; break; }
         }
         if (cancel.IsCancellationRequested) yield break;
-        if (Wrong(server, error, stop, text.Length) is { } wrong) { yield return new ChatFailed(wrong); yield break; }
+        if (Wrong(server, error, stop, text.Length, by) is { } wrong) { yield return new ChatFailed(wrong); yield break; }
         var reply = (form is null ? text.ToString() : text.ToString().Split(Fence)[0]).Trim();
         // Asked to write something down, a model can do only that. The GM still needs to see that it answered.
         var wordless = reply.Length == 0;
@@ -134,9 +151,9 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IAi
             messages.Add(Conversation.Message("assistant", reply));
             messages.Add(Conversation.Message("user", NowBlock(q.Step)));
             // The GM has read the reply by now, so it stays, whatever comes of this.
-            var (block, _) = await Whole(server, model, messages, form, cancel);
+            var (block, _) = await Whole(server, model, messages, form, by, cancel);
             if (cancel.IsCancellationRequested) yield break;
-            if (wordless && block is null or JsonArray { Count: 0 }) { yield return new ChatFailed($"{Name} stopped without an answer. Try again."); yield break; }
+            if (wordless && block is null or JsonArray { Count: 0 }) { yield return new ChatFailed($"{by} stopped without an answer. Try again."); yield break; }
             if (block is not null) reply = Fenced(reply, block);
         }
         yield return new ChatDone(reply, By: by);
@@ -146,7 +163,7 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IAi
     private static string Fenced(string reply, JsonNode block) => $"{reply}\n\n{Fence}\n{block.ToJsonString()}\n```".TrimStart();
 
     /// <summary>What a model puts in the block, or what went wrong.</summary>
-    private async Task<(JsonNode? Block, string? Problem)> Whole(LocalServer server, LocalModel model, JsonArray messages, JsonNode form, CancellationToken cancel)
+    private async Task<(JsonNode? Block, string? Problem)> Whole(LocalServer server, LocalModel model, JsonArray messages, JsonNode form, string by, CancellationToken cancel)
     {
         var text = new StringBuilder();
         string? stop = null, error = null;
@@ -155,16 +172,16 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IAi
             (error, stop) = (piece.Error ?? error, piece.Stop ?? stop);
             text.Append(piece.Text);
         }
-        if (Wrong(server, error, stop, text.Length) is { } wrong) return (null, wrong);
-        try { if (JsonNode.Parse(text.ToString()) is JsonObject answer && answer.TryGetPropertyValue("propose", out var block)) return (block?.DeepClone(), $"{Name} had nothing to say to this."); }
+        if (Wrong(server, error, stop, text.Length, by) is { } wrong) return (null, wrong);
+        try { if (JsonNode.Parse(text.ToString()) is JsonObject answer && answer.TryGetPropertyValue("propose", out var block)) return (block?.DeepClone(), $"{by} had nothing to say to this."); }
         catch (JsonException) { }
-        return (null, $"{Name}'s answer couldn't be read. Try again.");
+        return (null, $"{by}'s answer couldn't be read. Try again.");
     }
 
-    private string? Wrong(LocalServer server, string? error, string? stop, int length) =>
-        error is not null ? Plainly(error, server, Name)
+    private static string? Wrong(LocalServer server, string? error, string? stop, int length, string by) =>
+        error is not null ? Plainly(error, server, by)
         : stop == "length" ? "The answer got too long for this model and was cut off. Ask for less at once, or start a new chat."
-        : stop is null || length == 0 ? $"{Name} stopped without an answer. Try again." : null;
+        : stop is null || length == 0 ? $"{by} stopped without an answer. Try again." : null;
 
     /// <summary>Loads the model first if its server needs that. Returns what went wrong, if something did.</summary>
     private async Task<string?> Load(LocalServer server, LocalModel model, CancellationToken cancel)

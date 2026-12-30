@@ -10,7 +10,7 @@ namespace CampaignLoom.Modules.LocalAi;
 /// </summary>
 public sealed partial class LocalAiSetup
 {
-    private sealed record Saved(string? Server, string? Model, Dictionary<string, string>? Addresses);
+    private sealed record Saved(string? Server, string? Model, Dictionary<string, string>? Addresses, string? Name = null);
 
     private readonly string file;
     private Saved saved = new(null, null, null);
@@ -25,18 +25,45 @@ public sealed partial class LocalAiSetup
 
     public LocalServer? Server => LocalServer.All.FirstOrDefault(s => s.Id == saved.Server);
     public string? Model => saved.Model;
+    /// <summary>What the screens call that model. It was chosen so that no other model on this PC had the same name.</summary>
+    public string? Name => saved.Name ?? (saved.Model is { } m ? Sized(m) : null);
+
     /// <summary>
-    /// What the screens call a model: "Gemma 4" for gemma4:12b or google/gemma-4-12b-it. Its size and who packed it are left out.
+    /// What to call each of these models. Two that differ only in how they are packed, or in the program that has them, get that too.
     /// </summary>
-    public static string Short(string model)
+    public static Dictionary<(string Server, string Model), string> Names(IEnumerable<(LocalServer Server, LocalModel Model)> all)
     {
-        var last = model.TrimEnd('/').Split('/')[^1].Split(':')[0];
+        var names = new Dictionary<(string, string), string>();
+        foreach (var same in all.DistinctBy(x => (x.Server.Id, x.Model.Name)).GroupBy(x => Sized(x.Model.Name), StringComparer.OrdinalIgnoreCase))
+        {
+            string Packed((LocalServer, LocalModel Model) x) => Packing().Match(x.Model.Name) is { Success: true } m ? m.Value.ToUpperInvariant() : x.Model.Packed ?? "";
+            string With(string more) => $"{same.Key} {more}".TrimEnd();
+            Func<(LocalServer Server, LocalModel Model), string>[] ways = [_ => same.Key, x => With(Packed(x).Split('_')[0]), x => With(Packed(x)),
+                x => $"{same.Key}, {x.Server.Name}", x => $"{With(Packed(x).Split('_')[0])}, {x.Server.Name}", x => $"{With(Packed(x))}, {x.Server.Name}", x => x.Model.Name, x => $"{x.Model.Name}, {x.Server.Name}"];
+            var way = ways.First(w => same.Select(w).Distinct(StringComparer.OrdinalIgnoreCase).Count() == same.Count());
+            foreach (var x in same) names[(x.Server.Id, x.Model.Name)] = way(x);
+        }
+        return names;
+    }
+
+    /// <summary>With its size, which says most about how good and how fast it is: "Gemma 4 12B" for gemma4:12b or google/gemma-4-12b-it.</summary>
+    public static string Sized(string model) =>
+        model.Split('/')[^1].Split(['-', '_', ' ', ':', '@']).FirstOrDefault(w => Billions().IsMatch(w)) is { } size ? $"{Short(model)} {size.ToUpperInvariant()}" : Short(model);
+
+    /// <summary>The name without its size and who packed it: "Gemma 4".</summary>
+    private static string Short(string model)
+    {
+        var last = model.TrimEnd('/').Split('/')[^1].Split(':', '@')[0];
         var words = last.Split(['-', '_', ' '], StringSplitOptions.RemoveEmptyEntries).TakeWhile((w, n) => n == 0 || !Size().IsMatch(w)).ToList();
         if (words.Count == 0) return model;
         words[0] = words[0].Equals("gpt", StringComparison.OrdinalIgnoreCase) ? "GPT" : char.ToUpperInvariant(words[0][0]) + Version().Replace(words[0][1..], " $0");
         return string.Join(' ', words);
     }
 
+    [GeneratedRegex(@"^[a-z]?\d+(\.\d+)?b$", RegexOptions.IgnoreCase)]
+    private static partial Regex Billions();
+    [GeneratedRegex(@"(?<=[-_:@.])(i?q\d\w*|b?f16|\d+bit)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Packing();
     [GeneratedRegex(@"^([a-z]?\d+(\.\d+)?b|gguf|it|qat|instruct|latest)$", RegexOptions.IgnoreCase)]
     private static partial Regex Size();
     [GeneratedRegex(@"(?<=[a-z]{2})\d+(\.\d+)*$", RegexOptions.IgnoreCase)]
@@ -47,7 +74,7 @@ public sealed partial class LocalAiSetup
 
     public Uri Address(LocalServer server) => (saved.Addresses?.GetValueOrDefault(server.Id) is { } a ? Local(a) : null) ?? server.Usual;
 
-    public void Choose(LocalServer server, string model) => Save(saved with { Server = server.Id, Model = model });
+    public void Choose(LocalServer server, string model, string? name = null) => Save(saved with { Server = server.Id, Model = model, Name = name });
 
     /// <summary>Uses this address for a server, or the usual one if it is empty. Returns a problem, if there is one.</summary>
     public string? UseAddress(LocalServer server, string? typed)

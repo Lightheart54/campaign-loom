@@ -5,31 +5,29 @@
 
 <aside class="chat" aria-label="Chat with @Ai.Name">
     @Top
-    <ContextList Campaign="Campaign" Thread="Thread" Picks="chat.Picks" Busy="busy" Started="chat.Messages.Count > 0" OnChange="SavePicks" />
+    <ContextList Campaign="Campaign" Thread="Thread" Picks="chat.Picks" Started="chat.Messages.Count > 0" OnChange="SavePicks" />
     <div class="log" @ref="log" aria-live="polite">
-        @if (chat.Messages.Count == 0 && !busy)
+        @if (chat.Messages.Count == 0 && turns.Count == 0)
         {
             <p class="quiet">@Intro</p>
             <Btn OnClick="() => Send(StartPrompt)">@StartLabel</Btn>
         }
-        @foreach (var m in chat.Messages)
+        @foreach (var (m, at) in chat.Messages.Select((m, at) => (m, at)))
         {
+            @Waiting(at)
             <div class="msg @m.Role">
                 @if (m.Role == "gm") { <Rich Small="true" Lines="true" Campaign="Campaign" Text="@m.Text" /> }
                 else
                 {
                     var (fit, text) = Proposals.Fit(m.Text);
-                    @if ((m.By ?? FirstAi.Name) is var by && by != Ai.Name) { <p class="quiet">@by</p> }
+                    @Writer(m.Model ?? m.By ?? FirstAi.Name, m.From)
                     @if (fit is not null) { <p><span class="@($"fit {fit}")">@Proposals.FitLabel(fit)</span></p> }
                     <Rich Small="true" Campaign="Campaign" Text="@text" />
                 }
                 @if (m.Proposed > 0) { <p class="quiet">@string.Format(Added, m.Proposed)</p> }
             </div>
         }
-        @if (busy)
-        {
-            <div class="msg claude">@if (partial.Length == 0) { <span class="quiet">Thinking…</span> } else { <Rich Small="true" Campaign="Campaign" Text="@Visible(partial)" /> }</div>
-        }
+        @Waiting(chat.Messages.Count)
         @if (OnKeep is not null && chat.Suggestions.Count > 0)
         {
             <section class="suggestions" aria-label="Ideas to keep">
@@ -57,18 +55,18 @@
             </section>
         }
         @if (error is not null) { <ClaudeProblem>@error</ClaudeProblem> }
-        @if (Page is not null && chat.Messages.Count > 0 && !busy) { <CascadingValue Value="chat"><Slot At="Place.Chat" Campaign="Campaign" Page="Page" /></CascadingValue> }
+        @if (Page is not null && chat.Messages.Count > 0 && Answering == 0) { <CascadingValue Value="chat"><Slot At="Place.Chat" Campaign="Campaign" Page="Page" /></CascadingValue> }
     </div>
     @if (Used.Count > 0)
     {
         <p class="mentions" role="status">Names you're using: @foreach (var t in Used) { <Named @key="t.Key" Page="t" /> @(" ") }</p>
     }
-    <AiPicker Busy="busy" />
-    <form class="ask" @onsubmit="() => Send(draft)" onkeydown="studio.enterSends(event)">
+    @if (Answering > 1) { <p class="quiet more-asked" role="status">@Answering answers are on their way. You can keep asking.</p> }
+    <form class="ask" @onsubmit="Submit" onkeydown="studio.enterSends(event)">
         <TextArea Variant="Variant.Text" Underline="false" Lines="1" MaxLines="10" Immediate="true" @bind-Value="draft" OnKeyDown="Key"
             Placeholder="@Placeholder" aria-label="@($"Message {Ai.Name}")" />
-        @if (busy) { <Btn OnClick="Stop">Stop</Btn> }
-        else { <MainBtn ButtonType="ButtonType.Submit">Send</MainBtn> }
+        <AiPicker />
+        <MainBtn ButtonType="ButtonType.Submit">Send</MainBtn>
     </form>
 </aside>
 
@@ -104,10 +102,43 @@
 
     private ChatLog chat = new();
     private ElementReference log;
-    private string draft = "", partial = "";
+    private string draft = "";
     private string? error;
-    private bool busy;
-    private CancellationTokenSource? cancel;
+
+    /// <summary>A question that isn't part of the conversation yet, because its answer is on its way or failed.</summary>
+    private sealed class Turn(string text, string model, string? from, int at)
+    {
+        public readonly string Text = text, Model = model;
+        public readonly string? From = from;
+        public readonly CancellationTokenSource Cancel = new();
+        public string Partial = "";
+        public string? Problem;
+        /// <summary>How many messages of the conversation come before it.</summary>
+        public int At = at;
+        /// <summary>False if another question was on its way at the same time, so neither answer knows of the other.</summary>
+        public bool Alone = true;
+    }
+
+    /// <summary>In the order they were asked. The GM can ask another AI while one is still answering.</summary>
+    private readonly List<Turn> turns = [];
+    private int Answering => turns.Count(t => t.Problem is null);
+
+    private RenderFragment Writer(string name, string? from, Turn? turn = null) => @<div class="by"><strong>@name</strong><span class="quiet">@from</span>@if (turn is not null) { <Btn aria-label="@($"Stop {name}")" OnClick="() => turn.Cancel.Cancel()">Stop</Btn> }</div>;
+
+    private RenderFragment Waiting(int at) => @<text>@foreach (var t in turns.Where(t => t.At == at))
+    {
+        <div class="msg gm" @key="@((t, "asked"))"><Rich Small="true" Lines="true" Campaign="Campaign" Text="@t.Text" /></div>
+        <div class="msg claude" @key="t">
+            @Writer(t.Model, t.From, t.Problem is null ? t : null)
+            @if (t.Problem is not null)
+            {
+                <p class="warn">@t.Problem</p>
+                <div class="choices"><Btn OnClick="() => { turns.Remove(t); return Send(t.Text); }">Ask again</Btn><Btn OnClick="() => { turns.Remove(t); Keep(); }">Remove</Btn></div>
+            }
+            else if (t.Partial.Length == 0) { <span class="quiet">Thinking…</span> }
+            else { <Rich Small="true" Campaign="Campaign" Text="@Visible(t.Partial)" /> }
+        </div>
+    }</text>;
 
     protected override void OnInitialized()
     {
@@ -135,55 +166,85 @@
 
     private async Task Key(KeyboardEventArgs e)
     {
-        if (e.Key == "Enter" && !e.ShiftKey) await Send(draft);
+        if (e.Key == "Enter" && !e.ShiftKey) await Submit();
+    }
+
+    private Task Submit()
+    {
+        var text = draft;
+        draft = "";
+        return Send(text);
+    }
+
+    /// <summary>What the GM wrote that has no answer, so leaving the page doesn't lose it.</summary>
+    private string? Unanswered => string.Join("\n\n", turns.Select(t => t.Text).Append(draft).Where(t => !string.IsNullOrWhiteSpace(t))) is { Length: > 0 } all ? all : null;
+
+    private void Keep()
+    {
+        chat.Draft = Unanswered;
+        chat.Save(Campaign.Folder, Conversation);
     }
 
     private async Task Send(string text)
     {
-        if (busy || string.IsNullOrWhiteSpace(text)) return;
-        (busy, error, partial, draft) = (true, null, "", "");
-        chat.Draft = text.Trim();
+        if (string.IsNullOrWhiteSpace(text)) return;
+        error = null;
+        var before = chat.Messages.ToList();
+        var turn = new Turn(text.Trim(), Ai.Label, Ai.Source, before.Count);
+        foreach (var other in turns.Where(t => t.Problem is null)) turn.Alone = other.Alone = false;
+        turns.Add(turn);
         var named = chat.Title == "New chat";
         if (named) chat.Title = Links.ShortTitle(text);
-        chat.Save(Campaign.Folder, Conversation);
+        Keep();
         if (named) await OnNamed.InvokeAsync();
-        var before = chat.Messages.ToList();
-        chat.Messages.Add(new("gm", text.Trim()));
-        cancel = new();
 
         var brief = Thread is null ? Brief!() + Campaigns.Brief.Added(Campaign, chat.Picks) : Campaigns.Brief.Ideation(Campaign, Thread, chat.Picks);
         try
         {
-            await foreach (var e in Assistant.Send(Step, Campaign, brief, text, before, chat.Kept, cancel.Token))
+            await foreach (var e in Assistant.Send(Step, Campaign, brief, text, before, turn.Alone ? chat.Kept : null, turn.Cancel.Token))
             {
                 // The GM may have left while this was on its way.
-                if (cancel.IsCancellationRequested) break;
+                if (turn.Cancel.IsCancellationRequested) break;
+                // An answer further up mustn't pull the GM away from what they read.
+                var last = turns[^1] == turn && turn.At == chat.Messages.Count;
                 switch (e)
                 {
-                    case ChatText t: partial += t.Text; break;
-                    case ChatFailed f: error = f.Message; break;
-                    case ChatDone d:
-                        var (reply, block) = Proposals.Cut(d.Text);
-                        (chat.Kept, chat.Draft) = (d.Kept, null);
-                        chat.Messages.Add(new("claude", reply, Take(block, d.By), d.By));
-                        chat.Save(Campaign.Folder, Conversation);
-                        break;
+                    case ChatText t: turn.Partial += t.Text; break;
+                    case ChatFailed f: turn.Problem = f.Message; break;
+                    case ChatDone d: Answered(turn, d); break;
                 }
                 StateHasChanged();
-                await Js.InvokeVoidAsync("studio.toEnd", log);
+                if (last) await Js.InvokeVoidAsync("studio.toEnd", log);
             }
         }
         catch (JSDisconnectedException) { }
         finally
         {
-            // A failed turn never reached the conversation, so give the GM their words back.
-            if (error is not null || cancel.IsCancellationRequested)
+            if (turns.Contains(turn))
             {
-                chat.Messages.RemoveAt(chat.Messages.Count - 1);
-                draft = text;
+                var failed = turn.Problem;
+                turn.Problem ??= "This was stopped.";
+                // It never reached the conversation, so give the GM their words back, unless they are writing something else by now.
+                if (string.IsNullOrWhiteSpace(draft))
+                {
+                    turns.Remove(turn);
+                    (draft, error) = (turn.Text, failed);
+                }
             }
-            busy = false;
         }
+    }
+
+    /// <summary>Puts a question and its answer in the conversation, in the place where the GM asked.</summary>
+    private void Answered(Turn turn, ChatDone d)
+    {
+        var (reply, block) = Proposals.Cut(d.Text);
+        var place = turns.IndexOf(turn);
+        chat.Messages.InsertRange(turn.At, [new("gm", turn.Text), new("claude", reply, Take(block, d.By), d.By, turn.Model, turn.From)]);
+        foreach (var later in turns.Skip(place + 1)) later.At += 2;
+        turns.RemoveAt(place);
+        // What an AI keeps itself lacks a question that was on its way at the same time. The next one then starts from the messages.
+        chat.Kept = turn.Alone ? d.Kept : null;
+        Keep();
     }
 
     private int Take(string? block, string? by)
@@ -214,16 +275,14 @@
         saved.Save(Campaign.Folder, Conversation);
     }
 
-    private void Stop() => cancel?.Cancel();
-
     public void Dispose()
     {
-        cancel?.Cancel();
-        if (busy || draft == (chat.Draft ?? "")) return;
+        foreach (var t in turns) t.Cancel.Cancel();
+        if (Unanswered == chat.Draft) return;
         // A lost connection is cleaned up late, so don't write over a conversation that has moved on since.
         var saved = ChatLog.Load(Campaign.Folder, Conversation);
         if (saved.Messages.Count != chat.Messages.Count) return;
-        saved.Draft = string.IsNullOrWhiteSpace(draft) ? null : draft;
+        saved.Draft = Unanswered;
         saved.Save(Campaign.Folder, Conversation);
     }
 }
