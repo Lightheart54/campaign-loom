@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Loom offline test</title>
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#101516">
+<link rel="stylesheet" href="trial.css">
+</head>
+<body>
+<main>
+<h1>Offline test</h1>
+<p>This checks what phones can do at a table with no internet, before Campaign Loom is built around it. It isn't the app, and it sends nothing anywhere.</p>
+<p><b>On your own:</b> do parts 1, 2 and 4, with this page open on a computer too. <b>With the players:</b> everyone does part 1 at home, so only part 3 needs the group.</p>
+<p id="ready" class="state" role="status">Getting this device ready…</p>
+
+<section>
+<h2>1. Open it with no internet</h2>
+<ol>
+<li>Wait until it says "Ready for offline" above.</li>
+<li>Add this page to the home screen. On an iPhone or iPad, use Share, then <b>Add to Home Screen</b>. On Android, use the browser's menu.</li>
+<li>Open it once from the home screen, and wait for "Ready for offline" again.</li>
+<li>Turn off mobile data and Wi-Fi, close it, and open it from the home screen.</li>
+</ol>
+<p id="opened" class="state" role="status"></p>
+</section>
+
+<section>
+<h2>2. Unlock a handout</h2>
+<p>The picture is already on every device, but locked. One device shows the key, and another scans it. A computer can show it for a phone.</p>
+<div class="buttons"><button id="show-key">GM: show the key</button><button id="scan-key">Player: scan the key</button></div>
+<div id="key"></div>
+<p id="unlocked" class="state" role="status"></p>
+<div id="handout"></div>
+</section>
+
+<section>
+<h2>3. Link two phones directly</h2>
+<p>Turn on the hotspot on the GM's phone and join it with the others, with mobile data off if the phone allows that. The GM then does this once for each player. Link as many players as you can, with iPhones and Android phones together.</p>
+<div class="buttons"><button id="add">GM: add a player</button><button id="join">Player: join the GM</button></div>
+<div id="step"></div>
+<p id="link" class="state" role="status"></p>
+<div id="links"></div>
+<div class="buttons" id="talk" hidden><button id="send">Send a test message</button></div>
+<ul id="heard"></ul>
+<p>Once it is linked, leave it for a while. Then lock a player's phone for a minute, unlock it, and see if the link comes back by itself. Try switching to another app too.</p>
+</section>
+
+<section>
+<h2>4. Reach a laptop</h2>
+<p>This one starts on the laptop: run <code>dotnet run trial/table.cs</code> in the Campaign Loom folder. It shows a code to scan with the phone's camera, once the laptop and the phone are on the same hotspot.</p>
+<fieldset><legend>Did the laptop's page open on this phone?</legend>
+<label><input type="radio" name="laptop" value="opened"> Yes</label>
+<label><input type="radio" name="laptop" value="didn't open"> No</label>
+<label><input type="radio" name="laptop" value="not tried" checked> Not tried</label></fieldset>
+</section>
+
+<section>
+<h2>Results from this device</h2>
+<p>Copy these and paste them into the chat. They say which kind of phone and browser this is, but have no names, places or network addresses.</p>
+<pre id="results"></pre>
+<div class="buttons"><button id="copy">Copy the results</button><button id="clear">Start over</button></div>
+</section>
+</main>
+<dialog id="camera"><p id="aim"></p><video id="video" playsinline muted autoplay></video><button id="stop">Stop scanning</button></dialog>
+<script src="qrcode.js"></script>
+<script src="jsqr.js"></script>
+<script src="trial.js"></script>
+</body>
+</html>
