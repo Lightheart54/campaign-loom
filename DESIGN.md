@@ -1225,7 +1225,8 @@ Asked for by the GM on 2026-12-29, for an in-person session: players take notes,
 - **A player's notes are what that player thinks**, and never canon. They become an entry of the session's journal, from the table and without a status. Links and HTML in them stay plain words.
   The phone calls them sent only once they are in the campaign's files.
 - **A photo is a note of its own and saved at once**, because a phone can close the page while the camera is open. It is made smaller first, to 1800 pixels. The GM can also add photos on the page Players, such as ones from the chat.
-- When a file in `site/play/` changes, raise the number in `sw.js`, or phones keep the old one.
+- **Phones get a new version of the page by themselves**, asked for by the GM on 2026-12-31. `site.yml` puts a number made from all files in `site/play/` in `sw.js`, and a phone that sees another number gets the page again
+  the next time it opens with internet. The time after that, it shows the new one. Handouts and notes are kept apart from that, so they stay.
 - `PlayersPort` in the settings chooses another port.
 
 - **It is a `Trial`, so it is off until the GM turns on Players under Features.** Decided by the GM on 2026-12-31: 0.3.0 includes it like that. What changes in it later comes in previews of 0.4, and 0.3.x only

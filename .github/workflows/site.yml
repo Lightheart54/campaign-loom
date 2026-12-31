@@ -68,6 +68,13 @@ jobs:
           for link in $links; do
             curl -fsSIL --retry 3 -o /dev/null "$link" || { echo "::error::$link doesn't work. Publish that release first, then run this again."; exit 1; }
           done
+      # Phones keep the players' page, and only get it again when its service worker changes. So that has a number made from all files there.
+      - name: Give the players' page its version
+        run: |
+          cd site/play
+          version=$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-12)
+          sed -i "s/\"loom-play-VERSION\"/\"loom-play-$version\"/" sw.js
+          grep "loom-play-$version" sw.js
       # Browsers keep a file for ten minutes. So the address of each style and picture changes with what is in it, or a new page
       # is shown with the old style. play/ and app/ keep their own files on the device, and see to this themselves.
       - name: Load styles and pictures anew when they change
