@@ -293,6 +293,16 @@ GitHub then runs the tests, builds the installers for Windows and Intel Macs, an
 
 **Once, so it can release the example:** [make an access token](https://github.com/settings/personal-access-tokens/new?name=Campaign+Loom+releases&description=Lets+the+release+action+release+the+example&target_name=Lightheart54&expires_in=365&contents=write) for only the repository `campaign-loom-example`, with **Contents** as **Read and write**. Copy it into a [new secret](https://github.com/Lightheart54/campaign-loom/settings/secrets/actions/new) named `EXAMPLE_TOKEN`. When it ends, the action stops at the start and says so.
 
+### Fix a released version
+
+`main` can already hold unfinished work for the next version, such as 0.4. A fix for 0.3 then comes from a branch of its own, `release/0.3`:
+
+1. Fix it on `main` first, so the next version has the fix too.
+2. In a pull request to `release/0.3`, add the same fix with `git cherry-pick -x`, raise `Version` to the next one, such as `0.3.1`, and say what is new in `installer/notes/0.3.1.md`.
+3. Merge that, and run [Release](https://github.com/Lightheart54/campaign-loom/actions/workflows/release.yml) with the branch `release/0.3`.
+
+The fix is released with the example campaign that 0.3 had. If the workflow files on `main` have changed since, the action stops at the start and says how to bring them over. There are no previews of fixes.
+
 ### Previews
 
 You don't have to do anything for these. When a merge changes the app and its tests pass, [Preview](https://github.com/Lightheart54/campaign-loom/actions/workflows/preview.yml) builds and tries a Windows installer, and publishes it with a version such as `0.2.3-preview.4`. Only those who turned previews on are offered it. To make one anyway, choose **Run workflow** there.
@@ -301,7 +311,7 @@ You don't have to do anything for these. When a merge changes the app and its te
 
 GitHub often has no free Mac with an Apple chip, so a release doesn't wait for that installer. Once the release is out, [Apple chip installer](https://github.com/Lightheart54/campaign-loom/actions/workflows/apple-chip.yml) starts by itself. It builds and tries the installer, publishes it in a small release of its own, such as `v0.2.2-apple-chip`, and only then offers it in the notes and on the landing page. Until then both say that it isn't ready yet.
 
-GitHub gives up on a job after 15 minutes or more without a free Mac, and the action then asks once more. The whole run is then marked as failed, even if the second try works. If the job "Publish it" passed, all is well. **If the job "No Mac was free" fails**, open the page of the action later and choose **Run workflow**, with the tag of the release, such as `v0.3.0`, instead of the branch `main`. That makes the installer for the newest release. **If "Build and try it" fails**, something is wrong with the installer, so look at what failed first.
+GitHub gives up on a job after 15 minutes or more without a free Mac, and the action then asks once more. The whole run is then marked as failed, even if the second try works. If the job "Publish it" passed, all is well. **If the job "No Mac was free" fails**, open the page of the action later and choose **Run workflow**, with the tag of the release, such as `v0.3.0`, instead of the branch `main`. That makes the installer for that release. **If "Build and try it" fails**, something is wrong with the installer, so look at what failed first.
 
 ### Rehearse a release
 
