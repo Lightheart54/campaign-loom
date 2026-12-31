@@ -591,6 +591,8 @@ Asked for by the GM on 2026-12-27: campaignloom.net is where a GM who isn't a de
 - The web app is in its folder `app/`: see "The web app". The players' page is `play/`: see "Players".
 - `.github/workflows/site.yml` publishes it, and stops if the download link doesn't work. So a version on the page is always one that a GM can get.
   It fills in the newest release, so the version in `site/download.html` itself can be older.
+- **Browsers keep each file for 10 minutes**, which GitHub Pages decides. So `site.yml` adds what is in a style or picture to its address, as `style.css?v=…`, and a new page never gets the old style. The page itself can
+  still be up to 10 minutes old. `play/` and `app/` don't need this: their service workers keep a complete set of files, and replace it as a whole.
 
 ### Updating
 
