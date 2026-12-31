@@ -773,20 +773,24 @@ using the GM's own sign-in.
 
 Asked for by the GM on 2026-12-30: several AIs can be set up at once, each with several models, and the GM chooses in the chat.
 
-- **Every AI is a module, also Claude.** Each has an `IAi`, a switch under Features, and a settings page made with `AiSettings`: Connection, Models, What it sees. None is special. `FirstAi` is only there because what was saved without a name is from Claude.
-- **The GM chooses the model where they ask**, with `AiPicker`: in the chats, a brainstorm and at the table. Anything new that asks has it too. It has all models of Claude and of this PC, the GM's own ones from OpenRouter, and a search through all of them.
+- **Every AI is a module, also Claude.** Each has an `IAi`, a switch, and a settings page made with `AiSettings`: Connection, Models, Where your words go. None is special. `FirstAi` is only there because what was saved without a name is from Claude.
+- **The GM chooses the model where they ask**, with `AiPicker`: in the chats, a brainstorm and at the table. Anything new that asks has it too. It has the models the GM picked, and a search. At OpenRouter, the search also finds the others.
+- **The GM picks which models a chat offers**, on the settings page of each AI, in the same way for all: **Add** and **Remove**. Asked for on 2026-12-31. Claude has all of its models until one is taken out. The list opens at once,
+  because `IAi.Mine` never asks a server. Only a search may take time (`IAi.Find`). A local model stays in the list while its program is off, and asking it then says so. The settings pages don't choose who answers, except with a button that says it.
 - **It is one button in the message box**, with the model's name, where it runs and an arrow. The GM picked this from three mockups on 2026-12-30, because names in a line of text didn't look like something to press. In the list, each model is a row with **Use**, or a check mark.
 - **Several can answer at once** in a chat or a brainstorm. Each answer has its model's name and its own Stop, and stands beneath its question, also when a later one was ready first. The box is always free. A question that fails or is stopped goes back
   to the box if that is empty, and otherwise stays with "Ask again" and "Remove". An AI can only go on from its own saved conversation if nothing else was asked meanwhile; otherwise it starts from the messages. At the table there is one question at a time.
 - **A chat message keeps the model and where it ran**, `Model` and `From`, in the chat's file. Older messages have none, and an older app ignores them.
 - **The choice is for the whole app**, in `ai.json` with the app's own settings, so every button says the same name. Each AI keeps its own model in its own file. A chat goes on with another AI from its messages.
 - **The one the GM chose stays the one**, also when it can't answer. It says why, and no other AI gets the GM's words instead. Only if its feature is turned off does the first other one that is ready take over.
+- **One switch turns all AI off**, on the first page, asked for by the GM on 2026-12-31. It is `Off` in `ai.json`, and what the GM set up stays. The app is then as if there were no AI, and nothing is sent.
+- **The page AI** (`/ai`) has every AI with its switch, its settings and where the GM's words go (`IAi.Goes`), and what any AI gets. The page Features has the other modules, with the same bar for AI. A new AI has to say where the words go.
 
 ## Setting up Claude, or going without
 
 Asked for by the GM on 2026-12-27: many people in this hobby don't want AI, so the app has to be useful without it and clear about what uses it.
 
-- **Claude can be turned off** under Features, like any other AI. With none in use, the chat and everything else that uses one isn't shown. Chats are kept.
+- **Claude can be turned off** on the page AI, like any other. With none in use, the chat and everything else that uses one isn't shown. Chats are kept.
   It is only in use once Claude Code is on the PC, so a new GM isn't shown buttons that don't work. A GM who turned it off before 2026-12-30, on its own page, still has it off.
 - **Whatever uses AI says Claude**, or the name of the AI used instead, on its button, usually after a ✦, or is in the chat. Anything new that uses it has to do the same, and check `ChosenAi.On`. A test looks for the name on every step with Claude off.
 - **The page Claude sets it up in two steps**, install and sign in. Each opens a window the GM can see, which runs Anthropic's own installer or `claude auth login`, and the page
@@ -1103,7 +1107,7 @@ Decided by the GM on 2026-12-28: the app is one program made of modules, with a 
 - With Sessions off, a campaign opens on a page with its name. Entries still say which session they are from, and a concept still follows the entries it uses.
 - Only the debrief confirms that something happened in play. Without it, the GM can still mark an entry canon before play.
 
-**Switches** are on the page Features, which the first page links to.
+**Switches** are on the page Features, and those of AIs on the page AI. The first page has a row for each part of the app (`SettingRow`): what it is, how it is now, and its switch or buttons. A line of text with links looked unfinished to the GM.
 
 - Choices are in `features.json` with the app's own settings, for every campaign on this PC. Only what differs from the usual is in it.
 - Turning a module off hides it: its buttons, its lists and its pages. Nothing is deleted. A link to one of its pages says that it is turned off.

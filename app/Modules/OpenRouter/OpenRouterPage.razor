@@ -27,26 +27,22 @@
         <p class="quiet">The key is kept on this PC, apart from your campaigns, so it is never in a copy, on GitHub or in feedback. @(OperatingSystem.IsWindows() ? "It is encrypted, and only your Windows account can read it." : "It is encrypted, but other programs that run under your account could read it.")</p>
     </Connection>
     <Sees>
-        <p>Only what a chat lists at its top as what the AI can see, what a button is about, and what you write. That goes to OpenRouter, and from there to the company that runs the model. Campaign Loom only allows companies that don't keep it for training. OpenRouter's own terms and your settings there apply too.</p>
+        <p>That goes from this PC to OpenRouter, and from there to the company that runs the model. Campaign Loom only allows companies that don't keep it for training. OpenRouter's own terms and your settings there apply too.</p>
     </Sees>
 </AiSettings>
 
 @code {
     private RenderFragment Choose => @<text>
-        @if (Account.Mine.Count == 0) { <p>Add the models you want to choose from in a chat.</p> }
-        else
+        @if (Account.Mine.Count > 0)
         {
-            <p>These are yours to choose from in a chat. You can also search for any other there.</p>
             <div class="ai-group" role="group" aria-label="Your models">
                 @foreach (var m in Account.Mine)
                 {
-                    <div class="ai-mine" @key="m.Id">
-                        <ModelRow Name="@m.Name" Note="@m.Price" On="@(Account.Model?.Id == m.Id)" OnClick="() => Try(() => { Account.Choose(m); Ai.Choose(Answers.Id); })" />
-                        <button type="button" class="x" aria-label="@($"Take out {m.Name}")" @onclick="() => Toggle(m)">×</button>
-                    </div>
+                    <ModelRow @key="m.Id" Name="@m.Name" Note="@m.Price" On="true" Undo="Remove" OnClick="() => Toggle(m)" />
                 }
             </div>
         }
+        <p class="quiet">You can also find any other in a chat, with the search there. It is added here once you use it.</p>
         <h3>Add models</h3>
         @if (models is null) { <p>@(looking ? "Looking for the models…" : "The models couldn't be listed.")</p> }
         else
@@ -61,7 +57,7 @@
             var shown = Shown;
             <p class="quiet" role="status">@(shown.Count switch { 0 => "No model fits that.", 1 => "1 model", var n => $"{n} models" })</p>
             <div class="ai-group" role="group" aria-label="Models to add">
-                @foreach (var m in shown.Take(most)) { <ModelRow @key="m.Id" Name="@m.Name" Note="@m.Price" On="@Account.Mine.Any(x => x.Id == m.Id)" Do="Add" OnClick="() => Toggle(m)" /> }
+                @foreach (var m in shown.Take(most)) { <ModelRow @key="m.Id" Name="@m.Name" Note="@m.Price" On="@Account.Mine.Any(x => x.Id == m.Id)" Do="Add" Undo="Remove" OnClick="() => Toggle(m)" /> }
             </div>
             @if (shown.Count > most) { <div class="choices"><Btn OnClick="() => most += Step">Show more</Btn></div> }
             <p class="quiet">
@@ -123,13 +119,11 @@
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"Not saved: {e.Message}"; }
     }
 
-    /// <summary>Adds it to the GM's models, or takes it out. The first one answers from now on.</summary>
+    /// <summary>Adds it to the GM's models, or takes it out.</summary>
     private void Toggle(RouterModel m) => Try(() =>
     {
-        if (Account.Mine.Any(x => x.Id == m.Id)) { Account.Remove(m); return; }
-        var first = Account.Mine.Count == 0;
-        Account.Add(m);
-        if (first) Ai.Choose(Answers.Id);
+        if (Account.Mine.Any(x => x.Id == m.Id)) Account.Remove(m); else Account.Add(m);
+        Ai.Picked(Answers);
     });
 
     private void Connect() => Nav.NavigateTo(Account.SignInPage(Nav.ToAbsoluteUri(Address).ToString()), forceLoad: true);

@@ -52,27 +52,34 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IAi
 
     public static string Key(LocalServer server, string model) => $"{server.Id}/{model}";
 
-    public async Task<AiOffer> Offer(CancellationToken cancel)
+    public string Goes => "Nothing leaves this PC.";
+
+    public IReadOnlyList<AiModel> Mine
     {
-        var found = await Task.WhenAll(LocalServer.All.Select(async s => (Server: s, Models: await Models(s, cancel))));
-        var names = Names;
-        var models = found.SelectMany(f => (f.Models ?? []).Select(m => new AiModel(Key(f.Server, m.Name), names[(f.Server.Id, m.Name)], About(f.Server, m)))).ToList();
-        // Another one like it was added since the GM chose, so now it needs a longer name. A shorter one can come from a server that is off.
-        if (Model is { } now && models.FirstOrDefault(m => m.Id == now) is { } mine && mine.Name.Length > Name.Length)
-            try { Use(now); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-        return new(models, found.All(f => f.Models is null) ? $"{string.Join(" and ", LocalServer.All.Select(s => s.Name))} aren't answering on this PC. The settings say how to start them."
-            : models.Count == 0 ? "There are no models on this PC yet." : null);
+        get
+        {
+            var mine = setup.Mine;
+            var names = LocalAiSetup.Names(mine);
+            return [.. mine.Select(x => new AiModel(Key(x.Server, x.Model.Name), names[(x.Server.Id, x.Model.Name)], About(x.Server, x.Model)))];
+        }
     }
 
     public void Use(string model)
     {
         var at = model.IndexOf('/');
-        var (server, name) = (LocalServer.All.First(s => s.Id == model[..at]), model[(at + 1)..]);
-        setup.Choose(server, name, Names.GetValueOrDefault((server.Id, name)));
+        setup.Choose(LocalServer.All.First(s => s.Id == model[..at]), model[(at + 1)..]);
     }
 
-    /// <summary>What to call the models that are on this PC.</summary>
-    public Dictionary<(string Server, string Model), string> Names => LocalAiSetup.Names(LocalServer.All.SelectMany(s => known.GetValueOrDefault(s.Id, []).Select(m => (s, m))));
+    /// <summary>What to call the models that are on this PC now, and those the GM picked. A picked one has the name it has in the chats.</summary>
+    public Dictionary<(string Server, string Model), string> Names
+    {
+        get
+        {
+            var names = LocalAiSetup.Names(setup.Mine.Concat(LocalServer.All.SelectMany(s => known.GetValueOrDefault(s.Id, []).Select(m => (s, m)))));
+            foreach (var (model, name) in LocalAiSetup.Names(setup.Mine)) names[model] = name;
+            return names;
+        }
+    }
 
     /// <summary>What helps to choose between them.</summary>
     public static string About(LocalServer server, LocalModel m) => string.Join(", ", new[] { server.Name, m.Packed, m.Size is { } size ? $"{size / 1e9:0.#} GB" : null }.Where(x => !string.IsNullOrEmpty(x)));
@@ -85,11 +92,13 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IAi
         try
         {
             using var answer = await http.GetAsync(new Uri(setup.Address(server), server.List), patience.Token);
-            return answer.IsSuccessStatusCode && JsonNode.Parse(await answer.Content.ReadAsStringAsync(patience.Token)) is { } list ? known[server.Id] = server.Models(list) : null;
+            if (answer.IsSuccessStatusCode && JsonNode.Parse(await answer.Content.ReadAsStringAsync(patience.Token)) is { } list) return known[server.Id] = server.Models(list);
         }
-        catch (OperationCanceledException) when (!cancel.IsCancellationRequested) { return null; }
+        catch (OperationCanceledException) when (!cancel.IsCancellationRequested) { }
         // Something else can be at that address.
-        catch (Exception e) when (e is HttpRequestException or IOException or JsonException or InvalidOperationException) { return null; }
+        catch (Exception e) when (e is HttpRequestException or IOException or JsonException or InvalidOperationException) { }
+        known.TryRemove(server.Id, out _);
+        return null;
     }
 
     public async IAsyncEnumerable<ChatEvent> Send(ChatQuestion q, [EnumeratorCancellation] CancellationToken cancel)

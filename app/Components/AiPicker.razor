@@ -9,26 +9,26 @@
         <div class="ai-away" @onclick="() => open = false"></div>
         <section aria-label="Choose who answers" @onkeydown="e => { if (e.Key == Escape) open = false; }">
             @* It can be inside a form, and Enter mustn't send that. *@
-            <TextBox Label="Find a model" Immediate="true" AutoFocus="true" autocomplete="off" form="" @bind-Value="search" />
+            <TextBox Label="Find a model" Immediate="true" AutoFocus="true" autocomplete="off" form="" Value="@search" ValueChanged="Search" />
             @if (problem is not null) { <Problem>@problem</Problem> }
             @foreach (var g in Ai.Offered)
             {
                 <div class="ai-group" role="group" aria-label="@g.Title" @key="g.Id">
                     <div class="ai-head"><strong>@g.Title</strong><a href="@Urls.With(g.Settings, Nav)">Settings</a></div>
-                    @if (!offers.TryGetValue(g.Id, out var offer)) { <p class="quiet">Looking…</p> }
-                    else
+                    @{ var (mine, others) = (Fitting(g, g.Mine), Searching && found.TryGetValue(g.Id, out var offer) ? Fitting(g, offer.Models) : []); }
+                    @foreach (var m in mine.Concat(others).Take(Most))
                     {
-                        var fit = Fitting(g, offer);
-                        @if (offer.Problem is not null) { <p class="quiet">@offer.Problem</p> }
-                        @foreach (var m in fit.Take(Most))
-                        {
-                            var on = Ai.Id == g.Id && g.Model == m.Id;
-                            <ModelRow @key="m.Id" Name="@m.Name" Note="@m.Note" On="on" OnClick="() => Choose(g, m)" />
-                        }
-                        @if (Searching && fit.Count == 0 && offer.Problem is null) { <p class="quiet">Nothing here has that name.</p> }
-                        else if (fit.Count > Most) { <p class="quiet">And @(fit.Count - Most) more. Add a word to find fewer.</p> }
-                        else if (!Searching && offer.Models.Count > fit.Count) { <p class="quiet">Search for @(offer.Models.Count - fit.Count) more, such as Claude, GPT or Gemini.</p> }
+                        <ModelRow @key="m.Id" Name="@m.Name" Note="@m.Note" On="@(Ai.Id == g.Id && g.Model == m.Id)" OnClick="() => Choose(g, m)" />
                     }
+                    @if (Searching)
+                    {
+                        if (g.Findable is not null && !found.ContainsKey(g.Id)) { <p class="quiet">Looking…</p> }
+                        else if (found.GetValueOrDefault(g.Id)?.Problem is { } wrong) { <p class="quiet">@wrong</p> }
+                        else if (mine.Count + others.Count == 0) { <p class="quiet">Nothing here has that name.</p> }
+                        else if (mine.Count + others.Count > Most) { <p class="quiet">And @(mine.Count + others.Count - Most) more. Add a word to find fewer.</p> }
+                    }
+                    else if (g.Findable is not null) { <p class="quiet">Search to find @g.Findable.</p> }
+                    else if (mine.Count == 0) { <p class="quiet">Add the models you want here in its settings.</p> }
                 </div>
             }
             <p class="quiet">This is for the whole app. The chat goes on where it was.</p>
@@ -41,24 +41,29 @@
     private const int Most = 12;
 
     private readonly CancellationTokenSource gone = new();
-    private readonly Dictionary<string, AiOffer> offers = [];
-    private bool open;
+    /// <summary>What each has besides the GM's own models. Asked once the GM searches, because opening the list mustn't make anyone wait.</summary>
+    private readonly Dictionary<string, AiOffer> found = [];
+    private bool open, asked;
     private string? search, problem;
 
     private bool Searching => !string.IsNullOrWhiteSpace(search);
-    private List<AiModel> Fitting(IAi g, AiOffer offer) =>
-        offer.Models.Where(m => Searching ? AiModel.Fits(search, m.Name, m.Id, m.Note ?? "", g.Title) : m.Usual || m.Id == g.Model).ToList();
+    private List<AiModel> Fitting(IAi g, IReadOnlyList<AiModel> models) => models.Where(m => AiModel.Fits(search, m.Name, m.Id, m.Note ?? "", g.Title)).ToList();
 
-    private async Task Toggle()
+    private void Toggle()
     {
-        (open, search, problem) = (!open, null, null);
-        if (!open) return;
-        offers.Clear();
-        // Each is shown as soon as it is there. One that isn't running takes a moment to find out.
+        (open, asked, search, problem) = (!open, false, null, null);
+        found.Clear();
+    }
+
+    private async Task Search(string? text)
+    {
+        search = text;
+        if (asked || !Searching) return;
+        asked = true;
         var end = gone.Token;
-        await Task.WhenAll(Ai.Offered.Select(async g =>
+        await Task.WhenAll(Ai.Offered.Where(g => g.Findable is not null).Select(async g =>
         {
-            try { offers[g.Id] = await g.Offer(end); }
+            try { found[g.Id] = await g.Find(end); }
             catch (OperationCanceledException) { return; }
             StateHasChanged();
         }));

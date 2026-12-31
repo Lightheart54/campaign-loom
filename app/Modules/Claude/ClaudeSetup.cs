@@ -21,7 +21,7 @@ public sealed class ClaudeSetup
     private static readonly Version Oldest = new(2, 1, 79);
 
     /// <summary>Use is from before Claude was a module. It is only kept, because it is what the module is until the GM turns it on.</summary>
-    private sealed record Saved(bool? Use, string? Program, string? Model);
+    private sealed record Saved(bool? Use, string? Program, string? Model, IReadOnlyList<string>? Mine = null);
 
     private readonly string file;
     private readonly IConfiguration config;
@@ -51,6 +51,8 @@ public sealed class ClaudeSetup
 
     /// <summary>The models to choose from. These are names that Claude Code keeps pointing at its newest ones. An empty one leaves the choice to Claude Code.</summary>
     public IReadOnlyList<string> Models => new[] { Model ?? "", UsualModel ?? "" }.Where(m => !Newest.Contains(m)).Distinct().Concat(Newest).ToList();
+    /// <summary>Those the GM can choose from in a chat: all of them until the GM takes one out.</summary>
+    public IReadOnlyList<string> Mine => saved.Mine is { } mine ? [.. Models.Where(m => mine.Contains(m) || m == (Model ?? ""))] : Models;
     private static readonly string[] Newest = ["sonnet", "opus", "haiku", "fable"];
 
     /// <summary>"Claude Opus" for "opus".</summary>
@@ -64,6 +66,15 @@ public sealed class ClaudeSetup
     }
 
     public void UseModel(string? model) => Save(saved with { Model = string.IsNullOrWhiteSpace(model) ? null : model });
+
+    /// <summary>Offers a model in the chats, or takes it out. If it was the one that answers, the first that is left does. Returns a problem, if there is one.</summary>
+    public string? Offer(string model, bool on)
+    {
+        var next = Models.Where(m => m == model ? on : Mine.Contains(m)).ToList();
+        if (next.Count == 0) return "Keep at least one model. To stop using Claude, turn it off on the AI page.";
+        Save(saved with { Mine = next.Count == Models.Count ? null : next, Model = next.Contains(Model ?? "") ? saved.Model : next[0] });
+        return null;
+    }
 
     /// <summary>Uses the Claude Code at this path, or looks for one if it is empty. Returns a problem, if there is one.</summary>
     public string? UseProgram(string? typed)

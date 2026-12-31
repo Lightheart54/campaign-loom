@@ -25,7 +25,12 @@ public sealed class OpenRouterAnswers(OpenRouterAccount account) : IAi
     // The list is long and seldom changes, and the GM opens it often.
     private (DateTime At, IReadOnlyList<RouterModel> Models)? listed;
 
-    public async Task<AiOffer> Offer(CancellationToken cancel)
+    public string Goes => "What you ask goes to OpenRouter, and from there to the company that runs the model.";
+    public IReadOnlyList<AiModel> Mine => [.. account.Mine.Select(Shown)];
+    public string? Findable => "any other model at OpenRouter, such as Claude, GPT or Gemini";
+    private static AiModel Shown(RouterModel m) => new(m.Id, m.Name, m.Price);
+
+    public async Task<AiOffer> Find(CancellationToken cancel)
     {
         string? problem = null;
         if (listed is not { } known || DateTime.UtcNow - known.At > TimeSpan.FromMinutes(10))
@@ -33,9 +38,7 @@ public sealed class OpenRouterAnswers(OpenRouterAccount account) : IAi
             (var models, problem) = await account.Models(cancel);
             if (models is not null) listed = (DateTime.UtcNow, models);
         }
-        var mine = account.Mine;
-        return new([.. mine.Select(m => new AiModel(m.Id, m.Name, m.Price)),
-            .. (listed?.Models ?? []).Where(m => mine.All(r => r.Id != m.Id)).Select(m => new AiModel(m.Id, m.Name, m.Price, Usual: false))], problem);
+        return new([.. (listed?.Models ?? []).Where(m => account.Mine.All(r => r.Id != m.Id)).Select(Shown)], problem);
     }
 
     public void Use(string model)
