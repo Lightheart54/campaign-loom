@@ -565,8 +565,13 @@ Asked for by the GM on 2026-12-27: a GitHub action makes the release, `.github/w
 - So that installer can be missing for a while. `installer/notes/write.sh` and `site.yml` leave out its download until its release is there. Lines for the one case or the other start with
   `<!-- with-apple-chip -->` or `<!-- without-apple-chip -->`.
 - The Mac tests run on an Intel Mac for the same reason. The Apple-chip app itself is only tried by its installer's run.
-- **The Mac tests take 6 to 7 minutes**, against 3 on Windows and 1 on Linux. Measured on 2026-12-28: that Mac does plain computing 4 times slower than the Linux one, and takes 20 to 35 ms to start
-  Git, against 1 to 2 ms. The tests start Git a lot. Turning Spotlight off hardly helped the whole run. The log names each test as it ends, and a test that takes over 3 minutes is stopped and named.
+- **Tests on each system**: all of them run on Linux, and the slow Windows and Mac runners get only those that could turn out differently there. Asked for by the GM on 2026-12-31. Before that, a run took
+  8 minutes on the Mac and 4 on Windows, against 1 on Linux, mostly because the tests start Git a lot and that is slow there.
+  - A test is marked with `[Trait(Also.On, Also.Windows)]`, `[Trait(Also.On, Also.Mac)]` or both: see `tests/Also.cs`. **Mark a new one** if what it checks has code for one system in it, or depends on how
+    a system starts programs, keeps a single copy running, opens ports, or treats paths, links, locked or read-only files and line endings. Everything else is left unmarked.
+  - **Syncing with Git that works on Linux is assumed to work on a Mac**, decided by the GM that day. Windows keeps a few of those tests, for file names, line endings and Git's read-only files.
+  - A release runs the same tests, and also installs and uses the app on both systems.
+  - The log names each test as it ends, and a test that takes over 3 minutes is stopped and named.
 
 ### The landing page
 

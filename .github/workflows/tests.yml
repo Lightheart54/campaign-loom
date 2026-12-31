@@ -1,4 +1,4 @@
-# Runs all the tests for every pull request, and again once it is merged
+# Runs the tests for every pull request, and again once it is merged: all of them on Linux, and on Windows and Mac only those marked for it
 name: Tests
 
 on:
@@ -24,8 +24,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Not macos-latest: GitHub often has none of those Macs free, and cancels the job after 15 minutes.
-        os: [windows-latest, ubuntu-latest, macos-26-intel]
+        include:
+          - os: ubuntu-latest
+          # These two are slow, so they run only the tests that could turn out differently there: see tests/Also.cs.
+          - os: windows-latest
+            only: --filter AlsoOn=Windows
+          # Not macos-latest: GitHub often has none of those Macs free, and cancels the job after 15 minutes.
+          - os: macos-26-intel
+            only: --filter AlsoOn=Mac
     steps:
       - uses: actions/checkout@v7
       # Without the example campaign, the tests that use it are skipped.
@@ -37,7 +43,8 @@ jobs:
         with:
           dotnet-version: 10.0.x
       # Names each test as it finishes. One that takes over 3 minutes is stopped, and named at the end of the log.
-      - run: dotnet test tests --logger "console;verbosity=normal" --blame-hang-timeout 3m --blame-hang-dump-type none
+      # If the filter finds no tests, that is a failure too.
+      - run: dotnet test tests ${{ matrix.only }} --logger "console;verbosity=normal" --blame-hang-timeout 3m --blame-hang-dump-type none -- RunConfiguration.TreatNoTestsAsError=true
 
   web:
     name: Web app and sign-in service

@@ -7,6 +7,7 @@ using Xunit;
 
 namespace CampaignLoom.Tests;
 
+[Trait(Also.On, Also.Windows), Trait(Also.On, Also.Mac)]
 public sealed class LaunchTests
 {
     private readonly List<string> opened = [], said = [];

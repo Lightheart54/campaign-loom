@@ -83,6 +83,7 @@ public sealed class PlayersTests : IDisposable
     }
 
     [Fact]
+    [Trait(Also.On, Also.Windows), Trait(Also.On, Also.Mac)]
     public async Task Phones_need_the_key_and_get_handouts_and_send_notes_once()
     {
         int port;

@@ -175,6 +175,7 @@ public sealed class CopyTests : IDisposable
     }
 
     [Fact]
+    [Trait(Also.On, Also.Windows)]
     public void A_copy_brings_back_everything_as_a_campaign_of_its_own()
     {
         Git(Here, "remote", "add", "origin", "https://github.com/someone/marsh.git");

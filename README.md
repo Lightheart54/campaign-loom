@@ -289,7 +289,7 @@ installer/build-mac.sh arm64
 1. Raise `Version` in `app/CampaignLoom.csproj`, say what is new in `installer/notes/`, in a file named after the version, such as `0.2.2.md`, and merge that.
 2. Open [Release](https://github.com/Lightheart54/campaign-loom/actions/workflows/release.yml) on GitHub, choose **Run workflow** and then the green button, with the branch `main`.
 
-GitHub then runs all the tests, builds the installers for Windows and Intel Macs, and installs and tries each one. If all of that works, it releases the example campaign with the same version, publishes the app as a pre-release with your notes, and updates the landing page. If a test or a build fails, nothing is published, and you can run it again. It also stops if that version is already released or its notes are missing.
+GitHub then runs the tests, builds the installers for Windows and Intel Macs, and installs and tries each one. If all of that works, it releases the example campaign with the same version, publishes the app as a pre-release with your notes, and updates the landing page. If a test or a build fails, nothing is published, and you can run it again. It also stops if that version is already released or its notes are missing.
 
 **Once, so it can release the example:** [make an access token](https://github.com/settings/personal-access-tokens/new?name=Campaign+Loom+releases&description=Lets+the+release+action+release+the+example&target_name=Lightheart54&expires_in=365&contents=write) for only the repository `campaign-loom-example`, with **Contents** as **Read and write**. Copy it into a [new secret](https://github.com/Lightheart54/campaign-loom/settings/secrets/actions/new) named `EXAMPLE_TOKEN`. When it ends, the action stops at the start and says so.
 
@@ -317,7 +317,7 @@ Pull requests run the tests, but build no installers. After a change to the inst
 dotnet test tests
 ```
 
-GitHub also runs them for every pull request, on Windows, Linux and Mac.
+GitHub also runs them for every pull request: all of them on Linux, and on Windows and Mac only the ones that could turn out differently there. To run those yourself, add `--filter AlsoOn=Windows` or `--filter AlsoOn=Mac`. If you change something that depends on the system, run all of them on it.
 
 A few use the example campaign, and are skipped when it isn't in `library/campaign-loom-example`.
 
