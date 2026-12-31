@@ -4,8 +4,8 @@ using Velopack.Sources;
 namespace CampaignLoom;
 
 /// <summary>
-/// The app's releases on GitHub. The mark "pre-release" doesn't tell a preview from a release: the installer for Apple chips has it
-/// too, and so do releases before 0.3.0. The version does, such as 0.2.3-preview.4. Velopack's own source reads only the newest 10, and a few previews in a row
+/// The app's releases on GitHub. All of them are marked as pre-releases during the early test, so that mark doesn't tell a preview from
+/// a release. The version does, such as 0.2.3-preview.4. Velopack's own source reads only the newest 10, and a few previews in a row
 /// would then hide the newest release from everyone else.
 /// </summary>
 public sealed class GitHubReleases(string page, Func<bool> previews, IFileDownloader? downloader = null) : GithubSource(page, null, prerelease: true, downloader)

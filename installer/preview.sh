@@ -11,8 +11,8 @@ if [ -n "$tested" ]; then
     if [ "$tested" != "$commit" ]; then echo 'Something newer was merged since. That gets its own preview.' >&2; exit 0; fi
     # The newest release or preview that this code comes after.
     last=$(git describe --tags --match 'v*' --abbrev=0)
-    # Release notes alone don't make one: a preview has notes of its own. The next change of the app takes them along.
-    if git diff --quiet "$last" HEAD -- app defaults installer dotnet-tools.json ':(exclude)installer/notes/*.md'; then echo "The app hasn't changed since $last." >&2; exit 0; fi
+    # Release notes alone don't make one: a preview has notes of its own. The next change of the app takes them along. This script isn't in the app either.
+    if git diff --quiet "$last" HEAD -- app defaults installer dotnet-tools.json ':(exclude)installer/notes/*.md' ':(exclude)installer/preview.sh'; then echo "The app hasn't changed since $last." >&2; exit 0; fi
 fi
 version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' app/CampaignLoom.csproj)
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "The version in app/CampaignLoom.csproj is $version, not three numbers." >&2; exit 1; }
