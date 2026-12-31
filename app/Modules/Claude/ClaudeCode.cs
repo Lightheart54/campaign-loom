@@ -24,7 +24,8 @@ public sealed class ClaudeCode(ClaudeSetup setup) : IAi
     public bool Chosen => setup.Program is not null;
     public bool Offered => Chosen;
     public string? Model => setup.Model ?? "";
-    public Task<AiOffer> Offer(CancellationToken cancel) => Task.FromResult(new AiOffer(setup.Models.Select(m => new AiModel(m, ClaudeSetup.ModelName(m), m == (setup.UsualModel ?? "") ? "the usual one" : null)).ToList()));
+    public string Goes => "What you ask goes to Anthropic, under your own Claude account.";
+    public IReadOnlyList<AiModel> Mine => [.. setup.Mine.Select(m => new AiModel(m, ClaudeSetup.ModelName(m), m == (setup.UsualModel ?? "") ? "the usual one" : null))];
     public void Use(string model) => setup.UseModel(model == (setup.UsualModel ?? "") ? null : model);
 
     // Every place that shows a problem with Claude has a link to its settings below it: see ClaudeProblem.

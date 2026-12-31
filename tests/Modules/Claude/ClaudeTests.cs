@@ -56,19 +56,53 @@ public sealed class ClaudeTests : IDisposable
     }
 
     [Fact]
-    public async Task Each_of_its_models_can_be_chosen()
+    public void Each_of_its_models_can_be_chosen()
     {
         Program();
         var (setup, features) = (Setup(), new Features(root, new ConfigurationBuilder().Build()));
         var claude = new ClaudeCode(setup);
         var ai = new ChosenAi(features, [claude], root);
-        Assert.Equal(["sonnet", "opus", "haiku", "fable"], (await claude.Offer(default)).Models.Select(m => m.Id));
+        Assert.Equal(["sonnet", "opus", "haiku", "fable"], claude.Mine.Select(m => m.Id));
         ai.Choose(claude.Id, "opus");
         Assert.Equal(("opus", "Claude Opus"), (Setup().Model, ai.Label));
         ai.Choose(claude.Id, "sonnet");
         Assert.Null(setup.ChosenModel);
         // One that was typed into the settings is there too.
         Assert.Equal("claude-x", Setup(model: "claude-x").Models[0]);
+    }
+
+    [Fact]
+    public void The_gm_picks_which_of_its_models_the_chats_offer()
+    {
+        Program();
+        var setup = Setup();
+        Assert.Null(setup.Offer("haiku", false));
+        Assert.Equal(["sonnet", "opus", "fable"], new ClaudeCode(Setup()).Mine.Select(m => m.Id));
+        // The usual one answers until it is taken out.
+        Assert.Null(setup.Offer("sonnet", false));
+        Assert.Equal("opus", Setup().Model);
+        Assert.Null(setup.Offer("fable", false));
+        Assert.NotNull(setup.Offer("opus", false));
+        Assert.Equal(["opus"], Setup().Mine);
+        Assert.Null(setup.Offer("haiku", true));
+        Assert.Equal(["opus", "haiku"], Setup().Mine);
+    }
+
+    [Fact]
+    public async Task One_switch_turns_all_ai_off_and_keeps_the_choices()
+    {
+        Program();
+        var features = new Features(root, new ConfigurationBuilder().Build());
+        var ai = new ChosenAi(features, [new ClaudeCode(Setup())], root);
+        ai.Choose(FirstAi.Id, "opus");
+        ai.Turn(false);
+        ai = new ChosenAi(features, [new ClaudeCode(Setup())], root);
+        Assert.Equal((false, true, true), (ai.On, ai.Off, ai.Any));
+        var said = new List<ChatEvent>();
+        await foreach (var e in ai.Send(new("", "", "Hello?"), default)) said.Add(e);
+        Assert.Contains("turned off", Assert.IsType<ChatFailed>(Assert.Single(said)).Message);
+        ai.Turn(true);
+        Assert.Equal((true, "Claude Opus"), (ai.On, ai.Label));
     }
 
     [Fact]

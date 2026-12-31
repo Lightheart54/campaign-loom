@@ -243,15 +243,14 @@ public sealed class LocalAiTests : IDisposable
     }
 
     [Fact]
-    public async Task Every_model_on_this_pc_can_be_chosen_while_the_module_is_on()
+    public void The_models_the_gm_picked_can_be_chosen_while_the_module_is_on()
     {
         var features = new Features(root, new ConfigurationBuilder().Build());
         var ai = new ChosenAi(features, [answers]);
-        Assert.Equal((false, "/features"), (ai.On, ai.Settings));
+        Assert.Equal((false, "/ai"), (ai.On, ai.Settings));
         features.Use(features.Modules.OfType<LocalAiModule>().Single(), true);
         Assert.Equal((true, "/local-ai"), (ai.On, ai.Settings));
-        var offer = await answers.Offer(default);
-        Assert.Contains("ollama/gemma4:12b", offer.Models.Select(m => m.Id));
+        Assert.Equal(["ollama/gemma4:12b"], answers.Mine.Select(m => m.Id));
         // A name can have a / of its own.
         ai.Choose(answers.Id, "lm-studio/google/gemma-3");
         Assert.Equal(("lm-studio", "google/gemma-3"), (new LocalAiSetup(root).Server!.Id, new LocalAiSetup(root).Model));
@@ -280,12 +279,34 @@ public sealed class LocalAiTests : IDisposable
     }
 
     [Fact]
-    public async Task The_chosen_model_gets_a_clearer_name_once_there_is_another_like_it()
+    public async Task The_chats_offer_only_the_models_the_gm_picked_without_asking_a_server()
     {
-        Assert.Equal("Gemma 4 12B", answers.Name);
-        server.List = """{"models":[{"name":"gemma4:12b","details":{"quantization_level":"Q4_K_M"}},{"name":"gemma4:12b-it-q8_0","details":{"quantization_level":"Q8_0"}}]}""";
-        Assert.Equal(["Gemma 4 12B Q4", "Gemma 4 12B Q8"], (await answers.Offer(default)).Models.Select(m => m.Name));
-        Assert.Equal(("Gemma 4 12B Q4", "Ollama", "Gemma 4 12B Q4"), (answers.Name, answers.Source, new LocalAiSetup(root).Name));
+        // A file from before several could be picked has only the one that answered.
+        File.WriteAllText(Path.Combine(root, "local-ai.json"), """{"Server":"ollama","Model":"gemma4:12b","Addresses":null,"Name":"Gemma"}""");
+        var mine = new LocalAiSetup(root);
+        Assert.Equal(["gemma4:12b"], mine.Mine.Select(m => m.Model.Name));
+        Assert.Equal("Gemma 4 12B", mine.Name);
+
+        mine.Learn(Ollama, [new("gemma4:12b", Packed: "Q4_K_M"), new("qwen3.5:9b")]);
+        mine.Add(Studio, new("gemma-4-12b@q8_0"));
+        // It has a longer name now that there is another like it.
+        Assert.Equal(("gemma4:12b", "Gemma 4 12B Q4"), (mine.Model, mine.Name));
+        var chats = new LocalAnswers(new LocalAiSetup(root), new HttpClient(new Unreachable()));
+        Assert.Equal([("ollama/gemma4:12b", "Gemma 4 12B Q4"), ("lm-studio/gemma-4-12b@q8_0", "Gemma 4 12B Q8")], chats.Mine.Select(m => (m.Id, m.Name)));
+
+        // They stay while the server is off. Taking out the one that answers leaves the next.
+        Assert.Null(await chats.Models(Ollama, default));
+        Assert.Equal(2, chats.Mine.Count);
+        mine.Remove(Ollama, "gemma4:12b");
+        Assert.Equal(("gemma-4-12b@q8_0", "Gemma 4 12B"), (new LocalAiSetup(root).Model, new LocalAiSetup(root).Name));
+        mine.Remove(Studio, "gemma-4-12b@q8_0");
+        Assert.False(new LocalAiSetup(root).Ready);
+        Assert.Empty(new LocalAiSetup(root).Mine);
+    }
+
+    private sealed class Unreachable : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel) => throw new HttpRequestException("off");
     }
 
     [Fact]

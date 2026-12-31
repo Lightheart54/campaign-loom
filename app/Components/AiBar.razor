@@ -1,0 +1,33 @@
+@* Whether the app uses AI and which one answers, with one switch for all of it. *@
+@inject ChosenAi Ai
+@implements IDisposable
+<SettingRow Icon="@Icons.Material.Outlined.AutoAwesome" Title="AI">
+    <ChildContent>
+        @if (Ai.Off) { <text>Off. Nothing is sent to an AI, and what uses one is hidden.</text> }
+        else if (!Ai.Any) { <text>Not set up. The app works without it.</text> }
+        else if (!Ai.Ready) { <text>@Ai.Label isn't ready. Its settings say what is missing.</text> }
+        else { <text>@Ai.Label answers. @Ai.Goes</text> }
+        @if (problem is not null) { <span class="warn">@problem</span> }
+    </ChildContent>
+    <Do>
+        @if (Ai.Any || Ai.Off) { <MudSwitch T="bool" Color="Color.Primary" Value="!Ai.Off" ValueChanged="Turn" aria-label="Use AI" /> }
+        @if (Link) { <Btn Href="/ai">@(Ai.Any || Ai.Off ? "AI settings" : "Set up AI")</Btn> }
+    </Do>
+</SettingRow>
+@code {
+    /// <summary>False on the page with the settings itself.</summary>
+    [Parameter] public bool Link { get; set; } = true;
+
+    private string? problem;
+
+    private void Turn(bool on)
+    {
+        problem = null;
+        try { Ai.Turn(on); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"Not saved: {e.Message}"; }
+    }
+
+    protected override void OnInitialized() => Ai.Changed += Refresh;
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+    public void Dispose() => Ai.Changed -= Refresh;
+}

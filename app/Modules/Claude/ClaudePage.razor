@@ -45,12 +45,12 @@
     </Connection>
     <Models>
         <div class="ai-group" role="group" aria-label="Models">
-            @foreach (var m in Setup.Models) { <ModelRow @key="m" Name="@ClaudeSetup.ModelName(m)" Note="@(m == (Setup.UsualModel ?? "") ? "the usual one" : null)" On="@(Claude.Model == m)" OnClick="() => Try(() => Ai.Choose(Claude.Id, m))" /> }
+            @foreach (var m in Setup.Models) { <ModelRow @key="m" Name="@ClaudeSetup.ModelName(m)" Note="@(m == (Setup.UsualModel ?? "") ? "the usual one" : null)" On="@Setup.Mine.Contains(m)" Do="Add" Undo="Remove" OnClick="() => Toggle(m)" /> }
         </div>
         <p class="quiet">A bigger model can answer better, and uses up your plan or credit faster. Not every plan has all of them.</p>
     </Models>
     <Sees>
-        <p>Only what a chat lists at its top as what the AI can see, what a button is about, and what you write. That is sent to Anthropic under your account, and their terms apply to it. Claude can't open, change or delete files on this PC.</p>
+        <p>That is sent from this PC to Anthropic under your account, and their terms apply to it. Claude can't open, change or delete files on this PC.</p>
     </Sees>
 </AiSettings>
 
@@ -76,6 +76,13 @@
         try { change(); problem = null; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"Not saved: {e.Message}"; }
         return problem is null;
+    }
+
+    private void Toggle(string m)
+    {
+        string? wrong = null;
+        Try(() => { wrong = Setup.Offer(m, !Setup.Mine.Contains(m)); Ai.Picked(Claude); });
+        problem ??= wrong;
     }
 
     private async Task UsePath(string? typed)

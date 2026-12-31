@@ -1,0 +1,49 @@
+@page "/ai"
+@inject Features Features
+@inject ChosenAi Ai
+
+<PageTitle>AI</PageTitle>
+<main class="page plain ai-page">
+    <a href="@Urls.Back(Back)">← Back</a>
+    <h1>AI</h1>
+    <p>AI can talk through your ideas, suggest threads, draft scenes and answer questions at the table. You don't need it. Only the chat, and what has ✦ or an AI's name on it, uses it.</p>
+    <AiBar Link="false" />
+    @if (problem is not null) { <Problem>@problem</Problem> }
+    <h2>What you can use</h2>
+    <p class="quiet">Turn on as many as you like. You choose between their models in the chat.</p>
+    @foreach (var (m, ai) in Features.Modules.Select(m => (m, Ai.Of(m))))
+    {
+        if (ai is null) continue;
+        <MudPaper Elevation="0" Class="card" role="region" aria-label="@m.Name" @key="m.Id">
+            <div class="ai-one">
+                <MudSwitch T="bool" Color="Color.Primary" Value="Features.On(m)" ValueChanged="@(on => Use(m, on))" Disabled="Features.Fixed(m)" Label="@m.Name" />
+                @if (Features.On(m)) { <Btn Href="@($"{ai.Settings}?back=/ai")" aria-label="@($"{m.Name} settings")">@(ai.Chosen ? "Settings" : "Set up")</Btn> }
+            </div>
+            <p>@m.About</p>
+            <p><strong>Where your words go:</strong> @ai.Goes</p>
+            @if (Features.On(m)) { <p class="quiet">@(!ai.Chosen ? "Not set up yet." : $"In your chats: {string.Join(", ", ai.Mine.Select(x => x.Name))}")</p> }
+            @if (m.Trial) { <p class="quiet">Still being tried out, so it can change.</p> }
+            @if (Features.Fixed(m)) { <p class="quiet">This is decided in the app's settings.</p> }
+        </MudPaper>
+    }
+    <h2>What an AI gets</h2>
+    <ul>
+        <li><strong>Nothing until you ask.</strong> No AI runs by itself or looks through your campaigns.</li>
+        <li><strong>Only what you can see.</strong> It gets what the chat lists at its top as what the AI can see, what the button is about, and what you write. You can take things out of that list.</li>
+        <li><strong>Straight from this PC.</strong> Campaign Loom has no server of its own in between, and its makers can't read what you ask.</li>
+        <li><strong>Only the one you chose.</strong> If it can't answer, your question isn't sent to another one.</li>
+    </ul>
+    <p>What an AI suggests stays out of your pages until you accept it, and says which AI it was from. Only you make something canon.</p>
+</main>
+
+@code {
+    [SupplyParameterFromQuery(Name = "back")] public string? Back { get; set; }
+    private string? problem;
+
+    private void Use(Module m, bool on)
+    {
+        problem = null;
+        try { Features.Use(m, on); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { problem = $"Not saved: {e.Message}"; }
+    }
+}

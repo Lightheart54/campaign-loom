@@ -5,17 +5,18 @@
     <a href="@Urls.Back(Back)">← Back</a>
     <h1>@Title</h1>
     @About
-    <p class="quiet">You can choose any of its models in a chat. Buttons, chats and saved ideas say which AI it was. To hide it, <a href="/features">turn it off under Features</a>.</p>
     @if (Problem is not null) { <Problem>@Problem</Problem> }
-    <p role="status">
-        @if (!Ai.Chosen) { <text>It isn't ready yet. Connect it and choose a model below.</text> }
+    <p role="status" class="ai-status">
+        @if (Chosen.Off) { <text>AI is turned off, so nothing here is used.</text> <Btn OnClick="() => Chosen.Turn(true)">Turn AI on</Btn> }
+        else if (!Ai.Chosen) { <text>It isn't ready yet. Connect it and add a model below.</text> }
         else if (Chosen.Id == Ai.Id) { <strong>@Ai.Label answers now.</strong> }
-        else { <text>@Chosen.Label answers now.</text> <button type="button" class="link" @onclick="Use">Use @Ai.Label instead</button> }
+        else { <text>@Chosen.Label answers now.</text> <Btn OnClick="Use">Use @Ai.Label instead</Btn> }
     </p>
     <h2>Connection</h2>
     @Connection
-    @if (Models is not null) { <h2>Models</h2> @Models }
-    <h2>What it sees</h2>
+    @if (Models is not null) { <h2>Models</h2> <p>These are the models you can choose from in a chat. Add the ones you use, and take out the rest.</p> @Models }
+    <h2>Where your words go</h2>
+    <p>Nothing is sent until you ask. It then gets only what the chat lists at its top as what the AI can see, what the button is about, and what you write.</p>
     @Sees
 </main>
 

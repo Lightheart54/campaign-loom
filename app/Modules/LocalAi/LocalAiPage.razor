@@ -18,9 +18,9 @@
                 else
                 {
                     <p>It is running, with @(models.Count == 1 ? "1 model" : $"{models.Count} models").</p>
-                    @if (models.FirstOrDefault(m => m.Cramped && Setup.Server == server && Setup.Model == m.Name) is { } small)
+                    @if (models.FirstOrDefault(m => m.Cramped && Setup.Has(server, m.Name)) is { } small)
                     {
-                        <p class="warn">@small.Name was loaded with room for only @($"{small.Context:N0}") tokens, and Campaign Loom wants @($"{LocalServer.Tokens:N0}"). Long chats may fail. Eject it in @server.Name, then check again and choose it here. It is then loaded with enough room.</p>
+                        <p class="warn">@small.Name was loaded with room for only @($"{small.Context:N0}") tokens, and Campaign Loom wants @($"{LocalServer.Tokens:N0}"). Long chats may fail. Eject it in @server.Name, and it is loaded with enough room.</p>
                     }
                 }
                 <TextBox Class="field" Label="Address" HelperText="Leave this empty unless you changed it. Only an address on this PC works." Placeholder="@server.Usual.ToString()" Value="@Shown(server)" ValueChanged="a => UseAddress(server, a)" />
@@ -30,16 +30,19 @@
     </Connection>
     <Models>
         <div class="ai-group" role="group" aria-label="Models">
-            @foreach (var server in LocalServer.All)
-            foreach (var m in found.GetValueOrDefault(server.Id) ?? []) { <ModelRow @key="(server.Id, m.Name)" Name="@Answers.Names.GetValueOrDefault((server.Id, m.Name), m.Name)" Note="@($"{m.Name}, {LocalAnswers.About(server, m)}")" On="@(Setup.Server == server && Setup.Model == m.Name)" OnClick="() => Try(() => Ai.Choose(Answers.Id, LocalAnswers.Key(server, m.Name)))" /> }
+            @foreach (var (server, m, here) in All)
+            {
+                <ModelRow @key="(server.Id, m.Name)" Name="@Answers.Names.GetValueOrDefault((server.Id, m.Name), m.Name)" Note="@($"{m.Name}, {LocalAnswers.About(server, m)}{(here ? "" : found.GetValueOrDefault(server.Id) is null ? $". {server.Name} isn't running" : ". It isn't on this PC any more")}")"
+                    On="@Setup.Has(server, m.Name)" Do="Add" Undo="Remove" OnClick="() => Toggle(server, m)" />
+            }
         </div>
-        @if (found.Values.All(m => m is null or { Count: 0 })) { <p>None yet. They are listed here once one of the programs above is running and has a model.</p> }
+        @if (All.Count == 0) { <p>None yet. They are listed here once one of the programs above is running and has a model.</p> }
         <p>Of the ones we tried, Gemma 4 12B wrote best and kept to the campaign best. It takes about 9 GB of a graphics card's memory. Qwen 3.5 9B takes about 7 GB and is faster, but sometimes settles what you left open.</p>
         <p>If your PC has an older graphics card beside the one you want to use, turn it off for this. In LM Studio that is under the hardware settings. Otherwise a part of the model can end up on it, and answers fail.</p>
         <p>The first answer takes longer, because the model has to be loaded.</p>
     </Models>
     <Sees>
-        <p>Only what a chat lists at its top as what the AI can see, what a button is about, and what you write. It stays on this PC. Models that Ollama runs on its own computers aren't listed here.</p>
+        <p>Nothing you ask leaves this PC. Campaign Loom only talks to Ollama or LM Studio at an address on this PC, and it works without the internet. Models that Ollama runs on its own computers aren't listed here.</p>
     </Sees>
 </AiSettings>
 
@@ -70,6 +73,23 @@
     /// <summary>True if the chosen server doesn't answer, or none does while none is chosen.</summary>
     private bool Missing => Setup.Server is { } s ? found.GetValueOrDefault(s.Id) is null : found.Values.All(m => m is null);
 
+    /// <summary>Those on this PC, and those the GM picked that aren't there now.</summary>
+    private List<(LocalServer Server, LocalModel Model, bool Here)> All
+    {
+        get
+        {
+            var here = LocalServer.All.SelectMany(s => (found.GetValueOrDefault(s.Id) ?? []).Select(m => (s, m, true))).ToList();
+            // Until every server has answered, nothing can be said to be gone.
+            return [.. here, .. Setup.Mine.Where(x => found.ContainsKey(x.Server.Id) && !here.Any(h => h.s == x.Server && h.m.Name == x.Model.Name)).Select(x => (x.Server, x.Model, false))];
+        }
+    }
+
+    private void Toggle(LocalServer server, LocalModel m) => Try(() =>
+    {
+        if (Setup.Has(server, m.Name)) Setup.Remove(server, m.Name); else Setup.Add(server, m);
+        Ai.Picked(Answers);
+    });
+
     private void Try(Action change)
     {
         try { change(); problem = null; }
@@ -92,7 +112,11 @@
         try
         {
             var asked = LocalServer.All.Select(async s => (s.Id, Models: await Answers.Models(s, gone.Token))).ToList();
-            foreach (var (id, models) in await Task.WhenAll(asked)) found[id] = models;
+            foreach (var (id, models) in await Task.WhenAll(asked)) 
+            {
+                found[id] = models;
+                if (models is not null) Try(() => Setup.Learn(LocalServer.All.First(s => s.Id == id), models));
+            }
         }
         catch (OperationCanceledException) { return; }
         finally { looking = false; }

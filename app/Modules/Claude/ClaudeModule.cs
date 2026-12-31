@@ -7,10 +7,9 @@ public sealed class ClaudeModule : Module
 {
     public override string Id => "claude";
     public override string Name => "Claude";
-    public override string About => "Use Claude, an AI made by Anthropic, with your own Claude account. Once it is on, set it up from the first page.";
+    public override string About => "Use Claude, an AI made by Anthropic, with your own Claude account.";
     public override string Settings => ClaudePage.Address;
     public override bool Usual(string settings) => !ClaudeSetup.WasOff(settings);
-    public override IReadOnlyDictionary<Place, Type> Adds { get; } = new Dictionary<Place, Type> { [Place.Start] = typeof(StartLine) };
 
     public override void Register(IServiceCollection services, Installed app)
     {
