@@ -1,5 +1,6 @@
-// Keeps this page on the phone, so it opens without internet. When any file here changes, raise the number.
-const name = "loom-play-2";
+// Keeps this page on the phone, so it opens without internet. Publishing puts a
+// number made from all files here in place of VERSION, so a phone gets the page again when any of them changed: see site.yml.
+const name = "loom-play-VERSION";
 const files = ["./", "play.css", "play.js", "codes.js", "jsqr.js", "manifest.webmanifest", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => e.waitUntil(caches.open(name).then(c => c.addAll(files.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting())));
 self.addEventListener("activate", e => e.waitUntil((async () => {

@@ -157,6 +157,8 @@ public sealed class PlayersTests : IDisposable
         Assert.Equal(File.ReadAllText(Path.Combine(home, "site", "play", "codes.js")), File.ReadAllText(Path.Combine(home, "app", "wwwroot", "codes.js")));
         // Without this list, a file is missing when there is no internet.
         var worker = File.ReadAllText(Path.Combine(home, "site", "play", "sw.js"));
+        // Publishing puts the version here. With one that is always the same, phones would keep an old page.
+        Assert.Contains("\"loom-play-VERSION\"", worker);
         foreach (var f in Directory.GetFiles(Path.Combine(home, "site", "play")).Select(Path.GetFileName).Where(f => f is not ("index.html" or "sw.js" or "jsqr-license.txt"))) Assert.Contains($"\"{f}\"", worker);
     }
 
