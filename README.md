@@ -289,7 +289,7 @@ installer/build-mac.sh arm64
 1. Raise `Version` in `app/CampaignLoom.csproj`, say what is new in `installer/notes/`, in a file named after the version, such as `0.2.2.md`, and merge that.
 2. Open [Release](https://github.com/Lightheart54/campaign-loom/actions/workflows/release.yml) on GitHub, choose **Run workflow** and then the green button, with the branch `main`.
 
-GitHub then runs the tests, builds the installers for Windows and Intel Macs, and installs and tries each one. If all of that works, it releases the example campaign with the same version, publishes the app as a pre-release with your notes, and updates the landing page. If a test or a build fails, nothing is published, and you can run it again. It also stops if that version is already released or its notes are missing.
+GitHub then runs the tests, builds the installers for Windows and Intel Macs, and installs and tries each one. If all of that works, it releases the example campaign with the same version, publishes the app as the latest release with your notes, and updates the landing page. If a test or a build fails, nothing is published, and you can run it again. It also stops if that version is already released or its notes are missing.
 
 **Once, so it can release the example:** [make an access token](https://github.com/settings/personal-access-tokens/new?name=Campaign+Loom+releases&description=Lets+the+release+action+release+the+example&target_name=Lightheart54&expires_in=365&contents=write) for only the repository `campaign-loom-example`, with **Contents** as **Read and write**. Copy it into a [new secret](https://github.com/Lightheart54/campaign-loom/settings/secrets/actions/new) named `EXAMPLE_TOKEN`. When it ends, the action stops at the start and says so.
 

@@ -123,7 +123,7 @@ jobs:
             --notes "The example campaign that Campaign Loom $version downloads with **Try the example**."
       - name: Publish it as an early test
         if: ${{ !inputs.rehearsal }}
-        run: gh release create "v$version" files/* --target "$GITHUB_SHA" --title "Campaign Loom $version (early test)" --notes-file notes.md --prerelease
+        run: gh release create "v$version" files/* --target "$GITHUB_SHA" --title "$version (early test)" --notes-file notes.md --latest
       - name: Keep a place for the installer for Apple chips
         # GitHub lets a workflow tag a commit only while its workflow files are the same as on main. When that installer is ready, main may have moved on.
         if: ${{ !inputs.rehearsal }}

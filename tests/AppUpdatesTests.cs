@@ -136,7 +136,7 @@ public sealed class AppUpdatesTests : IDisposable
         Assert.False(updates.Looked);
     }
 
-    /// <summary>As on GitHub: every release is a pre-release, and Macs with an Apple chip have a release of their own, which can come later.</summary>
+    /// <summary>As on GitHub: a version with a "-" is a pre-release, and Macs with an Apple chip have a release of their own, which can come later.</summary>
     [Theory]
     [InlineData("win-x64", "0.3.0"), InlineData("osx-x64", "0.3.0"), InlineData("osx-arm64", "0.2.9")]
     public async Task Each_kind_of_computer_finds_its_own_newest_release_on_GitHub(string channel, string expected)
@@ -204,7 +204,7 @@ public sealed class AppUpdatesTests : IDisposable
 
         public Task<string> DownloadString(string url, IDictionary<string, string>? headers = null, double timeout = 30) => Task.FromResult(JsonSerializer.Serialize(releases.Select((r, i) => new
         {
-            name = r.Tag, prerelease = true, published_at = DateTime.UtcNow.AddDays(-i),
+            name = r.Tag, prerelease = r.Tag.Contains('-'), published_at = DateTime.UtcNow.AddDays(-i),
             assets = r.Channels.SelectMany(c => new[] { $"releases.{c}.json", $"CampaignLoom-{Number(r.Tag)}-{c}-full.nupkg" })
                 .Select(name => new { name, url = "", browser_download_url = $"https://github.com/someone/app/releases/download/{r.Tag}/{name}", content_type = "" }),
         })));

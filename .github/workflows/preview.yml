@@ -89,6 +89,6 @@ jobs:
             echo; echo '### Files'; echo '```'; (cd files && sha256sum *); echo '```'
           } | tee notes.md >> "$GITHUB_STEP_SUMMARY"
       - name: Publish it as a preview
-        run: gh release create "v$version" files/* --target "$commit" --title "Preview $version" --notes-file notes.md --prerelease
+        run: gh release create "v$version" files/* --target "$commit" --title "$version" --notes-file notes.md --prerelease
       - name: Update the landing page
         run: gh workflow run site.yml --ref main
