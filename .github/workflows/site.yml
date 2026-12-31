@@ -75,6 +75,16 @@ jobs:
           version=$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-12)
           sed -i "s/\"loom-play-VERSION\"/\"loom-play-$version\"/" sw.js
           grep "loom-play-$version" sw.js
+      # Browsers keep a file for ten minutes. So the address of each style and picture changes with what is in it, or a new page
+      # is shown with the old style. play/ and app/ keep their own files on the device, and see to this themselves.
+      - name: Load styles and pictures anew when they change
+        working-directory: site
+        run: |
+          for f in style.css images/*; do
+            v=$(sha256sum "$f" | cut -c1-10)
+            sed -i "s:\(href\|src\|srcset\)=\"$f\":\1=\"$f?v=$v\":g" *.html
+          done
+          if grep -E '(href|src|srcset)="(style\.css|images/[^"?]*)"' *.html; then echo '::error::These have no version in their address.'; exit 1; fi
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
