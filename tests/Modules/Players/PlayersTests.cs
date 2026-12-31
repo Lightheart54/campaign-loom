@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Runtime.CompilerServices;
+using CampaignLoom.Modules;
 using CampaignLoom.Campaigns;
 using CampaignLoom.Modules.Players;
 using Xunit;
@@ -113,6 +114,24 @@ public sealed class PlayersTests : IDisposable
 
         await server.Stop();
         await Assert.ThrowsAsync<HttpRequestException>(() => http.GetAsync("live"));
+    }
+
+    [Fact]
+    public async Task It_is_off_at_first_and_turning_it_off_stops_the_page_for_phones()
+    {
+        var features = new Features(root, new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build());
+        var players = features.Modules.OfType<PlayersModule>().Single();
+        Assert.False(features.On(players));
+        features.Use(players, true);
+        int port;
+        using (var free = new TcpListener(IPAddress.Loopback, 0)) { free.Start(); port = ((IPEndPoint)free.LocalEndpoint).Port; }
+        await using var server = new TableServer(store, port, features);
+        Assert.Null(await server.Start("g", "s1"));
+        features.Use(features.Modules.First(m => m.Id == "github"), false);
+        Assert.True(server.On);
+        features.Use(players, false);
+        for (var i = 0; i < 100 && server.On; i++) await Task.Delay(50);
+        Assert.False(server.On);
     }
 
     [Fact]

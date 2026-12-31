@@ -21,6 +21,8 @@ public enum Place
     Connected,
     /// <summary>The menu of a journal entry. It cascades the Entry.</summary>
     EntryMenu,
+    /// <summary>The menu of a journal entry with a picture. It cascades the Entry and the JournalPanel.</summary>
+    PictureMenu,
     /// <summary>The top of an entry that is opened, or that is at hand while playing. The page is the entry.</summary>
     EntryTop,
     /// <summary>Below a chat beside a page, once something was said. It cascades the ChatLog.</summary>

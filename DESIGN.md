@@ -387,6 +387,7 @@ a picture is there, but doesn't see it. Generating pictures is not built.
 
 **Photos of paper** were asked for by the GM on 2026-12-30: players and the GM photograph a drawing or handwritten notes, and that goes into the campaign.
 
+- It is part of the module Players, so it is off until that is turned on.
 - The players' page takes the photo, and the GM's own phone can use it too: see "Players". The photo itself always stays in the entry.
 - **Read the words in its picture**, in the menu of an entry, asks the AI to write out what is on it (`Steps/read-picture.md`). This is the only time that an AI sees a picture, and only the one the GM chose.
 - What it read goes in the edit box after the entry's own words, with [?] where it isn't sure. Nothing is saved before the GM has looked at it. Then it is text like any other, for Organize or for making it an idea.
@@ -1127,7 +1128,7 @@ Decided by the GM on 2026-12-28: the app is one program made of modules, with a 
 | Local AI: Ollama and LM Studio | A module that is still a trial: see "Local AI" |
 | OpenRouter: the GM's own key | A module that is still a trial: see "OpenRouter" |
 | Sessions: planning, At the table and the debrief | A module with one switch, because each works on what the one before it left in the session's file. The file itself is in the core |
-| Players: handouts and their notes | A module: see "Players" |
+| Players: handouts and their notes | A module that is still a trial: see "Players" |
 | Making, importing and copying campaigns | Later |
 
 ## Technology
@@ -1212,6 +1213,9 @@ Asked for by the GM on 2026-12-29, for an in-person session: players take notes,
 - **A photo is a note of its own and saved at once**, because a phone can close the page while the camera is open. It is made smaller first, to 1800 pixels. The GM can also add photos on the page Players, such as ones from the chat.
 - When a file in `site/play/` changes, raise the number in `sw.js`, or phones keep the old one.
 - `PlayersPort` in the settings chooses another port.
+
+- **It is a `Trial`, so it is off until the GM turns on Players under Features.** Decided by the GM on 2026-12-31: 0.3.0 includes it like that. What changes in it later comes in previews of 0.4, and 0.3.x only
+  mends what is already released. Reading photos belongs to the same switch. Turning it off also stops the page for phones.
 
 Still to come: a GM who runs the game from a phone, and what only one player gets.
 

@@ -34,7 +34,7 @@
                         @if (Storm is null || n.Source != "claude") { <MudMenuItem OnClick="() => Edit(n)">Edit</MudMenuItem> }
                         @if (n.Kind is not null) { <MudMenuItem Href="@Urls.EntryUrl(Campaign, n, Page)">Open, to change its name, status or pages</MudMenuItem> }
                         else if (CanPromote && Storm is null) { <CascadingValue Value="n"><Slot At="Place.EntryMenu" Campaign="Campaign" Page="Page" /></CascadingValue> }
-                        @if (Ai.On && Images.In(Campaign, n.Text).Count > 0) { <MudMenuItem Disabled="@(reading is not null)" OnClick="() => ReadPicture(n)">Read the words in its picture</MudMenuItem> }
+                        @if (Ai.On && Images.In(Campaign, n.Text).Count > 0) { <CascadingValue Value="this" IsFixed="true"><CascadingValue Value="n"><Slot At="Place.PictureMenu" Campaign="Campaign" Page="Page" /></CascadingValue></CascadingValue> }
                         @if (n.Kind is null && CanPromote) { <MudMenuItem OnClick="@(() => sorting = sorting == n.Id ? null : n.Id)">Make it a stat block, table, map…</MudMenuItem> }
                         @if (CanPromote) { <MudMenuItem OnClick="@(() => placing = placing == n.Id ? null : n.Id)">@(placing == n.Id ? "Hide the pages it shows on" : "Choose the pages it shows on")</MudMenuItem> }
                         @if (Journal.CanPromoteAll(n) && n.Kind is null)
@@ -328,12 +328,17 @@
     private string? reading, read;
     private CancellationTokenSource? stopReading;
 
-    private async Task ReadPicture(Entry e)
+    /// <summary>True while an AI reads a picture, one at a time.</summary>
+    public bool Reading => reading is not null;
+
+    /// <summary>Asks the AI for the words in the entry's pictures, and opens the entry with them for the GM to check.</summary>
+    public async Task ReadPicture(Entry e)
     {
         var files = Images.In(Campaign, e.Text);
         if (files.Any(f => new FileInfo(f.Path).Length > 3_500_000)) { problem = "That picture is too big to send. Make it smaller, or take the photo with the players' page."; return; }
         (reading, problem) = (e.Id, null);
         stopReading = new();
+        StateHasChanged();
         try
         {
             var pictures = files.Take(8).Select(f => new ChatPicture(f.Type, File.ReadAllBytes(f.Path))).ToList();
@@ -346,7 +351,7 @@
             }
         }
         catch (Exception x) when (x is IOException or UnauthorizedAccessException) { problem = $"The picture couldn't be read: {x.Message}"; }
-        finally { reading = null; }
+        finally { reading = null; StateHasChanged(); }
     }
 
     private async Task SaveEdit()

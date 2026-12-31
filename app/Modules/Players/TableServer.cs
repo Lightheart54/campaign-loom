@@ -12,8 +12,21 @@ namespace CampaignLoom.Modules.Players;
 /// The players' page on the network at the table, only while the GM has it on. It is a server of its own with four addresses, so nothing else of the
 /// app can be reached from a phone. A player needs the key in the address that the GM shows.
 /// </summary>
-public sealed class TableServer(CampaignStore store, int port) : IAsyncDisposable
+public sealed class TableServer : IAsyncDisposable
 {
+    private readonly CampaignStore store;
+    private readonly int port;
+    private readonly Features? features;
+
+    public TableServer(CampaignStore store, int port, Features? features = null)
+    {
+        (this.store, this.port, this.features) = (store, port, features);
+        if (features is not null) features.Changed += Switched;
+    }
+
+    /// <summary>Turned off under Features, there is no button left to stop it with.</summary>
+    private void Switched() { if (On && !features!.On<PlayersModule>()) _ = Stop(); }
+
     private sealed record Sent(string Id, string Version, string Title, byte[] Bytes);
     public sealed record Note(string Id, string Text, List<byte[]>? Photos = null);
     private sealed record Posted(string? Name, List<Note>? Notes);
@@ -78,7 +91,11 @@ public sealed class TableServer(CampaignStore store, int port) : IAsyncDisposabl
         await old.DisposeAsync();
     }
 
-    public async ValueTask DisposeAsync() => await Stop();
+    public async ValueTask DisposeAsync()
+    {
+        if (features is not null) features.Changed -= Switched;
+        await Stop();
+    }
 
     /// <summary>Puts a handout on every phone that is connected, now or later. It takes the place of an older version.</summary>
     public void Send(string id, string title, byte[] bytes)
