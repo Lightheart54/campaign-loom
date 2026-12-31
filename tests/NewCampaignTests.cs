@@ -166,6 +166,7 @@ public sealed class NewCampaignTests : IDisposable
     [InlineData("../../Outside", "outside")]
     [InlineData("Con", "con-1")]
     [InlineData("冬の谷", "campaign")]
+    [Trait(Also.On, Also.Windows)]
     public void Any_name_gets_a_safe_folder(string name, string folder)
     {
         Assert.Equal(folder, Maker().Create(name, false).Slug);
@@ -200,6 +201,7 @@ public sealed class NewCampaignTests : IDisposable
     }
 
     [Fact]
+    [Trait(Also.On, Also.Windows)]
     public void Deleting_takes_the_whole_folder_and_nothing_on_github()
     {
         var c = Synced();
@@ -272,6 +274,7 @@ public sealed class NewCampaignTests : IDisposable
     }
 
     [Fact]
+    [Trait(Also.On, Also.Windows), Trait(Also.On, Also.Mac)]
     public void Deleting_never_follows_a_link_out_of_the_campaign()
     {
         var c = Synced();

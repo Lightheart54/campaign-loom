@@ -42,6 +42,7 @@ public sealed class AppUpdatesTests : IDisposable
     }.ToJsonString();
 
     [Fact]
+    [Trait(Also.On, Also.Windows), Trait(Also.On, Also.Mac)]
     public async Task A_newer_version_is_found_downloaded_and_named_after_the_restart()
     {
         Release(Releases, "0.3.0", $"What's **new**, and [more](https://example.com).\n\n<!-- campaign-format: {CampaignStore.Format} -->");

@@ -104,6 +104,7 @@ public sealed class WorkspaceTests : IDisposable
     public void A_verdict_is_read_only_when_it_is_one(string reply, string? fit, string text) => Assert.Equal((fit, text), Proposals.Fit(reply));
 
     [Fact]
+    [Trait(Also.On, Also.Windows)]
     public void Only_real_pictures_are_kept_and_nothing_outside_the_folder_is_served()
     {
         var c = Load();

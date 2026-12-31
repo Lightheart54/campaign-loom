@@ -26,6 +26,7 @@ public sealed class ClaudeTests : IDisposable
     }
 
     [Fact]
+    [Trait(Also.On, Also.Windows), Trait(Also.On, Also.Mac)]
     public void Claude_only_answers_once_it_is_on_this_pc_and_is_a_feature_like_any_other()
     {
         var (setup, features) = (Setup(), new Features(root, new ConfigurationBuilder().Build()));
@@ -145,6 +146,7 @@ public sealed class ClaudeTests : IDisposable
     public void Reads_whether_somebody_is_signed_in(string answer, bool? expected) => Assert.Equal(expected, ClaudeSetup.SignedIn(answer));
 
     [Fact]
+    [Trait(Also.On, Also.Mac)]
     public async Task Says_what_is_left_to_do()
     {
         Assert.Equal(ClaudeState.Missing, await Setup().Check());
@@ -212,6 +214,7 @@ public sealed class ClaudeTests : IDisposable
         Assert.Equal("& 'C:\\Users\\O''Neil\\claude.exe' auth login --console", ClaudeSetup.SignInCommand(@"C:\Users\O'Neil\claude.exe", true));
 
     [Fact]
+    [Trait(Also.On, Also.Mac)]
     public async Task On_a_mac_the_terminal_says_whether_it_worked_and_leaves_no_file()
     {
         if (OperatingSystem.IsWindows()) return;

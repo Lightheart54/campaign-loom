@@ -108,6 +108,7 @@ public sealed class SyncTests : IDisposable
     }
 
     [Fact]
+    [Trait(Also.On, Also.Windows), Trait(Also.On, Also.Mac)]
     public void The_git_that_comes_with_the_app_is_only_for_a_pc_that_has_no_good_one()
     {
         var included = Path.Combine(root, "included.exe");
@@ -137,6 +138,7 @@ public sealed class SyncTests : IDisposable
     }
 
     [Fact]
+    [Trait(Also.On, Also.Windows)]
     public void Changes_go_both_ways_and_chats_stay_here()
     {
         Write(Here, ".studio/chats/x.json", "secret");
@@ -282,6 +284,7 @@ public sealed class SyncTests : IDisposable
     }
 
     [Fact]
+    [Trait(Also.On, Also.Windows)]
     public void Undoing_a_new_file_removes_it_and_undoing_a_removal_puts_it_back()
     {
         Write(Here, "threads/new é.md", "---\ntitle: New one\n---\n");
@@ -406,6 +409,7 @@ public sealed class SyncTests : IDisposable
     }
 
     [Fact]
+    [Trait(Also.On, Also.Windows)]
     public void Line_endings_from_windows_are_no_change_and_survive_an_undo()
     {
         Run(Here, "config", "core.autocrlf", "true");
