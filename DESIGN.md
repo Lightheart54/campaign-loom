@@ -552,7 +552,7 @@ Asked for by the GM on 2026-12-27: a GitHub action makes the release, `.github/w
 - **Every installer is installed and used before it is published**, on a clean Windows PC or a Mac of its own kind, with no other Git in reach. `installer/try.mjs` makes the example campaign in a
   browser. The run also starts the app twice, quits it and starts it again.
 - What no run can try: the warnings about an unsigned installer, signing in to Claude or GitHub, and downloading an update from GitHub itself. Updating is tried from a folder.
-- The notes are `installer/notes/<version>.md` and then `every-release.md`, so they are reviewed in a pull request. It publishes a pre-release while this is an early test.
+- The notes are `installer/notes/<version>.md` and then `every-release.md`, so they are reviewed in a pull request. Its name on GitHub starts with the version, and it is the latest release there. Only versions with a "-" are marked as pre-releases: previews, and the release for Apple chips.
 - **It releases the example with the same version, just before the app**, also when the example hasn't changed. The GM asked for the two to stay in sync. If the example already has that version, it is left alone.
 - The access GitHub gives each run doesn't reach the example's repository. So there is one secret, `EXAMPLE_TOKEN`, which can only write to that one. Without it, the run stops before it builds anything.
 - **Pull requests build no installers**, only a release and a preview do. The GM asked for that on 2026-12-27. The cost is that a change that breaks an installer can go unnoticed until it is merged. A rehearsal, on any branch, finds it earlier.
@@ -602,7 +602,7 @@ Asked for by the GM on 2026-12-28: the app updates from inside. The code is `app
   because an update in the middle of a session would be worse than a late one.
 - **It looks by itself when the first page is opened**, every 12 hours at most, and the GM can turn that off. It only asks GitHub for the list of releases and sends nothing about the GM. If that fails, nothing is said unless
   the GM pressed the button. News is only on the first page and never in a campaign, so it isn't in the way at the table.
-- **It finds pre-releases**, because all of them are during the early test. That has to be decided again for the first public release. Previews are told apart by their version: see "Previews".
+- **It ignores the mark "pre-release"**, because the release for Apple chips has it, and so do all releases before 0.3.0. Previews are told apart by their version: see "Previews".
 - An installed app only looks at releases that have a list for its own channel, such as `releases.osx-arm64.json`. So an Apple-chip Mac finds the release of its own, and other computers skip that one.
   Only the newest 10 that fit are looked at. The code is `app/GitHubReleases.cs`.
 - **The app stops first, and Velopack replaces the folder after that.** `Install` is the last thing the process does, when Git is finished, because an open file or a running Git keeps Windows from replacing the folder.
@@ -631,7 +631,7 @@ Asked for by the GM on 2026-12-28: builds between releases, for the GM's own com
   `app/CampaignLoom.csproj` is released already, the last of its numbers goes up by one. `installer/preview.sh` works that out, and lists what was merged since the last release as the notes.
 - **A release never leads to a preview by itself.** The GM turns on **Offer previews too** on the Updates page, or installs a preview, which counts as wanting more of them. Turned off again, the app stays at the preview
   until a newer release is out. It doesn't go back, because the campaigns may already have a newer format.
-- The mark "pre-release" on GitHub can't tell the two apart, because releases have it too during the early test. So the app, the landing page and the Apple-chip action all go by the version. The app also reads
+- The mark "pre-release" on GitHub can't tell the two apart, because the release for Apple chips has it too, and so do all releases before 0.3.0. So the app, the landing page and the Apple-chip action all go by the version. The app also reads
   the newest 100 releases and not 10, or a row of previews would hide the newest release.
 - A preview uses the same package name and channel as a release, so either installs over the other.
 - **Previews are only for Windows.** GitHub is often short of Macs. On a Mac, the switch isn't there.

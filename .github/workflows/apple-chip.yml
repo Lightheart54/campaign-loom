@@ -106,7 +106,7 @@ jobs:
           # The release already made this tag, at its own commit: see release.yml.
           if ! gh release view "$tag-apple-chip" > /dev/null 2>&1; then
             gh release create "$tag-apple-chip" built/*-Setup.pkg built/*-full.nupkg built/releases.osx-arm64.json --prerelease \
-              --verify-tag --title "Campaign Loom ${tag#v} for Macs with an Apple chip" \
+              --verify-tag --title "${tag#v} for Macs with an Apple chip" \
               --notes "The installer is **CampaignLoom-osx-arm64-Setup.pkg** below. What is new, and how to install it, is in [Campaign Loom ${tag#v}](https://github.com/$GITHUB_REPOSITORY/releases/tag/$tag)."
           fi
           gh release edit "$tag" --notes-file notes.md
