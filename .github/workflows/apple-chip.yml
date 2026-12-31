@@ -1,4 +1,4 @@
-# Publishes the installer for Macs with an Apple chip for the newest release: builds it from that release's code, installs and tries
+# Publishes the installer for Macs with an Apple chip for a release: builds it from that release's code, installs and tries
 # it, and then offers it in the release notes and on the landing page. Every release starts this by itself.
 #
 # Files can't be added to a release that is out, because the repository has immutable releases. So this installer gets a release of
@@ -6,7 +6,7 @@
 #
 # GitHub gives up on a job that has waited 15 minutes or more for a free Mac, and that happens often with this kind. So this asks
 # twice. If there was no Mac both times, the run fails and says so. Choose "Run workflow" later, with the
-# tag of the release and not the branch main, so that the steps fit its code. It does nothing if the newest release already has the installer.
+# tag of the release and not the branch main, so that the steps fit its code. It does nothing if the release already has the installer.
 name: Apple chip installer
 
 on:
@@ -39,7 +39,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           if [ "${{ inputs.rehearsal }}" = true ]; then echo "ref=$GITHUB_SHA" >> "$GITHUB_OUTPUT"; exit 0; fi
-          tag=$(gh release list --exclude-drafts --limit 200 --json tagName --jq '[.[].tagName | select(test("^v[0-9.]+$"))][0]')
+          # Started at a release's tag, it is for that release. Otherwise for the newest.
+          tag=$GITHUB_REF_NAME
+          if ! [[ $tag =~ ^v[0-9.]+$ ]]; then tag=$(gh release list --exclude-drafts --limit 200 --json tagName --jq '.[].tagName | select(test("^v[0-9.]+$"))' | sort -V | tail -1); fi
           if gh release view "$tag-apple-chip" > /dev/null 2>&1; then
             echo "::notice::$tag already has the installer for Apple chips."
             exit 0

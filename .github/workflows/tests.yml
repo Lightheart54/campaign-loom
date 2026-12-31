@@ -4,7 +4,7 @@ name: Tests
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, 'release/**']
   workflow_dispatch:
   # A release runs them too: see release.yml.
   workflow_call:

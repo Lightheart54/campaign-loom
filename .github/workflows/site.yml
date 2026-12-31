@@ -28,7 +28,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          new=$(gh release list --exclude-drafts --limit 200 --json tagName --jq '[.[].tagName | select(test("^v[0-9.]+$"))][0]')
+          new=$(gh release list --exclude-drafts --limit 200 --json tagName --jq '.[].tagName | select(test("^v[0-9.]+$"))' | sort -V | tail -1)
           old=$(grep -o 'releases/download/v[0-9.]*' site/download.html | head -1)
           old=${old##*/}
           [[ $new =~ ^v[0-9.]+$ && $old =~ ^v[0-9.]+$ ]]
@@ -39,7 +39,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          new=$(gh release list --exclude-drafts --limit 200 --json tagName --jq '[.[].tagName | select(test("^v[0-9.]+$"))][0]')
+          new=$(gh release list --exclude-drafts --limit 200 --json tagName --jq '.[].tagName | select(test("^v[0-9.]+$"))' | sort -V | tail -1)
           has=without; other=with
           if gh release view "$new-apple-chip" > /dev/null 2>&1; then has=with; other=without; fi
           echo "$new is $has the installer for Apple chips."
