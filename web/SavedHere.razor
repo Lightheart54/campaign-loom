@@ -1,0 +1,19 @@
+@namespace CampaignLoom.Components
+@* In the top bar of the web app: where the campaign is kept, and how much isn't on GitHub yet. TopBar draws it again when that changes. *@
+@inject CampaignLoom.Web.Shelf Shelf
+@{
+    var kept = Shelf.Of(Campaign.Slug);
+    var waiting = Shelf.Waiting(Campaign.Slug).Count;
+    var arriving = Shelf.Arriving(Campaign.Slug);
+    var stuck = Shelf.Problem is not null || kept?.Folder is not null && (Shelf.Allowed(Campaign.Slug) is not (null or "granted") || Shelf.FolderTrouble(Campaign.Slug) is not null);
+    var (icon, text, about) = stuck ? (Icons.Material.Outlined.WarningAmber, "Check saving", "Something about saving needs you")
+        : arriving ? (Icons.Material.Outlined.CloudSync, "Sync", "GitHub has changes that aren't here yet")
+        : waiting > 0 ? (Icons.Material.Outlined.CloudSync, $"{waiting} to sync", "Saved on this device, but not on GitHub yet")
+        : kept?.Repo is not null ? (Icons.Material.Outlined.CloudDone, "Synced", "Everything here is on GitHub")
+        : kept?.Folder is { } folder ? (Icons.Material.Outlined.Folder, "In a folder", $"Saved in {folder.Name}")
+        : (Icons.Material.Outlined.Devices, "On this device", "Saved in this browser only");
+}
+<a class="@($"sync {(stuck || arriving || waiting > 0 ? "some" : "")}")" href="@Urls.HistoryUrl(Campaign)" title="@about"><MudIcon Icon="@icon" Size="Size.Small" /><span>@text</span></a>
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+}

@@ -38,13 +38,13 @@ public class DownloadTests
     {
         var github = new GitHub(Files);
         var download = new Download(new(github));
-        var now = await download.Look("me/game");
+        var now = await download.Look("me/game", "c0ffee");
         var got = new Dictionary<string, string>();
         await download.Get("me/game", now.Commit, now.Files, (f, bytes) => { lock (got) got[f.Path] = Encoding.UTF8.GetString(bytes); return Task.CompletedTask; });
 
         Assert.Equal(["campaign.md", "images/a.png", "threads/old mill.md"], got.Keys.Order(StringComparer.Ordinal));
         Assert.Equal("The mill", got["threads/old mill.md"]);
-        Assert.Equal(5, github.Asked.Count);
+        Assert.Equal(4, github.Asked.Count);
     }
 
     [Fact]
@@ -52,11 +52,11 @@ public class DownloadTests
     {
         var github = new GitHub(Files);
         var download = new Download(new(github));
-        var now = await download.Look("me/game", "secret");
+        var now = await download.Look("me/game", "c0ffee", "secret");
         var got = 0;
         await download.Get("me/game", now.Commit, now.Files, (_, _) => { Interlocked.Increment(ref got); return Task.CompletedTask; }, "secret");
         Assert.Equal(3, got);
-        Assert.Equal(5, github.Asked.Count);
+        Assert.Equal(4, github.Asked.Count);
         Assert.All(github.Asked, url => Assert.StartsWith("https://api.github.com/", url));
         Assert.All(github.Tokens, t => Assert.Equal("secret", t));
     }
@@ -65,9 +65,9 @@ public class DownloadTests
     public async Task A_file_that_is_cut_off_is_not_handed_over()
     {
         var download = new Download(new(new GitHub(Files) { Instead = { ["threads/old mill.md"] = "The mi" } }));
-        var now = await download.Look("me/game");
+        var now = await download.Look("me/game", "c0ffee");
         var got = new List<string>();
-        var e = await Assert.ThrowsAsync<DownloadException>(() => download.Get("me/game", now.Commit, now.Files, (f, _) => { lock (got) got.Add(f.Path); return Task.CompletedTask; }));
+        var e = await Assert.ThrowsAnyAsync<DownloadException>(() => download.Get("me/game", now.Commit, now.Files, (f, _) => { lock (got) got.Add(f.Path); return Task.CompletedTask; }));
         Assert.Contains("threads/old mill.md", e.Message);
         Assert.DoesNotContain("threads/old mill.md", got);
     }
@@ -78,11 +78,11 @@ public class DownloadTests
     [InlineData(HttpStatusCode.BadGateway, "502")]
     public async Task It_says_what_went_wrong(HttpStatusCode status, string says)
     {
-        var e = await Assert.ThrowsAsync<DownloadException>(() => new Download(new(new GitHub(Files) { Refuses = status })).Look("me/game"));
+        var e = await Assert.ThrowsAnyAsync<DownloadException>(() => new Download(new(new GitHub(Files) { Refuses = status })).Look("me/game", "c0ffee"));
         Assert.Contains(says, e.Message);
     }
 
     [Fact]
     public async Task A_repository_without_a_campaign_is_refused() =>
-        await Assert.ThrowsAsync<DownloadException>(() => new Download(new(new GitHub(new() { ["README.md"] = "no" }))).Look("me/game"));
+        await Assert.ThrowsAnyAsync<DownloadException>(() => new Download(new(new GitHub(new() { ["README.md"] = "no" }))).Look("me/game", "c0ffee"));
 }

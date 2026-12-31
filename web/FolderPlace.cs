@@ -1,0 +1,63 @@
+using CampaignLoom.Campaigns;
+using Microsoft.JSInterop;
+
+namespace CampaignLoom.Web;
+
+/// <summary>A file in a folder, as it was the last time. While the stamp is the same, the file is too, and it needn't be read again.</summary>
+public sealed record Stamped(string Path, string Stamp, string Sha);
+
+/// <summary>A folder on this PC that the GM chose: see folder in device.js. It never touches files that aren't part of a campaign, such as a .git folder.</summary>
+public sealed class FolderPlace(IJSRuntime js, string slug, IReadOnlyList<Stamped> before) : IOther
+{
+    public sealed record Found(string Path, string Stamp);
+
+    public string Name => "The folder";
+
+    /// <summary>The files as they are in the folder after the exchange.</summary>
+    public Dictionary<string, Stamped> Now { get; private set; } = [];
+
+    public async Task<There> Look()
+    {
+        var known = before.Concat(Now.Values).GroupBy(s => s.Path).ToDictionary(g => g.Key, g => g.Last());
+        var now = new Dictionary<string, Stamped>();
+        foreach (var f in await Try(() => js.InvokeAsync<Found[]>("folder.list", slug, CampaignStore.Kinds.Append("images").ToArray())))
+        {
+            if (!Download.Belongs(f.Path)) continue;
+            now[f.Path] = known.TryGetValue(f.Path, out var k) && k.Stamp == f.Stamp ? k : new(f.Path, f.Stamp, Download.Sha(await Bytes(f.Path)));
+        }
+        Now = now;
+        return new(now.Values.ToDictionary(s => s.Path, s => s.Sha));
+    }
+
+    public async Task Get(There there, IReadOnlyList<RepoFile> files, Func<RepoFile, byte[], Task> got)
+    {
+        foreach (var f in files)
+        {
+            var bytes = await Bytes(f.Path);
+            if (Download.Sha(bytes) != f.Sha) throw new DownloadException($"{f.Path} changed while it was being read. Try again.");
+            await got(f, bytes);
+        }
+    }
+
+    // A folder has no history, so both changes can't be put together. The GM picks one.
+    public Task<string?> Old(string sha) => Task.FromResult<string?>(null);
+
+    public async Task<There?> Send(There there, IReadOnlyDictionary<string, byte[]?> files, string? note)
+    {
+        // What belongs to a page goes after it, so another program that looks meanwhile finds the page.
+        foreach (var (path, bytes) in files.OrderBy(f => f.Key.StartsWith("entries/")))
+        {
+            if (await Try(() => js.InvokeAsync<string?>("folder.write", slug, path, bytes, Now.GetValueOrDefault(path)?.Stamp)) is not { } stamp) return null;
+            if (bytes is null) Now.Remove(path); else Now[path] = new(path, stamp, Download.Sha(bytes));
+        }
+        return there;
+    }
+
+    private Task<byte[]> Bytes(string path) => Try(() => js.InvokeAsync<byte[]>("folder.read", slug, path));
+
+    private static async Task<T> Try<T>(Func<ValueTask<T>> what)
+    {
+        try { return await what(); }
+        catch (JSException e) { throw new DownloadException($"The folder couldn't be used. It may have been moved, or another program is using a file. {e.Message.Split('\n')[0]}"); }
+    }
+}

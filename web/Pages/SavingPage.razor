@@ -1,0 +1,131 @@
+@namespace CampaignLoom.Web
+@page "/c/{Slug}/history"
+@inherits CampaignPage
+@inject Shelf Shelf
+@inject GitHubAccount Account
+@inject IJSRuntime Js
+@* Where a campaign is saved, and what the GM can do about it. *@
+@if (campaign is null || Shelf.Of(Slug) is not { } kept) { <main class="page"><p>That campaign wasn't found. <a href="">Go to your campaigns</a></p></main> return; }
+<PageTitle>Where @campaign.Name is saved</PageTitle>
+<Workspace Campaign="campaign"><Sheet><div class="stack saving">
+    <h1>Where it is saved</h1>
+    @if (Shelf.Problem is not null) { <Problem>@Shelf.Problem</Problem> }
+    <div class="@(problem is null && notice is null ? null : "said")">
+        @if (problem is not null) { <Problem>@problem</Problem> }
+        <p role="status">@notice</p>
+    </div>
+
+    <MudPaper Elevation="0" Class="card" role="region" aria-label="This browser">
+        <h2>This browser</h2>
+        <p>Every change is saved here at once, also without internet. @(kept.Repo is null && kept.Folder is null ? "It is the only place this campaign is in. If you clear this browser's data, it is gone. Choose a second place below, or save a copy." : "Clearing this browser's data only removes this copy.")</p>
+        <div class="choices"><Btn Disabled="busy" OnClick="Copy">Save a copy</Btn></div>
+        <p class="quiet">A copy is one zip file with the whole campaign, your secrets too.</p>
+    </MudPaper>
+
+    <MudPaper Elevation="0" Class="card" role="region" aria-label="A folder">
+        <h2>A folder on this PC</h2>
+        @if (kept.Folder is { } folder)
+        {
+            <p>Also saved in the folder <strong>@folder.Name</strong>, at once. If you change a file there, the change comes in here too.</p>
+            @if (Shelf.Allowed(Slug) is not (null or "granted"))
+            {
+                <Problem>@(Shelf.Allowed(Slug) == "gone" ? "The browser no longer knows this folder. Stop using it, then choose it again." : "The browser wants you to allow this folder again. Until then, changes are only saved in this browser.")</Problem>
+                @if (Shelf.Allowed(Slug) != "gone") { <div class="choices"><MainBtn Disabled="busy" OnClick="@(() => Do(() => Shelf.FolderAgain(Slug)))">Allow the folder</MainBtn></div> }
+            }
+            @if (Shelf.FolderTrouble(Slug) is { } trouble)
+            {
+                @if (trouble.Problem is not null) { <Problem>@trouble.Problem</Problem> <div class="choices"><Btn Disabled="busy" OnClick="@(() => Do(() => Shelf.FolderAgain(Slug)))">Try again</Btn></div> }
+                else { <Clashes All="trouble.Clashes" There="in the folder" Busy="busy" OnDone="@(p => Do(() => Shelf.FolderAgain(Slug, p)))" /> }
+            }
+            <div class="choices"><Btn Disabled="busy" OnClick="@(() => Try(() => Shelf.LeaveFolder(Slug), "The folder isn't used anymore. Its files are still there."))">Stop using this folder</Btn></div>
+        }
+        else if (folders == true)
+        {
+            <p>Choose where on this PC to keep the campaign as files too, such as a new folder in Documents. If the folder already has something in it, the campaign gets a folder of its own there.</p>
+            <div class="choices"><Btn Disabled="busy" OnClick="@(() => Try(() => Shelf.ChooseFolder(Slug), null))">Choose a folder</Btn></div>
+        }
+        else if (folders == false) { <p>This browser can't save to a folder that you choose. Chrome and Edge on a PC or Mac can.</p> }
+    </MudPaper>
+
+    <MudPaper Elevation="0" Class="card" role="region" aria-label="GitHub">
+        <h2>GitHub</h2>
+        @if (!Account.Available) { <p>This copy of Campaign Loom isn't set up to connect to GitHub.</p> }
+        else if (kept.Repo is null)
+        {
+            <p>Keep a private copy on GitHub, and sync it with your other devices and the PC app.</p>
+            @if (Account.Login is null) { <ConnectGitHub /> }
+            else
+            {
+                <form class="compose" @onsubmit="Put">
+                    <TextBox Variant="Variant.Text" Underline="false" Immediate="true" aria-label="Name of the repository" Value="@(repository ?? Slug)" ValueChanged="@(v => repository = v)" />
+                    <MainBtn ButtonType="ButtonType.Submit" Disabled="busy">@(busy ? "Working…" : "Put it on GitHub")</MainBtn>
+                </form>
+                <p class="quiet">It makes a private repository in the account @Account.Login.</p>
+            }
+        }
+        else
+        {
+            <p>It syncs with <a href="@($"https://github.com/{kept.Repo}")" target="_blank" rel="noopener">@kept.Repo</a>. Syncing brings in what's new there and sends what's new here.</p>
+            @if (Account.Login is null) { <ConnectGitHub /> }
+            else if (clashes.Count > 0) { <Clashes All="clashes" There="on GitHub" Busy="busy" OnDone="Sync" /> <div class="choices"><Btn Disabled="busy" OnClick="() => clashes = []">Not now</Btn></div> }
+            else
+            {
+                var waiting = Shelf.Waiting(Slug);
+                <form class="compose" @onsubmit="() => Sync([])">
+                    <TextBox Variant="Variant.Text" Underline="false" Immediate="true" Placeholder="@(kept.Note ?? "Note about your changes (optional)")" aria-label="Note about your changes" @bind-Value="note" />
+                    <MainBtn ButtonType="ButtonType.Submit" Disabled="busy">@(busy ? "Syncing…" : "Sync")</MainBtn>
+                </form>
+                @if (Shelf.Arriving(Slug)) { <p>GitHub has something new.</p> }
+                @if (waiting.Count == 0) { <p class="quiet">Nothing here is waiting to be sent.</p> }
+                else { <details><summary>@(waiting.Count == 1 ? "1 change isn't" : $"{waiting.Count} changes aren't") on GitHub yet</summary><ul class="plain-list">@foreach (var w in waiting) { <li>@w</li> }</ul></details> }
+            }
+        }
+    </MudPaper>
+</div></Sheet></Workspace>
+@code {
+    private bool? folders;
+    private bool busy;
+    private string? problem, notice, note, repository;
+    private IReadOnlyList<Clash> clashes = [];
+
+    protected override void OnInitialized() { base.OnInitialized(); Shelf.Changed += Again; }
+    private void Again() => _ = InvokeAsync(StateHasChanged);
+    public override void Dispose() { Shelf.Changed -= Again; base.Dispose(); }
+    protected override async Task OnInitializedAsync() => folders = await Shelf.CanUseFolders();
+
+    private async Task Do(Func<Task> what)
+    {
+        if (busy) return;
+        (busy, problem, notice) = (true, null, null);
+        try { await what(); }
+        catch (DownloadException e) { problem = e.Message; }
+        catch (JSException) { problem = "The browser didn't do that. Try again."; }
+        finally { busy = false; }
+    }
+
+    private Task Try(Func<Task<string?>> what, string? done) => Do(async () => { problem = await what(); if (problem is null) notice = done; });
+
+    private Task Put() => Do(async () =>
+    {
+        var done = await Shelf.PutOnGitHub(Slug, MakingCampaigns.FolderFor(repository ?? Slug));
+        (problem, clashes) = (done.Problem, done.Clashes);
+        if (problem is null) notice = "It is on GitHub now, in a private repository.";
+    });
+
+    private Task Sync(Dictionary<string, Pick> picks) => Do(async () =>
+    {
+        var done = await Shelf.Sync(Slug, note, picks);
+        (problem, clashes) = (done.Problem, done.Clashes);
+        if (problem is not null || clashes.Count > 0) return;
+        note = null;
+        notice = (done.Sent, done.Received) switch
+        {
+            (0, 0) => "Already up to date.", (_, 0) => $"Sent {Count(done.Sent)}.", (0, _) => $"Brought in {Count(done.Received)}.",
+            _ => $"Brought in {Count(done.Received)} and sent {Count(done.Sent)}.",
+        };
+    });
+
+    private Task Copy() => Do(async () => await Js.InvokeVoidAsync("device.download", WebCopies.FileName(campaign!.Name, DateTime.Now), WebCopies.Pack(await Shelf.All(Slug))));
+
+    private static string Count(int n) => n == 1 ? "1 change" : $"{n} changes";
+}

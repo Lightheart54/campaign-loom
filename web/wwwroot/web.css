@@ -17,3 +17,4 @@ html { background: #101516; color: #e3e9e8; }
 .card > .read-aloud { margin-top: 8px; padding: 12px 18px; border-left: 3px solid var(--quiet); border-radius: 6px; background: var(--raised); font: italic 15px/23px var(--serif); }
 .plain-list .quiet { margin-left: 6px; }
 .campaign.online { align-items: center; } .campaign.online:hover { border-color: transparent; } .campaign.online .quiet { display: block; overflow-wrap: anywhere; }
+.open-copy { position: relative; cursor: pointer; } .open-copy input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; } .open-copy:focus-within { outline: 2px solid var(--accent); }
