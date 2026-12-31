@@ -1200,6 +1200,7 @@ GitHub's sign-in doesn't answer a web page of another site. The GM decided on 20
 
 - It passes on three questions: a new code, whether the code was entered, and the renewal every eight hours. It refuses everything else, and other sites. Campaigns never go through it.
 - **It has no secret and keeps nothing**, also no log. The GM enters a code on GitHub, as on the PC. A sign-in without a code would need the GitHub App's secret in the service, and somebody to look after it.
+- Its address is in `web/wwwroot/appsettings.json`, and in the rules of `web/wwwroot/index.html` about what the page may reach. Without the first, nothing about connecting GitHub is shown.
 - While it is down, signing in and renewing don't work. Campaigns on the device still open.
 - Cloudflare takes it from this repository, folder `signin`, and updates it with each change on `main`. Test it with `node --test signin/worker.test.mjs`.
 
