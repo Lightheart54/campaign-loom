@@ -2,7 +2,7 @@
 
 A local web app for running a tabletop campaign. It keeps track of your story threads, and of which facts your players have actually seen. It helps you prepare a session, run it at the table and debrief afterwards. An AI can help at each step if you want one, but only you decide what becomes canon.
 
-It runs on your own Windows PC or Mac. Each campaign is a folder of plain text files with its own Git repository. Connect your GitHub account, and the app can keep a private copy of each campaign there too. How it works, and why, is in [DESIGN.md](DESIGN.md).
+It runs on your own Windows PC or Mac. There is also [an online version](https://campaignloom.net/app/) that so far only reads the example campaign. Each campaign is a folder of plain text files with its own Git repository. Connect your GitHub account, and the app can keep a private copy of each campaign there too. How it works, and why, is in [DESIGN.md](DESIGN.md).
 
 ## Install it
 
@@ -12,9 +12,12 @@ This is an early test, so expect rough edges. Get the newest version from [campa
 
 It needs 64-bit Windows 10 or 11, and no administrator rights.
 
-1. Download **CampaignLoom-win-x64-Setup.exe** and open it.
-2. It isn't signed yet, so Windows may warn you. Choose **More info**, then **Run anyway**.
-3. Campaign Loom opens in your browser. After that, start it from its icon on the desktop or in the Start menu.
+1. Download **CampaignLoom-win-x64-Setup.exe**. It isn't signed yet, so Windows may block it.
+2. Right-click the file and choose **Properties**. At the bottom of the **General** tab, tick **Unblock**, then choose **OK**. If there is no **Unblock**, go on.
+3. Open it. If Windows still warns you, choose **More info**, then **Run anyway**.
+4. Campaign Loom opens in your browser. After that, start it from its icon on the desktop or in the Start menu.
+
+**If Smart App Control blocks it**, there is no way to allow just this app. You would have to turn Smart App Control off for the whole PC, which makes it less protected. [Read more first](https://campaignloom.net/download.html#smart-app-control).
 
 Closing the browser tab leaves it running. To stop it, choose **Quit Campaign Loom** on the first page.
 
@@ -35,7 +38,7 @@ If the first page has an **Updates** link, Campaign Loom can update itself. It t
 
 Version 0.2.2 and older don't have that link. For those, quit Campaign Loom on its first page, then install the new version over the old one.
 
-**To get previews on Windows**, turn on **Offer previews too** on the same page. A preview is made each time the app changes, so it can be broken or unfinished. You can also install one from the bottom of [campaignloom.net](https://campaignloom.net/#preview).
+**To get previews on Windows**, turn on **Offer previews too** on the same page. A preview is made each time the app changes, so it can be broken or unfinished. You can also install one from the bottom of [the download page](https://campaignloom.net/download.html#preview).
 
 Either way, your campaigns and settings stay. If you use a campaign on more than one computer, update all of them.
 
@@ -306,7 +309,7 @@ Pull requests run the tests, but build no installers. After a change to the inst
 
 ## Change the landing page
 
-[campaignloom.net](https://campaignloom.net) is the `site/` folder. Open `site/index.html` in a browser to see it. Merging a change to `main` publishes it, unless a download link doesn't work. The version on it is filled in from the newest release. The page is kept out of search engines during the early test: remove its `robots` line for the public release.
+[campaignloom.net](https://campaignloom.net) is the `site/` folder. Open `site/index.html` in a browser to see it. Merging a change to `main` publishes it, unless a download link doesn't work. The installers and the version are in `site/download.html`, and are filled in from the newest release. The pages are kept out of search engines during the early test: remove their `robots` lines for the public release.
 
 ## Run the tests
 
