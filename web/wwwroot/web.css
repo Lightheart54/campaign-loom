@@ -16,3 +16,4 @@ html { background: #101516; color: #e3e9e8; }
 .card > h4 { margin-top: 12px; } .fact.opened-here { outline-offset: 0; padding: 8px; }
 .card > .read-aloud { margin-top: 8px; padding: 12px 18px; border-left: 3px solid var(--quiet); border-radius: 6px; background: var(--raised); font: italic 15px/23px var(--serif); }
 .plain-list .quiet { margin-left: 6px; }
+.campaign.online { align-items: center; } .campaign.online:hover { border-color: transparent; } .campaign.online .quiet { display: block; overflow-wrap: anywhere; }

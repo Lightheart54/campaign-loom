@@ -104,6 +104,8 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IAi
     public async IAsyncEnumerable<ChatEvent> Send(ChatQuestion q, [EnumeratorCancellation] CancellationToken cancel)
     {
         if (setup is not { Ready: true, Server: { } server, Model: { } name }) { yield return new ChatFailed("No model on this PC is chosen."); yield break; }
+        // Few local models can, and the two servers want pictures in different ways.
+        if (q.Pictures.Count > 0) { yield return new ChatFailed("Reading pictures doesn't work with a model on this PC yet. Choose Claude or a model at OpenRouter for this."); yield break; }
         var by = Name;
         try { await turn.WaitAsync(cancel); }
         catch (OperationCanceledException) { yield break; }

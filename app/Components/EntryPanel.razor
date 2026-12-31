@@ -6,6 +6,7 @@
         <StateChip State="@Entry.State" Solid="true" Label="@(Entry.State is null ? "No status" : null)" />
         @if (Entry.Early) { <span class="flag">Not in play yet</span> }
         <span class="quiet">@About</span>
+        <Slot At="Place.EntryTop" Campaign="Campaign" Page="Entry" />
         <TalkButton OnClick="() => OnTalk.InvokeAsync(Entry)" />
         <a href="@(Page is Unplaced ? Urls.KindUrl(Campaign, Entry.Kind!) : Page.Url(Campaign))">Close</a>
     </div>

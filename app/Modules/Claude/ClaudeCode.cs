@@ -41,18 +41,18 @@ public sealed class ClaudeCode(ClaudeSetup setup) : IAi
         if (q.Kept is { By: FirstAi.Id } kept)
         {
             var lost = false;
-            await foreach (var e in Send(Prompt(q.Brief, kept.Brief, q.Text), q.Instructions, q.Folder, kept.Id, cancel))
+            await foreach (var e in Send(Prompt(q.Brief, kept.Brief, q.Text), q.Instructions, q.Folder, kept.Id, q.Pictures, cancel))
             {
                 if (lost = e is ChatLost) break;
                 yield return Keep(e);
             }
             if (!lost) yield break;
         }
-        await foreach (var e in Send(Again(q.Brief, q.Before, q.Text), q.Instructions, q.Folder, null, cancel)) yield return Keep(e);
+        await foreach (var e in Send(Again(q.Brief, q.Before, q.Text), q.Instructions, q.Folder, null, q.Pictures, cancel)) yield return Keep(e);
     }
 
     private async IAsyncEnumerable<ChatEvent> Send(string prompt, string instructions, string folder,
-        string? resume, [EnumeratorCancellation] CancellationToken cancel)
+        string? resume, IReadOnlyList<ChatPicture> pictures, [EnumeratorCancellation] CancellationToken cancel)
     {
         var utf8 = new UTF8Encoding(false);
         if ((setup.Program ?? setup.Find()) is not { } program) { yield return new ChatFailed(Missing); yield break; }
@@ -63,6 +63,7 @@ public sealed class ClaudeCode(ClaudeSetup setup) : IAi
             "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--system-prompt", instructions];
         foreach (var a in args) start.ArgumentList.Add(a);
         if (resume is not null) { start.ArgumentList.Add("--resume"); start.ArgumentList.Add(resume); }
+        if (pictures.Count > 0) { start.ArgumentList.Add("--input-format"); start.ArgumentList.Add("stream-json"); }
         if (setup.Model is { } model) { start.ArgumentList.Add("--model"); start.ArgumentList.Add(model); }
 
         // Personal memory would bring back the untracked context this app exists to keep out.
@@ -78,7 +79,7 @@ public sealed class ClaudeCode(ClaudeSetup setup) : IAi
         var errors = process.StandardError.ReadToEndAsync(CancellationToken.None);
         try
         {
-            await process.StandardInput.WriteAsync(prompt);
+            await process.StandardInput.WriteAsync(pictures.Count > 0 ? Seen(prompt, pictures) : prompt);
             process.StandardInput.Close();
         }
         catch (IOException) { /* It exited early; the reason is on stderr or in the result line. */ }
@@ -94,6 +95,13 @@ public sealed class ClaudeCode(ClaudeSetup setup) : IAi
         var detail = (await errors).Trim();
         yield return new ChatFailed(detail.Length > 0 ? detail : "Claude Code stopped without an answer.");
     }
+
+    /// <summary>A message with pictures, as one line in the form Claude Code reads.</summary>
+    private static string Seen(string prompt, IReadOnlyList<ChatPicture> pictures) => JsonSerializer.Serialize(new
+    {
+        type = "user", parent_tool_use_id = (string?)null,
+        message = new { role = "user", content = (object[])[.. pictures.Select(p => new { type = "image", source = new { type = "base64", media_type = p.Type, data = Convert.ToBase64String(p.Bytes) } }), new { type = "text", text = prompt }] },
+    }) + "\n";
 
     /// <summary>A message with the brief in front of it, unless Claude already has that brief.</summary>
     private static string Prompt(string brief, string? last, string text) =>

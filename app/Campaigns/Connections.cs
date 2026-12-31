@@ -6,9 +6,10 @@ public record Connection(IPage Page, string Why, bool Out = false, bool In = fal
 /// <summary>What stands beside a page: what it is linked with, and what might belong with it.</summary>
 public static class Connections
 {
-    public static IReadOnlyList<Connection> Mentioned(Campaign c, IPage page, DateTime now)
+    /// <summary>Links are all the links in the campaign, if they are known already. Finding them takes a while in a big one.</summary>
+    public static IReadOnlyList<Connection> Mentioned(Campaign c, IPage page, DateTime now, IReadOnlyList<LinkRef>? links = null)
     {
-        var refs = Links.All(c).Where(r => r.Targets.Count == 1).ToList();
+        var refs = (links ?? Links.All(c)).Where(r => r.Targets.Count == 1).ToList();
         var byHand = page is CampaignThread t ? ThreadEditor.Linked(c, t).ToHashSet<IPage>() : [];
         return c.Pages.Where(p => p != page).Select(p =>
         {

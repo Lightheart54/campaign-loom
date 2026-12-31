@@ -192,6 +192,11 @@
             forget(s.key);
             point(s);
         },
+        // Something for the GM to check and correct. It counts as typed, so it isn't lost before it is saved.
+        suggest(box, text) {
+            box.value = text;
+            box.dispatchEvent(new Event("input", { bubbles: true }));
+        },
         text: box => box.value,
     };
 

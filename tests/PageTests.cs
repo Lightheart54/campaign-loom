@@ -551,7 +551,7 @@ public sealed class PageTests : IDisposable
     private Launch launch = new(false);
     private GitHubAccount account = Account(null);
     private static GitHubAccount Account(string? id) =>
-        new(new HttpClient(), new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider(), id, Path.Combine(Path.GetTempPath(), $"gm-none-{Guid.NewGuid():N}"));
+        new(new HttpClient(), new SignInFile(new Microsoft.AspNetCore.DataProtection.EphemeralDataProtectionProvider(), Path.Combine(Path.GetTempPath(), $"gm-none-{Guid.NewGuid():N}")), id);
 
     private async Task<string> Render(Type page, Dictionary<string, object?> parameters, string url = "", Campaign? look = null)
     {

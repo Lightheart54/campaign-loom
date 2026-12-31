@@ -4,7 +4,7 @@ name: Landing page
 on:
   push:
     branches: [main]
-    paths: [site/**, web/**, app/Campaigns/**, app/Components/**, app/wwwroot/**, .github/workflows/site.yml]
+    paths: [site/**, web/**, app/Campaigns/**, app/Components/**, app/wwwroot/**, app/Modules/GitHub/**, .github/workflows/site.yml]
   workflow_dispatch:
 
 permissions:
@@ -72,9 +72,12 @@ jobs:
         with:
           dotnet-version: 10.0.x
       # GitHub Pages compresses files itself, so it has no use for the compressed copies.
+      # GitHub's machine has newer versions of .NET too, whose tools don't fit this one. So global.json chooses 10.
       - name: Build the web app
         run: |
-          dotnet publish web -c Release -o built
+          dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature
+          dotnet workload install wasm-tools
+          dotnet publish web -c Release -p:RunAOTCompilation=true -p:WasmStripILAfterAOT=true -o built
           find built/wwwroot -name '*.gz' -delete -o -name '*.br' -delete
           mv built/wwwroot site/app
       - uses: actions/upload-pages-artifact@v5

@@ -1,0 +1,9 @@
+@* In a tab of its own, so what the GM has open at the table stays as it is. *@
+@if (Page is Entry { Title: not null, State: not FactState.Retired } e)
+{
+    <a href="@($"{PlayersModule.Url(Campaign)}/show/{Uri.EscapeDataString(e.Name)}")" target="_blank">Show to players</a>
+}
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter] public IPage? Page { get; set; }
+}

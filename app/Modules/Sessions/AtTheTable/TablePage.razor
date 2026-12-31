@@ -74,7 +74,7 @@
                 @foreach (var e in entries)
                 {
                     <MudPaper Elevation="0" Class="@($"card person {(shown == e.Id ? "on" : "")} {Tints.Class(e, "tinted-card")}")" Style="@Tints.Style(e)" id="@($"at-{e.Name}")" @key="e.Id">
-                        <div class="person-head"><h3><Named Page="e" /></h3><span class="quiet">@EntryKind.Label(e.Kind)@string.Concat(EntryPages.Of(campaign, e).Select(p => $" · {p.Title}"))</span><a href="@e.Url(campaign)">Open</a><TalkButton Label="@($"Ask {Ai.Name} about {e.Title}")" OnClick="() => About(e.Title!)" /></div>
+                        <div class="person-head"><h3><Named Page="e" /></h3><span class="quiet">@EntryKind.Label(e.Kind)@string.Concat(EntryPages.Of(campaign, e).Select(p => $" · {p.Title}"))</span><Slot At="Place.EntryTop" Campaign="campaign" Page="e" /><a href="@e.Url(campaign)">Open</a><TalkButton Label="@($"Ask {Ai.Name} about {e.Title}")" OnClick="() => About(e.Title!)" /></div>
                         <Rich Campaign="campaign" Text="@(e.State is null ? Links.Remaining(e.Text) : e.Text)" From="e" />
                     </MudPaper>
                 }

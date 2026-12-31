@@ -1,0 +1,174 @@
+@page "/c/{Slug}/players"
+@inherits CampaignPage
+@implements IAsyncDisposable
+@inject TableServer Server
+@inject IJSRuntime Js
+@if (campaign is null)
+{
+    <main class="page"><p>That campaign wasn't found. <a href="/">Go to your campaigns</a></p></main>
+    return;
+}
+<PageTitle>Players</PageTitle>
+<TopBar Campaign="campaign" />
+<main class="page players">
+    <h1>Players</h1>
+    <Problems Campaign="campaign" />
+    <p>Give your players handouts, and get their notes back. To hand something out, open a handout, map or other entry and choose <strong>Show to players</strong>.</p>
+    @if (campaign.Sessions.Count == 0) { <p class="quiet">Players' notes go in the journal of a session, so start one first.</p> }
+    else
+    {
+        <label class="players-session">Their notes go in <select @bind="session" disabled="@Mine">
+            @foreach (var s in campaign.Sessions.OrderByDescending(s => s.Number)) { <option value="@s.Id">@s.Title</option> }
+        </select></label>
+        <h2>At the table, on the same network</h2>
+        @if (!Mine)
+        {
+            <p>Phones on the same Wi-Fi or hotspot as this computer can get handouts and send notes straight away. They don't need internet for that. Connect your own phone too, to photograph your notes and drawings.</p>
+            <MainBtn OnClick="Start" Disabled="busy">Let phones connect</MainBtn>
+        }
+        else
+        {
+            var addresses = Server.Addresses();
+            <div class="players-two">
+                <section>
+                    @if (addresses.Count == 0) { <p class="warn">This computer isn't on a network. Join the Wi-Fi or hotspot, then <button type="button" class="link" @onclick="StateHasChanged">look again</button></p> }
+                    else
+                    {
+                        var at = addresses.FirstOrDefault(a => a.Network == network, addresses[0]);
+                        address = at.Url;
+                        <canvas @ref="canvas" class="code" role="img" aria-label="The code to connect a phone"></canvas>
+                        <p>Scan this with the phone's own camera.<br /><strong>@at.Url</strong></p>
+                        @if (addresses.Count > 1)
+                        {
+                            <label>Not working? Try another network: <select value="@at.Network" @onchange="e => network = e.Value?.ToString()">
+                                @foreach (var a in addresses) { <option value="@a.Network">@a.Network@(a.Real ? "" : " (probably not the one)")</option> }
+                            </select></label>
+                        }
+                    }
+                </section>
+                <section aria-live="polite">
+                    <h3>@(Server.Here.Count switch { 0 => "No phones connected yet", 1 => "1 phone connected", var n => $"{n} phones connected" })</h3>
+                    @if (Server.Here.Count > 0) { <p>@string.Join(", ", Server.Here)</p> }
+                    <h3>Handed out</h3>
+                    <p>@(Server.Titles.Count == 0 ? "Nothing yet." : string.Join(", ", Server.Titles))</p>
+                    @if (firewall is not null) { <p class="warn">@firewall</p> }
+                    <p class="quiet">If a phone can't connect, turn off its VPN, also one that is part of the phone plan. Some public Wi-Fi keeps devices apart: use a hotspot there. Anyone who has this address and is on the network can see what you hand out.</p>
+                    <Btn OnClick="Stop" Disabled="busy">Stop</Btn>
+                </section>
+            </div>
+        }
+        @if (problem is not null) { <p class="warn" role="alert">@problem</p> }
+        <h2>Without a connection</h2>
+        <p>Players open <strong>campaignloom.net/play</strong> once at home, and it then works without internet. There they scan handouts from your screen, write notes, and send them through your usual chat. Paste what they send here:</p>
+        <MudTextField T="string" @bind-Value="pasted" Immediate="true" Lines="4" Label="Notes from a player" Variant="Variant.Outlined" />
+        <p><label>Photos of notes or drawings, from a player or your own: <InputFile OnChange="Photos" accept="image/*" multiple /></label>@if (photos.Count > 0) { <span role="status"> @photos.Count ready to add</span> }</p>
+        @if ((pasted is { Length: > 0 } || photos.Count > 0) && PlayerNotes.Read(pasted ?? "").Name is null) { <MudTextField T="string" @bind-Value="who" Immediate="true" Label="Who wrote them?" Variant="Variant.Outlined" Margin="Margin.Dense" /> }
+        <div class="choices"><MainBtn OnClick="Add" Disabled="@(string.IsNullOrWhiteSpace(pasted) && photos.Count == 0)">Add them to the journal</MainBtn>@if (added is not null) { <span role="status">@added</span> }</div>
+        <h2>What they have sent</h2>
+        var notes = campaign.Sessions.FirstOrDefault(s => s.Id == session)?.Entries.Where(e => e.Source == "table" && e.State is null && e.Text.StartsWith("**Notes from ")).OrderByDescending(e => e.Written).ToList() ?? [];
+        @foreach (var e in notes) { <MudPaper Elevation="0" Class="card" @key="e.Id"><Rich Small="true" Campaign="campaign" Text="@Links.Remaining(e.Text)" From="e" /><a href="@Urls.EntryUrl(campaign, e)">Open in the journal</a></MudPaper> }
+        @if (notes.Count == 0) { <p class="quiet">Nothing for this session yet.</p> }
+        else { <p class="quiet">These are what your players think happened. They change nothing in your campaign until you use them.</p> }
+    }
+</main>
+
+@code {
+    private string? session, problem, firewall, network, address, drawn, pasted, who, added;
+    private bool busy;
+    private ElementReference canvas;
+    private IJSObjectReference? module;
+    private PeriodicTimer? timer;
+
+    private bool Mine => Server.On && Server.Slug == campaign!.Slug;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        Server.Changed += Again;
+        _ = Watch();
+    }
+
+    // A phone that leaves doesn't say so.
+    private async Task Watch()
+    {
+        timer = new(TimeSpan.FromSeconds(4));
+        while (await timer.WaitForNextTickAsync()) if (Server.On) Again();
+    }
+
+    private void Again() => _ = InvokeAsync(StateHasChanged);
+
+    protected override void Reload()
+    {
+        base.Reload();
+        if (campaign is null) return;
+        if (Mine) session = Server.Session;
+        if (campaign.Sessions.All(s => s.Id != session)) session = campaign.Sessions.MaxBy(s => s.Number)?.Id;
+    }
+
+    private async Task Start()
+    {
+        busy = true;
+        problem = await Server.Start(campaign!.Slug, session!);
+        busy = false;
+        if (problem is not null) return;
+        StateHasChanged();
+        // Windows asks the GM about it now, so its answer is read a bit later.
+        await Task.Delay(TimeSpan.FromSeconds(6));
+        firewall = await TableServer.Firewall();
+    }
+
+    private async Task Stop()
+    {
+        busy = true;
+        await Server.Stop();
+        (busy, firewall) = (false, null);
+    }
+
+    private IReadOnlyList<byte[]> photos = [];
+
+    private async Task Photos(InputFileChangeEventArgs e)
+    {
+        problem = null;
+        var got = new List<byte[]>();
+        try
+        {
+            foreach (var f in e.GetMultipleFiles(20))
+            {
+                // The browser makes it smaller, and into a kind of picture that every browser shows.
+                var small = await f.RequestImageFileAsync("image/jpeg", 2000, 2000);
+                await using var stream = small.OpenReadStream(20_000_000);
+                using var memory = new MemoryStream();
+                await stream.CopyToAsync(memory);
+                got.Add(memory.ToArray());
+            }
+            photos = got;
+        }
+        catch (Exception x) when (x is IOException or JSException or InvalidOperationException) { problem = "That photo couldn't be read. Save it as a JPEG or PNG and try again."; }
+    }
+
+    private void Add()
+    {
+        var (name, text) = PlayerNotes.Read(pasted ?? "");
+        name ??= string.IsNullOrWhiteSpace(who) ? "a player" : who.Trim();
+        if (!Saver.Try(() => { if (!PlayerNotes.Add(Store, campaign!.Slug, session!, name, [(text, photos)])) throw new IOException("the session is gone."); })) return;
+        (added, pasted, who, photos) = ($"Added {name}'s notes.", null, null, []);
+        Reload();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool first)
+    {
+        if (campaign is null || !Mine || address is null) { drawn = null; return; }
+        if (address == drawn) return;
+        drawn = address;
+        module ??= await Js.InvokeAsync<IJSObjectReference>("import", "/players.js");
+        await module.InvokeVoidAsync("address", canvas, address);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Server.Changed -= Again;
+        timer?.Dispose();
+        Dispose();
+        try { if (module is not null) await module.DisposeAsync(); } catch (JSDisconnectedException) { }
+    }
+}
