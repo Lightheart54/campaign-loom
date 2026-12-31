@@ -6,6 +6,7 @@
 @inject IJSRuntime Js
 @* Where a campaign is saved, and what the GM can do about it. *@
 @if (campaign is null || Shelf.Of(Slug) is not { } kept) { <main class="page"><p>That campaign wasn't found. <a href="">Go to your campaigns</a></p></main> return; }
+@{ var unsent = kept.Repo is not null && kept.Folder is null ? Shelf.Waiting(Slug).Count : 0; }
 <PageTitle>Where @campaign.Name is saved</PageTitle>
 <Workspace Campaign="campaign"><Sheet><div class="stack saving">
     <h1>Where it is saved</h1>
@@ -17,7 +18,7 @@
 
     <MudPaper Elevation="0" Class="card" role="region" aria-label="This browser">
         <h2>This browser</h2>
-        <p>Every change is saved here at once, also without internet. @(kept.Repo is null && kept.Folder is null ? "It is the only place this campaign is in. If you clear this browser's data, it is gone. Choose a second place below, or save a copy." : "Clearing this browser's data only removes this copy.")</p>
+        <p>Every change is saved here at once, also without internet. @(kept.Repo is null && kept.Folder is null ? "It is the only place this campaign is in. If you clear this browser's data, it is gone. Choose a second place below, or save a copy." : unsent == 0 ? "Clearing this browser's data only removes this copy." : $"{(unsent == 1 ? "1 change is" : $"{unsent} changes are")} only here until you sync. Clearing this browser's data before that would lose {(unsent == 1 ? "it" : "them")}.")</p>
         <div class="choices"><Btn Disabled="busy" OnClick="Copy">Save a copy</Btn></div>
         <p class="quiet">A copy is one zip file with the whole campaign, your secrets too.</p>
     </MudPaper>
@@ -26,7 +27,8 @@
         <h2>A folder on this PC</h2>
         @if (kept.Folder is { } folder)
         {
-            <p>Also saved in the folder <strong>@folder.Name</strong>, at once. If you change a file there, the change comes in here too.</p>
+            @if (busy && folder.Common.Count == 0) { <p role="status">Writing the files to <strong>@folder.Name</strong>…</p> }
+            else { <p>Also saved in the folder <strong>@folder.Name</strong>, at once. If you change a file there, the change comes in here too.</p> }
             @if (Shelf.Allowed(Slug) is not (null or "granted"))
             {
                 <Problem>@(Shelf.Allowed(Slug) == "gone" ? "The browser no longer knows this folder. Stop using it, then choose it again." : "The browser wants you to allow this folder again. Until then, changes are only saved in this browser.")</Problem>

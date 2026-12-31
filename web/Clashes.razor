@@ -11,7 +11,7 @@
             {
                 <div><h4>@name</h4>
                     @if (text is null) { <p class="warn">Removed</p> }
-                    else { <pre>@foreach (var (line, only) in lines) {<span class="@(only ? "only" : null)">@line</span>}</pre> }
+                    else { <pre>@foreach (var (line, only) in Near(lines)) {<span class="@(only ? "only" : null)">@line</span>}</pre> }
                 </div>
             }
         </div>
@@ -39,6 +39,19 @@
     {
         var line = Differences.Lines(x.Mine ?? x.Theirs).FirstOrDefault(l => l.StartsWith("title: "));
         return line is null ? x.Path.Split('/')[^1] : line[7..].Trim('"', '\'');
+    }
+
+    /// <summary>The marked lines with two around them, because a whole session is long.</summary>
+    private static IEnumerable<(string, bool)> Near(List<(string Line, bool Only)> lines)
+    {
+        var last = -1;
+        for (var i = 0; i < lines.Count; i++)
+        {
+            if (!lines[Math.Max(0, i - 2)..Math.Min(lines.Count, i + 3)].Any(l => l.Only)) continue;
+            if (i > last + 1) yield return ("…", false);
+            yield return lines[last = i];
+        }
+        if (last < lines.Count - 1) yield return ("…", false);
     }
 
     /// <summary>Both texts by line, with the lines that only one of them has marked.</summary>

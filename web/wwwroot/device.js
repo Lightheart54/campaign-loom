@@ -152,12 +152,12 @@ window.folder = (() => {
             const [at, name] = await inside(slug, path);
             return new Uint8Array(await (await (await at.getFileHandle(name)).getFile()).arrayBuffer());
         },
-        // Only if the file is still the one that was looked at. The stamp is null if there was none.
+        // Only if the file is still the one that was looked at. The stamp is null if there was none, or only an empty one: see FolderPlace.cs.
         async write(slug, path, bytes, stamp) {
             const [at, name] = await inside(slug, path, true);
             let now = null;
             try { const f = await (await at.getFileHandle(name)).getFile(); now = `${f.lastModified} ${f.size}`; } catch (e) { if (!missing(e)) throw e; }
-            if (now !== stamp) return null;
+            if (now !== stamp && !(stamp === null && now.endsWith(" 0"))) return null;
             if (!bytes) { if (now !== null) await at.removeEntry(name); return ""; }
             const h = await at.getFileHandle(name, { create: true }), to = await h.createWritable();
             // The browser puts it in place only once all of it is there.

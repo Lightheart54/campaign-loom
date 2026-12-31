@@ -17,7 +17,7 @@
         @if (kept.Count == 0) { <p>There are no campaigns on this device yet. Make one, or try the example first. The <a href="guide">guide</a> explains the words the app uses.</p> }
         @foreach (var k in kept)
         {
-            <div class="campaign-row" @key="k.Slug"><a class="campaign" href="@($"c/{Uri.EscapeDataString(k.Slug)}")"><strong>@k.Name</strong><span class="quiet">@Where(k)</span></a>
+            <div class="campaign-row" @key="k.Slug"><a class="campaign" href="@($"c/{Uri.EscapeDataString(k.Slug)}")"><strong>@k.Name</strong><span class="quiet">@Where(k)@if (unsent.GetValueOrDefault(k.Slug) is > 0 and var n) { <span class="unsent">@($"{n} not synced yet")</span> }</span></a>
                 <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" title="Remove from this device" aria-label="@($"Remove {k.Name} from this device")" OnClick="() => Ask(k)" /></div>
             @if (removing == k.Slug)
             {
@@ -67,6 +67,8 @@
     private bool busy, ready, folders, looking;
     private string? problem, said, removing, typed;
     private int waiting;
+    /// <summary>How many changes of a campaign aren't on GitHub yet.</summary>
+    private readonly Dictionary<string, int> unsent = [];
     private OnlineCampaigns? online;
 
     protected override void OnInitialized() => Account.Changed += Refresh;
@@ -79,6 +81,12 @@
     {
         try { (kept, folders) = (await Shelf.List(), await Shelf.CanUseFolders()); }
         catch (JSException) { (kept, problem) = ([], "This browser doesn't let the app keep anything, so campaigns can't be saved. A private window does that."); }
+        foreach (var k in kept.Where(k => k.Repo is not null).ToList())
+        {
+            await Shelf.Open(k.Slug);
+            unsent[k.Slug] = Shelf.Waiting(k.Slug).Count;
+            StateHasChanged();
+        }
         for (var n = 0; n < 60 && !(ready = await Js.InvokeAsync<bool>("device.ready")); n++) await Task.Delay(1000);
     }
 

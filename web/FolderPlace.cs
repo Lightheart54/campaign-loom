@@ -7,7 +7,7 @@ namespace CampaignLoom.Web;
 public sealed record Stamped(string Path, string Stamp, string Sha);
 
 /// <summary>A folder on this PC that the GM chose: see folder in device.js. It never touches files that aren't part of a campaign, such as a .git folder.</summary>
-public sealed class FolderPlace(IJSRuntime js, string slug, IReadOnlyList<Stamped> before) : IOther
+public sealed class FolderPlace(IJSRuntime js, string slug, IReadOnlyList<Stamped> before, IReadOnlySet<string> common) : IOther
 {
     public sealed record Found(string Path, string Stamp);
 
@@ -22,7 +22,8 @@ public sealed class FolderPlace(IJSRuntime js, string slug, IReadOnlyList<Stampe
         var now = new Dictionary<string, Stamped>();
         foreach (var f in await Try(() => js.InvokeAsync<Found[]>("folder.list", slug, CampaignStore.Kinds.Append("images").ToArray())))
         {
-            if (!Download.Belongs(f.Path)) continue;
+            // The browser first makes an empty file and then fills it. One that is left over from a write that was cut off isn't what the GM wrote.
+            if (!Download.Belongs(f.Path) || f.Stamp.EndsWith(" 0") && !common.Contains(f.Path)) continue;
             now[f.Path] = known.TryGetValue(f.Path, out var k) && k.Stamp == f.Stamp ? k : new(f.Path, f.Stamp, Download.Sha(await Bytes(f.Path)));
         }
         Now = now;

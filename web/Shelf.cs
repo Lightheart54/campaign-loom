@@ -407,7 +407,7 @@ public sealed class Shelf : ISaving
         if (o.Kept.Repo is null)
         {
             var made = await account.Create(name);
-            if (made.Url is null) return new(made.Problem, []);
+            if (made.Url is null) return new(made.Problem ?? "GitHub didn't say where the new repository is. Nothing was sent. Try again.", []);
             var repo = new Uri(made.Url).AbsolutePath.Trim('/') is var path && path.EndsWith(".git") ? path[..^4] : path;
             try
             {
@@ -443,7 +443,7 @@ public sealed class Shelf : ISaving
             if (o.Kept.Folder is not { } folder) return;
             allowed[slug] = await js.InvokeAsync<string>("folder.state", slug, asking);
             if (allowed[slug] != "granted") return;
-            var place = new FolderPlace(js, slug, folder.Files);
+            var place = new FolderPlace(js, slug, folder.Files, folder.Common.Select(f => f.Path).ToHashSet());
             var here = new Here(this, o, (k, files, _) => k with { Folder = folder with { Files = [.. place.Now.Values], Common = files } });
             // Most of the time, both already hold the same, and then nothing has to be written down.
             var common = folder.Common.ToDictionary(f => f.Path, f => f.Sha);
@@ -525,7 +525,7 @@ public sealed class Shelf : ISaving
         await js.InvokeVoidAsync("folder.use", slug);
         try
         {
-            var place = new FolderPlace(js, slug, []);
+            var place = new FolderPlace(js, slug, [], new HashSet<string>());
             var (there, files) = (await place.Look(), new Dictionary<string, byte[]>());
             await place.Get(there, [.. there.Files.Select(f => new RepoFile(f.Key, f.Value))], (f, bytes) => { files[f.Path] = bytes; return Task.CompletedTask; });
             await Add(slug, files, k => k with { Folder = new(picked.Name!, [.. place.Now.Values]) { Common = [.. there.Files.Select(f => new RepoFile(f.Key, f.Value))] } });
