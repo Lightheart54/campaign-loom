@@ -17,6 +17,13 @@ public static class Urls
     public static string Url(this Campaign c) => $"{Address.Root}/c/{Uri.EscapeDataString(c.Slug)}";
     /// <summary>The app's own pages, with a way back to the page the GM is on.</summary>
     public static string ColorsUrl(NavigationManager nav) => $"/colors?back={Here(nav)}";
+    /// <summary>
+    /// The address of one of the app's own scripts or styles. It is another one in every version, so a browser that kept the file of an
+    /// older version gets the new one. Every page that loads such a file has to use this.
+    /// </summary>
+    public static string Asset(string file) => $"{file}?v={Build}";
+    private static readonly string Build = typeof(Urls).Assembly.ManifestModule.ModuleVersionId.ToString("N")[..12];
+
     public static string With(string page, NavigationManager nav) => $"{page}?back={Here(nav)}";
     public static string GuideUrl(NavigationManager nav) => $"/guide?back={Here(nav)}";
     public static string FeedbackUrl(NavigationManager nav) => $"/feedback?back={Here(nav)}";

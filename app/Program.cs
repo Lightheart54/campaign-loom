@@ -87,7 +87,8 @@ async Task<NextFolder?> Start(NextFolder? change)
             "img-src 'self' data: blob:; media-src 'self'; font-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; form-action 'self'; base-uri 'self'";
         return next();
     });
-    app.UseStaticFiles();
+    // Without this, a browser decides by itself how long to keep a file, and shows a new version of the app with old styles.
+    app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = c => c.Context.Response.Headers.CacheControl = "no-cache" });
     app.UseAntiforgery();
     app.MapDefaultEndpoints();
     app.MapImages();

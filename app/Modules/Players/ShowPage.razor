@@ -88,7 +88,7 @@
         (shown, made, sent, copied, problem) = (now, null, false, false, null);
         try
         {
-            module ??= await Js.InvokeAsync<IJSObjectReference>("import", "/players.js");
+            module ??= await Js.InvokeAsync<IJSObjectReference>("import", "/" + Urls.Asset("players.js"));
             var done = await module.InvokeAsync<Made?>("show", canvas, new { id = handout.Id, title, campaign = campaign!.Name, html = handout.Html }, handout.Pictures);
             // The GM changed something meanwhile, and that one is on its way.
             if (done is null) return;
