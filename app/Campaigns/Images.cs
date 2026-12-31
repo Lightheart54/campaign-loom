@@ -1,7 +1,7 @@
 namespace CampaignLoom.Campaigns;
 
 /// <summary>Pictures in entries. They are kept in the campaign's images/ folder, so they travel with it.</summary>
-public static class Images
+public static partial class Images
 {
     private const int Most = 20 * 1024 * 1024;
     private static readonly Dictionary<string, string> Types = new(StringComparer.OrdinalIgnoreCase)
@@ -23,6 +23,12 @@ public static class Images
         using (var file = new FileStream(Path.Combine(folder, name), FileMode.CreateNew)) file.Write(bytes);
         return $"![](images/{name})";
     }
+
+    /// <summary>The pictures from the campaign's folder that a text shows, with what kind each is.</summary>
+    public static IReadOnlyList<(string Type, string Path)> In(Campaign c, string text) => [.. Shown().Matches(text).Select(m => Uri.UnescapeDataString(m.Groups[1].Value)).Distinct()
+        .Select(n => Find(c, n)).OfType<string>().Select(p => (Types[Path.GetExtension(p)], p))];
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"images/([^\s()""'<>/\\]+)")] private static partial System.Text.RegularExpressions.Regex Shown();
 
     public static string? Find(Campaign c, string name)
     {

@@ -368,9 +368,12 @@ public sealed class CampaignStore : IDisposable
             .SelectMany(m => m.Children).Where(p => p.Key is YamlScalarNode { Value: "thread" }).Select(p => (p.Value as YamlScalarNode)?.Value).OfType<string>().Distinct().ToList();
     }
 
-    internal static HashSet<string> Known(Type type) =>
-        type.GetProperties().Where(p => p.CanWrite && !p.IsDefined(typeof(YamlIgnoreAttribute), true))
-            .Select(p => UnderscoredNamingConvention.Instance.Apply(p.Name)).ToHashSet();
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Type, HashSet<string>> Fieldnames = [];
+
+    /// <summary>The names of the fields that a class has a place for.</summary>
+    internal static HashSet<string> Known(Type type) => Fieldnames.GetOrAdd(type, t =>
+        t.GetProperties().Where(p => p.CanWrite && !p.IsDefined(typeof(YamlIgnoreAttribute), true))
+            .Select(p => UnderscoredNamingConvention.Instance.Apply(p.Name)).ToHashSet());
 
     /// <summary>Takes the fields the app doesn't know out of the front matter, word for word.</summary>
     private static (string Yaml, List<ExtraField> Extra) TakeExtra(string yaml, Type type)
@@ -419,7 +422,8 @@ public sealed class CampaignStore : IDisposable
                 page.Extra = extra;
                 if (page is IPage p and not Entry { Kind: null } && string.IsNullOrWhiteSpace(p.Title)) p.Title = Path.GetFileNameWithoutExtension(file);
                 add(page, key, body);
-                (page.Saved, page.Seen) = (Mine(page), seen);
+                // The web app only reads so far. Working this out would take it as long as reading the whole campaign.
+                (page.Saved, page.Seen) = (OperatingSystem.IsBrowser() ? null : Mine(page), seen);
             }
             catch (Exception e)
             {

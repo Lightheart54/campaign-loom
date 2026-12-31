@@ -61,6 +61,9 @@ public static partial class Links
     public static IReadOnlyList<LinkRef> All(Campaign c)
     {
         var refs = new List<LinkRef>();
+        // The same few names are linked again and again, and looking one up goes through the whole campaign.
+        var known = new Dictionary<string, IReadOnlyList<IPage>>(StringComparer.Ordinal);
+        var words = c.Entries.Where(e => e.Title is null).Select(e => e.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var page in c.Pages.Append(c.Unplaced))
         {
             Add(page, InNotes, page.Body, Find(page.Body));
@@ -68,13 +71,17 @@ public static partial class Links
             foreach (var f in page.Entries.Where(f => f.State is not null and not FactState.Retired)) Add(page, f.State!, f.Text, FindPlain(f.Text), f);
             // What was crossed out lives on in the entry it became, so its links are counted there.
             foreach (var (note, text) in page.Entries.Where(e => e.State is null).Select(e => (e, Remaining(e.Text))))
-                Add(page, InJournal, text, Find(text).Where(l => !c.Entries.Any(e => e.Title is null && e.Id.Equals(l.Target, StringComparison.OrdinalIgnoreCase))), note);
+                Add(page, InJournal, text, Find(text).Where(l => !words.Contains(l.Target)), note);
         }
         return refs;
 
         void Add(IPage from, string where, string text, IEnumerable<Found> links, Entry? entry = null)
         {
-            foreach (var l in links) refs.Add(new(from, l.Target, LineAt(text, l.Start), where, Resolve(c, l.Target), entry));
+            foreach (var l in links)
+            {
+                if (!known.TryGetValue(l.Target, out var to)) known[l.Target] = to = Resolve(c, l.Target);
+                refs.Add(new(from, l.Target, LineAt(text, l.Start), where, to, entry));
+            }
         }
     }
 

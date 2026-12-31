@@ -14,8 +14,14 @@ public static class Conversation
         var said = q.Before.Reverse().TakeWhile(m => (left -= m.Text.Length) >= 0).Reverse()
             // A conversation starts with the GM.
             .SkipWhile(m => m.Role != "gm");
-        return [Message("system", instructions), .. said.Select(m => Message(m.Role == "gm" ? "user" : "assistant", m.Text)), Message("user", last)];
+        return [Message("system", instructions), .. said.Select(m => Message(m.Role == "gm" ? "user" : "assistant", m.Text)), q.Pictures.Count == 0 ? Message("user", last) : new() { ["role"] = "user", ["content"] = Seen(q, last) }];
     }
+
+    private static JsonArray Seen(ChatQuestion q, string text) =>
+    [
+        new JsonObject { ["type"] = "text", ["text"] = text },
+        .. q.Pictures.Select(p => new JsonObject { ["type"] = "image_url", ["image_url"] = new JsonObject { ["url"] = $"data:{p.Type};base64,{Convert.ToBase64String(p.Bytes)}" } }),
+    ];
 
     public static JsonObject Message(string role, string text) => new() { ["role"] = role, ["content"] = text };
 }

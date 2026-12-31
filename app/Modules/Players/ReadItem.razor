@@ -1,0 +1,10 @@
+<MudMenuItem Disabled="@Journal.Reading" OnClick="Read">Read the words in its picture</MudMenuItem>
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter] public IPage? Page { get; set; }
+    [CascadingParameter] public Entry Entry { get; set; } = null!;
+    [CascadingParameter] public JournalPanel Journal { get; set; } = null!;
+
+    // The menu closes, and this goes with it. So the journal does the work and shows how it goes.
+    private void Read() => _ = Journal.ReadPicture(Entry);
+}

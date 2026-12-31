@@ -385,6 +385,14 @@ is a copy of `installer/campaign-loom.svg`, and so is `site/icon.svg`, so change
 Pictures can be pasted, dropped or drawn into an entry. They are saved in the campaign's `images/`. Claude is told that
 a picture is there, but doesn't see it. Generating pictures is not built.
 
+**Photos of paper** were asked for by the GM on 2026-12-30: players and the GM photograph a drawing or handwritten notes, and that goes into the campaign.
+
+- It is part of the module Players, so it is off until that is turned on.
+- The players' page takes the photo, and the GM's own phone can use it too: see "Players". The photo itself always stays in the entry.
+- **Read the words in its picture**, in the menu of an entry, asks the AI to write out what is on it (`Steps/read-picture.md`). This is the only time that an AI sees a picture, and only the one the GM chose.
+- What it read goes in the edit box after the entry's own words, with [?] where it isn't sure. Nothing is saved before the GM has looked at it. Then it is text like any other, for Organize or for making it an idea.
+- It works with Claude and with OpenRouter models that see pictures. Models on the PC can't do it yet.
+
 **At the table** shows one scene at a time: text to read aloud, what might happen, the secrets in play, who is in it, and
 quick notes. Every tap and note goes in the session's `log`. Nothing there is canon. The debrief lists what was logged,
 with "Revealed" already answered as happened, and the GM checks it.
@@ -570,10 +578,11 @@ Asked for by the GM on 2026-12-27: campaignloom.net is where a GM who isn't a de
 - **`features.html` says what uses AI and what doesn't**, side by side, and both pages say that the app works without it. Keep both lists true when a feature is added.
 - It warns about the unsigned installer before the download, and says this is an early test. Search engines are asked to leave it out until the public release.
 - Its pictures and names are only from the example campaign, never from a real one.
+- The front page offers the web app as a preview, asked for by the GM on 2026-12-29.
 - It loads nothing from other sites, and has no scripts, cookies or visitor counting. The fonts are in `site/fonts`.
 - **`trial/` is a temporary test**, and not part of the app or the landing page. It checks what phones can do at a table with no internet, before the app is built around that. Nothing links to it.
   It has scripts and keeps a copy of itself on the device, but loads nothing from other sites and sends nothing. `trial/table.cs` in the repository is the laptop's side of it. Remove both once the results are in.
-- The web app is in its folder `app/`: see "The web app".
+- The web app is in its folder `app/`: see "The web app". The players' page is `play/`: see "Players".
 - `.github/workflows/site.yml` publishes it, and stops if the download link doesn't work. So a version on the page is always one that a GM can get.
   It fills in the newest release, so the version in `site/index.html` itself can be older.
 
@@ -1123,6 +1132,7 @@ Decided by the GM on 2026-12-28: the app is one program made of modules, with a 
 | Local AI: Ollama and LM Studio | A module that is still a trial: see "Local AI" |
 | OpenRouter: the GM's own key | A module that is still a trial: see "OpenRouter" |
 | Sessions: planning, At the table and the debrief | A module with one switch, because each works on what the one before it left in the session's file. The file itself is in the core |
+| Players: handouts and their notes | A module that is still a trial: see "Players" |
 | Making, importing and copying campaigns | Later |
 
 ## Technology
@@ -1154,9 +1164,9 @@ To keep that possible, file access stays inside the campaign store, and starting
 ## The web app
 
 Asked for by the GM on 2026-12-29: Campaign Loom in a browser, on any device and without internet, because a table can be in the middle of nowhere. The code is in `web/`, and it is at campaignloom.net/app/.
-It is built in small steps. **The first one only reads**, and only the example campaign, to see how much of the app works in a browser.
+It is built in small steps. **So far it only reads.**
 
-- **It is Blazor WebAssembly**, so the same C# runs on the device. There is no server of ours. The service worker keeps the app itself on the device, which is about 4.5 MB to download.
+- **It is Blazor WebAssembly**, so the same C# runs on the device. There is no server of ours. The service worker keeps the app itself on the device, so it opens with no connection.
 - **What both apps need is the same file**, linked in `web/CampaignLoom.Web.csproj`: nearly all of `app/Campaigns/`, the theme, `app.css` and the parts that draw names and text. Don't copy one of them.
   Saving with Git, the AI and anything else that starts a program can't be shared.
 - **It reads GitHub directly, without Git** (`Download.cs`): the newest commit, its list of files, and then each file. Every file is checked against the name Git gives it. Later it only gets the files that changed.
@@ -1167,11 +1177,51 @@ It is built in small steps. **The first one only reads**, and only the example c
 - The browser may refuse to keep things, as in a private window. On an iPhone the icon on the home screen has its own storage, apart from Safari.
 - **To run it:** `dotnet run --project web -- --pathbase=/app`, and open localhost:5212/app/. Working without internet only works once it is published.
 
-- **A big campaign is slow to open on a slow phone.** Measured on 2026-12-29 with a made-up campaign of 668 files and a processor slowed down 4 times: 10 seconds to open it and 2.4 seconds for a page with many links.
-  The example, with 74 files, takes under a second at full speed. Keep what was read, and work out the links once, before real campaigns go on phones.
-- GitHub's sign-in can't be finished by a web page alone, because GitHub doesn't answer a page of another site there. A private campaign needs a small service of ours for the sign-in, or a key that the GM makes at GitHub and pastes.
+- **It is compiled ahead of time for the site**, in `site.yml` only, because that takes 4 minutes. Together with reading less, that brought a made-up campaign of 668 files from 10 seconds to 2.4, on a
+  processor slowed down 4 times. Its first page then takes 1 second, and the links are known after that. The price is a first download of 12 MB instead of 4.5.
+  Delete `web/obj` when changing between the two kinds of build, or the app stops as it starts.
+- **A GM's own campaigns** come from the same GitHub App as on the PC, with the same code (`GitHubAccount.cs`). The sign-in is kept in the browser's storage, so `index.html` allows no script from anywhere else.
+  Without `GitHub:SignIn` in `web/wwwroot/appsettings.json`, nothing about connecting GitHub is shown. That address also has to be in the `connect-src` of `index.html`.
+- `Saved` isn't worked out while the app only reads. Writing needs it, and can work it out from `Seen` for the pages that change.
 
-Still to come: writing, sending changes to GitHub, the GM's own private campaigns, the pages for players and syncing at the table.
+### The sign-in service
+
+GitHub's sign-in doesn't answer a web page of another site. The GM decided on 2026-12-29 to run a small service for it, instead of having every GM make a key at GitHub. It is `signin/worker.js`, for Cloudflare's free plan.
+
+- It passes on three questions: a new code, whether the code was entered, and the renewal every eight hours. It refuses everything else, and other sites. Campaigns never go through it.
+- **It has no secret and keeps nothing**, also no log. The GM enters a code on GitHub, as on the PC. A sign-in without a code would need the GitHub App's secret in the service, and somebody to look after it.
+- While it is down, signing in and renewing don't work. Campaigns on the device still open.
+- Cloudflare takes it from this repository, folder `signin`, and updates it with each change on `main`. Test it with `node --test signin/worker.test.mjs`.
+
+Still to come: writing, sending changes to GitHub, and syncing at the table with a GM who has no PC.
+
+## Players
+
+Asked for by the GM on 2026-12-29, for an in-person session: players take notes, and the GM sends them handouts. It is a module, `app/Modules/Players/`, and a page for phones, `site/play/`.
+
+- **There are two ways, and both use the same page.** Neither needs internet at the table, an account or a service of ours.
+  - **Without a connection:** the player opened campaignloom.net/play once before, and it keeps itself on the phone. **Show to players** on an entry shows a code to scan. Notes are shared through the
+    group's own chat, and the GM pastes them on the page Players.
+  - **On the same Wi-Fi or hotspot:** the GM chooses **Let phones connect**. Phones open the page from the PC, handouts arrive by themselves, and notes come straight back.
+- **The second way can fail for reasons the app can't mend**, such as a phone's VPN, Windows Firewall, or Wi-Fi that keeps devices apart. So the first always has to work alone.
+- **Players only get words, plain formatting and pictures** (`Handout.cs`). Only the names of the tags are kept, so where a link leads, comments and what was taken over never leave the PC. The GM sees exactly what they
+  get, and can change the name or leave something out just for them. The entry itself stays the same. Showing something doesn't mark it as known, because the GM may show it to one player. There is a button for that.
+- **A small handout is a link in a still code.** What is after the `#` isn't sent to the site. A bigger one is a code that keeps moving, about 3.5 KB a second, so pictures are shrunk to about 45 KB. Any codes will do, in any
+  order, a few more than there are pieces. The format is in `codes.js`, which is in the app and the page: a test compares them.
+- **The page trusts nothing it is given**, because anyone can make a link. It builds the text anew from a list of tags, and may only run its own files.
+- **The page from the PC is a server of its own** (`TableServer.cs`, port 5213), on only while the GM wants it. It has the page, the handouts that were sent and a place for notes, so nothing else of the app is on the network. The
+  address has a key. It isn't encrypted, so somebody on the same open Wi-Fi could read along.
+- A browser gives such a page no camera and no way to open without the PC, and what it keeps belongs to that address. So **Take them along** moves a player's handouts and notes to campaignloom.net/play.
+- **A player's notes are what that player thinks**, and never canon. They become an entry of the session's journal, from the table and without a status. Links and HTML in them stay plain words.
+  The phone calls them sent only once they are in the campaign's files.
+- **A photo is a note of its own and saved at once**, because a phone can close the page while the camera is open. It is made smaller first, to 1800 pixels. The GM can also add photos on the page Players, such as ones from the chat.
+- When a file in `site/play/` changes, raise the number in `sw.js`, or phones keep the old one.
+- `PlayersPort` in the settings chooses another port.
+
+- **It is a `Trial`, so it is off until the GM turns on Players under Features.** Decided by the GM on 2026-12-31: 0.3.0 includes it like that. What changes in it later comes in previews of 0.4, and 0.3.x only
+  mends what is already released. Reading photos belongs to the same switch. Turning it off also stops the page for phones.
+
+Still to come: a GM who runs the game from a phone, and what only one player gets.
 
 ## Trying things out
 

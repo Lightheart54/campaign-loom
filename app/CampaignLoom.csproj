@@ -45,6 +45,10 @@
       <ResolvedFileToPublish Include="$(GitPackage)LICENSE.txt" RelativePath="git/LICENSE.txt" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
     </ItemGroup>
   </Target>
+  <!-- The players' page is the same one as at campaignloom.net/play. The app serves it at the table: see "Players" in DESIGN.md. -->
+  <ItemGroup>
+    <EmbeddedResource Include="../site/play/*" LogicalName="play/%(Filename)%(Extension)" />
+  </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="CampaignLoom.Tests" />
   </ItemGroup>

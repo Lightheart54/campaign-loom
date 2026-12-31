@@ -4,7 +4,7 @@ name: Landing page
 on:
   push:
     branches: [main]
-    paths: [site/**, web/**, app/Campaigns/**, app/Components/**, app/wwwroot/**, .github/workflows/site.yml]
+    paths: [site/**, web/**, app/Campaigns/**, app/Components/**, app/wwwroot/**, app/Modules/GitHub/**, .github/workflows/site.yml]
   workflow_dispatch:
 
 permissions:
@@ -74,7 +74,8 @@ jobs:
       # GitHub Pages compresses files itself, so it has no use for the compressed copies.
       - name: Build the web app
         run: |
-          dotnet publish web -c Release -o built
+          dotnet workload install wasm-tools
+          dotnet publish web -c Release -p:RunAOTCompilation=true -p:WasmStripILAfterAOT=true -o built
           find built/wwwroot -name '*.gz' -delete -o -name '*.br' -delete
           mv built/wwwroot site/app
       - uses: actions/upload-pages-artifact@v5
