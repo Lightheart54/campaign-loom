@@ -625,7 +625,7 @@ Asked for by the GM on 2026-12-28: the app updates from inside. The code is `app
 
 Asked for by the GM on 2026-12-28: builds between releases, for the GM's own computer and whoever else wants them, without getting in the way of the releases. `.github/workflows/preview.yml` makes them.
 
-- **Each merge that changes the app makes one**, once the tests on `main` have passed. Changes to only the landing page, the tests or the documents don't. If more is merged meanwhile, only the newest is built.
+- **Each merge that changes the app makes one**, once the tests on `main` have passed. Changes to only the landing page, the tests, the documents or the release notes don't, and the next preview takes them along. If more is merged meanwhile, only the newest is built.
   Nobody has to start it, unlike a release, because only those who asked for previews get it. It is installed, tried and updated first, like a release.
 - **The version is the next one with `-preview.` and a number**, such as `0.2.3-preview.4`. That is newer than 0.2.2 and older than 0.2.3, so a preview leads to its release by itself. If `Version` in
   `app/CampaignLoom.csproj` is released already, the last of its numbers goes up by one. `installer/preview.sh` works that out, and lists what was merged since the last release as the notes.
