@@ -549,6 +549,9 @@ Asked for by the GM on 2026-12-27: a GitHub action makes the release, `.github/w
 
 - **The GM starts it by hand, and it goes all the way**: tests on three systems, the installers, a try of each one, the release and the landing page. It isn't started by a merge,
   because a release can't be taken back once testers have it.
+- **Fixes and previews of the next version can exist side by side**, asked for by the GM on 2026-12-31: fixes to 0.3 are 0.3.x, and unfinished work is 0.4.0-preview.x. `main` has the next version.
+  A fix is made on `main`, and then copied to a branch such as `release/0.3`, which makes releases but no previews. The landing page and the mark "Latest" go by the highest version, not by the last one published.
+  Somebody with a preview of 0.4 isn't offered 0.3.x, because that is older. They get the fix with the next preview.
 - **Every installer is installed and used before it is published**, on a clean Windows PC or a Mac of its own kind, with no other Git in reach. `installer/try.mjs` makes the example campaign in a
   browser. The run also starts the app twice, quits it and starts it again.
 - What no run can try: the warnings about an unsigned installer, signing in to Claude or GitHub, and downloading an update from GitHub itself. Updating is tried from a folder.
@@ -617,7 +620,8 @@ Asked for by the GM on 2026-12-28: the app updates from inside. The code is `app
 - **On a Mac, the first update asks for an administrator's password**, because the installer made the app belong to the system. After that it belongs to the GM, so later ones shouldn't ask.
   GitHub's Macs can't answer that window, so the try there starts with an app that belongs to the user.
 - The downloads are checked against the list on GitHub, but nothing is signed yet. Windows' Smart App Control can block an unsigned update as it can block the installer.
-- In the rehearsal of 2026-12-28 the restart took 3 to 8 seconds on Windows and an Apple chip, and 157 on GitHub's Intel Mac, where Velopack needed over two minutes before it began to unpack. The cause isn't known.
+- In the rehearsal of 2026-12-28 the restart took 3 to 8 seconds on Windows and an Apple chip. On GitHub's Intel Macs, Velopack waits 1.5 to 5 minutes before it begins to unpack. On 2026-12-31, half a minute into the wait, its
+  progress window was waiting for macOS to give it a standard icon. Turning off Spotlight, or asking for that icon earlier, didn't end the wait. Whether Intel Macs that people use wait too isn't known.
 - **To try it**, a release and a rehearsal build the same app twice, the second time as 99.0.0 (`TRY_UPDATE_TO`). `installer/try-update.mjs` then updates the installed app in a browser. `--Updates=FOLDER` makes the
   app look in a folder and not on GitHub.
 
