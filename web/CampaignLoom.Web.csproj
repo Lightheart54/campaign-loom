@@ -26,6 +26,7 @@
     <!-- What the PC app and this one share is the same file, so they can't come to work differently. What is left out needs Git, a server, or a program on the PC. Everything
          keeps its folder, because that decides the namespace of a component. -->
     <Compile Include="../app/Campaigns/*.cs" LinkBase="Campaigns" Exclude="../app/Campaigns/Copies.cs;../app/Campaigns/Images.Serve.cs;../app/Campaigns/MoveLibrary.cs;../app/Campaigns/NewCampaigns.cs;../app/Campaigns/Places.cs;../app/Campaigns/Saves.cs;../app/Campaigns/Saves.History.cs;../app/Campaigns/Throwaway.cs" />
+    <Compile Include="../app/Syncing/*.cs" LinkBase="Syncing" />
     <Compile Include="../app/Chat/*.cs" LinkBase="Chat" Exclude="../app/Chat/StepFiles.cs" />
     <Compile Include="../app/Components/*.cs" LinkBase="Components" Exclude="../app/Components/ChangeList.cs" />
     <Compile Include="../app/Modules/Module.cs;../app/Modules/Features.cs;../app/Feedback.cs" LinkBase="Modules" />

@@ -1,7 +1,7 @@
 using System.Text;
 using CampaignLoom.Campaigns;
 
-namespace CampaignLoom.Web;
+namespace CampaignLoom.Syncing;
 
 /// <summary>One file that is different on this device and in the other place. A side is null if the file was removed there.</summary>
 public sealed record Clash(string Path, string? Mine, string? Theirs, string? Combined, string MineId, string TheirsId);
@@ -14,24 +14,6 @@ public sealed record Pick(string Use, string MineId, string TheirsId)
 
 /// <summary>What came of an exchange. Without a problem and clashes, both places hold the same.</summary>
 public sealed record Exchanged(string? Problem, IReadOnlyList<Clash> Clashes, int Sent = 0, int Received = 0);
-
-/// <summary>What another place holds at one moment. The names are Git's, so the same file has the same one everywhere.</summary>
-public sealed record There(IReadOnlyDictionary<string, string> Files, string? Moment = null);
-
-/// <summary>Somewhere else that keeps a campaign: a repository on GitHub, or a folder on this PC.</summary>
-public interface IOther
-{
-    /// <summary>What to call it in a message.</summary>
-    string Name { get; }
-    Task<There> Look();
-    Task Get(There there, IReadOnlyList<RepoFile> files, Func<RepoFile, byte[], Task> got);
-    /// <summary>A text that both sides started from. Null if it can't be had.</summary>
-    Task<string?> Old(string sha);
-    /// <summary>
-    /// Writes these files there, and deletes those without bytes. Returns the moment after that, or null if something changed there since it was looked at. Then it has to be looked at again.
-    /// </summary>
-    Task<There?> Send(There there, IReadOnlyDictionary<string, byte[]?> files, string? note);
-}
 
 /// <summary>The device's side of an exchange.</summary>
 public interface IHere
@@ -65,7 +47,7 @@ public static class Exchange
         return (incoming, outgoing, both);
     }
 
-    public static async Task<Exchanged> Run(IHere here, IOther other, IReadOnlyDictionary<string, string> common, string? note, IReadOnlyDictionary<string, Pick>? picks = null)
+    public static async Task<Exchanged> Run(IHere here, ISyncPlace other, IReadOnlyDictionary<string, string> common, string? note, IReadOnlyDictionary<string, Pick>? picks = null)
     {
         // Someone can write a file on either side between two steps. Then the only safe thing is to look again.
         for (var attempt = 0; attempt < 4; attempt++)
@@ -93,7 +75,7 @@ public static class Exchange
 
             // Everything that comes is here and complete before anything is sent.
             var taken = new Dictionary<string, byte[]?>();
-            await other.Get(there, [.. incoming.Where(theirs.ContainsKey).Select(p => new RepoFile(p, theirs[p]))], (f, bytes) => { lock (taken) taken[f.Path] = bytes; return Task.CompletedTask; });
+            await other.Get(there, [.. incoming.Where(theirs.ContainsKey).Select(p => new SyncFile(p, theirs[p]))], (f, bytes) => { lock (taken) taken[f.Path] = bytes; return Task.CompletedTask; });
             foreach (var path in incoming.Where(p => !theirs.ContainsKey(p))) taken[path] = null;
             foreach (var (path, bytes) in joined) taken[path] = bytes;
             var after = theirs.ToDictionary(StringComparer.Ordinal);
@@ -103,7 +85,7 @@ public static class Exchange
                 foreach (var path in outgoing)
                 {
                     sent[path] = joined.TryGetValue(path, out var both2) ? both2 : mine.ContainsKey(path) ? await here.Read(path) : null;
-                    if (sent[path] is { } bytes) after[path] = Download.Sha(bytes); else after.Remove(path);
+                    if (sent[path] is { } bytes) after[path] = SyncFile.IdOf(bytes); else after.Remove(path);
                 }
                 // It changed while it was being read.
                 if (outgoing.Any(p => !joined.ContainsKey(p) && after.GetValueOrDefault(p) != mine.GetValueOrDefault(p))) continue;
@@ -116,7 +98,7 @@ public static class Exchange
         return new("Files kept changing while this was syncing. Your changes are safe on this device. Try again in a moment.", []);
     }
 
-    private static async Task<byte[]?> One(IOther other, There there, string path, string? sha)
+    private static async Task<byte[]?> One(ISyncPlace other, There there, string path, string? sha)
     {
         if (sha is null) return null;
         byte[]? found = null;
@@ -124,7 +106,7 @@ public static class Exchange
         return found;
     }
 
-    private static async Task<Clash> Show(IHere here, IOther other, There there, string path, string? mine, string? theirs, string? common)
+    private static async Task<Clash> Show(IHere here, ISyncPlace other, There there, string path, string? mine, string? theirs, string? common)
     {
         if (path.StartsWith("images/")) return new(path, mine is null ? null : "A picture", theirs is null ? null : "Another picture", null, mine ?? "", theirs ?? "");
         var m = mine is null ? null : Encoding.UTF8.GetString(await here.Read(path));

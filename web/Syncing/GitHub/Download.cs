@@ -1,24 +1,17 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using CampaignLoom.Campaigns;
+using CampaignLoom.Syncing;
 
 namespace CampaignLoom.Web;
 
-/// <summary>A file of a campaign as GitHub lists it. Sha is Git's own name for exactly these bytes.</summary>
-public sealed record RepoFile(string Path, string Sha);
-
 /// <summary>What a repository holds at one moment.</summary>
-public sealed record RepoState(string Commit, IReadOnlyList<RepoFile> Files);
-
-/// <summary>Something went wrong with a download. The message is for the GM.</summary>
-public class DownloadException(string message) : Exception(message);
+public sealed record RepoState(string Commit, IReadOnlyList<SyncFile> Files);
 
 /// <summary>GitHub answered, but didn't do it.</summary>
-public sealed class RefusedException(HttpStatusCode status, string message) : DownloadException(message) { public HttpStatusCode Status => status; }
+public sealed class RefusedException(HttpStatusCode status, string message) : SyncException(message) { public HttpStatusCode Status => status; }
 
 /// <summary>Talks to GitHub without Git. It reads a campaign by asking for its list of files and then for each file. A private one needs a token.</summary>
 public sealed class Download(HttpClient http)
@@ -72,15 +65,15 @@ public sealed class Download(HttpClient http)
     public async Task<RepoState> Look(string repo, string commit, string? token = null)
     {
         using var tree = JsonDocument.Parse(await Ask($"https://api.github.com/repos/{repo}/git/trees/{commit}?recursive=1", Json, token));
-        if (tree.RootElement.GetProperty("truncated").GetBoolean()) throw new DownloadException("This campaign has too many files to download this way.");
+        if (tree.RootElement.GetProperty("truncated").GetBoolean()) throw new SyncException("This campaign has too many files to download this way.");
         var files = tree.RootElement.GetProperty("tree").EnumerateArray().Where(f => f.GetProperty("type").GetString() == "blob")
-            .Select(f => new RepoFile(f.GetProperty("path").GetString()!, f.GetProperty("sha").GetString()!)).Where(f => Belongs(f.Path)).ToList();
-        if (files.All(f => f.Path != "campaign.md")) throw new DownloadException("There is no campaign in that repository.");
+            .Select(f => new SyncFile(f.GetProperty("path").GetString()!, f.GetProperty("sha").GetString()!)).Where(f => SyncFile.Belongs(f.Path)).ToList();
+        if (files.All(f => f.Path != "campaign.md")) throw new SyncException("There is no campaign in that repository.");
         return new(commit, files);
     }
 
     /// <summary>Gets the files, and hands over each one as it arrives. A file that isn't complete stops it.</summary>
-    public async Task Get(string repo, string commit, IReadOnlyList<RepoFile> files, Func<RepoFile, byte[], Task> got, string? token = null)
+    public async Task Get(string repo, string commit, IReadOnlyList<SyncFile> files, Func<SyncFile, byte[], Task> got, string? token = null)
     {
         using var turns = new SemaphoreSlim(AtOnce);
         await Task.WhenAll(files.Select(async f =>
@@ -93,25 +86,23 @@ public sealed class Download(HttpClient http)
                     ? Question($"https://raw.githubusercontent.com/{repo}/{commit}/{string.Join('/', f.Path.Split('/').Select(Uri.EscapeDataString))}")
                     : Question($"https://api.github.com/repos/{repo}/git/blobs/{f.Sha}", "application/vnd.github.raw+json", token));
                 var bytes = await answer.Content.ReadAsByteArrayAsync();
-                if (Sha(bytes) != f.Sha) throw new DownloadException($"{f.Path} didn't arrive complete. Try again.");
+                if (SyncFile.IdOf(bytes) != f.Sha) throw new SyncException($"{f.Path} didn't arrive complete. Try again.");
                 await got(f, bytes);
             }
             finally { turns.Release(); }
         }));
     }
 
-    /// <summary>True for what the app reads. The rest, such as a README, stays at GitHub.</summary>
-    public static bool Belongs(string path) => path.Split('/') switch
+    /// <summary>The newest version of a whole campaign.</summary>
+    public async Task<(string Commit, Dictionary<string, byte[]> Files)> Whole(string repo, string branch, string? token, Action<int, int>? progress = null)
     {
-        ["campaign.md" or "topics.md" or ".gitignore" or ".gitattributes"] => true,
-        ["images", var name] => name.Length > 0,
-        [var folder, var name] => CampaignStore.Kinds.Contains(folder) && name.EndsWith(".md", StringComparison.Ordinal),
-        _ => false,
-    };
-
-    /// <summary>Git's name for a file with these bytes.</summary>
-    public static string Sha(byte[] bytes) =>
-        Convert.ToHexStringLower(SHA1.HashData([.. Encoding.ASCII.GetBytes($"blob {bytes.Length}\0"), .. bytes]));
+        var commit = await Newest(repo, branch, token) ?? throw new SyncException("That repository is still empty.");
+        var there = await Look(repo, commit, token);
+        var files = new Dictionary<string, byte[]>();
+        progress?.Invoke(0, there.Files.Count);
+        await Get(repo, commit, there.Files, (f, bytes) => { files[f.Path] = bytes; progress?.Invoke(files.Count, there.Files.Count); return Task.CompletedTask; }, token);
+        return (commit, files);
+    }
 
     private static HttpRequestMessage Question(string url, string? accept = null, string? token = null, HttpMethod? method = null)
     {
@@ -133,7 +124,7 @@ public sealed class Download(HttpClient http)
     {
         HttpResponseMessage answer;
         try { answer = await http.SendAsync(request); }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { throw new DownloadException("GitHub couldn't be reached. This part needs the internet."); }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { throw new SyncException("GitHub couldn't be reached. This part needs the internet."); }
         if (answer.IsSuccessStatusCode) return answer;
         var status = answer.StatusCode;
         answer.Dispose();

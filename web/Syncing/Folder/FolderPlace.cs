@@ -1,4 +1,6 @@
+using System.Text.Json;
 using CampaignLoom.Campaigns;
+using CampaignLoom.Syncing;
 using Microsoft.JSInterop;
 
 namespace CampaignLoom.Web;
@@ -7,14 +9,18 @@ namespace CampaignLoom.Web;
 public sealed record Stamped(string Path, string Stamp, string Sha);
 
 /// <summary>A folder on this PC that the GM chose: see folder in device.js. It never touches files that aren't part of a campaign, such as a .git folder.</summary>
-public sealed class FolderPlace(IJSRuntime js, string slug, IReadOnlyList<Stamped> before, IReadOnlySet<string> common) : IOther
+public sealed class FolderPlace(IJSRuntime js, string slug, SyncLink? link) : ISyncPlace
 {
+    private readonly Stamped[] before = link?.State is { } state ? JsonSerializer.Deserialize<Stamped[]>(state)! : [];
+    private readonly HashSet<string> common = [.. link?.Common.Select(f => f.Path) ?? []];
+
     public sealed record Found(string Path, string Stamp);
 
     public string Name => "The folder";
 
     /// <summary>The files as they are in the folder after the exchange.</summary>
-    public Dictionary<string, Stamped> Now { get; private set; } = [];
+    private Dictionary<string, Stamped> Now = [];
+    public string State => JsonSerializer.Serialize(Now.Values.ToArray());
 
     public async Task<There> Look()
     {
@@ -23,19 +29,19 @@ public sealed class FolderPlace(IJSRuntime js, string slug, IReadOnlyList<Stampe
         foreach (var f in await Try(() => js.InvokeAsync<Found[]>("folder.list", slug, CampaignStore.Kinds.Append("images").ToArray())))
         {
             // The browser first makes an empty file and then fills it. One that is left over from a write that was cut off isn't what the GM wrote.
-            if (!Download.Belongs(f.Path) || f.Stamp.EndsWith(" 0") && !common.Contains(f.Path)) continue;
-            now[f.Path] = known.TryGetValue(f.Path, out var k) && k.Stamp == f.Stamp ? k : new(f.Path, f.Stamp, Download.Sha(await Bytes(f.Path)));
+            if (!SyncFile.Belongs(f.Path) || f.Stamp.EndsWith(" 0") && !common.Contains(f.Path)) continue;
+            now[f.Path] = known.TryGetValue(f.Path, out var k) && k.Stamp == f.Stamp ? k : new(f.Path, f.Stamp, SyncFile.IdOf(await Bytes(f.Path)));
         }
         Now = now;
         return new(now.Values.ToDictionary(s => s.Path, s => s.Sha));
     }
 
-    public async Task Get(There there, IReadOnlyList<RepoFile> files, Func<RepoFile, byte[], Task> got)
+    public async Task Get(There there, IReadOnlyList<SyncFile> files, Func<SyncFile, byte[], Task> got)
     {
         foreach (var f in files)
         {
             var bytes = await Bytes(f.Path);
-            if (Download.Sha(bytes) != f.Sha) throw new DownloadException($"{f.Path} changed while it was being read. Try again.");
+            if (SyncFile.IdOf(bytes) != f.Sha) throw new SyncException($"{f.Path} changed while it was being read. Try again.");
             await got(f, bytes);
         }
     }
@@ -49,7 +55,7 @@ public sealed class FolderPlace(IJSRuntime js, string slug, IReadOnlyList<Stampe
         foreach (var (path, bytes) in files.OrderBy(f => f.Key.StartsWith("entries/")))
         {
             if (await Try(() => js.InvokeAsync<string?>("folder.write", slug, path, bytes, Now.GetValueOrDefault(path)?.Stamp)) is not { } stamp) return null;
-            if (bytes is null) Now.Remove(path); else Now[path] = new(path, stamp, Download.Sha(bytes));
+            if (bytes is null) Now.Remove(path); else Now[path] = new(path, stamp, SyncFile.IdOf(bytes));
         }
         return there;
     }
@@ -59,6 +65,6 @@ public sealed class FolderPlace(IJSRuntime js, string slug, IReadOnlyList<Stampe
     private static async Task<T> Try<T>(Func<ValueTask<T>> what)
     {
         try { return await what(); }
-        catch (JSException e) { throw new DownloadException($"The folder couldn't be used. It may have been moved, or another program is using a file. {e.Message.Split('\n')[0]}"); }
+        catch (JSException e) { throw new SyncException($"The folder couldn't be used. It may have been moved, or another program is using a file. {e.Message.Split('\n')[0]}"); }
     }
 }

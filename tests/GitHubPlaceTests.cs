@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json.Nodes;
 using CampaignLoom.Modules.GitHub;
+using CampaignLoom.Syncing;
 using CampaignLoom.Web;
 using Xunit;
 
@@ -35,7 +36,7 @@ public class GitHubPlaceTests
             return id;
         }
 
-        public string Blob(string text) { var b = Encoding.UTF8.GetBytes(text); blobs[Download.Sha(b)] = b; return Download.Sha(b); }
+        public string Blob(string text) { var b = Encoding.UTF8.GetBytes(text); blobs[SyncFile.IdOf(b)] = b; return SyncFile.IdOf(b); }
         public string? Text(string path) => Commits[Newest!].Files.TryGetValue(path, out var sha) ? Encoding.UTF8.GetString(blobs[sha]) : null;
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancel)
@@ -124,6 +125,6 @@ public class GitHubPlaceTests
         var first = github.Newest!;
         github.Newest = github.Commit(first, new() { ["campaign.md"] = github.Blob("# Later\n") });
         github.Stale = first;
-        Assert.Contains("older version", (await Assert.ThrowsAsync<DownloadException>(() => Place(github.Newest).Look())).Message);
+        Assert.Contains("older version", (await Assert.ThrowsAsync<SyncException>(() => Place(github.Newest).Look())).Message);
     }
 }

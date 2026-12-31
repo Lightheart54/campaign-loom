@@ -22,8 +22,14 @@ builder.Services.AddSingleton<ISignInPlace, SignInHere>();
 builder.Services.AddSingleton(s => new GitHubAccount(s.GetRequiredService<HttpClient>(), s.GetRequiredService<ISignInPlace>(),
     service is null ? null : builder.Configuration["GitHub:ClientId"], appName: builder.Configuration["GitHub:AppName"], service: service ?? ""));
 builder.Services.AddSingleton<Download>();
-builder.Services.AddSingleton<Shelf>();
-builder.Services.AddSingleton<ISaving>(s => s.GetRequiredService<Shelf>());
+// Saving: where this device keeps its campaigns.
+builder.Services.AddSingleton<ICampaignStorage, BrowserStorage>();
+builder.Services.AddSingleton(s => new Shelf(s.GetRequiredService<ICampaignStorage>(), s.GetRequiredService<CampaignStore>(), "/campaigns"));
+// Syncing: the other places a campaign can be in. Their cards are shown in this order.
+builder.Services.AddSingleton<FolderSync>().AddSingleton<ISyncService>(s => s.GetRequiredService<FolderSync>());
+builder.Services.AddSingleton<GitHubSync>().AddSingleton<ISyncService>(s => s.GetRequiredService<GitHubSync>());
+builder.Services.AddSingleton<Syncs>();
+builder.Services.AddSingleton<ISaving, WebSaving>();
 builder.Services.AddSingleton<IMakesCampaigns, MakesCampaigns>();
 builder.Services.AddScoped<Saver>();
 // Read when they are first asked for, which is after Settings.Bring.
@@ -38,4 +44,6 @@ var js = (IJSInProcessRuntime)app.Services.GetRequiredService<IJSRuntime>();
 Settings.Bring(js);
 app.Services.GetRequiredService<ThemeStore>().Changed += () => Settings.Keep(js);
 app.Services.GetRequiredService<Features>().Changed += () => Settings.Keep(js);
+// It listens for campaigns being opened, so it has to be there before the first one is.
+app.Services.GetRequiredService<Syncs>();
 await app.RunAsync();

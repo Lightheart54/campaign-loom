@@ -1,6 +1,9 @@
 @namespace CampaignLoom.Web
 @page "/"
 @inject Shelf Shelf
+@inject Syncs Syncs
+@inject GitHubSync GitHub
+@inject FolderSync Folders
 @inject IJSRuntime Js
 @inject GitHubAccount Account
 @inject NavigationManager Nav
@@ -22,9 +25,9 @@
             @if (removing == k.Slug)
             {
                 <MudPaper Elevation="0" Class="card place" role="region" aria-label="@($"Remove {k.Name}")">
-                    <p>@(waiting is > 0 ? $"{(waiting == 1 ? "1 change isn't" : $"{waiting} changes aren't")} on GitHub yet and would be lost. Open the campaign and sync it first if you want to keep {(waiting == 1 ? "it" : "them")}." : k.Repo is not null ? "It stays on GitHub, and you can get it again." : k.Folder is not null ? $"Its files stay in the folder {k.Folder.Name}." : "It isn't anywhere else, so it would be gone for good.")</p>
-                    @if (k.Repo is null && k.Folder is null || waiting > 0) { <TextBox Class="field" Label="@($"Type {k.Name} to remove it")" Immediate="true" @bind-Value="typed" /> }
-                    <div class="choices"><Btn Disabled="@(busy || (k.Repo is null && k.Folder is null || waiting > 0) && typed?.Trim() != k.Name)" OnClick="() => Remove(k)">Remove it from this device</Btn><Btn Variant="Variant.Text" OnClick="() => removing = null">Cancel</Btn></div>
+                    <p>@(waiting is > 0 ? $"{(waiting == 1 ? "1 change isn't" : $"{waiting} changes aren't")} synced yet and would be lost. Open the campaign and sync it first if you want to keep {(waiting == 1 ? "it" : "them")}." : k.Places.Count > 0 ? $"It stays {Elsewhere(k)}, and you can get it again." : "It isn't anywhere else, so it would be gone for good.")</p>
+                    @if (k.Places.Count == 0 || waiting > 0) { <TextBox Class="field" Label="@($"Type {k.Name} to remove it")" Immediate="true" @bind-Value="typed" /> }
+                    <div class="choices"><Btn Disabled="@(busy || (k.Places.Count == 0 || waiting > 0) && typed?.Trim() != k.Name)" OnClick="() => Remove(k)">Remove it from this device</Btn><Btn Variant="Variant.Text" OnClick="() => removing = null">Cancel</Btn></div>
                 </MudPaper>
             }
         }
@@ -44,11 +47,11 @@
                     else
                     {
                         @if (online.Problem is not null) { <Problem>@online.Problem</Problem> }
-                        @foreach (var c in online.Found.Where(o => kept?.All(k => k.Repo != o.Repository) == true))
+                        @foreach (var c in online.Found.Where(o => kept?.All(k => k.To(GitHubSync.Name)?.Where != o.Repository) == true))
                         {
                             <div class="campaign online" @key="c.Repository"><span><strong>@c.Name</strong> <span class="quiet">@c.Repository</span></span><Btn Disabled="@busy" OnClick="() => Get(c.Repository)">Get it</Btn></div>
                         }
-                        @if (online.Problem is null && online.Found.All(o => kept?.Any(k => k.Repo == o.Repository) == true)) { <p>@(online.Found.Count == 0 ? "No campaigns were found." : "All of them are on this device.")</p> }
+                        @if (online.Problem is null && online.Found.All(o => kept?.Any(k => k.To(GitHubSync.Name)?.Where == o.Repository) == true)) { <p>@(online.Found.Count == 0 ? "No campaigns were found." : "All of them are on this device.")</p> }
                         <p class="quiet">Is one missing? <a href="@Account.InstallPage" target="_blank" rel="noopener">Choose which repositories Campaign Loom may use</a>, then <button type="button" class="link" disabled="@looking" @onclick="Look">look again</button>.</p>
                     }
                 </MudPaper>
@@ -67,7 +70,7 @@
     private bool busy, ready, folders, looking;
     private string? problem, said, removing, typed;
     private int waiting;
-    /// <summary>How many changes of a campaign aren't on GitHub yet.</summary>
+    /// <summary>How many changes of a campaign aren't synced yet.</summary>
     private readonly Dictionary<string, int> unsent = [];
     private OnlineCampaigns? online;
 
@@ -75,16 +78,17 @@
     private void Refresh() => _ = InvokeAsync(() => { online = null; StateHasChanged(); });
     public void Dispose() => Account.Changed -= Refresh;
 
-    private static string Where(Kept k) => string.Join(" and ", new[] { "Saved in this browser", k.Folder is { } f ? $"in the folder {f.Name}" : null, k.Repo is { } r ? $"on GitHub as {r}" : null }.OfType<string>());
+    private string Where(Kept k) => "Saved in this browser" + (Elsewhere(k) is { Length: > 0 } e ? $" and {e}" : "");
+    private string Elsewhere(Kept k) => string.Join(" and ", Syncs.Services.Select(s => k.To(s.Id) is { } link ? s.Describe(link) : null).OfType<string>());
 
     protected override async Task OnInitializedAsync()
     {
-        try { (kept, folders) = (await Shelf.List(), await Shelf.CanUseFolders()); }
-        catch (JSException) { (kept, problem) = ([], "This browser doesn't let the app keep anything, so campaigns can't be saved. A private window does that."); }
-        foreach (var k in kept.Where(k => k.Repo is not null).ToList())
+        try { (kept, folders) = (await Shelf.List(), await Folders.Possible()); }
+        catch (Exception e) when (e is JSException or StorageException) { (kept, problem) = ([], "This browser doesn't let the app keep anything, so campaigns can't be saved. A private window does that."); }
+        foreach (var k in kept.Where(k => k.Places.Count > 0).ToList())
         {
             await Shelf.Open(k.Slug);
-            unsent[k.Slug] = Shelf.Waiting(k.Slug).Count;
+            unsent[k.Slug] = Syncs.Waiting(k.Slug).Count;
             StateHasChanged();
         }
         for (var n = 0; n < 60 && !(ready = await Js.InvokeAsync<bool>("device.ready")); n++) await Task.Delay(1000);
@@ -102,22 +106,21 @@
         if (busy) return;
         (busy, problem, said) = (true, null, null);
         try { await what(); kept = await Shelf.List(); }
-        catch (Exception e) when (e is DownloadException or InvalidDataException or IOException) { (problem, said) = (e.Message, null); }
-        catch (JSException) { (problem, said) = ("The browser couldn't store it. There may be no room left on this device.", null); }
+        catch (Exception e) when (e is SyncException or InvalidDataException or IOException) { (problem, said) = (e.Message, null); }
+        catch (Exception e) when (e is JSException or StorageException) { (problem, said) = ("The browser couldn't store it. There may be no room left on this device.", null); }
         finally { busy = false; }
     }
 
     private Task Get(string repo) => Do(async () =>
     {
         said = "Asking GitHub…";
-        await Shelf.FromGitHub(repo, (done, all) => { said = $"Getting {done} of {all} files…"; StateHasChanged(); });
+        await GitHub.Get(repo, (done, all) => { said = $"Getting {done} of {all} files…"; StateHasChanged(); });
         said = "Done. It is on this device now.";
     });
 
     private Task FromFolder() => Do(async () =>
     {
-        (var slug, problem) = await Shelf.FromFolder();
-        if (slug is not null) Nav.NavigateTo($"c/{Uri.EscapeDataString(slug)}");
+        if (await Folders.Get() is { } slug) Nav.NavigateTo($"c/{Uri.EscapeDataString(slug)}");
     });
 
     private Task OpenCopy(InputFileChangeEventArgs e) => Do(async () =>
@@ -133,13 +136,13 @@
     {
         (typed, waiting) = (null, 0);
         await Shelf.Open(k.Slug);
-        waiting = Shelf.Waiting(k.Slug).Count;
+        waiting = Syncs.Waiting(k.Slug).Count;
         removing = k.Slug;
     });
 
     private Task Remove(Kept k) => Do(async () =>
     {
-        await Shelf.Remove(k.Slug);
+        await Syncs.Remove(k.Slug);
         (removing, said) = (null, $"{k.Name} is no longer on this device.");
     });
 }

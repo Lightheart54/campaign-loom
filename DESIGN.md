@@ -1193,7 +1193,14 @@ It only read at first. On 2026-12-31 the GM asked for the normal app without the
   and leads to a page about it. The first page says it for every campaign. Without a second place, clearing the browser's data loses the campaign, and that page says so.
   - A folder works only in Chrome and Edge on a computer, because other browsers don't let a page use one. It is written at once and read again when the GM comes back to the page. The browser may ask for permission again.
   - GitHub is only written when the GM chooses Sync, as on the PC.
-- **One set of rules brings two places together** (`Exchange.cs`), for GitHub and for a folder. It compares both with what they had in common the last time, file by file. What only one side changed goes to the other.
+- **Saving and syncing are two interfaces**, asked for by the GM on 2026-12-31. More places are planned: a cloud folder in the PC app, then OneDrive in the web app, and later a service of ours.
+  - **Saving is `ICampaignStorage`** (`web/Saving/`): where the device keeps its campaigns for good. `BrowserStorage` is the only one. `Shelf` keeps the campaigns that are open, and hands it every change.
+    The PC app writes to the campaigns folder directly, so it needs none.
+  - **Syncing is `ISyncService`** (`web/Syncing/`), a kind of place, **and `ISyncPlace`** (`app/Syncing/`), one campaign in it. A new kind is those two and a card for the page "Where it is saved",
+    registered in `Program.cs`. `Syncs` runs them all, and knows none by name. Each place has its own `SyncLink` with what both sides had the last time, so a campaign can have several.
+  - A place never decides what happens when both sides changed something. If it needs the GM first, such as to sign in again, `Open` returns null. That isn't a failure, and it never opens a window unasked.
+  - `app/Syncing/` is in both apps. The PC app doesn't use it yet: it syncs with Git, through `Modules/GitHub/`.
+- **One set of rules brings two places together** (`app/Syncing/Exchange.cs`), for GitHub and for a folder. It compares both with what they had in common the last time, file by file. What only one side changed goes to the other.
   If both changed a file, nothing goes anywhere until the GM has chosen one, or both if the changes are apart. A choice only counts for the two versions that were shown.
   An emptied repository or folder never empties the device, and a campaign from a newer version is left alone.
 - **A sync is one commit on top of the newest one** (`GitHubPlace.cs`), made through GitHub's own interface. It is never forced. If somebody else was first, it looks again.

@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using CampaignLoom.Campaigns;
+using CampaignLoom.Syncing;
 
 namespace CampaignLoom.Web;
 
@@ -35,7 +36,7 @@ public static class WebCopies
         {
             using var zip = new ZipArchive(whole, ZipArchiveMode.Read);
             var left = Most;
-            foreach (var e in zip.Entries.Where(e => Download.Belongs(e.FullName) && !e.FullName.Contains('\\')))
+            foreach (var e in zip.Entries.Where(e => SyncFile.Belongs(e.FullName) && !e.FullName.Contains('\\')))
             {
                 using var from = e.Open();
                 using var to = new MemoryStream();

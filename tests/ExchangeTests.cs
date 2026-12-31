@@ -1,5 +1,5 @@
 using System.Text;
-using CampaignLoom.Web;
+using CampaignLoom.Syncing;
 using Xunit;
 
 namespace CampaignLoom.Tests;
@@ -7,7 +7,7 @@ namespace CampaignLoom.Tests;
 /// <summary>How the web app keeps a campaign the same on a device and in another place, without losing what either side wrote.</summary>
 public class ExchangeTests
 {
-    private sealed class Side(Dictionary<string, string> files) : IOther, IHere
+    private sealed class Side(Dictionary<string, string> files) : ISyncPlace, IHere
     {
         public Dictionary<string, string> Files { get; } = files;
         public Dictionary<string, string> Common { get; private set; } = [];
@@ -17,20 +17,20 @@ public class ExchangeTests
         public int Sends { get; private set; }
 
         public string Name => "GitHub";
-        public static string Id(string text) => Download.Sha(Encoding.UTF8.GetBytes(text));
+        public static string Id(string text) => SyncFile.IdOf(Encoding.UTF8.GetBytes(text));
         private Dictionary<string, string> Ids() { foreach (var t in Files.Values) Kept[Id(t)] = t; return Files.ToDictionary(f => f.Key, f => Id(f.Value)); }
 
-        Task<There> IOther.Look() => Task.FromResult(new There(Ids(), string.Join(",", Ids().Select(f => f.Key + f.Value).Order())));
+        Task<There> ISyncPlace.Look() => Task.FromResult(new There(Ids(), string.Join(",", Ids().Select(f => f.Key + f.Value).Order())));
         Task<IReadOnlyDictionary<string, string>> IHere.Look() => Task.FromResult<IReadOnlyDictionary<string, string>>(Ids());
         public Task<byte[]> Read(string path) => Task.FromResult(Encoding.UTF8.GetBytes(Files[path]));
-        public async Task Get(There there, IReadOnlyList<RepoFile> files, Func<RepoFile, byte[], Task> got) { foreach (var f in files) await got(f, Encoding.UTF8.GetBytes(Kept[f.Sha])); }
+        public async Task Get(There there, IReadOnlyList<SyncFile> files, Func<SyncFile, byte[], Task> got) { foreach (var f in files) await got(f, Encoding.UTF8.GetBytes(Kept[f.Sha])); }
         public Task<string?> Old(string sha) => Task.FromResult(Kept.GetValueOrDefault(sha));
 
         public async Task<There?> Send(There there, IReadOnlyDictionary<string, byte[]?> files, string? note)
         {
             (var m, Meanwhile) = (Meanwhile, null);
             m?.Invoke();
-            if ((await ((IOther)this).Look()).Moment != there.Moment) return null;
+            if ((await ((ISyncPlace)this).Look()).Moment != there.Moment) return null;
             Sends++;
             Write(files);
             return there;
