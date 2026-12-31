@@ -224,11 +224,11 @@ public sealed class OpenRouterTests : IDisposable
         account.Add(new("b/two", "B: Two"));
         Assert.Equal("anthropic/claude-x", account.Model!.Id);
         Says("""{"data":[{"id":"b/two","name":"B: Two"},{"id":"c/gpt-5.2","name":"C: GPT-5.2"}]}""");
-        var offer = await answers.Offer(default);
-        Assert.Equal([("anthropic/claude-x", true), ("b/two", true), ("c/gpt-5.2", false)], offer.Models.Select(m => (m.Id, m.Usual)));
+        Assert.Equal(["anthropic/claude-x", "b/two"], answers.Mine.Select(m => m.Id));
+        Assert.Equal(["c/gpt-5.2"], (await answers.Find(default)).Models.Select(m => m.Id));
         answers.Use("c/gpt-5.2");
         // The list is kept for a while, so this asks for nothing.
-        Assert.All((await answers.Offer(default)).Models, m => Assert.True(m.Usual));
+        Assert.Empty((await answers.Find(default)).Models);
         Assert.Equal(["anthropic/claude-x", "b/two", "c/gpt-5.2"], Open().Mine.Select(m => m.Id));
         account.Remove(account.Model!);
         Assert.Equal("anthropic/claude-x", Open().Model!.Id);

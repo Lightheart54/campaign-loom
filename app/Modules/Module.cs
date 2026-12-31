@@ -31,7 +31,7 @@ public enum Place
     History,
     /// <summary>The page that deletes a campaign from this PC. It cascades the LocalCopy it shows.</summary>
     Deleting,
-    /// <summary>The first page, below its buttons.</summary>
+    /// <summary>The first page, among the rows for the parts of the app. Use a SettingRow.</summary>
     Start,
     /// <summary>The buttons on the first page.</summary>
     StartButtons,

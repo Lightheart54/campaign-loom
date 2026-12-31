@@ -49,7 +49,7 @@
     </dl>
 
     <h2>What uses AI</h2>
-    <p>Only the chat, and what has ✦ or @(Ai.Name)'s name on it. @(Ai.On ? $"{Ai.Name} answers at the moment, and you can choose another in any chat." : "No AI is in use at the moment.") The rest works the same either way. @if (Ai.On) { <a href="@($"{Ai.Settings}?back=/guide")">@Ai.Name settings</a> } else { <a href="/features">Features</a> }</p>
+    <p>Only the chat, and what has ✦ or @(Ai.Name)'s name on it. @(Ai.On ? $"{Ai.Name} answers at the moment, and you can choose another in any chat." : "No AI is in use at the moment.") The rest works the same either way. @if (Ai.On) { <a href="@($"{Ai.Settings}?back=/guide")">@Ai.Name settings</a> } else { <a href="/ai?back=/guide">AI settings</a> }</p>
 
     <h2>Something wrong, or an idea?</h2>
     <p><a href="@Urls.FeedbackUrl(Nav)">Send feedback</a> to report a problem or ask for something new.</p>

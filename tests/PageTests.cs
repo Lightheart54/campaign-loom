@@ -355,7 +355,7 @@ public sealed class PageTests : IDisposable
 
         places = Places.Find(settings, usual, app, Path.Combine(root, ".none"));
         html = await Render(typeof(Home), []);
-        Assert.Contains("Campaigns are kept in", html);
+        Assert.Contains("Campaigns folder", html);
         Assert.DoesNotContain("Move them", html);
 
         Directory.Delete(usual);
@@ -459,9 +459,9 @@ public sealed class PageTests : IDisposable
             claude = on;
             Assert.Contains("Working canon", await Render(typeof(GuidePage), []));
             var html = await Render(typeof(ClaudePage), [], "claude?back=%2F%2Fevil.example");
-            Assert.Contains("What it sees", html);
+            Assert.Contains("Where your words go", html);
             Assert.DoesNotContain("evil.example", html);
-            Assert.Contains(on ? "Claude answers in the chats" : "No AI is in use", await Render(typeof(Home), []));
+            Assert.Contains(on ? "Claude answers. What you ask goes to Anthropic" : "Not set up. The app works without it.", await Render(typeof(Home), []));
         }
     }
 
@@ -515,7 +515,8 @@ public sealed class PageTests : IDisposable
         public string Title => "Gemma";
         public bool Offered => chosen;
         public string? Model => "gemma";
-        public Task<AiOffer> Offer(CancellationToken cancel) => Task.FromResult(new AiOffer([]));
+        public IReadOnlyList<AiModel> Mine => [];
+        public string Goes => "It goes nowhere.";
         public void Use(string model) { }
         public IAsyncEnumerable<ChatEvent> Send(ChatQuestion question, CancellationToken cancel) => throw new NotSupportedException();
     }

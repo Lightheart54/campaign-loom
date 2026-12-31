@@ -1,0 +1,13 @@
+@* One part of the app with how it is now and what can be done about it, such as on the first page. *@
+<MudPaper Elevation="0" Class="card setting" role="region" aria-label="@Title">
+    <MudIcon Icon="@Icon" />
+    <div class="setting-text"><strong>@Title</strong><span class="quiet">@ChildContent</span></div>
+    <div class="setting-do">@Do</div>
+</MudPaper>
+@code {
+    [Parameter, EditorRequired] public string Icon { get; set; } = "";
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    /// <summary>Its switch and buttons.</summary>
+    [Parameter] public RenderFragment? Do { get; set; }
+}

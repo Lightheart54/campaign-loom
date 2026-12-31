@@ -7,10 +7,9 @@ public sealed class LocalAiModule : Module
 {
     public override string Id => "local-ai";
     public override string Name => "Local AI";
-    public override string About => "Use an AI model on this PC instead of Claude, through Ollama or LM Studio. Nothing you write leaves this PC for it. Once it is on, set it up from the first page.";
+    public override string About => "Use an AI model on this PC, through Ollama or LM Studio.";
     public override bool Trial => true;
     public override string Settings => LocalAiPage.Address;
-    public override IReadOnlyDictionary<Place, Type> Adds { get; } = new Dictionary<Place, Type> { [Place.Start] = typeof(StartLine) };
 
     public override void Register(IServiceCollection services, Installed app)
     {
