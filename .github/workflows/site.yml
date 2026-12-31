@@ -23,17 +23,17 @@ jobs:
       url: ${{ steps.pages.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      # The page in the repository can name an older version. What gets published always offers the newest release.
+      # Only download.html has versions and download links. The one in the repository can name an older version. What gets published always offers the newest release.
       - name: Offer the newest release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           new=$(gh release list --exclude-drafts --limit 200 --json tagName --jq '[.[].tagName | select(test("^v[0-9.]+$"))][0]')
-          old=$(grep -o 'releases/download/v[0-9.]*' site/index.html | head -1)
+          old=$(grep -o 'releases/download/v[0-9.]*' site/download.html | head -1)
           old=${old##*/}
           [[ $new =~ ^v[0-9.]+$ && $old =~ ^v[0-9.]+$ ]]
           echo "The page says $old, and the newest release is $new."
-          sed -i "s:/$old\(\(-apple-chip\)\?[/\"]\):/$new\1:g; s:ersion ${old#v}\([.,]\):ersion ${new#v}\1:g" site/index.html
+          sed -i "s:/$old\(\(-apple-chip\)\?[/\"]\):/$new\1:g; s:ersion ${old#v}\([.,]\):ersion ${new#v}\1:g" site/download.html
       # The installer for Apple chips can come later than the release: see apple-chip.yml. Until then the page says so.
       - name: Offer only what the release has
         env:
@@ -43,8 +43,8 @@ jobs:
           has=without; other=with
           if gh release view "$new-apple-chip" > /dev/null 2>&1; then has=with; other=without; fi
           echo "$new is $has the installer for Apple chips."
-          sed -i "/<!-- $other-apple-chip -->/d; /<!-- $has-apple-chip -->/ { s/<!-- $has-apple-chip -->//; s/<p hidden /<p /; }" site/index.html
-          if [ $has = without ] && grep -q osx-arm64 site/index.html; then echo '::error::The page still offers the installer for Apple chips.'; exit 1; fi
+          sed -i "/<!-- $other-apple-chip -->/d; /<!-- $has-apple-chip -->/ { s/<!-- $has-apple-chip -->//; s/<p hidden /<p /; }" site/download.html
+          if [ $has = without ] && grep -q osx-arm64 site/download.html; then echo '::error::The page still offers the installer for Apple chips.'; exit 1; fi
       # A preview is only offered while it is ahead of the newest release: see preview.yml.
       - name: Offer the newest preview
         env:
@@ -56,14 +56,14 @@ jobs:
           ahead=${preview%%-*}
           if [ -n "$preview" ] && [ "$ahead" != "$new" ] && [ "$(printf '%s\n' "$new" "$ahead" | sort -V | tail -1)" = "$ahead" ]; then
             echo "The newest preview is $preview."
-            sed -i "/<!-- preview -->/ { s/<!-- preview -->//; s/ hidden / /; s/PREVIEW/${preview#v}/g }" site/index.html
+            sed -i "/<!-- preview -->/ { s/<!-- preview -->//; s/ hidden / /; s/PREVIEW/${preview#v}/g }" site/download.html
           else
             echo 'There is no preview that is newer than the release.'
-            sed -i '/<!-- preview -->/d' site/index.html
+            sed -i '/<!-- preview -->/d' site/download.html
           fi
       - name: Check that the download works
         run: |
-          links=$(grep -o 'https://[^"]*/releases/download/[^"]*' site/index.html | sort -u)
+          links=$(grep -o 'https://[^"]*/releases/download/[^"]*' site/download.html | sort -u)
           test -n "$links"
           for link in $links; do
             curl -fsSIL --retry 3 -o /dev/null "$link" || { echo "::error::$link doesn't work. Publish that release first, then run this again."; exit 1; }
@@ -72,8 +72,10 @@ jobs:
         with:
           dotnet-version: 10.0.x
       # GitHub Pages compresses files itself, so it has no use for the compressed copies.
+      # GitHub's machine has newer versions of .NET too, whose tools don't fit this one. So global.json chooses 10.
       - name: Build the web app
         run: |
+          dotnet new globaljson --sdk-version 10.0.100 --roll-forward latestFeature
           dotnet workload install wasm-tools
           dotnet publish web -c Release -p:RunAOTCompilation=true -p:WasmStripILAfterAOT=true -o built
           find built/wwwroot -name '*.gz' -delete -o -name '*.br' -delete

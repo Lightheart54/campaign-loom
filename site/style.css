@@ -86,3 +86,18 @@ footer nav{display:flex;flex-wrap:wrap;gap:4px 26px;margin-bottom:14px}footer na
 .part ul:not(.plain){margin-top:14px;padding-left:22px}.part li+li{margin-top:6px}
 @media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){header a.keep{display:inline!important}}
+
+[hidden]{display:none!important}
+.gets,.hero .gets{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px;max-width:none}
+.gets .get{margin-top:0;border:2px solid var(--teal)}
+.down .gets .get{border-color:var(--dark)}
+.get.line,.down .get.line{background:none;color:var(--ink)}.get.line:hover{background:var(--line)}
+.down .get.line{color:var(--dark)}.down .get.line:hover{background:#7be3e3}
+.picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:40px}
+.picks>div{padding:28px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.picks h2{font-size:32px}.picks .gets{margin-top:18px}
+.online{margin-top:28px;font-size:21px}
+.guide{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:clamp(28px,5vw,72px)}
+.note{margin-top:20px;padding:26px 28px;border:1px solid var(--line);border-radius:12px;max-width:760px}
+#after .note{margin-top:44px}.note p{margin-top:12px}
+@media(max-width:900px){.picks,.guide{grid-template-columns:minmax(0,1fr)}}
