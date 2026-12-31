@@ -182,6 +182,8 @@ public sealed class TableServer : IAsyncDisposable
         await using var file = typeof(TableServer).Assembly.GetManifestResourceStream($"play/{name}");
         if (file is null) { c.Response.StatusCode = 404; return; }
         c.Response.ContentType = Path.GetExtension(name) switch { ".html" => "text/html; charset=utf-8", ".js" => "text/javascript; charset=utf-8", ".css" => "text/css; charset=utf-8", ".png" => "image/png", ".webmanifest" => "application/manifest+json", _ => "text/plain; charset=utf-8" };
+        // Otherwise a phone can go on showing the page of an older version.
+        c.Response.Headers.CacheControl = "no-cache";
         await file.CopyToAsync(c.Response.Body);
     }
 

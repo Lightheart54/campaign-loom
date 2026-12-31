@@ -80,6 +80,18 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public void Every_script_and_style_has_another_address_in_each_version()
+    {
+        var app = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(app.FullName, "app", "CampaignLoom.csproj"))) app = app.Parent!;
+        var pages = Directory.EnumerateFiles(Path.Combine(app.FullName, "app"), "*.razor", SearchOption.AllDirectories).ToList();
+        Assert.NotEmpty(pages);
+        // A browser that kept the file of an older version would go on using it.
+        Assert.All(pages, p => Assert.DoesNotMatch("""(src|href)="[^"@]*\.(js|css)"|"import",\s*"/?[a-z]""", File.ReadAllText(p)));
+        Assert.Matches(@"^app\.css\?v=[0-9a-f]{12}$", Urls.Asset("app.css"));
+    }
+
+    [Fact]
     public async Task Organize_shows_the_list_beside_what_was_said()
     {
         var c = store.Load("my game")!;

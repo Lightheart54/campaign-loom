@@ -1140,6 +1140,8 @@ Decided by the GM on 2026-12-28: the app is one program made of modules, with a 
 Decided by the GM on 2026-12-26: .NET 10, MudBlazor for the screens, and Aspire, so that putting the app online
 later is easier. The app was converted the same day.
 
+- **An update shows its own styles and scripts at once.** Every page loads them by `Urls.Asset`, which gives them another address in each version, and the app tells the browser to ask whether a file has changed.
+  Without that, a browser kept the old styles after the update to 0.3.0-preview.2, and the first page fell apart until the GM pressed Ctrl+F5.
 - **MudBlazor** 9.17 draws the controls. `Components/Theme.cs` holds the colors (see "Colors") and `Components/Controls.cs` the shared
   settings for buttons and boxes. New screens use these. The notes box stays a plain text box, because the browser
   owns the text while the GM types, so typing never waits for the app.

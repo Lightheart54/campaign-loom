@@ -160,7 +160,7 @@
         if (campaign is null || !Mine || address is null) { drawn = null; return; }
         if (address == drawn) return;
         drawn = address;
-        module ??= await Js.InvokeAsync<IJSObjectReference>("import", "/players.js");
+        module ??= await Js.InvokeAsync<IJSObjectReference>("import", "/" + Urls.Asset("players.js"));
         await module.InvokeVoidAsync("address", canvas, address);
     }
 
