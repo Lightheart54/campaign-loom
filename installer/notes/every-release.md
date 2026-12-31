@@ -1,10 +1,13 @@
 ## Install it on Windows
 
 1. Download **CampaignLoom-win-x64-Setup.exe** below. You don't need the other files.
-2. Open it. The installer isn't signed yet, so Windows may warn you. If you trust this page, choose **More info**, then **Run anyway**.
-3. Campaign Loom opens in your browser. After that, start it from its icon on the desktop or in the Start menu.
+2. The installer isn't signed yet, so Windows may block it. If you trust this page, right-click the file in your Downloads folder and choose **Properties**. At the bottom of the **General** tab, tick **Unblock**, then choose **OK**. If there is no **Unblock**, go on.
+3. Open it. If Windows still says it protected your PC, choose **More info**, then **Run anyway**.
+4. Campaign Loom opens in your browser. After that, start it from its icon on the desktop or in the Start menu.
 
 It is made for 64-bit Windows 10 and 11, and needs no admin rights.
+
+**If Smart App Control blocks it:** some Windows 11 PCs have this turned on, and it has no **Run anyway**. We suggest leaving it on and [trying Campaign Loom online](https://campaignloom.net/app/) until the installer is signed. [What else you can do](https://campaignloom.net/download.html#smart-app-control)
 
 ## Install it on a Mac
 
