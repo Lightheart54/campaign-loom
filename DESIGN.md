@@ -1157,6 +1157,8 @@ later is easier. The app was converted the same day.
 - **MudBlazor** 9.17 draws the controls. `Components/Theme.cs` holds the colors (see "Colors") and `Components/Controls.cs` the shared
   settings for buttons and boxes. New screens use these. The notes box stays a plain text box, because the browser
   owns the text while the GM types, so typing never waits for the app.
+- **A plain text box that follows typing** uses `@bind` with `@bind:event="oninput"`, never `value` with `@oninput`. With those, the
+  server's copy of the text comes back a moment later and wipes out the letters typed since. That broke the quick notes at the table.
 - **Aspire** 17.0 adds two small projects. `apphost/` describes what runs, and `defaults/` has the shared settings for
   health checks, logs and measurements. Those go only to the Aspire dashboard on the same PC.
 - To start everything, run `aspire run` in the app folder. To start only the app, run `dotnet run --project app`.
