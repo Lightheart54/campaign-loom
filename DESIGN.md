@@ -398,7 +398,12 @@ quick notes. Every tap and note goes in the session's `log`. Nothing there is ca
 with "Revealed" already answered as happened, and the GM checks it.
 
 Scenes come from the Scenes step (step 4). The GM writes them, or uses Claude's drafts one at a time. Claude can only name
-pages and secrets that exist.
+pages and secrets that exist. A new draft takes the place of one with the same title, and the others wait until the GM uses or dismisses them.
+
+- **This session's things are apart from the campaign's**, asked for by the GM on 2027-01-01. The tabs at the table show what is in the session's scenes or on a page it uses, with the scenes it is in. The rest
+  of the campaign is folded below. The code is `Table.List`.
+- **A scene lists who and what is in it in parts**: people and places, items, creatures, rules and tables (`Table.Parts`). It is still one list in the file. An item shows everything on its page there.
+  How many of a creature there are goes in its note, because a new field there would need a new format.
 
 Notes from before the journal stay in the file. The page shows them as "Earlier notes" until the GM moves or clears them.
 

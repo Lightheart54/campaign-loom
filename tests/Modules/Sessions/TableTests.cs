@@ -91,4 +91,39 @@ public sealed class TableTests : IDisposable
         Assert.Equal((1, 1, 1), (s.Beats.Count, s.Cast.Count, s.Secrets.Count));
         Assert.Empty(PlanProposals.Scenes(c, "nonsense"));
     }
+
+    [Fact]
+    public void What_the_session_uses_is_apart_from_the_rest_of_the_campaign()
+    {
+        File.WriteAllText(Path.Combine(root, "g", "threads", "cloak.md"), "---\ntype: loot\ntitle: Cloak\n---\n");
+        File.WriteAllText(Path.Combine(root, "g", "threads", "axe.md"), "---\ntype: loot\ntitle: Axe\n---\n");
+        Directory.CreateDirectory(Path.Combine(root, "g", "entries"));
+        foreach (var (file, on) in new[] { ("hound", "threads/b"), ("wolf", "threads/a") })
+            File.WriteAllText(Path.Combine(root, "g", "entries", file + ".md"), $"---\ntype: entry\non: [{on}]\nkind: stat-block\ntitle: {file}\n---\nAC 13\n");
+        var c = Load();
+        var s = c.Sessions[0];
+        s.Scenes.Add(new() { Title = "Gate", Cast = [new() { Thread = "threads/b" }, new() { Thread = "entries/hound" }, new() { Thread = "threads/cloak" }] });
+
+        var loot = Table.List(c, s, [ThreadType.Loot], []);
+        Assert.Equal(("Cloak", "Axe"), (Assert.Single(loot.Here).Title, Assert.Single(loot.Rest).Title));
+        var creatures = Table.List(c, s, [], [EntryKind.StatBlock]);
+        Assert.Equal(("hound", "wolf"), (Assert.Single(creatures.Here).Title, Assert.Single(creatures.Rest).Title));
+        Assert.Equal([Table.People, Table.Items, Table.Creatures], Table.Parts(c, s.Scenes[0]).Select(p => p.Part));
+        Assert.Equal("Gate", Assert.Single(Table.ScenesWith(c, s, loot.Here[0])).Title);
+        // A thread the GM picked brings what is on it.
+        Planner.Choose(s, "threads/a", PickState.Picked);
+        Assert.Equal(2, Table.List(c, s, [], [EntryKind.StatBlock]).Here.Count);
+    }
+
+    [Fact]
+    public void A_new_draft_leaves_the_others_waiting()
+    {
+        var s = new Session { SuggestedScenes = [new() { Title = "The gate" }, new() { Title = "Camp", ReadAloud = "Old" }] };
+        PlanProposals.AddDrafts(s, [new() { Title = "camp", ReadAloud = "New" }, new() { Title = "Road" }]);
+        Assert.Equal(["The gate", "camp", "Road"], s.SuggestedScenes.Select(x => x.Title));
+        Assert.Equal("New", s.SuggestedScenes[1].ReadAloud);
+        var c = Load();
+        c.Sessions[0].SuggestedScenes.AddRange(s.SuggestedScenes);
+        Assert.Contains("DRAFTS WAITING", SessionBrief.Prep(c, c.Sessions[0]));
+    }
 }

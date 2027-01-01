@@ -59,21 +59,39 @@ public static class Table
 
     public static bool IsSecret(Entry e) => e.State is FactState.Prepped or FactState.Working or FactState.Canon && !Knowledge.IsPublic(e);
 
-    /// <summary>The pages of these kinds, the ones this session uses first.</summary>
-    public static IReadOnlyList<CampaignThread> Pages(Campaign c, Session s, params string[] types)
+    /// <summary>What is in this session's scenes or on a page the session uses, and what the rest of the campaign has.</summary>
+    public sealed record Listed(IReadOnlyList<IPage> Here, IReadOnlyList<IPage> Rest);
+
+    /// <summary>The pages of these types and the entries of these kinds, with this session's apart from the rest of the campaign.</summary>
+    public static Listed List(Campaign c, Session s, string[] types, string[] kinds)
     {
-        var used = s.Scenes.SelectMany(x => x.Cast).Select(x => x.Thread).Concat(s.Picks.Where(p => p.State == PickState.Picked).Select(p => p.Thread)).ToHashSet();
-        var beside = c.Threads.Where(t => used.Contains(t.Key)).SelectMany(t => ThreadEditor.Related(c, t)).Select(t => t.Key).ToHashSet();
-        return c.Threads.Where(t => types.Contains(t.Type)).OrderBy(t => used.Contains(t.Key) ? 0 : beside.Contains(t.Key) ? 1 : 2).ThenBy(t => t.Title).ToList();
+        var inScenes = s.Scenes.SelectMany(x => x.Cast).Select(x => c.Find(x.Thread)).OfType<IPage>().Distinct().ToList();
+        // The stat block that a character's card opens belongs to the session too.
+        inScenes.AddRange(inScenes.OfType<CampaignThread>().Select(t => StatBlock(c, t)).OfType<IPage>().Except(inScenes).ToList());
+        var used = inScenes.Concat(s.PickedThreads(c)).ToHashSet();
+        var beside = used.OfType<CampaignThread>().SelectMany(t => ThreadEditor.Related(c, t)).ToHashSet<IPage>();
+
+        var all = c.Threads.Where(t => types.Contains(t.Type)).Concat<IPage>(c.Entries.Where(e => e.State != FactState.Retired && kinds.Contains(e.Kind)))
+            .OrderBy(p => inScenes.IndexOf(p) is >= 0 and var at ? at : int.MaxValue).ThenBy(p => beside.Contains(p) ? 0 : 1).ThenBy(p => p.Title).ToList();
+        bool Here(IPage p) => used.Contains(p) || p is Entry e && EntryPages.Of(c, e).Any(used.Contains);
+        return new(all.Where(Here).ToList(), all.Where(p => !Here(p)).ToList());
     }
 
-    /// <summary>The entries of these kinds, wherever they are. The ones on this session's pages come first.</summary>
-    public static IReadOnlyList<Entry> AtHand(Campaign c, Session s, params string[] kinds)
+    /// <summary>The scenes this is in, in order.</summary>
+    public static IEnumerable<Scene> ScenesWith(Campaign c, Session s, IPage page) => s.Scenes.Where(x => x.Cast.Any(w => c.Find(w.Thread) == page));
+
+    /// <summary>Who and what is in a scene, in parts: people and places, items, creatures, and rules. Parts with nothing in them are left out.</summary>
+    public static IReadOnlyList<(string Part, IReadOnlyList<(SceneCast Who, IPage? Page)> Cast)> Parts(Campaign c, Scene scene) =>
+        scene.Cast.Select(x => (Who: x, Page: c.Find(x.Thread))).GroupBy(x => PartOf(x.Page)).OrderBy(g => Array.IndexOf(AllParts, g.Key))
+            .Select(g => (g.Key, (IReadOnlyList<(SceneCast, IPage?)>)g.ToList())).ToList();
+
+    public const string People = "People and places", Items = "Items", Creatures = "Creatures", Rules = "Rules and tables";
+    private static readonly string[] AllParts = [People, Items, Creatures, Rules];
+
+    private static string PartOf(IPage? page) => (page is Entry e ? e.Kind : (page as CampaignThread)?.Type) switch
     {
-        var used = s.Scenes.SelectMany(x => x.Cast).Select(x => x.Thread).Concat(s.Picks.Where(p => p.State == PickState.Picked).Select(p => p.Thread)).ToHashSet();
-        return c.Entries.Where(e => e.State != FactState.Retired && kinds.Contains(e.Kind))
-            .OrderBy(e => used.Contains(e.Id) || e.Was is not null && used.Contains(e.Was) || EntryPages.Of(c, e).Any(p => used.Contains(p.Key)) ? 0 : 1).ThenBy(e => e.Title).ToList();
-    }
+        ThreadType.Loot or EntryKind.Handout => Items, EntryKind.StatBlock => Creatures, EntryKind.Rules or EntryKind.Table => Rules, _ => People,
+    };
 
     /// <summary>A stat block that shows on this page, or that it links to. It can also be a page, from before format 2.</summary>
     public static IPage? StatBlock(Campaign c, CampaignThread t)

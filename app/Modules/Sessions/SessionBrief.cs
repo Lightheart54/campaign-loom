@@ -120,6 +120,8 @@ public static class SessionBrief
         foreach (var e in secrets) b.Append($"- {e.Id}: {Lines(e.Text)} ({Knowledge.ForClaude(c, e)})\n");
         if (secrets.Count == 0) b.Append("- none\n");
         Scenes(b, c, session);
+        if (session.SuggestedScenes.Count > 0) b.Append("\nDRAFTS WAITING: scenes an AI drafted. The GM hasn't used or dismissed them yet.\n");
+        foreach (var x in session.SuggestedScenes) b.Append($"- {x.Title}\n");
         return Links.Plain(b.ToString());
     }
 

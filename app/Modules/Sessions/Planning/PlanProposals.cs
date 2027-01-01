@@ -23,4 +23,12 @@ public static class PlanProposals
                 .Select(x => new SceneCast { Thread = x.Thread!, Note = x.Note?.Trim() }).ToList(),
             Secrets = (p.Secrets ?? []).Where(id => c.Entries.Any(e => e.Id == id && Table.IsSecret(e))).Distinct().ToList(),
         }).ToList();
+
+    /// <summary>A new draft takes the place of one with the same title. The others wait until the GM uses or dismisses them.</summary>
+    public static void AddDrafts(Session s, IEnumerable<Scene> drafts)
+    {
+        foreach (var d in drafts)
+            if (s.SuggestedScenes.FindIndex(x => x.Title.Equals(d.Title, StringComparison.OrdinalIgnoreCase)) is >= 0 and var at) s.SuggestedScenes[at] = d;
+            else s.SuggestedScenes.Add(d);
+    }
 }
