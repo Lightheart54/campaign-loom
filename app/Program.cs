@@ -96,6 +96,7 @@ async Task<NextFolder?> Start(NextFolder? change)
     app.MapDefaultEndpoints();
     app.MapImages();
     app.MapCopies();
+    foreach (var s in app.Services.GetServices<IHasAddresses>()) s.Map(app);
     // After an update, the page that asked for it is still open and asks for this until the app is back.
     var awaited = false;
     app.MapGet("/run", () => { awaited = true; return places.Run; });

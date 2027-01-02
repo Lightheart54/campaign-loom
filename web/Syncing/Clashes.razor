@@ -25,17 +25,17 @@
 }
 <div class="choices"><MainBtn Disabled="@(Busy || All.Any(x => Use(x) is null))" OnClick="() => OnDone.InvokeAsync(picks)">@(Busy ? "Working…" : "Use these")</MainBtn></div>
 @code {
-    [Parameter, EditorRequired] public IReadOnlyList<Clash> All { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<SyncClash> All { get; set; } = [];
     /// <summary>Such as "on GitHub".</summary>
     [Parameter, EditorRequired] public string There { get; set; } = "";
     [Parameter] public bool Busy { get; set; }
     [Parameter] public EventCallback<Dictionary<string, Pick>> OnDone { get; set; }
 
     private readonly Dictionary<string, Pick> picks = [];
-    private string? Use(Clash x) => picks.GetValueOrDefault(x.Path) is { } p && p.MineId == x.MineId && p.TheirsId == x.TheirsId ? p.Use : null;
-    private void Choose(Clash x, string use) => picks[x.Path] = new(use, x.MineId, x.TheirsId);
+    private string? Use(SyncClash x) => picks.GetValueOrDefault(x.Path) is { } p && p.MineId == x.MineId && p.TheirsId == x.TheirsId ? p.Use : null;
+    private void Choose(SyncClash x, string use) => picks[x.Path] = new(use, x.MineId, x.TheirsId);
 
-    private static string Title(Clash x)
+    private static string Title(SyncClash x)
     {
         var line = Differences.Lines(x.Mine ?? x.Theirs).FirstOrDefault(l => l.StartsWith("title: "));
         return line is null ? x.Path.Split('/')[^1] : line[7..].Trim('"', '\'');
@@ -55,7 +55,7 @@
     }
 
     /// <summary>Both texts by line, with the lines that only one of them has marked.</summary>
-    private static (List<(string, bool)> Mine, List<(string, bool)> Theirs) Lines(Clash x)
+    private static (List<(string, bool)> Mine, List<(string, bool)> Theirs) Lines(SyncClash x)
     {
         var (a, b) = (Differences.Lines(x.Mine), Differences.Lines(x.Theirs));
         var (mine, theirs) = (new List<(string, bool)>(), new List<(string, bool)>());

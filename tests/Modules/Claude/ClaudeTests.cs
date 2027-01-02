@@ -231,4 +231,24 @@ public sealed class ClaudeTests : IDisposable
             Assert.False(File.Exists(file));
         }
     }
+
+    [Fact]
+    public void Claude_code_gets_the_lookups_in_its_own_way()
+    {
+        var c = new Campaigns.Campaign { Slug = "t", Name = "Test" };
+        c.Threads.Add(new() { Key = "threads/bell", Title = "The Bell", Summary = "It hangs in the marsh." });
+        var look = new Lookups(c);
+        System.Text.Json.Nodes.JsonObject? Ask(string message) => LookupServer.Answer(look, System.Text.Json.Nodes.JsonNode.Parse(message));
+        Assert.Equal("2025-06-18", (string?)Ask("""{"id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}""")!["result"]!["protocolVersion"]);
+        Assert.Null(Ask("""{"method":"notifications/initialized"}"""));
+        Assert.Equal(["search", "read_page"], Ask("""{"id":2,"method":"tools/list"}""")!["result"]!["tools"]!.AsArray().Select(t => (string?)t!["name"]));
+        Assert.Contains("in the marsh", (string?)Ask("""{"id":3,"method":"tools/call","params":{"name":"read_page","arguments":{"page":"The Bell"}}}""")!["result"]!["content"]![0]!["text"]);
+        Assert.NotNull(Ask("""{"id":4,"method":"resources/list"}""")!["error"]);
+
+        const string line = """{"type":"assistant","message":{"content":[{"type":"text","text":"Hm"},{"type":"tool_use","name":"mcp__campaign__search","input":{"words":"bell"}}]}}""";
+        Assert.Equal(new ChatLooked("searched for “bell”"), ClaudeCode.Parse(line, look));
+        Assert.Null(ClaudeCode.Parse(line));
+        // An app that can't be reached answers without them.
+        Assert.Null(new LookupServer().Open(look));
+    }
 }

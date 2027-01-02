@@ -6,6 +6,7 @@
     <dl>
         @foreach (var (name, value) in Facts) { <div><dt>@name</dt><dd title="@value">@value</dd></div> }
     </dl>
+    <Slot At="Place.EntryTop" Campaign="Campaign" Page="Page" />
     <button type="button" class="link" aria-expanded="@(open ? "true" : "false")" @onclick="() => open = !open">@(open ? "Done" : "Edit")</button>
 </MudPaper>
 @if (open)

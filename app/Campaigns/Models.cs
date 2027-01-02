@@ -329,6 +329,13 @@ public class Scene
     public List<string> Secrets { get; set; } = [];
 }
 
+/// <summary>Scenes that share one step of the plan, by title. They are a choice, unless they happen together.</summary>
+public class SceneGroup
+{
+    public List<string> Scenes { get; set; } = [];
+    public bool Together { get; set; }
+}
+
 public static class NoteKind
 {
     public const string Note = "note", Happened = "happened", Hinted = "hinted", Revealed = "revealed", Used = "used";
@@ -340,6 +347,21 @@ public class Recap
 {
     public string Thread { get; set; } = "";
     public string Text { get; set; } = "";
+}
+
+/// <summary>An item or creature that an AI made up for a scene. It is nothing in the campaign until the GM uses it.</summary>
+public class ThingDraft
+{
+    /// <summary>"loot" or "stat-block".</summary>
+    public string Kind { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Text { get; set; } = "";
+    /// <summary>The title of the scene it is for.</summary>
+    public string? Scene { get; set; }
+    /// <summary>Where it is, who it is for, or how many there are.</summary>
+    public string? Note { get; set; }
+    /// <summary>The entry or page whose words this would change. Empty for something new.</summary>
+    public string? Changes { get; set; }
 }
 
 /// <summary>Something logged while playing. It is raw material for the debrief, not canon.</summary>
@@ -369,8 +391,18 @@ public class Session : IPage
     public List<ThreadPick> Picks { get; set; } = [];
     public Concept? Concept { get; set; }
     public List<Scene> Scenes { get; set; } = [];
+    /// <summary>
+    /// The scenes that share a step, and the ones that can come at any time. ScenePlan reads and writes both.
+    /// They are up here and not with each scene for the same reason as <see cref="Ai"/>.
+    /// </summary>
+    public List<SceneGroup> SceneGroups { get; set; } = [];
+    public List<string> AnyTime { get; set; } = [];
     /// <summary>Claude's scenes, waiting for the GM to use or dismiss each one.</summary>
     public List<Scene> SuggestedScenes { get; set; } = [];
+    /// <summary>Claude's items and creatures, waiting the same way. They are up here and not in their scene, because an older app can't read a scene with a new field.</summary>
+    public List<ThingDraft> SuggestedThings { get; set; } = [];
+    /// <summary>Items and creatures the GM wants in this session that have no scene yet.</summary>
+    public List<SceneCast> Things { get; set; } = [];
     /// <summary>The scene the GM is on, counted from 0.</summary>
     public int SceneAt { get; set; }
     public List<TableNote> Log { get; set; } = [];
@@ -379,7 +411,7 @@ public class Session : IPage
 
     /// <summary>
     /// The names of the AIs that suggested something here, unless that was Claude. The key is the id of a piece, a thread, or "direction",
-    /// "concept" or "scenes" for a draft. It is up here and not with each of them, because an older app can't read a session with a new field deeper down.
+    /// "concept", "scenes" or "things" for a draft. It is up here and not with each of them, because an older app can't read a session with a new field deeper down.
     /// </summary>
     public Dictionary<string, string> Ai { get; set; } = [];
 

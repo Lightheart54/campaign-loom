@@ -226,6 +226,8 @@
         const file = e.target.matches?.(".editor textarea") && image(e.clipboardData?.files);
         if (file) { e.preventDefault(); picture(e.target, file); }
     });
+    // Firefox starts no drag without something in it. Links and text bring their own.
+    addEventListener("dragstart", e => { if (!e.dataTransfer.types.length) e.dataTransfer.setData("text/plain", ""); });
     addEventListener("dragover", e => { if (e.target.matches?.(".editor textarea") && e.dataTransfer.types.includes("Files")) e.preventDefault(); });
     addEventListener("drop", e => {
         const file = e.target.matches?.(".editor textarea") && image(e.dataTransfer?.files);

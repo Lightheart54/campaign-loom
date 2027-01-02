@@ -2,6 +2,8 @@ namespace CampaignLoom.Chat;
 
 public abstract record ChatEvent;
 public record ChatText(string Text) : ChatEvent;
+/// <summary>It looked something up, such as "read Old Hob".</summary>
+public record ChatLooked(string What) : ChatEvent;
 /// <summary>The whole answer, and what it takes to go on from it. By is the name of the AI that wrote it, unless that is Claude.</summary>
 public record ChatDone(string Text, ChatKept? Kept = null, string? By = null) : ChatEvent;
 public record ChatFailed(string Message) : ChatEvent;
@@ -30,6 +32,8 @@ public sealed record ChatQuestion(string Instructions, string Brief, string Text
     public bool OnlyBlock { get; init; }
     /// <summary>Pictures to look at with it.</summary>
     public IReadOnlyList<ChatPicture> Pictures { get; init; } = [];
+    /// <summary>What it can look up by itself. Null if it can't. An AI that has no way to do that leaves it alone.</summary>
+    public Lookups? Lookups { get; init; }
     /// <summary>The campaign's folder.</summary>
     public string Folder { get; init; } = "";
 }
@@ -38,7 +42,7 @@ public sealed record ChatPicture(string Type, byte[] Bytes);
 
 /// <summary>
 /// An AI that the app can ask. It answers with text as it comes, and then with one ChatDone or ChatFailed. What it says when it fails
-/// is shown to the GM as it is. It gets no tools, and nothing about the campaign but the question.
+/// is shown to the GM as it is. It gets no tools but the lookups in the question, and nothing else about the campaign.
 /// </summary>
 public interface IChatProvider
 {
@@ -61,14 +65,14 @@ public sealed class Assistant(IChatProvider provider, ISteps steps)
     /// <summary>True while an AI is answering on any page.</summary>
     public bool Busy => Volatile.Read(ref answering) > 0;
 
-    /// <summary>Sends one message of a conversation. Without "kept", the answer starts from "before".</summary>
+    /// <summary>Sends one message of a conversation. Without "kept", the answer starts from "before". With "picks", it can look up what the GM didn't leave out there.</summary>
     public async IAsyncEnumerable<ChatEvent> Send(string step, Campaigns.Campaign c, string brief, string text, IReadOnlyList<ChatMessage>? before = null,
-        ChatKept? kept = null, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancel = default, bool onlyBlock = false, IReadOnlyList<ChatPicture>? pictures = null)
+        ChatKept? kept = null, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancel = default, bool onlyBlock = false, IReadOnlyList<ChatPicture>? pictures = null, Campaigns.ChatPicks? picks = null)
     {
         var instructions = await steps.Read(step + ".md", cancel) ?? throw new FileNotFoundException($"There are no instructions for {step}.");
         var question = new ChatQuestion(instructions, brief, text)
         {
-            Step = step, Before = before ?? [], Kept = kept, Folder = c.Folder, OnlyBlock = onlyBlock, Pictures = pictures ?? [], Form = await steps.Read(step + ".json", cancel),
+            Step = step, Before = before ?? [], Kept = kept, Folder = c.Folder, OnlyBlock = onlyBlock, Pictures = pictures ?? [], Lookups = picks is null ? null : new(c, picks), Form = await steps.Read(step + ".json", cancel),
         };
         Interlocked.Increment(ref answering);
         try

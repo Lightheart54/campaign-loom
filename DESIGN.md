@@ -219,6 +219,22 @@ to place. The code is `Organizing.cs` and `OrganizePage.razor` in `Modules/Brain
 - A page that got prep or firmer shows its summary, to change by hand or with Claude. An idea never leads to that, so it can't slip in as a description.
 - Once the list is empty, it offers to archive the brainstorm.
 
+### The debrief
+
+Rebuilt in January 2027, because the GM found the brainstorm far more intuitive than the debrief, which went straight from notes to boxes. The code is in
+`Modules/Sessions/Debriefing/`. What is shared with Organize is in `Campaigns/PlacingList.cs`, `PlacedOn.razor` and `Answers.razor`.
+
+- **Telling it** is one stream: what was logged at the table, by scene, then the session's own journal. The GM writes in any order, and Claude answers there and asks about gaps
+  (`Steps/debrief.md`). The answers are saved as entries of the session. What was planned stands beside it as a reminder, with nothing to answer. This replaces the chat of this step. The AI can look things up, as in the other chats.
+- **Sorting it out** shows that beside a list of what happened (`Sorting`). It is kept in `.studio/debrief/`, on this PC only. Accepting something is what makes it canon.
+- **The list starts filled**, without Claude: everything logged is on it. A ticked beat is matched with the prep that it is about by comparing words, so nothing is listed twice. The pages are those its words
+  name. If it names none, it is the only page, or the only story thread, in the cast of its scene.
+- The GM adds more by selecting words. **✦ Ask Claude** goes through it all (`Steps/sort.md`): it words each thing the way it went, and suggests pages and what it was in the plan. It leaves alone what the GM changed.
+- What was planned can be *as planned* (the prep becomes canon in the accepted words), *different* (the prep is dropped but kept, and linked) or *not the same thing*.
+- **Planned, but it didn't come up** is one list at the end: keep for later (the shelf) or drop.
+- The list is settled through the session's `items`, as before, so an older version of the app can still read the session. Answers given in the old debrief are on the new list.
+- **Two layouts**, asked for by the GM on 2027-01-01 to try both: two pages, like the brainstorm, or side by side. The switch is on the debrief itself, and the choice is in `debrief.json` with the app's settings (`DebriefLayout`).
+
 ### Replacing and forking an entry
 
 Built on 2026-12-27. Before that, only a debrief could replace a whole entry. The code is `Campaigns/Versions.cs`.
@@ -353,9 +369,8 @@ Step 5 has its own rules. Answers must be short enough to use mid-scene. Somethi
 is not canon because it was suggested; the GM marks what was actually said, with one tap or a quick
 note. The log is raw material for the debrief, not canon itself.
 
-Step 6 goes through each prepped item: *happened*, *happened differently*, *not yet* (to the shelf),
-or *drop*. Then it covers what was improvised, using the table log. Only this step
-records what happened in play.
+Step 6 works like a brainstorm: the GM tells how it went, and then sorts it out. See "The debrief".
+Only this step records what happened in play.
 
 ## Screens
 
@@ -395,10 +410,31 @@ a picture is there, but doesn't see it. Generating pictures is not built.
 
 **At the table** shows one scene at a time: text to read aloud, what might happen, the secrets in play, who is in it, and
 quick notes. Every tap and note goes in the session's `log`. Nothing there is canon. The debrief lists what was logged,
-with "Revealed" already answered as happened, and the GM checks it.
+and the GM accepts it there.
 
 Scenes come from the Scenes step (step 4). The GM writes them, or uses Claude's drafts one at a time. Claude can only name
-pages and secrets that exist.
+pages and secrets that exist. A new draft takes the place of one with the same title, and the others wait until the GM uses or dismisses them.
+
+- **This session's things are apart from the campaign's**, asked for by the GM on 2027-01-01. The tabs at the table show what is in the session's scenes or on a page it uses, with the scenes it is in. The rest
+  of the campaign is folded below. The code is `Table.List`.
+- **A scene lists who and what is in it in parts**: people and places, items, creatures, rules and tables (`Table.Parts`). It is still one list in the file. An item shows everything on its page there.
+  How many of a creature there are goes in its note, because a new field there would need a new format.
+- **Claude drafts items and creatures too**, asked for by the GM on 2027-01-01, in the same block as its scenes. They wait in `suggested_things` at the top of the session's file and are nothing in the
+  campaign until the GM uses one. Then an item gets a page with its words as prep, a creature becomes a stat block at hand, and either goes in its scene (`PlanProposals.Use`).
+- **Items and creatures are read and changed where the GM plans**, asked for on 2027-01-01. The Concept and Scenes steps both list those of the session (`ThingList`), and one in a scene opens there too
+  (`ThingView`). Changing the text changes the item itself, everywhere. What play established can only be read.
+- **One can belong to the session before it has a scene.** It waits in `things` at the top of the session's file, with its note, and the GM puts it in a scene later. The tabs at the table show it too.
+- **Claude can suggest new words for one the session has.** That waits in `suggested_things` with `changes` set to the key of the text, and is shown under the words it would replace. The GM uses it, edits it
+  first or dismisses it. Claude gets the keys of the session's texts only, without ideas and without what play established (`PlanProposals.Things`).
+- **Later, not now:** tracking hit points and the like for monsters and characters at the table. The GM said on 2027-01-01 that it will be wanted eventually.
+
+**Arranging scenes** by drag and drop was asked for by the GM on 2027-01-01, because not every session is one straight line. The GM chose the layout that goes down the page, so the chat stays beside it.
+
+- The plan is numbered steps. A scene dropped between two others gets a step of its own. Dropped onto a step, it shares it, and the GM says if that is *one or the other* or *at the same time*. Scenes with no set place go under *Any time*.
+- Scenes are folded until the GM clicks one, and one is open at a time, so there is always somewhere near to drop. The AI's drafts are folded too, and can be dragged straight into the plan. The menu of a scene does the same without dragging, for keyboards and touch screens.
+- At the table, Previous and Next go by step. Scenes that share the step, and those for any time, are one tap away. The AI is told which scenes are instead of each other, at the same time or at any time.
+- `scenes` in the file is still one list in order. `scene_groups` (the titles that share a step) and `any_time` are beside it at the top of the file, and only there when used. An older app shows the same scenes one after another, so the format number stays the same.
+- `Modules/Sessions/ScenePlan.cs` reads and writes all three. Anything that moves, adds, renames or removes a scene goes through it, because the plan knows scenes by their titles.
 
 Notes from before the journal stay in the file. The page shows them as "Earlier notes" until the GM moves or clears them.
 
@@ -772,12 +808,20 @@ there, and can talk it through with Claude.
 Inside the web app. The app runs the installed Claude Code in the background, one turn at a time,
 using the GM's own sign-in.
 
+- **A page the GM names in a message comes with it**, in every chat and at the table. Chosen by the GM on 2027-01-01, after preparing a session where the chat didn't know pages that the GM had named. It
+  brings canon, working canon, prep and what is at hand, without ideas and journal, and the items linked to a character. An item or place also brings its notes. The GM can take it out, and then it stays out.
+  The code is `ChatContext.Name`. Every other page is listed by name, so an AI can say which one it needs (`Brief.Others`).
 - Every session step's chat can also be given more by the GM, labeled the same way. What the step gets on its own
   doesn't change, and can't be taken out.
 - Each step has its own instructions (`app/Steps/<step>.md`) and its own conversation, so no step
   inherits another step's chatter.
 - Claude gets no file tools. If it could read the folder it would find retired ideas; if it could
   write, it could create canon. The app sends it a brief and takes back proposals the GM confirms.
+- **It can look things up**, chosen by the GM on 2027-01-02, because the brief can't foresee every question. There are two lookups, `search` and `read_page`, in `app/Chat/Lookups.cs`. They only read, and give what
+  naming a page gives: no ideas, journals or retired facts, and nothing the GM took out of the chat. An item or place also gives its notes. The GM sees under each answer what was looked up.
+  - Claude Code takes tools only from an MCP server, so the app is one while it answers (`Modules/Claude/LookupServer.cs`). Each answer has its own secret address, which stops working afterwards. Claude Code's own tools stay off.
+  - OpenRouter's models get them as tool calls, at most four rounds for a question, because the GM pays for the whole question again with each. A model that can't use tools answers from the brief.
+  - Models on the PC don't get them yet. No other program can use them: the campaign isn't open to Claude Desktop, for example.
 - Each person who runs the app uses the Claude Code on their own PC, unmodified, with their own sign-in. The app never
   asks for, stores or passes on a sign-in. Anthropic doesn't let an app offer claude.ai login itself or send other people's
   requests through one person's plan, so a hosted version would need API keys. Only what is behind
@@ -1087,7 +1131,7 @@ Proposed by Claude:
 
 ## Draft: brainstorm first, organize after
 
-Approved by the GM on 2026-12-27. All four steps are built. Each has a part of its own above. Organizing at the end of a debrief is not built.
+Approved by the GM on 2026-12-27. All four steps are built. Each has a part of its own above. The debrief has worked the same way since January 2027.
 
 The GM said: nobody jumps between threads to put each thing in its place while thinking. They brainstorm, to prepare or just because, and organize afterwards. Any
 thread can be where a brainstorm starts, but what comes up in it has to be related out. Picking, promoting and superseding stay key.
@@ -1157,6 +1201,8 @@ later is easier. The app was converted the same day.
 - **MudBlazor** 9.17 draws the controls. `Components/Theme.cs` holds the colors (see "Colors") and `Components/Controls.cs` the shared
   settings for buttons and boxes. New screens use these. The notes box stays a plain text box, because the browser
   owns the text while the GM types, so typing never waits for the app.
+- **A plain text box that follows typing** uses `@bind` with `@bind:event="oninput"`, never `value` with `@oninput`. With those, the
+  server's copy of the text comes back a moment later and wipes out the letters typed since. That broke the quick notes at the table.
 - **Aspire** 17.0 adds two small projects. `apphost/` describes what runs, and `defaults/` has the shared settings for
   health checks, logs and measurements. Those go only to the Aspire dashboard on the same PC.
 - To start everything, run `aspire run` in the app folder. To start only the app, run `dotnet run --project app`.
@@ -1241,6 +1287,8 @@ Asked for by the GM on 2026-12-29, for an in-person session: players take notes,
 - **The second way can fail for reasons the app can't mend**, such as a phone's VPN, Windows Firewall, or Wi-Fi that keeps devices apart. So the first always has to work alone.
 - **Players only get words, plain formatting and pictures** (`Handout.cs`). Only the names of the tags are kept, so where a link leads, comments and what was taken over never leave the PC. The GM sees exactly what they
   get, and can change the name or leave something out just for them. The entry itself stays the same. Showing something doesn't mark it as known, because the GM may show it to one player. There is a button for that.
+- **Pages can be shown too, such as an item, a place or an NPC** (`Share.cs`), asked for by the GM on 2027-01-02, who couldn't share loot at the table. A page holds secrets next to what players may see. So the GM first
+  chooses which parts of it they get, on a screen only for the GM. Only what all players know already is chosen from the start. Story threads, player characters and what the table enjoys can't be shown.
 - **A small handout is a link in a still code.** What is after the `#` isn't sent to the site. A bigger one is a code that keeps moving, about 3.5 KB a second, so pictures are shrunk to about 45 KB. Any codes will do, in any
   order, a few more than there are pieces. The format is in `codes.js`, which is in the app and the page: a test compares them.
 - **The page trusts nothing it is given**, because anyone can make a link. It builds the text anew from a list of tags, and may only run its own files.
@@ -1249,6 +1297,9 @@ Asked for by the GM on 2026-12-29, for an in-person session: players take notes,
 - A browser gives such a page no camera and no way to open without the PC, and what it keeps belongs to that address. So **Take them along** moves a player's handouts and notes to campaignloom.net/play.
 - **A player's notes are what that player thinks**, and never canon. They become an entry of the session's journal, from the table and without a status. Links and HTML in them stay plain words.
   The phone calls them sent only once they are in the campaign's files.
+- **The laptop keeps a copy of what is on each phone** (`KeptNotes.cs`), after a player lost unsent notes in the session of 2027-01-01. A browser forgets them if its window was private or belonged to a camera app. It also has
+  other notes for another address, such as when the laptop gets a new one on the same hotspot. A phone without notes is offered what a phone that is gone had. Players at the table could take each other's that way, so it is
+  never offered while that phone is there, or to somebody with another name. The copy is only in memory, until the app stops. The GM sees who still has notes to send and how many, but not what is in them.
 - **A photo is a note of its own and saved at once**, because a phone can close the page while the camera is open. It is made smaller first, to 1800 pixels. The GM can also add photos on the page Players, such as ones from the chat.
 - **Phones get a new version of the page by themselves**, asked for by the GM on 2026-12-31. `site.yml` puts a number made from all files in `site/play/` in `sw.js`, and a phone that sees another number gets the page again
   the next time it opens with internet. The time after that, it shows the new one. Handouts and notes are kept apart from that, so they stay.

@@ -23,7 +23,7 @@ public enum Place
     EntryMenu,
     /// <summary>The menu of a journal entry with a picture. It cascades the Entry and the JournalPanel.</summary>
     PictureMenu,
-    /// <summary>The top of an entry that is opened, or that is at hand while playing. The page is the entry.</summary>
+    /// <summary>The top of an entry that is opened, of a page, and of either while playing. The page is that entry or page.</summary>
     EntryTop,
     /// <summary>Below a chat beside a page, once something was said. It cascades the ChatLog.</summary>
     Chat,

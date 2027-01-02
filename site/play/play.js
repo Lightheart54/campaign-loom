@@ -210,9 +210,9 @@ $("scan").onclick = async () => {
 const read = key => { try { return localStorage.getItem(`loom-play:${key}`) ?? ""; } catch { return ""; } };
 const keep = (key, value) => { try { localStorage.setItem(`loom-play:${key}`, value); } catch { } };
 $("note").value = read("draft");
-$("note").oninput = () => keep("draft", $("note").value);
+$("note").oninput = () => { keep("draft", $("note").value); changed = true; };
 $("name").value = read("name");
-$("name").oninput = () => { keep("name", $("name").value); $("name").removeAttribute("aria-invalid"); };
+$("name").oninput = () => { keep("name", $("name").value); changed = true; $("name").removeAttribute("aria-invalid"); };
 
 // Small enough to send, and big enough to read handwriting on.
 async function shrink(file) {
@@ -241,8 +241,51 @@ $("photo").onchange = async () => {
     if (photos.length) await guard(() => save($("note").value.trim(), photos))();
 };
 
+// The laptop keeps a copy of all this, because a phone can lose it: in a private window, in the browser inside a camera app, or when the laptop gets
+// another address. A phone that has nothing yet is offered what one that is gone had.
+let changed = true, phone = read("phone");
+if (!phone) { phone = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join(""); keep("phone", phone); }
+const post = (at, body) => fetch(at, { method: "POST", headers: { "Content-Type": "application/json", "X-Table": table }, body: JSON.stringify(body), signal: AbortSignal.timeout(60000) });
+async function backUp() {
+    if (!changed) return;
+    changed = false;
+    try {
+        const notes = await all("notes"), draft = $("note").value;
+        if (!notes.length && !draft.trim()) return;
+        const r = await post("keep", { id: phone, name: $("name").value.trim(), draft, notes: notes.map(n => ({ id: n.id, at: n.at, text: n.text, sent: n.sent, photos: n.photos?.length ?? 0 })) });
+        if (!r.ok) throw new Error("keep");
+        for (const id of await r.json()) await post("keep/photos", { phone, note: id, photos: notes.find(n => n.id === id).photos.map(plain) });
+    } catch (e) { console.error(e); changed = true; }
+}
+async function offer(kept) {
+    const mine = $("name").value.trim().toLowerCase(), now = JSON.stringify((await all("notes")).length ? [] : kept.filter(k => !mine || !k.name || k.name.toLowerCase() === mine));
+    if ($("lost").dataset.now === now) return;
+    $("lost").dataset.now = now;
+    $("lost").hidden = now === "[]";
+    $("back").replaceChildren(...JSON.parse(now).map(k => {
+        const b = make("button", `${k.name || "No name"}, ${k.notes === 1 ? "1 note" : `${k.notes} notes`}`);
+        b.onclick = guard(async () => {
+            const r = await post(`kept/${k.id}`, {});
+            if (!r.ok) { problem("Those notes are on a phone that is here again."); return; }
+            const back = await r.json(), bytes = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+            await change("notes", s => back.notes.forEach(n => s.put({ id: n.id, at: n.at, text: n.text, sent: n.sent, ...n.photos && { photos: n.photos.map(bytes) } })));
+            phone = back.id;
+            keep("phone", phone);
+            $("note").value = [back.draft, $("note").value].filter(t => t.trim()).join("\n\n");
+            $("name").value = back.name || $("name").value;
+            keep("draft", $("note").value);
+            keep("name", $("name").value);
+            $("lost").hidden = true;
+            tab("notes");
+            await written();
+        });
+        return b;
+    }));
+}
+
 let seenPhotos = [];
 const written = guard(async () => {
+    changed = true;
     const notes = (await all("notes")).sort((a, b) => b.at - a.at), fresh = notes.filter(n => !n.sent).length;
     seenPhotos.forEach(URL.revokeObjectURL);
     seenPhotos = [];
@@ -335,7 +378,7 @@ async function ask() {
     if (asking) return;
     asking = true;
     try {
-        const headers = { "X-Table": table, "X-Name": encodeURIComponent(read("name")) };
+        const headers = { "X-Table": table, "X-Name": encodeURIComponent(read("name")), "X-Phone": phone };
         const get = async at => { const r = await fetch(at, { headers, cache: "no-store", signal: AbortSignal.timeout(8000) }); if (!r.ok) throw Object.assign(new Error(at), { status: r.status }); return r; };
         const now = await (await get("live")).json(), seen = new Set(read("seen").split(" "));
         for (const version of now.handouts) {
@@ -351,6 +394,8 @@ async function ask() {
         last = Date.now();
         $("table").textContent = "Connected to your GM's laptop.";
         $("table").classList.remove("off");
+        await offer(now.kept ?? []);
+        await backUp();
         if (waiting) await guard(() => send(n => !n.sent))();
     } catch (e) {
         console.error(e);
@@ -375,7 +420,12 @@ $("take").onclick = guard(async () => {
 const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
 $("iphone").hidden = !iphone || standalone || !!table;
 for (const id of ["scan", "elsewhere"]) $(id).hidden = !!table;
-for (const id of ["table", "home"]) $(id).hidden = !table;
+for (const id of ["table", "home", "who"]) $(id).hidden = !table;
+if (table) {
+    // Asked first, so the copy on the laptop has a name.
+    $("who").append(document.querySelector("label[for=name]"), $("name"));
+    $("private").textContent = "Your GM sees your notes once you send them. Until then, the laptop only keeps a copy, in case this phone loses them, and tells your GM how many there are.";
+}
 tab(read("tab") === "notes" ? "notes" : "handouts");
 (async () => {
     await list();

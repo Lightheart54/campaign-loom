@@ -1,0 +1,14 @@
+@if (Campaign.Entries.Where(e => e.Review && e.State != FactState.Retired).ToList() is { Count: > 0 } changed)
+{
+    <MudPaper Elevation="0" Class="card entry">
+        <div class="entry-head"><h3>Needs a second look</h3><span class="quiet">Something these were built on changed</span></div>
+        @foreach (var e in changed)
+        {
+            <div class="fact" @key="e.Id"><StateChip State="@e.State" /><Rich Small="true" Campaign="Campaign" Text="@e.Text" /><a class="quiet" href="@Urls.EntryUrl(Campaign, e)">Open</a></div>
+        }
+    </MudPaper>
+}
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+}

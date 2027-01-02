@@ -4,51 +4,108 @@
     "propose": {
       "type": "array",
       "items": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string"
-          },
-          "readAloud": {
-            "type": "string"
-          },
-          "beats": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "cast": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "thread": {
-                  "type": "string"
-                },
-                "note": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "readAloud": {
+                "type": "string"
+              },
+              "beats": {
+                "type": "array",
+                "items": {
                   "type": "string"
                 }
               },
-              "required": [
-                "thread",
-                "note"
-              ]
-            }
+              "cast": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "thread": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "thread",
+                    "note"
+                  ]
+                }
+              },
+              "secrets": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "title",
+              "readAloud",
+              "beats",
+              "cast",
+              "secrets"
+            ]
           },
-          "secrets": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
+          {
+            "type": "object",
+            "properties": {
+              "make": {
+                "type": "string",
+                "enum": [
+                  "item",
+                  "creature"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "scene": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "make",
+              "title",
+              "scene",
+              "note",
+              "text"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "make": {
+                "type": "string",
+                "enum": [
+                  "change"
+                ]
+              },
+              "changes": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "make",
+              "changes",
+              "text"
+            ]
           }
-        },
-        "required": [
-          "title",
-          "readAloud",
-          "beats",
-          "cast",
-          "secrets"
         ]
       }
     }

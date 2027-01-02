@@ -4,7 +4,7 @@ using CampaignLoom.Campaigns;
 namespace CampaignLoom.Syncing;
 
 /// <summary>One file that is different on this device and in the other place. A side is null if the file was removed there.</summary>
-public sealed record Clash(string Path, string? Mine, string? Theirs, string? Combined, string MineId, string TheirsId);
+public sealed record SyncClash(string Path, string? Mine, string? Theirs, string? Combined, string MineId, string TheirsId);
 
 /// <summary>What the GM picked for a clash. It only counts for the two versions they were shown.</summary>
 public sealed record Pick(string Use, string MineId, string TheirsId)
@@ -13,7 +13,7 @@ public sealed record Pick(string Use, string MineId, string TheirsId)
 }
 
 /// <summary>What came of an exchange. Without a problem and clashes, both places hold the same.</summary>
-public sealed record Exchanged(string? Problem, IReadOnlyList<Clash> Clashes, int Sent = 0, int Received = 0);
+public sealed record Exchanged(string? Problem, IReadOnlyList<SyncClash> Clashes, int Sent = 0, int Received = 0);
 
 /// <summary>The device's side of an exchange.</summary>
 public interface IHere
@@ -62,7 +62,7 @@ public static class Exchange
             if (theirs.TryGetValue("campaign.md", out var about) && about != mine.GetValueOrDefault("campaign.md")
                 && CampaignStore.Head(Encoding.UTF8.GetString((await One(other, there, "campaign.md", about))!)).Format > CampaignStore.Format)
                 return new($"Not synced. {other.Name} has this campaign from a newer version of Campaign Loom. Get the new version of this app first.", []);
-            var (clashes, joined) = (new List<Clash>(), new Dictionary<string, byte[]>());
+            var (clashes, joined) = (new List<SyncClash>(), new Dictionary<string, byte[]>());
             foreach (var path in both)
             {
                 var (m, t) = (mine.GetValueOrDefault(path), theirs.GetValueOrDefault(path));
@@ -106,7 +106,7 @@ public static class Exchange
         return found;
     }
 
-    private static async Task<Clash> Show(IHere here, ISyncPlace other, There there, string path, string? mine, string? theirs, string? common)
+    private static async Task<SyncClash> Show(IHere here, ISyncPlace other, There there, string path, string? mine, string? theirs, string? common)
     {
         if (path.StartsWith("images/")) return new(path, mine is null ? null : "A picture", theirs is null ? null : "Another picture", null, mine ?? "", theirs ?? "");
         var m = mine is null ? null : Encoding.UTF8.GetString(await here.Read(path));

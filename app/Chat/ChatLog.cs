@@ -8,7 +8,11 @@ namespace CampaignLoom.Chat;
 /// The role is gm, or claude for any AI. By is the name of that AI, unless it is Claude. Model and From are what the GM saw where they
 /// chose it, such as "Claude Opus" and "Claude". Messages from before 2026-12-30 don't have those two.
 /// </summary>
-public record ChatMessage(string Role, string Text, int Proposed = 0, string? By = null, string? Model = null, string? From = null);
+public record ChatMessage(string Role, string Text, int Proposed = 0, string? By = null, string? Model = null, string? From = null)
+{
+    /// <summary>What the AI looked up by itself for this answer.</summary>
+    public IReadOnlyList<string>? Looked { get; init; }
+}
 
 /// <summary>A conversation. Each session step has one and a thread can have several, so none inherits another's chatter.</summary>
 public class ChatLog
@@ -38,6 +42,10 @@ public class ChatLog
     public string? Title { get; set; }
     /// <summary>Closed by the GM. Its file is kept, so it can be opened again.</summary>
     public bool Closed { get; set; }
+
+    /// <summary>The parts of a conversation that is saved with the campaign, for the AI. Words that became something else are left out, because that is listed on its own.</summary>
+    public static List<ChatMessage> Said(IEnumerable<Entry> parts) => parts
+        .Select(e => new ChatMessage(e.Source == "claude" ? "claude" : "gm", (e.Title is null ? "" : $"{e.Title}: ") + Links.Plain(Links.Remaining(e.Text)))).Where(m => m.Text.Length > 0).ToList();
 
     /// <summary>A thread's extra chats, oldest first. They are named after its first one, with a number.</summary>
     public static IReadOnlyList<(string Name, ChatLog Chat)> Extra(string folder, string first) => Numbers(folder, first)

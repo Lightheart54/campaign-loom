@@ -29,6 +29,7 @@ public sealed class TableServer : IAsyncDisposable
 
     private sealed record Sent(string Id, string Version, string Title, byte[] Bytes);
     public sealed record Note(string Id, string Text, List<byte[]>? Photos = null);
+    private sealed record Pictures(string? Phone, string? Note, List<byte[]>? Photos);
     private sealed record Posted(string? Name, List<Note>? Notes);
 
     public const int Most = 400_000;
@@ -38,6 +39,9 @@ public sealed class TableServer : IAsyncDisposable
     private readonly HashSet<string> had = [];
     private readonly ConcurrentDictionary<string, (string Name, DateTime Seen)> phones = new();
     private WebApplication? app;
+
+    /// <summary>A copy of the notes on the phones, in case one loses them.</summary>
+    public KeptNotes Kept { get; } = new();
 
     public string? Slug { get; private set; }
     public string? Session { get; private set; }
@@ -59,7 +63,7 @@ public sealed class TableServer : IAsyncDisposable
         try
         {
             if (app is not null) await Close();
-            if (slug != Slug) lock (gate) { sent.Clear(); had.Clear(); Key = ""; }
+            if (slug != Slug) lock (gate) { sent.Clear(); had.Clear(); Kept.Clear(); Key = ""; }
             (Slug, Session) = (slug, session);
             if (Key.Length == 0) Key = RandomNumberGenerator.GetString("abcdefghjkmnpqrstuvwxyz23456789", 10);
             var made = Build();
@@ -132,7 +136,31 @@ public sealed class TableServer : IAsyncDisposable
             if (!known) Changed?.Invoke();
             string[] versions;
             lock (gate) versions = [.. sent.Select(s => s.Version)];
-            await c.Response.WriteAsJsonAsync(new { handouts = versions });
+            var phone = c.Request.Headers["X-Phone"].ToString();
+            Kept.Seen(phone);
+            await c.Response.WriteAsJsonAsync(new { handouts = versions, kept = Kept.Offers(phone) });
+        });
+        made.MapPost("/keep", async c =>
+        {
+            if (!Allowed(c)) return;
+            KeptNotes.Phone? phone;
+            try { phone = await c.Request.ReadFromJsonAsync<KeptNotes.Phone>(); } catch (System.Text.Json.JsonException) { phone = null; }
+            if (Kept.Keep(phone) is not { } missing) { c.Response.StatusCode = 400; return; }
+            await c.Response.WriteAsJsonAsync(missing);
+        });
+        made.MapPost("/keep/photos", async c =>
+        {
+            if (!Allowed(c)) return;
+            Pictures? p;
+            try { p = await c.Request.ReadFromJsonAsync<Pictures>(); } catch (System.Text.Json.JsonException) { p = null; }
+            c.Response.StatusCode = p is { Phone: { } phone, Note: { } note, Photos: { } photos } && photos.All(x => x is not null) && Kept.KeepPhotos(phone, note, photos) ? 204 : 400;
+        });
+        // A POST, because the phone that asks takes the place of the one that is gone.
+        made.MapPost("/kept/{phone}", async c =>
+        {
+            if (!Allowed(c)) return;
+            if (Kept.Give((string)c.Request.RouteValues["phone"]!) is not { } back) { c.Response.StatusCode = 404; return; }
+            await c.Response.WriteAsJsonAsync(back);
         });
         made.MapGet("/handouts/{version}", async c =>
         {

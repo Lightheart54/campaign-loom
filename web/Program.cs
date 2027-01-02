@@ -39,11 +39,13 @@ builder.Services.AddSingleton<ISteps, StepsHere>();
 builder.Services.AddSingleton(s => new ChosenAi(s.GetRequiredService<Features>(), []));
 builder.Services.AddSingleton<IChatProvider>(s => s.GetRequiredService<ChosenAi>());
 builder.Services.AddSingleton<Assistant>();
+foreach (var m in Module.All) m.Register(builder.Services, new(Settings.Folder, false, builder.Configuration));
 var app = builder.Build();
 var js = (IJSInProcessRuntime)app.Services.GetRequiredService<IJSRuntime>();
 Settings.Bring(js);
 app.Services.GetRequiredService<ThemeStore>().Changed += () => Settings.Keep(js);
 app.Services.GetRequiredService<Features>().Changed += () => Settings.Keep(js);
+CampaignStore.Wrote += file => { if (file.StartsWith(Settings.Folder + "/")) Settings.Keep(js); };
 // It listens for campaigns being opened, so it has to be there before the first one is.
 app.Services.GetRequiredService<Syncs>();
 await app.RunAsync();

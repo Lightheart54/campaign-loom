@@ -63,6 +63,7 @@
                 <TextBox Label="Something you want to add" Immediate="true" @bind-Value="newPiece" />
                 <Btn ButtonType="ButtonType.Submit" Disabled="@string.IsNullOrWhiteSpace(newPiece)">Add</Btn>
             </form>
+            <ThingList Campaign="campaign" Session="session" OnChange="change => Change(change)" />
             <footer>
                 <span role="status">@(notice ?? (C.Approved ? "Approved and saved as prepped" : Planner.Blocker(session) ?? "Ready to approve"))</span>
                 @if (C.Approved) { <MainBtn OnClick="@(() => GoTo("prep"))">Go to scenes</MainBtn> }
@@ -110,6 +111,10 @@
             session.Credit("concept", by);
             changes++;
         }
+        var things = PlanProposals.Things(campaign!, p.Things);
+        PlanProposals.AddDrafts(session, things);
+        if (things.Count > 0) session.Credit("things", by);
+        changes += things.Count;
         return changes > 0 && Save() ? changes : 0;
     }
 

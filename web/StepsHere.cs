@@ -13,7 +13,7 @@ public sealed class StepsHere : ISteps
 public static class Settings
 {
     public const string Folder = "/settings";
-    private static readonly string[] Files = ["theme.json", "features.json"];
+    private static readonly string[] Files = ["theme.json", "features.json", "debrief.json"];
 
     public static void Bring(IJSInProcessRuntime js)
     {

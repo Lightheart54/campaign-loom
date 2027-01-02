@@ -13,7 +13,7 @@
 <main class="page players">
     <h1>Players</h1>
     <Problems Campaign="campaign" />
-    <p>Give your players handouts, and get their notes back. To hand something out, open a handout, map or other entry and choose <strong>Show to players</strong>.</p>
+    <p>Give your players handouts, and get their notes back. To hand something out, open a handout, map, item, place or NPC and choose <strong>Show to players</strong>.</p>
     @if (campaign.Sessions.Count == 0) { <p class="quiet">Players' notes go in the journal of a session, so start one first.</p> }
     else
     {
@@ -49,6 +49,7 @@
                 <section aria-live="polite">
                     <h3>@(Server.Here.Count switch { 0 => "No phones connected yet", 1 => "1 phone connected", var n => $"{n} phones connected" })</h3>
                     @if (Server.Here.Count > 0) { <p>@string.Join(", ", Server.Here)</p> }
+                    @if (Server.Kept.Unsent() is { Count: > 0 } unsent) { <p><strong>Not sent to you yet:</strong> @string.Join(", ", unsent.Select(u => $"{u.Name} ({u.Notes})")). Ask for them before you stop.</p> }
                     <h3>Handed out</h3>
                     <p>@(Server.Titles.Count == 0 ? "Nothing yet." : string.Join(", ", Server.Titles))</p>
                     @if (firewall is not null) { <p class="warn">@firewall</p> }

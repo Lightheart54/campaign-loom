@@ -44,6 +44,15 @@ public abstract class SessionPage : CampaignPage
         });
     }
 
+    /// <summary>The same for a change that reaches other pages too. It returns those, and they are saved with the session.</summary>
+    protected bool Change(Func<Campaign, Session, IEnumerable<IPage>> change) => Store.Locked(() =>
+    {
+        Reload();
+        if (session is null) return false;
+        notice = null;
+        return Saver.Try(() => Planning.SessionThings.Save(Store, campaign!, session, change));
+    });
+
     protected void GoTo(string step) => Nav.NavigateTo(session!.StepUrl(campaign!, step));
     /// <summary>A page, or a stat block and such, that the session uses.</summary>
     protected IPage? Thread(string? key) => campaign!.Find(key);
