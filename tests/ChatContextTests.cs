@@ -1,5 +1,6 @@
 using CampaignLoom.Campaigns;
 using CampaignLoom.Chat;
+using System.Text.Json.Nodes;
 using Xunit;
 
 namespace CampaignLoom.Tests;
@@ -181,5 +182,37 @@ public class ChatContextTests
         ChatContext.Remove(picks, [far.Key]);
         ChatContext.Name(c, picks, "Faraway");
         Assert.DoesNotContain("FAR CANON", Brief.Added(c, picks));
+    }
+
+    private static JsonObject With(string name, string value) => new() { [name] = value };
+
+    [Fact]
+    public void An_ai_can_look_up_what_is_settled_or_planned_but_no_ideas_journals_or_dropped_facts()
+    {
+        var (c, _, far, s) = Setup();
+        s.Scenes.Add(new() { Title = "The chamber", ReadAloud = "Empty cradles line the walls.", Beats = [new() { Text = "It hums", Happened = true }] });
+        s.Recaps.Add(new() { Thread = far.Key, Text = "They broke the crystal." });
+        far.Entries[0].Session = "s1";
+        var picks = new ChatPicks();
+        var look = new Lookups(c, picks);
+
+        var page = look.Run("read_page", With("page", "faraway"));
+        foreach (var part in new[] { "FAR SUMMARY", "FAR CANON", "FAR PREP" }) Assert.Contains(part, page);
+        var found = look.Run("search", With("words", "far"));
+        Assert.Contains("FAR CANON", found);
+        foreach (var said in new[] { page, found })
+        foreach (var part in new[] { "FAR IDEA", "FAR JOURNAL", "FAR NOTES", "FAR RETIRED" }) Assert.DoesNotContain(part, said);
+        Assert.Contains("as it was planned", look.Run("search", With("words", "cradles in the chamber")));
+        var session = look.Run("read_page", With("page", "s1"));
+        foreach (var part in new[] { "FAR CANON", "Empty cradles", "[happened] It hums", "They broke the crystal." }) Assert.Contains(part, session);
+        Assert.Equal("read Faraway", look.Say("read_page", With("page", "threads/far")));
+        Assert.Contains("Nothing in the campaign", look.Run("search", With("words", "zeppelin")));
+        Assert.Contains("No page", look.Run("read_page", null));
+        Assert.Contains("no such tool", look.Run("delete", null));
+
+        // Taken out of the chat is taken out of this too.
+        ChatContext.Remove(picks, [far.Key]);
+        Assert.Contains("left this page out", look.Run("read_page", With("page", "Faraway")));
+        Assert.DoesNotContain("FAR", look.Run("search", With("words", "far canon")));
     }
 }

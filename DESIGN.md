@@ -788,6 +788,11 @@ using the GM's own sign-in.
   inherits another step's chatter.
 - Claude gets no file tools. If it could read the folder it would find retired ideas; if it could
   write, it could create canon. The app sends it a brief and takes back proposals the GM confirms.
+- **It can look things up**, chosen by the GM on 2027-01-02, because the brief can't foresee every question. There are two lookups, `search` and `read_page`, in `app/Chat/Lookups.cs`. They only read, and give what
+  naming a page gives: no ideas, journals or retired facts, and nothing the GM took out of the chat. An item or place also gives its notes. The GM sees under each answer what was looked up.
+  - Claude Code takes tools only from an MCP server, so the app is one while it answers (`Modules/Claude/LookupServer.cs`). Each answer has its own secret address, which stops working afterwards. Claude Code's own tools stay off.
+  - OpenRouter's models get them as tool calls, at most four rounds for a question, because the GM pays for the whole question again with each. A model that can't use tools answers from the brief.
+  - Models on the PC don't get them yet. No other program can use them: the campaign isn't open to Claude Desktop, for example.
 - Each person who runs the app uses the Claude Code on their own PC, unmodified, with their own sign-in. The app never
   asks for, stores or passes on a sign-in. Anthropic doesn't let an app offer claude.ai login itself or send other people's
   requests through one person's plan, so a hosted version would need API keys. Only what is behind

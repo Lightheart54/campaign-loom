@@ -249,4 +249,48 @@ public sealed class OpenRouterTests : IDisposable
     [InlineData("  ", true)]
     [InlineData("gpt 6", false)]
     public void A_search_doesnt_mind_dashes_and_the_order_of_words(string search, bool fits) => Assert.Equal(fits, AiModel.Fits(search, "OpenAI: GPT-5.2", "openai/gpt-5.2"));
+
+    private static ChatQuestion Looking()
+    {
+        var c = new Campaigns.Campaign { Slug = "t", Name = "Test" };
+        c.Threads.Add(new() { Key = "threads/bell", Title = "The Bell", Summary = "It hangs in the marsh." });
+        return new("Help.", "", "Where is the bell?") { Lookups = new(c) };
+    }
+
+    [Fact]
+    public async Task A_model_can_look_something_up_before_it_answers()
+    {
+        await Ready();
+        Says("""
+            data: {"choices":[{"delta":{"reasoning_details":[{"type":"reasoning.text","text":"Hm"}]}}]}
+
+            data: {"choices":[{"delta":{"tool_calls":[{"index":0,"id":"c1","type":"function","function":{"name":"read_page","arguments":""}}]}}]}
+
+            data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"{\"page\":"}}]}}]}
+
+            data: {"choices":[{"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\"The Bell\"}"}}]},"finish_reason":"tool_calls"}]}
+            """);
+        Says("""data: {"choices":[{"delta":{"content":"In the marsh."},"finish_reason":"stop"}]}""");
+        Assert.Equal([new ChatLooked("read The Bell"), new ChatText("In the marsh."), new ChatDone("In the marsh.", By: "Claude X")], await Send(Looking()));
+        Assert.Equal(2, router.Asked.Count);
+        Assert.Equal(2, router.Asked[0].Body!["tools"]!.AsArray().Count);
+        var messages = router.Asked[1].Body!["messages"]!.AsArray();
+        Assert.Equal(("tool", "c1"), ((string?)messages[^1]!["role"], (string?)messages[^1]!["tool_call_id"]));
+        Assert.Contains("It hangs in the marsh.", (string?)messages[^1]!["content"]);
+        Assert.Equal("Hm", (string?)messages[^2]!["reasoning_details"]![0]!["text"]);
+    }
+
+    [Fact]
+    public async Task A_model_without_tools_answers_from_the_brief()
+    {
+        await Ready();
+        Says("""{"error":{"code":404,"message":"No endpoints found that support tool use."}}""", HttpStatusCode.NotFound);
+        for (var i = 0; i < 2; i++) Says("""data: {"choices":[{"delta":{"content":"Perhaps."},"finish_reason":"stop"}]}""");
+        Assert.IsType<ChatDone>((await Send(Looking()))[^1]);
+        Assert.Null(router.Asked[1].Body!["tools"]);
+        Assert.DoesNotContain("read_page", router.Asked[1].Body!.ToJsonString());
+        // It isn't asked in vain a second time.
+        Assert.IsType<ChatDone>((await Send(Looking()))[^1]);
+        Assert.Equal(3, router.Asked.Count);
+    }
 }

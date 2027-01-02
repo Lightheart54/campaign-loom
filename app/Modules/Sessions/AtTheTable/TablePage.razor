@@ -127,6 +127,7 @@
                 <AiPicker />
                 <MudPaper Elevation="0" Class="card answer" id="answer" aria-live="polite">
                     @if (question is not null) { <p class="mine"><Mentioned Campaign="campaign" Text="@question" Link="false" /></p> }
+                    @if (looked.Count > 0 && question is not null) { <p class="quiet">Looked things up: @string.Join(", ", looked).</p> }
                     @if (busy && partial.Length == 0) { <p class="quiet">Thinking…</p> }
                     else if (Answer.Length > 0) { <Rich Campaign="campaign" Text="@Answer" Link="false" /> }
                     else if (question is null) { <p class="quiet">Ask below. @Ai.Name sees this scene, the threads it uses and tonight's notes.</p> }
@@ -161,6 +162,7 @@
     private string tab = "Scene", text = "", partial = "", answer = "";
     private string? person, shown, about, question, error, scrollTo;
     private bool ask, asking, busy, allNotes, used, focus, showRest;
+    private readonly List<string> looked = [];
     private ElementReference box;
     private CancellationTokenSource? cancel;
 
@@ -264,6 +266,7 @@
     {
         if (busy) return;
         (asking, busy, used, error, partial, question, scrollTo) = (true, true, false, null, "", what.Trim(), "answer");
+        looked.Clear();
         cancel = new();
         var token = cancel.Token;
         try
@@ -272,17 +275,18 @@
             ChatContext.Name(campaign, chat.Picks, $"{about}. {question}");
             var brief = SessionBrief.AtTable(campaign, session!, about) + Brief.Added(campaign, chat.Picks);
             brief += Brief.Others(campaign, brief);
-            await foreach (var e in Assistant.Send("table", campaign, brief, question, chat.Messages, chat.Kept, token))
+            await foreach (var e in Assistant.Send("table", campaign, brief, question, chat.Messages, chat.Kept, token, picks: chat.Picks))
             {
                 if (token.IsCancellationRequested) break;
                 switch (e)
                 {
                     case ChatText t: partial += t.Text; break;
+                    case ChatLooked l: looked.Add(l.What); break;
                     case ChatFailed f: error = f.Message; break;
                     case ChatDone d:
                         answer = d.Text.Trim();
                         chat.Kept = d.Kept;
-                        chat.Messages.AddRange([new("gm", about is null ? question : $"About {about}: {question}"), new("claude", answer, By: d.By)]);
+                        chat.Messages.AddRange([new("gm", about is null ? question : $"About {about}: {question}"), new("claude", answer, By: d.By) { Looked = looked.Count == 0 ? null : [.. looked] }]);
                         chat.Save(campaign.Folder, Chat);
                         break;
                 }

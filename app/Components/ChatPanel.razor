@@ -24,6 +24,7 @@
                     @if (fit is not null) { <p><span class="@($"fit {fit}")">@Proposals.FitLabel(fit)</span></p> }
                     <Rich Small="true" Campaign="Campaign" Text="@text" />
                 }
+                @Looked(m.Looked)
                 @if (m.Proposed > 0) { <p class="quiet">@string.Format(Added, m.Proposed)</p> }
             </div>
         }
@@ -112,6 +113,7 @@
         public readonly string? From = from;
         public readonly CancellationTokenSource Cancel = new();
         public string Partial = "";
+        public readonly List<string> Looked = [];
         public string? Problem;
         /// <summary>How many messages of the conversation come before it.</summary>
         public int At = at;
@@ -125,11 +127,15 @@
 
     private RenderFragment Writer(string name, string? from, Turn? turn = null) => @<div class="by"><strong>@name</strong><span class="quiet">@from</span>@if (turn is not null) { <Btn aria-label="@($"Stop {name}")" OnClick="() => turn.Cancel.Cancel()">Stop</Btn> }</div>;
 
+    /// <summary>The GM always sees what the AI opened by itself.</summary>
+    private static RenderFragment Looked(IReadOnlyList<string>? what) => @<text>@if (what is { Count: > 0 }) { <p class="quiet">Looked things up: @string.Join(", ", what).</p> }</text>;
+
     private RenderFragment Waiting(int at) => @<text>@foreach (var t in turns.Where(t => t.At == at))
     {
         <div class="msg gm" @key="@((t, "asked"))"><Rich Small="true" Lines="true" Campaign="Campaign" Text="@t.Text" /></div>
         <div class="msg claude" @key="t">
             @Writer(t.Model, t.From, t.Problem is null ? t : null)
+            @Looked(t.Looked)
             @if (t.Problem is not null)
             {
                 <p class="warn">@t.Problem</p>
@@ -203,7 +209,7 @@
         brief += Campaigns.Brief.Others(Campaign, brief);
         try
         {
-            await foreach (var e in Assistant.Send(Step, Campaign, brief, text, before, turn.Alone ? chat.Kept : null, turn.Cancel.Token))
+            await foreach (var e in Assistant.Send(Step, Campaign, brief, text, before, turn.Alone ? chat.Kept : null, turn.Cancel.Token, picks: chat.Picks))
             {
                 // The GM may have left while this was on its way.
                 if (turn.Cancel.IsCancellationRequested) break;
@@ -212,6 +218,7 @@
                 switch (e)
                 {
                     case ChatText t: turn.Partial += t.Text; break;
+                    case ChatLooked l: turn.Looked.Add(l.What); break;
                     case ChatFailed f: turn.Problem = f.Message; break;
                     case ChatDone d: Answered(turn, d); break;
                 }
@@ -241,7 +248,7 @@
     {
         var (reply, block) = Proposals.Cut(d.Text);
         var place = turns.IndexOf(turn);
-        chat.Messages.InsertRange(turn.At, [new("gm", turn.Text), new("claude", reply, Take(block, d.By), d.By, turn.Model, turn.From)]);
+        chat.Messages.InsertRange(turn.At, [new("gm", turn.Text), new("claude", reply, Take(block, d.By), d.By, turn.Model, turn.From) { Looked = turn.Looked.Count == 0 ? null : turn.Looked }]);
         foreach (var later in turns.Skip(place + 1)) later.At += 2;
         turns.RemoveAt(place);
         // What an AI keeps itself lacks a question that was on its way at the same time. The next one then starts from the messages.

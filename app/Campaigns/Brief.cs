@@ -52,7 +52,7 @@ public static class Brief
             .Concat(c.Named.OfType<Entry>().Where(e => e.State != FactState.Retired).Select(e => (e.Key, Name: Named(e))))
             .Where(p => !brief.Contains($"- {p.Key}: ") && !brief.Contains($"- {p.Name}: ")).ToList();
         if (others.Count == 0) return "";
-        return Links.Plain("\nEVERY OTHER PAGE IN THE CAMPAIGN: names only. If one matters, say which one you would need. The GM can name it, and then you see it.\n"
+        return Links.Plain("\nEVERY OTHER PAGE IN THE CAMPAIGN: names only. If one matters and you can't look it up, say which one you need. The GM can name it, and then you see it.\n"
             + string.Concat(others.Select(p => $"- {p.Key}: {p.Name}\n")));
     }
 
