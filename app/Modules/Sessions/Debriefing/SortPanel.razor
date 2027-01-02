@@ -1,0 +1,261 @@
+@* What happened, for the GM to accept one by one or all at once. *@
+@implements IDisposable
+@inject CampaignStore Store
+@inject Assistant Assistant
+@inject ChosenAi Ai
+@inject Saves Saves
+
+@{
+    var waiting = List.Waiting.ToList();
+    var skipped = List.Things.Where(t => t.Skipped).ToList();
+    var unused = List.NotUsed(Campaign, Session);
+    var settled = Session.Items.Count(i => i.Codified);
+}
+<div class="organize-head">
+    <h1>@(waiting.Count switch { 0 => "Nothing on the list", 1 => "1 thing happened", var n => $"{n} things happened" })</h1>
+    @if (cancel is not null) { <span class="quiet" role="status">@Ai.Name is reading…</span><Btn OnClick="() => cancel.Cancel()">Stop</Btn> }
+    else if (Ai.On) { <Btn OnClick="Ask">✦ Ask @(Ai.Name)@(List.Things.Any(t => t.Suggested) ? " again" : "")</Btn> }
+    @if (waiting.Count > 1) { <Btn Disabled="@(cancel is not null)" OnClick="AcceptAll">Accept all as shown</Btn> }
+</div>
+<p class="quiet">What you accept becomes canon. Nothing is saved in your campaign until then.</p>
+<div class="by-hand"><strong>Add something yourself:</strong> select words in what you told. The pages they name are filled in for you@(Ai.On ? $", without {Ai.Name}" : "").</div>
+@if (Ai.On && (cancel is not null || !List.Things.Any(t => t.Suggested)))
+{
+    <p class="quiet">✦ Ask @Ai.Name goes through your notes and what you told. It words each thing the way it went, and matches it with your pages and your plan. What you changed here stays.@(cancel is not null ? " Stay here until it's done." : "")</p>
+}
+@if (note is not null) { <p role="status">@note</p> }
+@if (error is not null) { <ClaudeProblem>@error</ClaudeProblem> }
+
+@foreach (var t in waiting)
+{
+    var plan = Sorting.ExistingFor(Campaign, t);
+    <MudPaper Elevation="0" role="article" Class="card thing" @key="t.Number" aria-label="@($"{t.Number}: {Heading(t, plan)}")">
+        <div class="thing-head"><b class="number">@t.Number</b><h2>@Heading(t, plan)</h2><span class="quiet">@(t.Suggested ? "✦ Suggested · " : "")@From(t)</span></div>
+        @if (editing == t.Number)
+        {
+            <TextArea Lines="2" Immediate="true" AutoFocus="true" Label="What happened" @bind-Value="text" />
+            <div class="choices"><MainBtn Disabled="@string.IsNullOrWhiteSpace(text)" OnClick="() => Change(t, () => { t.Text = text!.Trim(); editing = null; })">Use these words</MainBtn><Btn OnClick="() => editing = null">Cancel</Btn></div>
+        }
+        else
+        {
+            <div class="thing-text">@if (t.Text.Length == 0) { <p class="quiet">What happened instead?</p> } else { <Rich Small="true" Campaign="Campaign" Text="@t.Text" Link="false" /> }<button type="button" class="link" @onclick="() => (editing, text) = (t.Number, t.Text)">Edit text</button></div>
+        }
+        <PlacedOn Campaign="Campaign" List="List" Thing="t" T="Happening" First="@SceneOf(t)" OnChange="@(change => Change(t, change))" />
+        @if (plan is not null)
+        {
+            <div class="clash" role="group" aria-label="What you planned">
+                <p><StateChip State="@plan.State" Label="@(plan.Settled ? null : "Your plan")" /> <a href="@Urls.EntryUrl(Campaign, plan)">@if (t.Choice == Clash.Replace) { <del>@Links.Said(plan.Text)</del> } else { @Links.Said(plan.Text) }</a></p>
+                <div class="choices">
+                    <Choice On="@(t.Choice == Clash.Same)" OnClick="() => Change(t, () => t.Choice = Clash.Same)">It went as planned</Choice>
+                    <Choice On="@(t.Choice == Clash.Replace)" OnClick="() => Change(t, () => t.Choice = Clash.Replace)">It went differently</Choice>
+                    <Choice On="@(t.Choice == Clash.Both)" OnClick="() => Change(t, () => t.Choice = Clash.Both)">Not the same thing</Choice>
+                </div>
+                <p class="quiet">@After(t, plan)</p>
+            </div>
+        }
+        @if (problemOf == t.Number) { <p class="warn" role="alert">@problem</p> }
+        <div class="thing-foot">
+            <div class="choices" role="group" aria-label="Who knows it">
+                <Choice On="@(!t.Secret)" OnClick="() => Change(t, () => t.Secret = false)">The players know</Choice>
+                <Choice On="@t.Secret" OnClick="() => Change(t, () => t.Secret = true)">@(plan is { KnownBy.Count: > 0 } && !Knowledge.IsPublic(plan) && t.Choice == Clash.Same ? $"Only {Knowledge.Label(Campaign, plan)}" : "They don't know")</Choice>
+            </div>
+            <Btn Disabled="@(cancel is not null)" OnClick="() => Skip(t)">Skip</Btn>
+            <MainBtn Disabled="@(cancel is not null)" OnClick="() => AcceptOne(t)">Accept</MainBtn>
+        </div>
+    </MudPaper>
+}
+
+@if (List.Undecided.Count > 0)
+{
+    <MudPaper Elevation="0" Class="card left-alone">
+        <h2>✦ Left as it is</h2>
+        @foreach (var u in List.Undecided) { <p><strong>Still undecided:</strong> @u</p> }
+    </MudPaper>
+}
+@if (unused.Count > 0)
+{
+    <MudPaper Elevation="0" Class="card thing">
+        <div class="thing-head"><h2>Planned, but it didn't come up</h2>@if (unused.Count > 1) { <Btn Disabled="@(cancel is not null)" OnClick="() => Answer(unused, Outcome.NotYet)">Keep all for later</Btn> }</div>
+        <p class="quiet">What you keep stays in your prep, on the shelf for a later session.</p>
+        @foreach (var i in unused)
+        {
+            <div class="unused" @key="i.Id"><span>@Links.Said(Campaign.Entries.FirstOrDefault(e => e.Id == i.Entry)?.Text ?? i.Text)</span>
+                <span class="choices"><Btn Disabled="@(cancel is not null)" OnClick="() => Answer([i], Outcome.NotYet)">Keep for later</Btn><Btn Disabled="@(cancel is not null)" OnClick="() => Answer([i], Outcome.Dropped)">Drop</Btn></span></div>
+        }
+    </MudPaper>
+}
+@if (skipped.Count > 0)
+{
+    <p><button type="button" class="link" @onclick="() => showSkipped = !showSkipped">@(showSkipped ? "Hide" : "Show") @skipped.Count skipped</button></p>
+    @if (showSkipped)
+    {
+        @foreach (var t in skipped) { <div class="skipped" @key="t.Number"><span>@Links.Said(t.Text)</span><button type="button" class="link" @onclick="() => { t.Skipped = false; Keep(); }">Put back on the list</button></div> }
+    }
+}
+@if (waiting.Count == 0 && unused.Count == 0 && settled > 0 && cancel is null)
+{
+    <MudPaper Elevation="0" Class="card finished">
+        <h2>Session @Session.Number is debriefed</h2>
+        <p class="quiet">You can still add to it: tell more, and put it on the list.</p>
+    </MudPaper>
+}
+<SecondLook Campaign="Campaign" />
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter, EditorRequired] public Session Session { get; set; } = null!;
+    [Parameter, EditorRequired] public Sorting List { get; set; } = null!;
+    /// <summary>The page reads the files again, and gives this the campaign as it is now.</summary>
+    [Parameter, EditorRequired] public Action Fresh { get; set; } = null!;
+    /// <summary>The list changed, so what is beside it has to show that.</summary>
+    [Parameter] public EventCallback OnChange { get; set; }
+
+    private string? error, problem, note, text, of;
+    private int? editing, problemOf;
+    private bool showSkipped, backedUp;
+    private CancellationTokenSource? cancel;
+
+    protected override void OnParametersSet()
+    {
+        if (of == Session.Key) return;
+        cancel?.Cancel();
+        (of, cancel, error, problem, note, editing, problemOf, backedUp) = (Session.Key, null, null, null, null, null, null, false);
+    }
+
+    private static string Heading(Happening t, Entry? plan) => plan is null || t.Choice == Clash.Both ? "Something new"
+        : plan.Settled ? t.Choice == Clash.Same ? "Something they learned" : "Different from your canon"
+        : t.Choice == Clash.Same ? "As you planned" : "Different from your plan";
+
+    private static string From(Happening t) => t.Notes.Count > 0 ? "from the table" : t.Part.Length > 0 ? "your words" : "from your list";
+
+    private static string After(Happening t, Entry plan) => t.Choice switch
+    {
+        Clash.Same when plan.Settled => "It stays canon as it is.",
+        Clash.Same => "Your prep becomes canon, in the words above.",
+        Clash.Replace => "The old one is dropped but kept, and each links to the other. Anything built on it is marked to check.",
+        _ => "This becomes canon on its own, and your plan stays as it was.",
+    };
+
+    /// <summary>Who was in the scene it was noted in. They are offered first.</summary>
+    private IReadOnlyList<CampaignThread> SceneOf(Happening t) => t.Notes.Count == 0 ? []
+        : Story.Cast(Campaign, Story.Scenes(Campaign, Session).FirstOrDefault(x => x.Notes.Any(n => t.Notes.Contains(Story.Key(n))))?.Scene);
+
+    private void Change(Happening t, Action change)
+    {
+        (problem, problemOf) = (null, null);
+        change();
+        t.Edited = true;
+        Keep();
+    }
+
+    /// <summary>Keeps the list, which isn't part of the campaign.</summary>
+    private void Keep()
+    {
+        try { List.Save(Campaign, Session); }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { error = $"The list isn't kept if you leave: {e.Message}"; }
+        _ = OnChange.InvokeAsync();
+    }
+
+    /// <summary>Makes a change to the files as they are now, and saves all of it or nothing. Gives what went wrong, or null.</summary>
+    private string? Settle(Func<Accepted> change) => Store.Locked(() =>
+    {
+        Fresh();
+        try
+        {
+            // Once for each time the GM sits down to it. The save history has the rest.
+            if (!backedUp) { Store.Backup(Campaign); backedUp = true; }
+            var done = change();
+            if (done.Problem is not null) { Fresh(); return done.Problem; }
+            foreach (var page in done.New ?? [])
+                if (!Store.Create(Campaign, page)) throw new IOException($"{page.Key}.md already exists but couldn't be read. Fix or move that file, then try again.");
+            Store.Save(Campaign, [.. done.Pages ?? []]);
+            return null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            Fresh();
+            return $"Not saved: {e.Message}";
+        }
+    });
+
+    private bool Accept(Happening t)
+    {
+        // The GM pressed Accept on what they were typing too.
+        if (editing == t.Number && !string.IsNullOrWhiteSpace(text)) (t.Text, t.Edited, editing) = (text.Trim(), true, null);
+        if (Settle(() => List.Accept(Campaign, Session, t)) is { } wrong) { (problem, problemOf) = (wrong, t.Number); return false; }
+        List.Done(Campaign, t);
+        Keep();
+        Fresh();
+        return true;
+    }
+
+    private async Task AcceptOne(Happening t)
+    {
+        (problem, problemOf, note, error) = (null, null, null, null);
+        if (Accept(t)) await Finish();
+    }
+
+    private async Task AcceptAll()
+    {
+        (problem, problemOf, note, error) = (null, null, null, null);
+        var (done, left) = (0, 0);
+        (string?, int?) first = (null, null);
+        foreach (var t in List.Waiting.ToList())
+        {
+            if (Accept(t)) { done++; continue; }
+            left++;
+            if (first.Item2 is null) first = (problem, problemOf);
+        }
+        (problem, problemOf) = first;
+        note = left == 0 ? null : $"{done} accepted. {left} still {(left == 1 ? "needs" : "need")} something from you.";
+        await Finish();
+    }
+
+    private async Task Answer(IReadOnlyList<DebriefItem> items, string outcome)
+    {
+        (problem, problemOf, note, error) = (null, null, null, null);
+        foreach (var i in items)
+            if (Settle(() => Sorting.Answer(Campaign, Session, i, outcome)) is { } wrong) { error = wrong; break; }
+        Fresh();
+        Keep();
+        await Finish();
+    }
+
+    private void Skip(Happening t)
+    {
+        (problem, problemOf) = (null, null);
+        var save = false;
+        if (Settle(() => { save = Sorting.Skip(Session, t); return new(Pages: save ? [Session] : []); }) is { } wrong) (problem, problemOf, t.Skipped) = (wrong, t.Number, false);
+        Fresh();
+        Keep();
+    }
+
+    /// <summary>Saves a snapshot once everything is settled.</summary>
+    private async Task Finish()
+    {
+        if (List.Waiting.Any() || List.NotUsed(Campaign, Session).Count > 0 || !Session.Items.Any(i => i.Codified)) return;
+        var (c, title) = (Campaign, Session.Title);
+        if (await Task.Run(() => Saves.Snapshot(c, $"Debrief: {title}")) is null) note = "Everything is settled. A snapshot was saved on this PC.";
+    }
+
+    private async Task Ask()
+    {
+        if (cancel is not null) return;
+        var (key, parts, mine) = (Session.Key, Sorting.Parts(Campaign, Session), new CancellationTokenSource());
+        (cancel, error, note) = (mine, null, null);
+        try
+        {
+            var (answer, failed) = await Assistant.Ask("sort", Campaign, SessionBrief.Sort(Campaign, Session, parts), "Suggest what happened, and where it goes.", mine.Token);
+            // The GM may have stopped it, or gone to another session.
+            if (mine.IsCancellationRequested || of != key) return;
+            if (failed is not null) { error = failed; return; }
+            Fresh();
+            if (List.Read(Campaign, Session, parts, Proposals.Cut(answer ?? "").Block) is not { } count) { error = $"{Ai.Name}'s answer couldn't be read. Try again."; return; }
+            note = count == 0 ? $"{Ai.Name} found nothing to add." : null;
+            Keep();
+        }
+        finally { if (cancel == mine) cancel = null; }
+    }
+
+    public void Dispose() => cancel?.Cancel();
+}

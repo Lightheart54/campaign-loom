@@ -448,7 +448,10 @@ public sealed class PageTests : IDisposable
         session.Items.Add(new() { Id = "i1", Text = "They bribed the clerk", Outcome = Outcome.Happened });
         store.Save(c, session);
         Dictionary<string, object?> at = new() { ["Slug"] = c.Slug, ["SessionId"] = "s90" };
-        Assert.Contains("0 still to review, 1 without a thread", await Render(typeof(Debrief), at));
+        var list = await Render(typeof(Debrief), new(at) { ["View"] = "sort" });
+        Assert.Contains("1 thing happened", list);
+        Assert.Contains("They bribed the clerk", list);
+        Assert.Contains("Sort this out", await Render(typeof(Debrief), at));
         Assert.DoesNotContain("+ Page</strong> under Topics", await Render(typeof(ThreadsStep), at));
         File.Delete(Path.Combine(c.Folder, "threads", "a.md"));
         Assert.Contains("+ Page</strong> under Topics", await Render(typeof(ThreadsStep), at));
@@ -578,7 +581,7 @@ public sealed class PageTests : IDisposable
     private async Task<string> Render(Type page, Dictionary<string, object?> parameters, string url = "", Campaign? look = null)
     {
         var services = new ServiceCollection().AddLogging().AddMudServices()
-            .AddSingleton(store).AddScoped<Saver>().AddSingleton(new ThemeStore(root))
+            .AddSingleton(store).AddScoped<Saver>().AddSingleton(new ThemeStore(root)).AddSingleton(new DebriefLayout(root))
             .AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(settings).Build())
             .AddSingleton(Claude()).AddSingleton<ClaudeCode>().AddSingleton<IAi>(s => s.GetRequiredService<ClaudeCode>()).AddSingleton<ChosenAi>().AddSingleton<IChatProvider>(s => s.GetRequiredService<ChosenAi>()).AddSingleton<Assistant>().AddSingleton<Sync>().AddSingleton<IElsewhere>(s => s.GetRequiredService<Sync>()).AddSingleton<Imports>().AddSingleton(s => new Saves(store, () => s.GetRequiredService<Features>().Using(s.GetServices<IElsewhere>()))).AddSingleton(places ?? Places.Fixed(root, root, root)).AddSingleton<Microsoft.Extensions.Hosting.IHostApplicationLifetime, FakeLife>().AddSingleton(account).AddSingleton(launch).AddSingleton(updates ?? new AppUpdates(root, null))
             .AddSingleton(s => new NewCampaigns(store, s.GetRequiredService<Saves>(), root, "nowhere"))

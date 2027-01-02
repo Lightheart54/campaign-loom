@@ -6,23 +6,9 @@
         <div class="stack" @key="Session.Key">
             <h1>@Session.Title</h1>
             <PageDetails Campaign="Campaign" Page="Session" />
-            <nav class="steps" aria-label="Steps">
-                @foreach (var (step, label) in Steps.Where(s => s.Step == Current || s.Step == "debrief" || Session.Direction is not null || Session.Items.Count == 0))
-                {
-                    <a href="@Session.StepUrl(Campaign, step)" aria-current="@(step == Current ? "step" : null)" class="@(Done(step) ? "done" : "")">@label</a>
-                }
-            </nav>
-            <section class="step" aria-label="@Steps.First(s => s.Step == Current).Label">@ChildContent</section>
-            @if (Campaign.Entries.Any(e => e.Review && e.State != FactState.Retired))
-            {
-                <MudPaper Elevation="0" Class="card entry">
-                    <div class="entry-head"><h3>Needs a second look</h3><span class="quiet">Something these were built on changed</span></div>
-                    @foreach (var e in Campaign.Entries.Where(e => e.Review && e.State != FactState.Retired))
-                    {
-                        <div class="fact" @key="e.Id"><StateChip State="@e.State" /><Rich Small="true" Campaign="Campaign" Text="@e.Text" /><a class="quiet" href="@Urls.EntryUrl(Campaign, e)">Open</a></div>
-                    }
-                </MudPaper>
-            }
+            <SessionSteps Campaign="Campaign" Session="Session" Current="@Current" />
+            <section class="step" aria-label="@SessionSteps.Label(Current)">@ChildContent</section>
+            <SecondLook Campaign="Campaign" />
             <div class="journal-title"><h2>Journal for this session</h2>@if (Ai.On) { <span class="quiet">@Ai.Name doesn't see it here unless you add it to the chat</span> }</div>
             <JournalPanel Campaign="Campaign" Page="Session" Open="@Entry" OnTalk="@(e => chats?.Start(e) ?? Task.CompletedTask)" />
             <NotesEditor Campaign="Campaign" Page="Session" />
@@ -54,16 +40,7 @@
     [Parameter] public string Added { get; set; } = "";
     [Parameter] public Func<string, string?, int>? OnProposal { get; set; }
 
-    private static readonly (string Step, string Label)[] Steps =
-        [("interview", "Direction"), ("threads", "Threads"), ("concept", "Concept"), ("prep", "Scenes"), ("debrief", "Debrief")];
-
     private Chats? chats;
-
-    private bool Done(string step) => step switch
-    {
-        "interview" => Session.Direction is { Confirmed: true }, "threads" => Session.Picks.Any(p => p.State == PickState.Picked),
-        "concept" => Session.Concept is { Approved: true }, "prep" => Session.Scenes.Count > 0, _ => Session.Items.Count > 0 && Session.Items.All(i => i.Codified),
-    };
 
     private void Include(string key)
     {

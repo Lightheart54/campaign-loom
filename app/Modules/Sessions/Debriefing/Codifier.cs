@@ -12,13 +12,14 @@ public static class Codifier
         && c.Threads.Any(t => t.Key == i.Thread)
         && (i.Outcome != Outcome.Changed || !string.IsNullOrWhiteSpace(i.Actual));
 
-    public static CodifyResult Apply(Campaign c, Session session)
+    /// <summary>Settles everything that is answered, or only the one that is given.</summary>
+    public static CodifyResult Apply(Campaign c, Session session, DebriefItem? only = null)
     {
         var touched = new HashSet<CampaignThread>();
         var flagged = new List<Entry>();
         var applied = 0;
 
-        foreach (var item in session.Items.Where(i => IsReady(c, i)))
+        foreach (var item in session.Items.Where(i => (only is null || i == only) && IsReady(c, i)))
         {
             var thread = c.Threads.First(t => t.Key == item.Thread);
             // It may have moved to another page since it was put on the list.

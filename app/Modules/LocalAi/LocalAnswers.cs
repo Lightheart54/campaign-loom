@@ -25,8 +25,6 @@ public sealed class LocalAnswers(LocalAiSetup setup, HttpClient http) : IAi
         "ideate" => "First look at what the GM asked for. If they asked what is known, `propose` is empty. If they asked for something new, or your reply suggests something that isn't "
             + "in the campaign brief, put in each suggestion on its own, in the words of your reply. Add nothing that your reply doesn't say.",
         // These hold what the GM said, and not what the reply offers. Stricter wordings also left out what the GM had asked for.
-        "debrief" => "First look at the GM's last message. If it tells you that something happened, or that somebody said or promised something, put that in, in the GM's words, even if your reply asks more about it. "
-            + "If it is only a question or a thought about what may come, `propose` is empty. Never put in what is undecided, or what only the brief says.",
         "interview" => "Put in the whole direction as it is now, with only what the GM told you. Leave empty what they told you nothing about. "
             + "`undecided` has only what the GM said is open, and never a question that you asked. Only if the GM's last message says nothing about the next session, `propose` is null.",
         _ => "Put in everything new that your reply offers, each on its own, and nothing that it doesn't offer. If it only answers a question or repeats what is known, there is nothing to put in.",

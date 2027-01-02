@@ -1,0 +1,23 @@
+<nav class="steps" aria-label="Steps">
+    @foreach (var (step, label) in Steps.Where(s => s.Step == Current || s.Step == "debrief" || Session.Direction is not null || Session.Items.Count == 0))
+    {
+        <a href="@Session.StepUrl(Campaign, step)" aria-current="@(step == Current ? "step" : null)" class="@(Done(step) ? "done" : "")">@label</a>
+    }
+</nav>
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter, EditorRequired] public Session Session { get; set; } = null!;
+    [Parameter, EditorRequired] public string Current { get; set; } = "";
+
+    private static readonly (string Step, string Label)[] Steps =
+        [("interview", "Direction"), ("threads", "Threads"), ("concept", "Concept"), ("prep", "Scenes"), ("debrief", "Debrief")];
+
+    public static string Label(string step) => Steps.First(s => s.Step == step).Label;
+
+    private bool Done(string step) => step switch
+    {
+        "interview" => Session.Direction is { Confirmed: true }, "threads" => Session.Picks.Any(p => p.State == PickState.Picked),
+        "concept" => Session.Concept is { Approved: true }, "prep" => Session.Scenes.Count > 0, _ => Session.Items.Count > 0 && Session.Items.All(i => i.Codified),
+    };
+}

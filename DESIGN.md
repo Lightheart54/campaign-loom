@@ -219,6 +219,22 @@ to place. The code is `Organizing.cs` and `OrganizePage.razor` in `Modules/Brain
 - A page that got prep or firmer shows its summary, to change by hand or with Claude. An idea never leads to that, so it can't slip in as a description.
 - Once the list is empty, it offers to archive the brainstorm.
 
+### The debrief
+
+Rebuilt in January 2027, because the GM found the brainstorm far more intuitive than the debrief, which went straight from notes to boxes. The code is in
+`Modules/Sessions/Debriefing/`. What is shared with Organize is in `Campaigns/PlacingList.cs`, `PlacedOn.razor` and `Answers.razor`.
+
+- **Telling it** is one stream: what was logged at the table, by scene, then the session's own journal. The GM writes in any order, and Claude answers there and asks about gaps
+  (`Steps/debrief.md`). The answers are saved as entries of the session. What was planned stands beside it as a reminder, with nothing to answer. This replaces the chat of this step. The AI can look things up, as in the other chats.
+- **Sorting it out** shows that beside a list of what happened (`Sorting`). It is kept in `.studio/debrief/`, on this PC only. Accepting something is what makes it canon.
+- **The list starts filled**, without Claude: everything logged is on it. A ticked beat is matched with the prep that it is about by comparing words, so nothing is listed twice. The pages are those its words
+  name. If it names none, it is the only page, or the only story thread, in the cast of its scene.
+- The GM adds more by selecting words. **✦ Ask Claude** goes through it all (`Steps/sort.md`): it words each thing the way it went, and suggests pages and what it was in the plan. It leaves alone what the GM changed.
+- What was planned can be *as planned* (the prep becomes canon in the accepted words), *different* (the prep is dropped but kept, and linked) or *not the same thing*.
+- **Planned, but it didn't come up** is one list at the end: keep for later (the shelf) or drop.
+- The list is settled through the session's `items`, as before, so an older version of the app can still read the session. Answers given in the old debrief are on the new list.
+- **Two layouts**, asked for by the GM on 2027-01-01 to try both: two pages, like the brainstorm, or side by side. The switch is on the debrief itself, and the choice is in `debrief.json` with the app's settings (`DebriefLayout`).
+
 ### Replacing and forking an entry
 
 Built on 2026-12-27. Before that, only a debrief could replace a whole entry. The code is `Campaigns/Versions.cs`.
@@ -353,9 +369,8 @@ Step 5 has its own rules. Answers must be short enough to use mid-scene. Somethi
 is not canon because it was suggested; the GM marks what was actually said, with one tap or a quick
 note. The log is raw material for the debrief, not canon itself.
 
-Step 6 goes through each prepped item: *happened*, *happened differently*, *not yet* (to the shelf),
-or *drop*. Then it covers what was improvised, using the table log. Only this step
-records what happened in play.
+Step 6 works like a brainstorm: the GM tells how it went, and then sorts it out. See "The debrief".
+Only this step records what happened in play.
 
 ## Screens
 
@@ -395,7 +410,7 @@ a picture is there, but doesn't see it. Generating pictures is not built.
 
 **At the table** shows one scene at a time: text to read aloud, what might happen, the secrets in play, who is in it, and
 quick notes. Every tap and note goes in the session's `log`. Nothing there is canon. The debrief lists what was logged,
-with "Revealed" already answered as happened, and the GM checks it.
+and the GM accepts it there.
 
 Scenes come from the Scenes step (step 4). The GM writes them, or uses Claude's drafts one at a time. Claude can only name
 pages and secrets that exist. A new draft takes the place of one with the same title, and the others wait until the GM uses or dismisses them.
@@ -1116,7 +1131,7 @@ Proposed by Claude:
 
 ## Draft: brainstorm first, organize after
 
-Approved by the GM on 2026-12-27. All four steps are built. Each has a part of its own above. Organizing at the end of a debrief is not built.
+Approved by the GM on 2026-12-27. All four steps are built. Each has a part of its own above. The debrief has worked the same way since January 2027.
 
 The GM said: nobody jumps between threads to put each thing in its place while thinking. They brainstorm, to prepare or just because, and organize afterwards. Any
 thread can be where a brainstorm starts, but what comes up in it has to be related out. Picking, promoting and superseding stay key.

@@ -1,0 +1,92 @@
+{
+  "type": "object",
+  "properties": {
+    "propose": {
+      "type": "object",
+      "properties": {
+        "things": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "part": {
+                "type": "integer"
+              },
+              "words": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "on": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "plan": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "differently": {
+                "type": "boolean"
+              },
+              "secret": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "part",
+              "words",
+              "text",
+              "on",
+              "plan",
+              "differently",
+              "secret"
+            ]
+          }
+        },
+        "newPages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "npc",
+                  "location",
+                  "thread",
+                  "loot"
+                ]
+              }
+            },
+            "required": [
+              "title",
+              "type"
+            ]
+          }
+        },
+        "undecided": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "things",
+        "newPages",
+        "undecided"
+      ]
+    }
+  },
+  "required": [
+    "propose"
+  ]
+}

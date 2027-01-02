@@ -85,35 +85,7 @@
                     {
                         <div class="own-row"><span class="quiet">Name</span><div class="choices"><TextBox Label="@EntryKind.Label(t.Kind)" Value="@t.Title" ValueChanged="@(v => Change(() => t.Title = v))" /></div></div>
                     }
-                    <div class="own-row" role="group" aria-label="The pages it goes on">
-                        <span class="quiet">Shows on</span>
-                        <div class="choices pages">
-                            @foreach (var key in t.On.ToList())
-                            {
-                                var fresh = plan.Pages.FirstOrDefault(p => p.Id == key);
-                                var page = campaign.Threads.FirstOrDefault(p => p.Key == key);
-                                @if (fresh is null && page is null) { continue; }
-                                <span class="on-page" @key="key">@if (page is not null) { <Named Page="page" /> } else { @fresh!.Title <span class="quiet">new · @ThreadType.Label(fresh.Type)</span> }
-                                    <button type="button" class="x" aria-label="@($"Take it off {page?.Title ?? fresh!.Title}")" @onclick="() => Change(() => t.On.Remove(key))">×</button></span>
-                            }
-                            <select aria-label="Put it on another page" value="" @onchange="@(e => PickPage(t, e.Value?.ToString()))" @key="@($"add {t.On.Count} {naming}")">
-                                <option value="">+ Page</option>
-                                <option value="new">New page…</option>
-                                @foreach (var p in plan.Pages.Where(p => !t.On.Contains(p.Id))) { <option value="@p.Id">@p.Title (new)</option> }
-                                @foreach (var p in Organizing.Choices(campaign).Where(p => !t.On.Contains(p.Key))) { <option value="@p.Key">@p.Title</option> }
-                            </select>
-                        </div>
-                    </div>
-                    @if (naming == t.Number)
-                    {
-                        <form class="add new-page" @onsubmit="() => AddPage(t)">
-                            <TextBox Label="Name of the new page" Immediate="true" AutoFocus="true" @bind-Value="title" />
-                            <select aria-label="What it is" @bind="type">
-                                @foreach (var k in new[] { ThreadType.Npc, ThreadType.Location, ThreadType.Story, ThreadType.Loot, ThreadType.Pc }) { <option value="@k">@ThreadType.Label(k)</option> }
-                            </select>
-                            <Btn ButtonType="ButtonType.Submit" Disabled="@string.IsNullOrWhiteSpace(title)">Add</Btn><Btn Variant="Variant.Text" OnClick="() => naming = null">Cancel</Btn>
-                        </form>
-                    }
+                    <PlacedOn Campaign="campaign" List="plan" Thing="t" OnChange="Change" />
                     @if (t.On.Count > 1) { <p class="quiet">Connects these pages, and gives the reason on each of them.</p> }
                     @if (t.Kind is not null) { <p class="quiet">Also listed under @EntryKind.Plural(t.Kind).</p> }
                 }
@@ -189,9 +161,8 @@
     private IPage? source;
     private Organizing plan = new();
     private Picked? picked;
-    private string? planOf, error, problem, note, text, title;
-    private string type = ThreadType.Npc;
-    private int? editing, naming, problemOf;
+    private string? planOf, error, problem, note, text;
+    private int? editing, problemOf;
     private bool showSkipped;
     private CancellationTokenSource? cancel;
     private ElementReference root;
@@ -209,7 +180,7 @@
         source = campaign is null ? null : Organizing.Source(campaign, FromKey);
         if (source is null || planOf == source.Key) return;
         cancel?.Cancel();
-        (planOf, picked, error, problem, note, editing, naming, problemOf) = (source.Key, null, null, null, null, null, null, null);
+        (planOf, picked, error, problem, note, editing, problemOf) = (source.Key, null, null, null, null, null, null);
         plan = Organizing.Load(campaign!, source);
     }
 
@@ -264,19 +235,6 @@
     {
         try { plan.Save(campaign!, source!); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { error = $"The list isn't kept if you leave: {e.Message}"; }
-    }
-
-    private void PickPage(Placing t, string? key)
-    {
-        if (key == "new") { (naming, title) = (t.Number, null); return; }
-        if (key is { Length: > 0 }) Change(() => Organizing.Put(t, key));
-    }
-
-    private void AddPage(Placing t)
-    {
-        if (string.IsNullOrWhiteSpace(title)) return;
-        Change(() => plan.PutNew(campaign!, t, title, type));
-        naming = null;
     }
 
     private bool Accept(Placing t)

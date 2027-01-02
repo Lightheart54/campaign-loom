@@ -43,6 +43,10 @@ public class ChatLog
     /// <summary>Closed by the GM. Its file is kept, so it can be opened again.</summary>
     public bool Closed { get; set; }
 
+    /// <summary>The parts of a conversation that is saved with the campaign, for the AI. Words that became something else are left out, because that is listed on its own.</summary>
+    public static List<ChatMessage> Said(IEnumerable<Entry> parts) => parts
+        .Select(e => new ChatMessage(e.Source == "claude" ? "claude" : "gm", (e.Title is null ? "" : $"{e.Title}: ") + Links.Plain(Links.Remaining(e.Text)))).Where(m => m.Text.Length > 0).ToList();
+
     /// <summary>A thread's extra chats, oldest first. They are named after its first one, with a number.</summary>
     public static IReadOnlyList<(string Name, ChatLog Chat)> Extra(string folder, string first) => Numbers(folder, first)
         .Select(n => $"{first}~{n}").Select(name => (name, Load(folder, name))).ToList();
