@@ -26,11 +26,21 @@
             {
                 @if (Scene is { } scene)
                 {
+                    var plan = ScenePlan.Of(session);
+                    var at = plan.StepOf(scene);
                     <div class="scene-head">
-                        <div><h1>@scene.Title</h1><p class="quiet">Scene @(At + 1) of @session.Scenes.Count</p></div>
-                        <Btn Disabled="@(At == 0)" OnClick="() => Go(-1)">Previous</Btn>
-                        <MainBtn Disabled="@(At >= session.Scenes.Count - 1)" OnClick="() => Go(1)">Next</MainBtn>
+                        <div><h1>@scene.Title</h1><p class="quiet">@(at < 0 ? "Any time" : $"{(plan.Steps.Any(x => x.Scenes.Count > 1) ? "Step" : "Scene")} {at + 1} of {plan.Steps.Count}")</p></div>
+                        <Btn Disabled="@(Table.Next(session, -1, last) is null)" OnClick="() => Go(Table.Next(session, -1, last))">@(at < 0 ? "Back" : "Previous")</Btn>
+                        <MainBtn Disabled="@(Table.Next(session, 1, last) is null)" OnClick="() => Go(Table.Next(session, 1, last))">Next</MainBtn>
                     </div>
+                    @if (at >= 0 && plan.Steps[at] is { Scenes.Count: > 1 } shared)
+                    {
+                        <div class="jump" role="group" aria-label="Scenes in this step"><span class="quiet">@(shared.Together ? "At the same time" : "One or the other")</span>@foreach (var x in shared.Scenes) { <Choice On="@(x == scene)" OnClick="() => Go(x)">@x.Title</Choice> }</div>
+                    }
+                    @if (plan.AnyTime.Count > 0)
+                    {
+                        <div class="jump" role="group" aria-label="Scenes that can come at any time"><span class="quiet">Any time</span>@foreach (var x in plan.AnyTime) { <Choice On="@(x == scene)" OnClick="() => Go(x)">@x.Title</Choice> }</div>
+                    }
                     @if (!string.IsNullOrWhiteSpace(scene.ReadAloud)) { <blockquote class="aloud"><Rich Small="true" Lines="true" Campaign="campaign" Text="@scene.ReadAloud" Link="false" /></blockquote> }
                     @if (scene.Beats.Count > 0)
                     {
@@ -175,7 +185,8 @@
     private string[] Types => tab switch { "NPCs" => [ThreadType.Npc], "Locations" => [ThreadType.Location, ThreadType.Map], "Creatures" => [ThreadType.StatBlock], "Rules" => [ThreadType.Rules], _ => [ThreadType.Loot, ThreadType.Handout] };
     private string[] Kinds => tab switch { "NPCs" => [], "Locations" => [EntryKind.Map], "Creatures" => [EntryKind.StatBlock], "Rules" => [EntryKind.Rules, EntryKind.Table], _ => [EntryKind.Handout] };
     private Scene? Scene => Table.Current(session!);
-    private int At => Math.Clamp(session!.SceneAt, 0, Math.Max(0, session.Scenes.Count - 1));
+    /// <summary>The step the GM was on before a scene that can come at any time.</summary>
+    private int? last;
     private string Answer => busy ? partial : answer;
     private string Chat => $"{session!.Id}-table";
 
@@ -208,10 +219,13 @@
 
     private static string Chat_(Entry e) => $"“{Links.ShortTitle(Links.Said(e.Text), 48)}”";
 
-    private void Go(int by)
+    private void Go(Scene? to)
     {
+        if (to is null) return;
         person = null;
-        Change(() => session!.SceneAt = Math.Clamp(At + by, 0, Math.Max(0, session.Scenes.Count - 1)));
+        if (Scene is { } from && ScenePlan.Of(session!).StepOf(from) is >= 0 and var step) last = step;
+        var name = ScenePlan.Names(session!.Scenes).GetValueOrDefault(to);
+        Change(() => { if (name is not null && ScenePlan.Find(session!, name) is { } scene) session!.SceneAt = session.Scenes.IndexOf(scene); });
     }
 
     private void Remove(TableNote n) => Change(() => Table.Remove(session!, n));
