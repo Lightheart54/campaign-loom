@@ -360,6 +360,8 @@ public class ThingDraft
     public string? Scene { get; set; }
     /// <summary>Where it is, who it is for, or how many there are.</summary>
     public string? Note { get; set; }
+    /// <summary>The entry or page whose words this would change. Empty for something new.</summary>
+    public string? Changes { get; set; }
 }
 
 /// <summary>Something logged while playing. It is raw material for the debrief, not canon.</summary>
@@ -399,6 +401,8 @@ public class Session : IPage
     public List<Scene> SuggestedScenes { get; set; } = [];
     /// <summary>Claude's items and creatures, waiting the same way. They are up here and not in their scene, because an older app can't read a scene with a new field.</summary>
     public List<ThingDraft> SuggestedThings { get; set; } = [];
+    /// <summary>Items and creatures the GM wants in this session that have no scene yet.</summary>
+    public List<SceneCast> Things { get; set; } = [];
     /// <summary>The scene the GM is on, counted from 0.</summary>
     public int SceneAt { get; set; }
     public List<TableNote> Log { get; set; } = [];

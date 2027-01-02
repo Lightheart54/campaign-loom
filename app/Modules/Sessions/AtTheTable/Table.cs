@@ -79,7 +79,7 @@ public static class Table
     /// <summary>The pages of these types and the entries of these kinds, with this session's apart from the rest of the campaign.</summary>
     public static Listed List(Campaign c, Session s, string[] types, string[] kinds)
     {
-        var inScenes = s.Scenes.SelectMany(x => x.Cast).Select(x => c.Find(x.Thread)).OfType<IPage>().Distinct().ToList();
+        var inScenes = s.Scenes.SelectMany(x => x.Cast).Concat(s.Things).Select(x => c.Find(x.Thread)).OfType<IPage>().Distinct().ToList();
         // The stat block that a character's card opens belongs to the session too.
         inScenes.AddRange(inScenes.OfType<CampaignThread>().Select(t => StatBlock(c, t)).OfType<IPage>().Except(inScenes).ToList());
         var used = inScenes.Concat(s.PickedThreads(c)).ToHashSet();

@@ -23,8 +23,18 @@ How to draft:
 End a reply that changes the draft with one block in exactly this form:
 
 ```propose
-{"title": "Session title", "summary": "Three to five sentences.", "pieces": [{"text": "One new thing.", "thread": "threads/example", "replaces": null}]}
+{"title": "Session title", "summary": "Three to five sentences.", "pieces": [{"text": "One new thing.", "thread": "threads/example", "replaces": null}], "things": []}
 ```
+
+When the GM asks for an item or a creature, or for a change to one, put it in `things`, in full and with its rules. Otherwise leave that empty, and only offer.
+
+`{"make": "item", "title": "Name", "scene": "", "note": "Where it is, or who it's for", "text": "What it is and its rules."}`
+`{"make": "creature", "title": "Name", "scene": "", "note": "How many, and where", "text": "Its full stat block."}`
+`{"make": "change", "changes": "entries/example", "text": "All of its text, with the change made."}`
+
+- `text` is Markdown, with `\n` for each new line. Write the rules for the game system the campaign uses. If you can't tell which one, or how strong the party is, ask first.
+- `changes` is a key from the list of texts that can be changed. Keep everything the GM didn't ask to change, word for word.
+- To change a drafted one that still waits, send it again with the same title.
 
 Send title and summary only when they change, otherwise null. List only new or reworded pieces. To
 reword an undecided piece, put its id, such as "p2", in replaces. Use only picked thread keys. The

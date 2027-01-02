@@ -231,3 +231,6 @@ mark.placing { background: color-mix(in srgb, var(--accent) 26%, transparent); c
 .players img { display: block; max-width: 100%; margin-top: 12px; }
 .players select { font: inherit; color: inherit; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; }
 .page.players h2 { margin: 28px 0 12px; } .players-two section > h2:first-child { margin-top: 0; } .page.players p { margin: 10px 0; } .page.players .card { margin: 14px 0; } .page.players .choices { margin-top: 14px; }
+.things { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 18px 0; } .things > * { margin: 0 !important; } .thing, .thing-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; } .thing-text > .chip { justify-self: start; } .thing-row .thing { margin-top: 10px; }
+.thing-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; } .pair-do { display: flex; flex-wrap: wrap; gap: 4px 14px; } .scene > .thing { padding-left: 14px; border-left: 3px solid var(--line); }
+.thing-row > .mud-input-control { margin-top: 16px !important; }

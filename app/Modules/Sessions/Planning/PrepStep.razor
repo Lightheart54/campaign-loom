@@ -32,18 +32,6 @@
     }
     @if (session.SuggestedScenes.Count > 1) { <p><Btn OnClick="() => Edit(session.SuggestedScenes.Clear)">Dismiss all @session.SuggestedScenes.Count drafts</Btn></p> }
 
-    @foreach (var d in session.SuggestedThings)
-    {
-        <MudPaper Elevation="0" Class="card draft" role="region" aria-label="@($"Draft of {d.Title}")" @key="d">
-            <span class="quiet">@(session.WriterOf("things"))'s draft of @(d.Kind == ThreadType.Loot ? "an item" : "a creature")@(PlanProposals.SceneFor(session, d) is { } home ? $" for {home.Title}" : ", not for one of these scenes")</span>
-            <h3>@d.Title</h3>
-            @if (!string.IsNullOrWhiteSpace(d.Note)) { <p class="quiet">@d.Note</p> }
-            <Rich Small="true" Campaign="campaign" Text="@d.Text" />
-            @if (campaign.Threads.Concat<IPage>(campaign.Named).FirstOrDefault(p => p.Names.Contains(d.Title, StringComparer.OrdinalIgnoreCase)) is { } same) { <p class="warn">You already have <Named Page="same" Href="@same.Url(campaign)" />. Using this makes a second one.</p> }
-            <div class="choices"><MainBtn OnClick="() => Use(d)">@(PlanProposals.SceneFor(session, d) is null ? "Use it" : "Use it in the scene")</MainBtn><Btn OnClick="() => Edit(() => session.SuggestedThings.Remove(d))">Dismiss</Btn></div>
-        </MudPaper>
-    }
-
     @if (session.Scenes.Count + session.SuggestedScenes.Count > 1) { <p class="quiet">Drag a scene between two others, or onto one to put them side by side. Click it to edit it.</p> }
     <div class="@($"plan {(dragged is null ? "" : "dragging")}")">
         @for (var n = 0; n < plan.Steps.Count; n++)
@@ -74,6 +62,7 @@
         <TextBox Label="A scene of your own" Immediate="true" @bind-Value="title" />
         <Btn ButtonType="ButtonType.Submit" Disabled="@string.IsNullOrWhiteSpace(title)">Add</Btn>
     </form>
+    <ThingList Campaign="campaign" Session="session" OnChange="change => Change(change)" />
     <footer>
         <span role="status">@(session.Scenes.Count == 1 ? "1 scene" : $"{session.Scenes.Count} scenes")</span>
         <MainBtn Disabled="@(session.Scenes.Count == 0)" OnClick="@(() => GoTo("table"))">Open at the table</MainBtn>
@@ -82,6 +71,8 @@
 
 @code {
     private string title = "";
+    /// <summary>The item or creature that is open in a scene, by the scene's title and its own key.</summary>
+    private (string Scene, string Thing)? reading;
     private Dictionary<Scene, string> names = [];
     /// <summary>The scene that is open to edit or read, and the one being dragged, each by name. A draft isn't in the plan yet.</summary>
     private (string Name, bool Draft)? open, dragged;
@@ -116,7 +107,9 @@
             @foreach (var (who, _) in cast)
             {
                 <div class="@($"pair {Tints.Class(Thread(who.Thread), "tinted-field")}")" style="@Tints.Style(Thread(who.Thread))" @key="who.Thread"><TextBox Label="@(ThreadTitle(who.Thread) ?? who.Thread)" Placeholder="@Hint(part)" Value="@who.Note" ValueChanged="@(v => Edit(() => who.Note = v?.Trim()))" />
-                    <button type="button" class="link" @onclick="() => Edit(() => scene.Cast.Remove(who))">Remove</button></div>
+                    <span class="pair-do">@if (SessionThings.Is(Thread(who.Thread))) { <button type="button" class="link" aria-expanded="@(reading == (scene.Title, who.Thread) ? "true" : "false")" @onclick="() => reading = reading == (scene.Title, who.Thread) ? null : (scene.Title, who.Thread)">@(reading == (scene.Title, who.Thread) ? "Close" : "Read or edit")</button> }
+                    <button type="button" class="link" @onclick="() => Edit(() => scene.Cast.Remove(who))">Remove</button></span></div>
+                @if (reading == (scene.Title, who.Thread) && Thread(who.Thread) is { } thing && SessionThings.Is(thing)) { <ThingView Campaign="campaign!" Session="session!" Thing="thing" OnChange="change => Change(change)" /> }
             }
             }
             <ThreadPicker @key="@($"cast {scene.Cast.Count}")" Label="Add someone or something" Threads="campaign!.Threads.Where(t => t.Type is not (ThreadType.Taste or ThreadType.Pc)).Concat<IPage>(campaign!.Named).Where(p => scene.Cast.All(c => campaign!.Find(c.Thread) != p)).OrderBy(p => p.Title)"
@@ -187,6 +180,7 @@
         var plan = ScenePlan.Of(session!);
         // A drafted item or creature names its scene by title too.
         foreach (var d in session!.SuggestedThings.Where(d => PlanProposals.SceneFor(session, d) == scene).ToList()) d.Scene = to.Trim();
+        if (reading is { } r && r.Scene == scene.Title) reading = (to.Trim(), r.Thing);
         scene.Title = to.Trim();
         plan.SaveTo(session!);
         open = (ScenePlan.Names(session!.Scenes)[scene], false);
@@ -224,20 +218,14 @@
 
     private int AddDrafts(string block, string? by)
     {
-        var (scenes, things) = (PlanProposals.Scenes(campaign!, block), PlanProposals.Things(block));
+        var (scenes, things) = (PlanProposals.Scenes(campaign!, block), PlanProposals.Things(campaign!, block));
         if (scenes.Count + things.Count == 0) return 0;
-        return Change(() => { 
+        return Change(() =>
+        {
             PlanProposals.AddDrafts(session!, scenes);
             PlanProposals.AddDrafts(session!, things);
             if (scenes.Count > 0) session!.Credit("scenes", by);
             if (things.Count > 0) session!.Credit("things", by);
         }) ? scenes.Count + things.Count : 0;
     }
-
-    private void Use(ThingDraft shown) => Store.Locked(() =>
-    {
-        Reload();
-        if (session?.SuggestedThings.FirstOrDefault(d => d.Title == shown.Title) is not { } d) return false;
-        return Saver.Save(campaign!, PlanProposals.Use(campaign!, session, d, session.Ai.GetValueOrDefault("things")), session);
-    });
 }
