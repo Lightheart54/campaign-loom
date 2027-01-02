@@ -1,0 +1,68 @@
+@* How the session went: what was logged at the table, by scene, and then what the GM told. *@
+@inject CampaignStore Store
+@inject ChosenAi Ai
+
+@foreach (var x in Story.Scenes(Campaign, Session))
+{
+    <MudPaper Elevation="0" role="article" Class="card entry from-table" @key="@(x.Scene?.Title ?? "")">
+        <div class="entry-head"><h3>@(x.Scene?.Title ?? "At the table")</h3><span class="quiet">From the table</span></div>
+        <ul>
+            @foreach (var n in x.Notes)
+            {
+                var number = List.NumberOf(n);
+                var became = n.Sorted ? Campaign.Entries.FirstOrDefault(e => e.Id == n.Entry && e.Settled) : null;
+                <li @key="n">
+                    @if (became is not null) { <del class="taken">@Links.Said(n.Text)</del> <a class="became canon" href="@Urls.EntryUrl(Campaign, became)">→ Now canon</a> }
+                    else if (Marked && number is not null) { <mark class="placing" data-n="@number">@Said(n)</mark> }
+                    else { @Said(n) }
+                    <span class="quiet">@(DateTime.TryParse(n.At, out var at) ? at.ToString("h:mm") : "")</span>
+                </li>
+            }
+        </ul>
+    </MudPaper>
+}
+<JournalPanel @key="@($"{Session.Key} {Compose}")" Campaign="Campaign" Page="Session" Conversation="true" Compose="Compose" Open="@Entry"
+    Placeholder="@(Session.Entries.Count == 0 ? "What happened? Tell it in any order. Nothing here has to be sorted yet." : "What else happened? Nothing here has to be sorted yet.")"
+    Marks="@(Marked ? List.Marks : null)" OnPick="@(Marked ? OnPick : null)" OnAsk="() => answers?.Ask() ?? Task.CompletedTask" OnAdded="OnTold" Write="@(text => Journal.Say(Campaign, Session, text, "gm"))">
+    <Below>
+        @if (Compose)
+        {
+            <Answers @ref="answers" Campaign="Campaign" Of="@Session.Key" Step="debrief" Parts="() => Journal.Parts(Session)" Brief="() => SessionBrief.Debrief(Campaign, Session)"
+                GoOn="Is anything important missing or unclear? Ask me." OnAnswer="Add" />
+        }
+    </Below>
+</JournalPanel>
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter, EditorRequired] public Session Session { get; set; } = null!;
+    [Parameter, EditorRequired] public Sorting List { get; set; } = null!;
+    /// <summary>The list is beside it, so what is on that gets its number here.</summary>
+    [Parameter] public bool Marked { get; set; }
+    /// <summary>With the box to tell more.</summary>
+    [Parameter] public bool Compose { get; set; } = true;
+    [Parameter] public string? Entry { get; set; }
+    [Parameter] public Func<Entry, int, int, string?>? OnPick { get; set; }
+    /// <summary>Something was told, and saved.</summary>
+    [Parameter] public EventCallback OnTold { get; set; }
+
+    private Answers? answers;
+
+    private RenderFragment Said(TableNote n) => @<text>@(n.Kind switch { NoteKind.Hinted => "Hinted: ", NoteKind.Revealed => "Revealed: ", _ => "" })<Mentioned Campaign="Campaign" Text="@Links.Said(n.Text)" /></text>;
+
+    /// <summary>Saves an answer in the session it is for. Gives what went wrong, or null.</summary>
+    private string? Add(string asked, string reply, string? by) => Store.Locked(() =>
+    {
+        // The files may have changed since the question, so this starts from what is there now.
+        var c = Store.Load(Campaign.Slug);
+        if (c?.Sessions.FirstOrDefault(s => s.Key == asked) is not { } s) return "This session's file is gone, so the answer wasn't saved.";
+        try
+        {
+            if (Journal.Say(c, s, Proposals.Cut(reply).Text, "claude", by) is null) return "The answer was empty.";
+            Store.Save(c, s);
+            Store.Announce();
+            return null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return $"The answer wasn't saved. {e.Message}"; }
+    });
+}

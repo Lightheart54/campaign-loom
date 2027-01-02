@@ -1,0 +1,60 @@
+@* The pages a thing goes on once it is accepted, for a list of things to place. A page that doesn't exist yet can be named too. *@
+@typeparam T where T : Placing
+<div class="own-row" role="group" aria-label="The pages it goes on">
+    <span class="quiet">Shows on</span>
+    <div class="choices pages">
+        @foreach (var key in Thing.On.ToList())
+        {
+            var fresh = List.Pages.FirstOrDefault(p => p.Id == key);
+            var page = Campaign.Threads.FirstOrDefault(p => p.Key == key);
+            @if (fresh is null && page is null) { continue; }
+            <span class="on-page" @key="key">@if (page is not null) { <Named Page="page" /> } else { @fresh!.Title <span class="quiet">new · @ThreadType.Label(fresh.Type)</span> }
+                <button type="button" class="x" aria-label="@($"Take it off {page?.Title ?? fresh!.Title}")" @onclick="() => OnChange.InvokeAsync(() => Thing.On.Remove(key))">×</button></span>
+        }
+        <select aria-label="Put it on another page" value="" @onchange="@(e => Pick(e.Value?.ToString()))" @key="@($"add {Thing.On.Count} {naming}")">
+            <option value="">+ Page</option>
+            <option value="new">New page…</option>
+            @foreach (var p in List.Pages.Where(p => !Thing.On.Contains(p.Id))) { <option value="@p.Id">@p.Title (new)</option> }
+            @foreach (var p in First.Where(p => !Thing.On.Contains(p.Key))) { <option value="@p.Key">@p.Title (in the scene)</option> }
+            @foreach (var p in PlacingList<T>.Choices(Campaign).Except(First).Where(p => !Thing.On.Contains(p.Key))) { <option value="@p.Key">@p.Title</option> }
+        </select>
+    </div>
+</div>
+@if (naming)
+{
+    <form class="add new-page" @onsubmit="Add">
+        <TextBox Label="Name of the new page" Immediate="true" AutoFocus="true" @bind-Value="title" />
+        <select aria-label="What it is" @bind="type">
+            @foreach (var k in new[] { ThreadType.Npc, ThreadType.Location, ThreadType.Story, ThreadType.Loot, ThreadType.Pc }) { <option value="@k">@ThreadType.Label(k)</option> }
+        </select>
+        <Btn ButtonType="ButtonType.Submit" Disabled="@string.IsNullOrWhiteSpace(title)">Add</Btn><Btn Variant="Variant.Text" OnClick="() => naming = false">Cancel</Btn>
+    </form>
+}
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter, EditorRequired] public PlacingList<T> List { get; set; } = null!;
+    [Parameter, EditorRequired] public T Thing { get; set; } = null!;
+    /// <summary>The pages to offer before all others.</summary>
+    [Parameter] public IReadOnlyList<CampaignThread> First { get; set; } = [];
+    /// <summary>Makes the change, and keeps the list.</summary>
+    [Parameter, EditorRequired] public EventCallback<Action> OnChange { get; set; }
+
+    private bool naming;
+    private string? title;
+    private string type = ThreadType.Npc;
+
+    private async Task Pick(string? key)
+    {
+        if (key == "new") { (naming, title) = (true, null); return; }
+        if (key is { Length: > 0 }) await OnChange.InvokeAsync(() => PlacingList<T>.Put(Thing, key));
+    }
+
+    private async Task Add()
+    {
+        if (string.IsNullOrWhiteSpace(title)) return;
+        var name = title;
+        await OnChange.InvokeAsync(() => List.PutNew(Campaign, Thing, name, type));
+        naming = false;
+    }
+}

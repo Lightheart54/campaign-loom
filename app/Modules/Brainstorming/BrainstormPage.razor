@@ -1,8 +1,6 @@
 @page "/b/{Slug}/{Name}"
 @inherits CampaignPage
-@inject Assistant Assistant
 @inject ChosenAi Ai
-@inject IJSRuntime Js
 
 @if (campaign is null || storm is null)
 {
@@ -17,23 +15,14 @@
                 <h1>@storm.Title</h1>
                 @if (storm.Archived) { <span class="quiet">Archived</span> }
                 @if (storm.Parts().Count > 0) { <Btn Color="Color.Primary" Href="@StormUrls.Organize(campaign, storm)">Organize this</Btn> }
-                @if (storm != unsaved) { <Btn Disabled="@(turns.Count > 0)" OnClick="Archive">@(storm.Archived ? "Bring back" : "Archive")</Btn> }
+                @if (storm != unsaved) { <Btn Disabled="@(answers?.Busy == true)" OnClick="Archive">@(storm.Archived ? "Bring back" : "Archive")</Btn> }
             </div>
             @if (problem is not null) { <Problem>@problem</Problem> }
             @if (storm != unsaved) { <PageDetails Campaign="campaign" Page="storm" /> }
             else { <p class="quiet">@(campaign.Find(storm.StartedOn) is { } from ? $"Started on {from.Title}, but it can go anywhere." : "Write whatever comes up.") You put things in their place afterwards. It is saved once you add something.</p> }
-            <JournalPanel Campaign="campaign" Page="storm" Open="@Entry" OnAsk="Ask" OnAdded="Settle" Write="@(text => Brainstorms.Say(campaign, storm, text, "gm"))">
+            <JournalPanel Campaign="campaign" Page="storm" Open="@Entry" OnAsk="() => answers?.Ask() ?? Task.CompletedTask" OnAdded="Settle" Write="@(text => Brainstorms.Say(campaign, storm, text, "gm"))">
                 <Below>
-                    @foreach (var t in turns)
-                    {
-                        <MudPaper Elevation="0" Class="card entry claudes" role="status" @key="t">
-                            <div class="entry-head"><h3>@t.Model</h3><span class="quiet">@t.From</span><Btn aria-label="@($"Stop {t.Model}")" OnClick="() => t.Cancel.Cancel()">Stop</Btn></div>
-                            @if (turns.Count > 1) { <p class="quiet">Answering: @t.About</p> }
-                            @if (t.Partial.Length == 0) { <span class="quiet">Thinking…</span> } else { <Rich Small="true" Campaign="campaign" Text="@t.Partial" /> }
-                        </MudPaper>
-                    }
-                    @if (error is not null) { <ClaudeProblem>@error Your words are saved here, so you can ask again.</ClaudeProblem> }
-                    <div class="stream-end" @ref="end"></div>
+                    <Answers @ref="answers" Campaign="campaign" Of="@storm.Key" Step="brainstorm" Parts="() => storm.Parts()" Brief="() => StormBrief.Storm(campaign!, storm, picks)" GoOn="Keep going. What else do you see in this?" OnAnswer="Add" />
                 </Below>
             </JournalPanel>
         </div>
@@ -67,17 +56,8 @@
 
     private Brainstorm? storm, unsaved;
     private ChatPicks picks = new();
-    private string? startedFrom, picksOf, seen, error, problem;
-    private sealed class Turn(string model, string? from, string about)
-    {
-        public readonly string Model = model, About = about;
-        public readonly string? From = from;
-        public readonly CancellationTokenSource Cancel = new();
-        public string Partial = "";
-    }
-    /// <summary>The answers on their way. The GM can ask another AI while one is still answering.</summary>
-    private readonly List<Turn> turns = [];
-    private ElementReference end;
+    private string? startedFrom, picksOf, seen, problem;
+    private Answers? answers;
 
     protected override void Reload()
     {
@@ -91,10 +71,7 @@
         }
         else (storm, unsaved) = (campaign.Brainstorms.FirstOrDefault(b => b.Name.Equals(Name, StringComparison.OrdinalIgnoreCase)), null);
         if (storm is null || storm.Key == picksOf) return;
-        // Another brainstorm was opened, so an answer to the one before has no place here.
-        foreach (var t in turns) t.Cancel.Cancel();
-        turns.Clear();
-        (picksOf, error, problem) = (storm.Key, null, null);
+        (picksOf, problem) = (storm.Key, null);
         picks = ChatLog.Load(campaign.Folder, Brainstorms.Log(storm)).Picks;
     }
 
@@ -103,7 +80,7 @@
         if (storm is null || seen == storm.Key) return;
         seen = storm.Key;
         // It opens where the GM left off, unless they came for one part of it.
-        if (Entry is null && storm.Entries.Count > 0) await Js.InvokeVoidAsync("studio.follow", end, true);
+        if (Entry is null && storm.Entries.Count > 0) await answers!.ToEnd();
     }
 
     /// <summary>Gives a new one its own address, once it has a file.</summary>
@@ -127,58 +104,20 @@
 
     private void SavePicks() => new ChatLog { Picks = picks }.Save(campaign!.Folder, Brainstorms.Log(storm!));
 
-    private async Task Ask()
-    {
-        if (storm is null) return;
-        var asked = storm.Key;
-        error = null;
-        // Everything is sent again each time, so Claude always works from the parts as they are now, also after the GM changed or dropped one.
-        var said = Brainstorms.Said(storm);
-        var text = said is [.., { Role: "gm" } last] ? last.Text : "Keep going. What else do you see in this?";
-        if (said is [.., { Role: "gm" }]) said.RemoveAt(said.Count - 1);
-        var brief = StormBrief.Storm(campaign!, storm, picks);
-        var mine = new Turn(Ai.Label, Ai.Source, Links.ShortTitle(Links.Said(text), 80));
-        turns.Add(mine);
-        try
-        {
-            await foreach (var e in Assistant.Send("brainstorm", campaign!, brief, text, said, cancel: mine.Cancel.Token))
-            {
-                // The GM may have left while this was on its way.
-                if (mine.Cancel.IsCancellationRequested) break;
-                switch (e)
-                {
-                    case ChatText t: mine.Partial += t.Text; break;
-                    case ChatFailed f: error = f.Message; break;
-                    case ChatDone d: turns.Remove(mine); Add(asked, d.Text, d.By); break;
-                }
-                StateHasChanged();
-                await Js.InvokeVoidAsync("studio.follow", end);
-            }
-        }
-        catch (JSDisconnectedException) { }
-        finally
-        {
-            turns.Remove(mine);
-        }
-    }
-
-    private void Add(string asked, string reply, string? by)
+    /// <summary>Saves an answer in the brainstorm it is for. Gives what went wrong, or null.</summary>
+    private string? Add(string asked, string reply, string? by)
     {
         // The files may have changed since the question, so this starts from what is there now.
         var c = Store.Load(Slug);
-        if (c?.Brainstorms.FirstOrDefault(b => b.Key == asked) is not { } b) { error = "This brainstorm's file is gone, so the answer wasn't saved."; return; }
+        if (c?.Brainstorms.FirstOrDefault(b => b.Key == asked) is not { } b) return "This brainstorm's file is gone, so the answer wasn't saved.";
         try
         {
-            if (Brainstorms.Say(c, b, Proposals.Cut(reply).Text, "claude", by) is null) { error = "The answer was empty."; return; }
+            if (Brainstorms.Say(c, b, Proposals.Cut(reply).Text, "claude", by) is null) return "The answer was empty.";
             Store.Save(c, b);
             Reload();
+            StateHasChanged();
+            return null;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { error = $"The answer wasn't saved. {e.Message}"; }
-    }
-
-    public override void Dispose()
-    {
-        foreach (var t in turns) t.Cancel.Cancel();
-        base.Dispose();
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return $"The answer wasn't saved. {e.Message}"; }
     }
 }

@@ -196,6 +196,9 @@ mark.placing { background: color-mix(in srgb, var(--accent) 26%, transparent); c
 #components-reconnect-modal > p { max-width: 440px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); }
 #blazor-error-ui { display: none; position: fixed; inset: auto 0 0; z-index: 20; padding: 16px 20px; background: var(--problem-soft); color: var(--problem); }
 
+/* The debrief: notes from the table, and what was planned but not used */
+.from-table ul { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; } .from-table li > .quiet { margin-left: 6px; font-size: 12px; } .organize-from .compose.storm > div:last-child { flex-wrap: wrap; } .organize-from .compose.storm .mud-button-root { white-space: nowrap; } .debrief-layout { align-items: center; margin: 0; } .unused { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .unused .choices { flex-wrap: nowrap; flex: none; }
+
 /* Less room: connected threads go under the sheet, then everything stacks. */
 @media (max-width: 1360px) { .work { --chat: 350px; grid-template-columns: 208px minmax(0, 1fr) var(--chat-column, var(--chat)); } .center, .no-side .center { display: block; overflow-y: auto; } .sheet, .side { overflow: visible; } .side { border-left: 0; border-top: 1px solid var(--line); padding: 16px 24px; } .bar { gap: 14px; padding: 0 16px; } .search { width: 200px !important; min-width: 0; white-space: nowrap; } }
 /* The words beside the top bar's icons go before anything runs into anything else. */

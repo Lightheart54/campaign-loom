@@ -35,6 +35,13 @@ public static class Mentions
         static bool Fits(Finder finder, Match m) => char.IsUpper(m.Value[0]) || finder.Names.Keys.First(k => k.Equals(m.Value, StringComparison.OrdinalIgnoreCase)) is var name && !char.IsUpper(name[0]);
     }
 
+    /// <summary>The pages these parts link to or name, in that order.</summary>
+    public static IEnumerable<IPage> InParts(Campaign c, IEnumerable<Entry> parts) => parts.SelectMany(e =>
+    {
+        var parts = Links.Parts(Links.Remaining(e.Text)).ToList();
+        return parts.SelectMany(p => p.Target is null ? In(c, p.Text).Where(m => m.Pages.Count == 1).Select(m => m.Pages[0]) : Links.Resolve(c, p.Target) is [var only] ? [only] : []);
+    }).Distinct();
+
     /// <summary>Every name that is looked for, with its pages.</summary>
     public static IEnumerable<(string Name, IReadOnlyList<IPage> Pages)> Names(Campaign c, IPage? except = null) =>
         For(c).Names.Where(n => except is null || !n.Value.Contains(except)).Select(n => (n.Key, (IReadOnlyList<IPage>)n.Value));

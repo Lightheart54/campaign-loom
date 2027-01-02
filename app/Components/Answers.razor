@@ -1,0 +1,97 @@
+@* The AI's answers in a conversation that is saved with the campaign. They show here while they come in, and OnAnswer saves them. *@
+@implements IDisposable
+@inject Assistant Assistant
+@inject ChosenAi Ai
+@inject IJSRuntime Js
+
+@foreach (var t in turns)
+{
+    <MudPaper Elevation="0" Class="card entry claudes" role="status" @key="t">
+        <div class="entry-head"><h3>@t.Model</h3><span class="quiet">@t.From</span><Btn aria-label="@($"Stop {t.Model}")" OnClick="() => t.Cancel.Cancel()">Stop</Btn></div>
+        @if (turns.Count > 1) { <p class="quiet">Answering: @t.About</p> }
+        @if (t.Partial.Length == 0) { <span class="quiet">Thinking…</span> } else { <Rich Small="true" Campaign="Campaign" Text="@t.Partial" /> }
+    </MudPaper>
+}
+@if (error is not null) { <ClaudeProblem>@error Your words are saved here, so you can ask again.</ClaudeProblem> }
+<div class="stream-end" @ref="end"></div>
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    /// <summary>The name of its instructions in Steps.</summary>
+    [Parameter, EditorRequired] public string Step { get; set; } = "";
+    /// <summary>What was said so far, the GM's last words included.</summary>
+    [Parameter, EditorRequired] public Func<IReadOnlyList<Entry>> Parts { get; set; } = null!;
+    [Parameter, EditorRequired] public Func<string> Brief { get; set; } = null!;
+    /// <summary>What is asked if the GM added nothing since the last answer.</summary>
+    [Parameter] public string GoOn { get; set; } = "";
+    /// <summary>Saves an answer on the page with this key. Gives what went wrong, or null.</summary>
+    [Parameter, EditorRequired] public Func<string, string, string?, string?> OnAnswer { get; set; } = null!;
+    /// <summary>The page that is open. Answers for another one are given up.</summary>
+    [Parameter, EditorRequired] public string Of { get; set; } = "";
+
+    private sealed class Turn(string model, string? from, string about)
+    {
+        public readonly string Model = model, About = about;
+        public readonly string? From = from;
+        public readonly CancellationTokenSource Cancel = new();
+        public string Partial = "";
+    }
+    /// <summary>The answers on their way. The GM can ask another AI while one is still answering.</summary>
+    private readonly List<Turn> turns = [];
+    private string? error, of;
+    private ElementReference end;
+
+    public bool Busy => turns.Count > 0;
+
+    protected override void OnParametersSet()
+    {
+        if (of == Of) return;
+        // Another page was opened, so an answer to the one before has no place here.
+        foreach (var t in turns) t.Cancel.Cancel();
+        turns.Clear();
+        (of, error) = (Of, null);
+    }
+
+    /// <summary>Scrolls to the newest words.</summary>
+    public async Task ToEnd() => await Js.InvokeVoidAsync("studio.follow", end, true);
+
+    public async Task Ask()
+    {
+        var asked = Of;
+        error = null;
+        // Everything is sent again each time, so the AI always works from the parts as they are now, also after the GM changed or dropped one.
+        var said = ChatLog.Said(Parts());
+        var text = said is [.., { Role: "gm" } last] ? last.Text : GoOn;
+        if (said is [.., { Role: "gm" }]) said.RemoveAt(said.Count - 1);
+        var mine = new Turn(Ai.Label, Ai.Source, Links.ShortTitle(Links.Said(text), 80));
+        turns.Add(mine);
+        StateHasChanged();
+        try
+        {
+            await foreach (var e in Assistant.Send(Step, Campaign, Brief(), text, said, cancel: mine.Cancel.Token))
+            {
+                // The GM may have left while this was on its way.
+                if (mine.Cancel.IsCancellationRequested) break;
+                switch (e)
+                {
+                    case ChatText t: mine.Partial += t.Text; break;
+                    case ChatFailed f: error = f.Message; break;
+                    case ChatDone d: turns.Remove(mine); error = OnAnswer(asked, d.Text, d.By); break;
+                }
+                StateHasChanged();
+                await Js.InvokeVoidAsync("studio.follow", end);
+            }
+        }
+        catch (JSDisconnectedException) { }
+        finally
+        {
+            turns.Remove(mine);
+            if (!mine.Cancel.IsCancellationRequested || of == asked) StateHasChanged();
+        }
+    }
+
+    public void Dispose()
+    {
+        foreach (var t in turns) t.Cancel.Cancel();
+    }
+}

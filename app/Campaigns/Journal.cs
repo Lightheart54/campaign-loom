@@ -29,6 +29,22 @@ public static partial class Journal
     public static Entry? Write(Campaign c, IPage t, string? text) =>
         string.IsNullOrWhiteSpace(text) ? null : Entry.New(c, t, text.ReplaceLineEndings("\n"), "gm", null);
 
+    /// <summary>The words on a page that is told like a conversation, in the order they were said, without what was dropped.</summary>
+    public static IReadOnlyList<Entry> Parts(IPage page) => page.Entries.Where(e => e.State is null).OrderBy(e => e.Written, StringComparer.Ordinal).ThenBy(e => e.Id, StringComparer.Ordinal).ToList();
+
+    /// <summary>Adds to a conversation, after everything that was said before. Null if there is nothing to add.</summary>
+    public static Entry? Say(Campaign c, IPage page, string? text, string source, string? ai = null)
+    {
+        if (string.IsNullOrWhiteSpace(text)) return null;
+        var last = page.Entries.Select(e => e.Written).Max(StringComparer.Ordinal);
+        var part = Entry.New(c, page, text.ReplaceLineEndings("\n"), source, null);
+        part.Ai = ai;
+        // Two parts from the same second would have no order.
+        if (last is not null && string.CompareOrdinal(part.Written, last) <= 0 && DateTime.TryParse(last, CultureInfo.InvariantCulture, out var then))
+            part.Written = then.AddSeconds(1).ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture);
+        return part;
+    }
+
     /// <summary>What the entry's crossed-out text became, in the order it was written.</summary>
     public static IReadOnlyList<Entry> Became(Campaign c, Entry e) => Links.TakenIn(e.Text)
         .Select(t => c.Entries.FirstOrDefault(o => o.Id.Equals(t.Became, StringComparison.OrdinalIgnoreCase)))
@@ -157,10 +173,12 @@ public static partial class Journal
         "of", "on", "or", "she", "so", "that", "the", "their", "them", "then", "they", "this", "to", "was", "were", "who", "will", "with",
     };
 
+    /// <summary>The words of a text that say something, for comparing it with another.</summary>
+    public static HashSet<string> Words(string text) => Word().Matches(Links.Said(text)).Select(m => m.Value.ToLowerInvariant()).Where(w => !Small.Contains(w)).ToHashSet();
+
     /// <summary>A live entry that uses nearly the same words. It compares words only, so it misses the same idea said another way.</summary>
     public static Entry? Close(Campaign c, string text)
     {
-        static HashSet<string> Words(string s) => Word().Matches(Links.Said(s)).Select(m => m.Value.ToLowerInvariant()).Where(w => !Small.Contains(w)).ToHashSet();
         var mine = Words(text);
         if (mine.Count == 0) return null;
         return c.Entries.Where(e => e.State is not null and not FactState.Retired)

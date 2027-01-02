@@ -25,12 +25,7 @@ public static class Brainstorms
     public static Entry? Say(Campaign c, Brainstorm b, string? text, string source, string? ai = null)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
-        var last = b.Entries.Select(e => e.Written).Max(StringComparer.Ordinal);
-        var part = Entry.New(c, b, text.ReplaceLineEndings("\n"), source, null);
-        part.Ai = ai;
-        // Two parts from the same second would have no order.
-        if (last is not null && string.CompareOrdinal(part.Written, last) <= 0 && DateTime.TryParse(last, CultureInfo.InvariantCulture, out var then))
-            part.Written = then.AddSeconds(1).ToString(Stamp, CultureInfo.InvariantCulture);
+        var part = Journal.Say(c, b, text, source, ai)!;
         // Whoever adds to it is working on it again.
         b.Archived = false;
         if (b.Title == Brainstorm.Unnamed && Links.Said(text).Trim() is { Length: > 0 } said) b.Title = Links.ShortTitle(said, 48);
@@ -54,18 +49,10 @@ public static class Brainstorms
     }
 
     /// <summary>What was said so far, for Claude. Words that became something else are left out, because that is listed on its own.</summary>
-    public static List<ChatMessage> Said(Brainstorm b) => b.Parts()
-        .Select(e => new ChatMessage(e.Source == "claude" ? "claude" : "gm", (e.Title is null ? "" : $"{e.Title}: ") + Links.Plain(Links.Remaining(e.Text)))).Where(m => m.Text.Length > 0).ToList();
+    public static List<ChatMessage> Said(Brainstorm b) => ChatLog.Said(b.Parts());
 
     /// <summary>The pages the GM links to or names in it, in that order. It compares names only.</summary>
-    public static IReadOnlyList<IPage> Named(Campaign c, Brainstorm b) => NamedIn(c, b.Parts().Where(e => e.Source != "claude")).Where(p => p != b).ToList();
-
-    /// <summary>The pages these parts link to or name, in that order.</summary>
-    public static IEnumerable<IPage> NamedIn(Campaign c, IEnumerable<Entry> parts) => parts.SelectMany(e =>
-    {
-        var parts = Links.Parts(Links.Remaining(e.Text)).ToList();
-        return parts.SelectMany(p => p.Target is null ? Mentions.In(c, p.Text).Where(m => m.Pages.Count == 1).Select(m => m.Pages[0]) : Links.Resolve(c, p.Target) is [var only] ? [only] : []);
-    }).Distinct();
+    public static IReadOnlyList<IPage> Named(Campaign c, Brainstorm b) => Mentions.InParts(c, b.Parts().Where(e => e.Source != "claude")).Where(p => p != b).ToList();
 
     /// <summary>What its parts became, in order.</summary>
     public static IReadOnlyList<Entry> CameOut(Campaign c, Brainstorm b) => b.Parts().SelectMany(e => Journal.Became(c, e)).Distinct().ToList();

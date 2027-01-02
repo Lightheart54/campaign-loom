@@ -1,6 +1,7 @@
 using System.Text;
 using CampaignLoom.Campaigns;
 using CampaignLoom.Modules.Sessions.AtTheTable;
+using CampaignLoom.Modules.Sessions.Debriefing;
 using CampaignLoom.Modules.Sessions.Planning;
 using static CampaignLoom.Campaigns.Brief;
 
@@ -9,7 +10,7 @@ namespace CampaignLoom.Modules.Sessions;
 /// <summary>What Claude is told in each step of a session. Ideas, journals and retired facts are left out, unless the GM adds them to the chat.</summary>
 public static class SessionBrief
 {
-    /// <summary>Step 6: the whole campaign and the list being reviewed.</summary>
+    /// <summary>Step 6, while the GM tells how it went: the whole campaign, what was planned and what was logged.</summary>
     public static string Debrief(Campaign c, Session session)
     {
         var b = Start(c, session);
@@ -18,15 +19,31 @@ public static class SessionBrief
         Characters(b, c);
         Board(b, c.Threads, session);
         Undecided(b, session);
-
-        b.Append("\nDEBRIEF LIST: unconfirmed unless the GM has given an outcome.\n");
-        foreach (var i in session.Items)
-        {
-            b.Append($"- [{i.Outcome}] {i.Text} ({i.Thread ?? "no thread"}, from {i.Source ?? "unknown"})");
-            if (i.Outcome == Outcome.Changed) b.Append($" What happened instead: {i.Actual}");
-            b.Append('\n');
-        }
+        Scenes(b, c, session);
+        Log(b, session, "LOG FROM THE TABLE: what the GM ticked and noted while playing. It happened, but the GM hasn't confirmed the words.");
         return Links.Plain(b.ToString());
+    }
+
+    /// <summary>Step 6, for sorting it out: what was planned, each with an id, every page, and what was said, numbered and word for word.</summary>
+    public static string Sort(Campaign c, Session session, IReadOnlyList<(TableNote? Note, Entry? Entry)> parts)
+    {
+        var b = Start(c, session);
+        Characters(b, c);
+        Undecided(b, session);
+        b.Append("\nALL PAGES\n");
+        foreach (var t in c.Threads.Where(t => t.Type != ThreadType.Taste)) b.Append($"- {t.Key}: {t.Title} [{ThreadType.Label(t.Type).ToLowerInvariant()}]{(t.Aliases.Count > 0 ? $", also called {string.Join(", ", t.Aliases)}" : "")}\n");
+        var used = session.PickedThreads(c).Concat(session.Scenes.SelectMany(x => Story.Cast(c, x))).Concat(Mentions.InParts(c, parts.Select(p => p.Entry ?? new() { Text = p.Note!.Text })).OfType<CampaignThread>()).Distinct().ToList();
+        Canon(b, c, used);
+        b.Append("\nPLANNED FOR THIS SESSION: none of it has happened unless a part below says so.\n");
+        var planned = Sorting.Planned(c, session);
+        foreach (var e in planned) b.Append($"- {e.Id}: {Lines(e.Text)} ({Knowledge.ForClaude(c, e)})\n");
+        if (planned.Count == 0) b.Append("- nothing\n");
+        // The parts are quoted word for word, so links stay as they are in them.
+        var said = new StringBuilder("\nWHAT WAS SAID, in numbered parts\n");
+        foreach (var (p, n) in parts.Select((p, n) => (p, n + 1)))
+            said.Append(p.Note is { } note ? $"\n[Part {n}, {note.Kind switch { NoteKind.Happened => "ticked at the table as something that happened", NoteKind.Hinted => "a hint the party got", NoteKind.Revealed => "revealed to the party", _ => "the GM's note at the table" }}]\n{note.Text}\n"
+                : $"\n[Part {n}, {p.Entry!.Source switch { "claude" => "written by an AI, so only what the GM answered counts", "table" => "a player's notes, which is how that player saw it", _ => "told by the GM" }}]\n{Links.Remaining(p.Entry.Text)}\n");
+        return Links.Plain(b.ToString()) + said;
     }
 
     /// <summary>Step 1: what play established, and the direction so far.</summary>
@@ -138,10 +155,15 @@ public static class SessionBrief
         Canon(b, c, near);
         Prepped(b, c, near);
         Scenes(b, c, session);
-        b.Append("\nLOG SO FAR TONIGHT: what the GM noted while playing. Not canon until the debrief.\n");
+        Log(b, session, "LOG SO FAR TONIGHT: what the GM noted while playing. Not canon until the debrief.");
+        return Links.Plain(b.ToString());
+    }
+
+    private static void Log(StringBuilder b, Session session, string title)
+    {
+        b.Append($"\n{title}\n");
         foreach (var n in session.Log) b.Append($"- {n.At[(n.At.IndexOf('T') + 1)..]} [{n.Kind}] {n.Text}\n");
         if (session.Log.Count == 0) b.Append("- nothing yet\n");
-        return Links.Plain(b.ToString());
     }
 
     private static void Scenes(StringBuilder b, Campaign c, Session session)

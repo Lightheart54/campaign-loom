@@ -8,7 +8,7 @@
 @inject NavigationManager Nav
 
 <section class="journal" aria-label="Journal" @ref="root">
-    @if (Storm is null)
+    @if (!Told)
     {
         <form class="compose" @onsubmit="Add">
             @* Plain text boxes, because the browser owns the text while the GM types. See notes.js. *@
@@ -21,7 +21,7 @@
 
     @foreach (var item in Timeline())
     {
-        <MudPaper Elevation="0" role="article" Class="@($"card entry {(Storm is not null && item.Note?.Source == "claude" ? "claudes" : "")}")" id="@(item.Note?.Name)" @key="item.Key">
+        <MudPaper Elevation="0" role="article" Class="@($"card entry {(Told && item.Note?.Source == "claude" ? "claudes" : "")}")" id="@(item.Note?.Name)" @key="item.Key">
             @if (item.Note is null || item.Note != Opened)
             {
             <div class="entry-head">
@@ -30,10 +30,10 @@
                 {
                     @if (OnTalk.HasDelegate) { <TalkButton Label="@($"Talk with {Ai.Name} about the entry from {item.Title}")" OnClick="() => OnTalk.InvokeAsync(n)" /> }
                     <MudMenu Icon="@Icons.Material.Filled.MoreHoriz" Dense="true" Size="Size.Small" Class="dots" AriaLabel="@($"Options for the entry from {item.Title}")">
-                        @* A brainstorm shows who said what, so there Claude's words stay Claude's. The GM can still take any of them. *@
-                        @if (Storm is null || n.Source != "claude") { <MudMenuItem OnClick="() => Edit(n)">Edit</MudMenuItem> }
+                        @* A conversation shows who said what, so there Claude's words stay Claude's. The GM can still take any of them. *@
+                        @if (!Told || n.Source != "claude") { <MudMenuItem OnClick="() => Edit(n)">Edit</MudMenuItem> }
                         @if (n.Kind is not null) { <MudMenuItem Href="@Urls.EntryUrl(Campaign, n, Page)">Open, to change its name, status or pages</MudMenuItem> }
-                        else if (CanPromote && Storm is null) { <CascadingValue Value="n"><Slot At="Place.EntryMenu" Campaign="Campaign" Page="Page" /></CascadingValue> }
+                        else if (CanPromote && !Told) { <CascadingValue Value="n"><Slot At="Place.EntryMenu" Campaign="Campaign" Page="Page" /></CascadingValue> }
                         @if (Ai.On && Images.In(Campaign, n.Text).Count > 0) { <CascadingValue Value="this" IsFixed="true"><CascadingValue Value="n"><Slot At="Place.PictureMenu" Campaign="Campaign" Page="Page" /></CascadingValue></CascadingValue> }
                         @if (n.Kind is null && CanPromote) { <MudMenuItem OnClick="@(() => sorting = sorting == n.Id ? null : n.Id)">Make it a stat block, table, map…</MudMenuItem> }
                         @if (CanPromote) { <MudMenuItem OnClick="@(() => placing = placing == n.Id ? null : n.Id)">@(placing == n.Id ? "Hide the pages it shows on" : "Choose the pages it shows on")</MudMenuItem> }
@@ -62,7 +62,11 @@
                 @if (reading == note.Id) { <p class="quiet" role="status">@Ai.Name is reading the picture… <button type="button" class="link" @onclick="() => stopReading?.Cancel()">Stop</button></p> }
                 @if (placing == note.Id) { <ShownOn Campaign="Campaign" Page="Page" Entry="note" OnSave="@(pages => Save(pages))" OnGone="@(to => Nav.NavigateTo(Urls.EntryUrl(Campaign, note, to)))" /> }
                 else if (Elsewhere(note) is { Count: > 0 } others) { <p class="quiet also">@Also(others)</p> }
-                @if (CanPromote && picked is { } p && p.Id == note.Id && close is null)
+                @if (OnPick is not null && picked is { } words && words.Id == note.Id)
+                {
+                    <div class="promote" data-promote role="group" aria-label="The selected text"><div><MainBtn OnClick="PutOnList">Put the selected text on the list</MainBtn><span class="quiet">Nothing is saved yet</span></div></div>
+                }
+                else if (CanPromote && picked is { } p && p.Id == note.Id && close is null)
                 {
                     <div class="promote" data-promote role="group" aria-label="Make the selected text">
                         <span class="quiet">Make the selected text</span>
@@ -129,11 +133,14 @@
         </MudPaper>
     }
 
-    @if (Storm is not null)
+    @if (Told)
     {
         @Below
+    }
+    @if (Told && Compose)
+    {
         <form class="compose storm" @onsubmit="Add">
-            <div class="editor"><textarea @ref="box" rows="3" aria-label="Add to the brainstorm" placeholder="@(Shown.Count == 0 ? "Start anywhere. Nothing here has to be sorted yet." : "Keep going. Nothing here has to be sorted yet.")" spellcheck="true"></textarea></div>
+            <div class="editor"><textarea @ref="box" rows="3" aria-label="@(Storm is null ? "What happened" : "Add to the brainstorm")" placeholder="@(Placeholder ?? (Shown.Count == 0 ? "Start anywhere. Nothing here has to be sorted yet." : "Keep going. Nothing here has to be sorted yet."))" spellcheck="true"></textarea></div>
             <div>
                 <button type="button" class="link" data-draw="true">Draw</button>
                 @if (Ai.On) { <AiPicker /> }
@@ -173,7 +180,16 @@
 
     /// <summary>Adds what the GM wrote, on a page that isn't a journal. Null if there was nothing to add.</summary>
     [Parameter] public Func<string, Entry?>? Write { get; set; }
-    /// <summary>In a brainstorm, Claude answers in the same stream. This asks for that, after what the GM wrote was added.</summary>
+    /// <summary>True if it reads from top to bottom, with the AI's answers in it. A brainstorm always does.</summary>
+    [Parameter] public bool Conversation { get; set; }
+    /// <summary>False leaves out the box to write in. It can't change while the panel is open.</summary>
+    [Parameter] public bool Compose { get; set; } = true;
+    [Parameter] public string? Placeholder { get; set; }
+    /// <summary>The passages of an entry that are on a list beside it.</summary>
+    [Parameter] public Func<Entry, IReadOnlyList<Links.Mark>>? Marks { get; set; }
+    /// <summary>Puts selected text on that list, instead of making it something here. Gives what is wrong, or null.</summary>
+    [Parameter] public Func<Entry, int, int, string?>? OnPick { get; set; }
+    /// <summary>In a conversation, Claude answers in the same stream. This asks for that, after what the GM wrote was added.</summary>
     [Parameter] public EventCallback OnAsk { get; set; }
     /// <summary>Shown between the last part and the box, such as an answer that is still coming in.</summary>
     [Parameter] public RenderFragment? Below { get; set; }
@@ -196,6 +212,7 @@
 
     /// <summary>A brainstorm reads from top to bottom, like a conversation. A journal has the newest first.</summary>
     private Brainstorm? Storm => Page as Brainstorm;
+    private bool Told => Conversation || Storm is not null;
 
     /// <summary>Where promoted text goes. A session or brainstorm has no facts of its own, so there the GM chooses a thread.</summary>
     private CampaignThread? Target => Page as CampaignThread ?? Campaign.Threads.FirstOrDefault(t => t.Key == target);
@@ -248,8 +265,8 @@
         }));
         items.AddRange(facts.Where(e => !e.Settled && !here.Contains(e)).GroupBy(e => (Day: e.Written?.Split('T')[0], e.Source, e.Ai)).Select(g =>
             new Item($"day-{g.Key}", Journal.Day(g.Key.Day, DateTime.Now), g.Key.Source switch { "claude" => $"{g.First().Writer}'s, kept by you", "table" => "From the table", _ => "Added by you" }, g.Max(e => e.Written) ?? "", null, g.ToList())));
-        if (Storm is not null)
-            return items.OrderBy(i => i.When, StringComparer.Ordinal).ThenBy(i => i.Key, StringComparer.Ordinal).Select(i => i.Note is null ? i : i with { Title = i.Note.Source == "claude" ? i.Note.Writer : "You", By = Moment(i.Note) });
+        if (Told)
+            return items.OrderBy(i => i.When, StringComparer.Ordinal).ThenBy(i => i.Key, StringComparer.Ordinal).Select(i => i.Note is null ? i : i with { Title = i.Note.Source switch { "claude" => i.Note.Writer, "table" => "From the table", _ => "You" }, By = Moment(i.Note) });
         return items.OrderByDescending(i => i.When, StringComparer.Ordinal);
     }
 
@@ -263,8 +280,8 @@
         if (EntryPages.OnlyWords(Page) && ThreadEditor.ChangeNote(Page, e, e.Text)) Save(Page);
     }
 
-    private MarkupString Html(Entry e) => new(Links.JournalHtml(Campaign, e.Text,
-        (target, found) => Urls.LinkUrl(Campaign, target, found, Page), o => Urls.EntryUrl(Campaign, o, Page), Tints.Style, e.Title is null ? Page : e, Tints.Current.Behind));
+    private MarkupString Html(Entry e) => new(Links.Marked(Links.JournalHtml(Campaign, e.Text,
+        (target, found) => Urls.LinkUrl(Campaign, target, found, Page), o => Urls.EntryUrl(Campaign, o, Page), Tints.Style, e.Title is null ? Page : e, Tints.Current.Behind), Marks?.Invoke(e) ?? []));
 
     protected override void OnParametersSet()
     {
@@ -278,9 +295,9 @@
         {
             self = DotNetObjectReference.Create(this);
             await Js.InvokeVoidAsync("journal.watch", root, self);
-            await Js.InvokeAsync<Draft?>("notes.open", box, null, Key($"{Page.Key}/new-entry"), "", Writing.Names(Campaign, Page, Tints), true);
+            if (Compose) await Js.InvokeAsync<Draft?>("notes.open", box, null, Key($"{Page.Key}/new-entry"), "", Writing.Names(Campaign, Page, Tints), true);
         }
-        else await Js.InvokeVoidAsync("notes.names", box, Writing.Names(Campaign, Page, Tints));
+        else if (Compose) await Js.InvokeVoidAsync("notes.names", box, Writing.Names(Campaign, Page, Tints));
 
         await Js.InvokeVoidAsync("journal.arrows", root);
         if (Open != shown)
@@ -387,6 +404,13 @@
         if (picked is not null && target.Length == 0 && Campaign.Threads.FirstOrDefault(t => t.IsLiving && t.Key == Storm?.StartedOn) is { } from) target = from.Key;
         problem = null;
         StateHasChanged();
+    }
+
+    private void PutOnList()
+    {
+        if (picked is not { } p) return;
+        picked = null;
+        problem = Find(p.Id) is { } note && note.Text == p.Text ? OnPick!(note, p.Start, p.End) : "That text just changed. Select it again.";
     }
 
     private void Promote(string state, bool anyway, string? use)
