@@ -11,11 +11,13 @@ public sealed record Handout(string Id, string Html, IReadOnlyList<string> Pictu
     /// <param name="c">Its campaign.</param>
     /// <param name="e">The entry.</param>
     /// <param name="words">What the GM wants to say instead, only for the players.</param>
-    public static Handout Of(Campaign c, Entry e, string? words = null)
+    public static Handout Of(Campaign c, Entry e, string? words = null) => Of(c, e.Id, words ?? Links.Remaining(e.Text));
+
+    public static Handout Of(Campaign c, string id, string words)
     {
         var pictures = new List<string>();
         // The page says more than its words do: where a link leads, or what a marked name is. Only the names of the tags are kept, so none of that can go along.
-        var html = Markup.Tag().Replace(Links.Html(c, words ?? Links.Remaining(e.Text), (_, _) => ""), m =>
+        var html = Markup.Tag().Replace(Links.Html(c, words, (_, _) => ""), m =>
         {
             var name = m.Groups["name"].Value.ToLowerInvariant();
             if (name.Length == 0) return "";
@@ -30,7 +32,7 @@ public sealed record Handout(string Id, string Html, IReadOnlyList<string> Pictu
             return look.Count > 0 ? $"<{name} class=\"{string.Join(' ', look)}\">" : $"<{name}>";
         });
         // The file name can give something away, so the phone gets a code for it.
-        return new(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{c.Slug}/{e.Id}")))[..16], html.Trim(), pictures.Distinct().ToList());
+        return new(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{c.Slug}/{id}")))[..16], html.Trim(), pictures.Distinct().ToList());
     }
 
     private static string? Attribute(string tag, string name)

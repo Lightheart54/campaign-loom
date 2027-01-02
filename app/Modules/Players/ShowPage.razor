@@ -1,14 +1,35 @@
 @page "/c/{Slug}/players/show/{Name}"
+@page "/c/{Slug}/players/show/page/{PageName}"
 @inherits CampaignPage
 @implements IAsyncDisposable
 @inject TableServer Server
 @inject IJSRuntime Js
-@* Only what the players may see is on this page, so the screen can be turned to them. *@
-@if (campaign is null || entry is null)
+@if (campaign is null || source is null)
 {
-    <main class="page"><p>That entry wasn't found. <a href="/">Go to your campaigns</a></p></main>
+    <main class="page"><p>That page or entry wasn't found. <a href="/">Go to your campaigns</a></p></main>
     return;
 }
+@if (choosing)
+{
+    <PageTitle>Show to players</PageTitle>
+    <main class="page players">
+        <Problems Campaign="campaign" />
+        <h1>What do your players get of @source.Title?</h1>
+        <p class="quiet">Only you should see this list. Your players get nothing until you choose it.</p>
+        @foreach (var p in pieces)
+        {
+            <MudPaper Elevation="0" Class="card" @key="p.Id">
+                <MudCheckBox T="bool" Color="Color.Primary" Value="chosen.Contains(p.Id)" ValueChanged="@(on => { if (on) chosen.Add(p.Id); else chosen.Remove(p.Id); })" Label="@p.Label" />
+                @if (p.Entry is { } e) { <StateChip State="@e.State" /> <span class="quiet">Known to: @Knowledge.Label(campaign, e)</span> }
+                <Rich Small="true" Campaign="campaign" Text="@p.Text" Link="false" />
+            </MudPaper>
+        }
+        @if (pieces.Count == 0) { <p>Nothing is written on this page yet. <a href="@source.Url(campaign)">Open the page</a></p> }
+        else { <div class="choices"><MainBtn OnClick="Chosen" Disabled="@(!pieces.Any(p => chosen.Contains(p.Id)))">Show what I chose</MainBtn></div> }
+    </main>
+    return;
+}
+@* From here on, only what the players may see is on the page, so the screen can be turned to them. *@
 <PageTitle>@title</PageTitle>
 <main class="page players">
     <Problems Campaign="campaign" />
@@ -34,12 +55,14 @@
                 @foreach (var p in handout.Pictures) { <img src="@p" alt="" @key="p" /> }</MudPaper>
             @if (words is not null)
             {
-                <MudTextField T="string" Label="What players get. The entry itself stays as it is." @bind-Value="words" @bind-Value:after="Render" Immediate="true" DebounceInterval="500" Lines="8" Variant="Variant.Outlined" />
-                <button type="button" class="link" @onclick="() => { words = null; Render(); }">Use the entry's own words</button>
+                <MudTextField T="string" Label="What players get. Your own text stays as it is." @bind-Value="words" @bind-Value:after="Render" Immediate="true" DebounceInterval="500" Lines="8" Variant="Variant.Outlined" />
+                <button type="button" class="link" @onclick="() => { words = null; Render(); }">Use your own text again</button>
             }
             <div class="choices">
-                @if (words is null) { <Btn OnClick="() => words = Links.Remaining(entry.Text)">Leave something out</Btn> }
-                @if (Knowledge.IsPublic(entry)) { <span class="quiet">Known to all players.</span> }
+                @if (words is null) { <Btn OnClick="() => words = Own">Leave something out</Btn> }
+                @if (source is CampaignThread) { <Btn OnClick="() => choosing = true">Choose again</Btn> }
+                @if (Entries.Count == 0) { }
+                else if (Entries.All(Knowledge.IsPublic)) { <span class="quiet">Known to all players.</span> }
                 else { <Btn OnClick="Known">Mark it as known to all players</Btn> }
                 <a href="@PlayersModule.Url(campaign)">Connect phones and collect notes</a>
             </div>
@@ -50,8 +73,13 @@
 @code {
     private sealed record Made(int Seconds, string? Link, bool TooBig);
 
-    [Parameter] public string Name { get; set; } = "";
-    private Entry? entry;
+    [Parameter] public string? Name { get; set; }
+    /// <summary>The name of a page, such as an item's. The GM first chooses what players get of it.</summary>
+    [Parameter] public string? PageName { get; set; }
+    private IPage? source;
+    private IReadOnlyList<Share> pieces = [];
+    private HashSet<string> chosen = [];
+    private bool choosing;
     private Handout? handout;
     private string? title, words, shown, problem;
     private Made? made;
@@ -70,19 +98,36 @@
     protected override void Reload()
     {
         base.Reload();
-        entry = campaign?.Entries.FirstOrDefault(e => e.Name == Name && e.Title is not null);
-        if (entry is null) return;
+        var first = source is null;
+        source = PageName is null ? campaign?.Entries.FirstOrDefault(e => e.Name == Name && e.Title is not null) : campaign?.Threads.FirstOrDefault(t => t.Name == PageName);
+        if (!Share.CanShow(source)) source = null;
+        if (source is null) return;
+        if (source is CampaignThread t)
+        {
+            pieces = Share.Of(campaign!, t);
+            if (first) (chosen, choosing) = (Share.AtFirst(pieces), true);
+        }
+        title ??= source.Title;
         Render();
-        title ??= entry.Title;
     }
 
-    private void Render() => handout = Handout.Of(campaign!, entry!, words);
+    /// <summary>What the GM is showing, in their own words.</summary>
+    private string Own => source is Entry e ? Links.Remaining(e.Text) : string.Join("\n\n", pieces.Where(p => chosen.Contains(p.Id)).Select(p => p.Text.Trim()));
+    private IReadOnlyList<Entry> Entries => source is Entry e ? [e] : pieces.Where(p => chosen.Contains(p.Id)).Select(p => p.Entry).OfType<Entry>().ToList();
+
+    private void Chosen()
+    {
+        (choosing, words, shown) = (false, null, null);
+        Render();
+    }
+
+    private void Render() => handout = Handout.Of(campaign!, source is Entry e ? e.Id : source!.Key, words ?? Own);
 
     private void Rename(string value) => title = string.IsNullOrWhiteSpace(value) ? "Handout" : value.Trim();
 
     protected override async Task OnAfterRenderAsync(bool first)
     {
-        if (entry is null || handout is null) return;
+        if (source is null || choosing || handout is null) return;
         var now = $"{title}\n{handout.Html}\n{string.Join('\n', handout.Pictures)}";
         if (now == shown) return;
         (shown, made, sent, copied, problem) = (now, null, false, false, null);
@@ -123,8 +168,9 @@
 
     private void Known()
     {
-        Knowledge.TellEveryone(entry!);
-        Saver.Save(campaign!, EntryPages.Home(campaign!, entry!)!);
+        var told = Entries;
+        foreach (var e in told) Knowledge.TellEveryone(e);
+        Saver.Save(campaign!, told.Select(e => EntryPages.Home(campaign!, e)!).Distinct().ToArray());
     }
 
     public async ValueTask DisposeAsync()

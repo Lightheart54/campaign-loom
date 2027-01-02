@@ -136,6 +136,24 @@ public sealed class PlayersTests : IDisposable
     }
 
     [Fact]
+    public void A_page_is_shown_only_in_parts_that_the_GM_chose()
+    {
+        File.WriteAllText(Path.Combine(root, "g", "threads", "ring.md"), "---\ntype: loot\ntitle: A silver ring\nsummary: It whispers.\n---\nWorth 40 silver.\n");
+        foreach (var (name, more) in new[] { ("known", "state: canon\nknown_by: [party]"), ("secret", "state: canon"), ("dropped", "state: retired\nknown_by: [party]"), ("note", "") })
+            File.WriteAllText(Path.Combine(root, "g", "entries", name + ".md"), $"---\ntype: entry\non: [threads/ring]\n{more}\n---\nText of {name}.\n");
+        var c = Load();
+        var ring = c.Threads.Single(t => t.Type == ThreadType.Loot);
+        var pieces = Share.Of(c, ring);
+        Assert.Equal(["It whispers.", "Text of known.", "Text of secret.", "Text of note.", "Worth 40 silver."], pieces.Select(p => p.Text.Trim()).Order(Comparer<string>.Create((a, b) => Place(a) - Place(b))));
+        Assert.Equal("Text of known.", Assert.Single(pieces, p => Share.AtFirst(pieces).Contains(p.Id)).Text.Trim());
+        Assert.True(Share.CanShow(ring));
+        Assert.False(Share.CanShow(new CampaignThread { Type = ThreadType.Story }));
+        Assert.False(Share.CanShow(new CampaignThread { Type = ThreadType.Pc }));
+
+        static int Place(string text) => Array.FindIndex(["It", "Text of known", "Text of secret", "Text of note", "Worth"], text.StartsWith);
+    }
+
+    [Fact]
     public void A_photo_goes_in_the_campaign_and_anything_else_does_not()
     {
         var picture = new byte[] { 0xFF, 0xD8, 0xFF, 1 };
