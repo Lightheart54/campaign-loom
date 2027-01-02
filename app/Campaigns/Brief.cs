@@ -40,11 +40,28 @@ public static class Brief
     }
 
     /// <summary>What the GM added to a session step's chat, on top of what the step already gets.</summary>
-    public static string Added(Campaign c, ChatPicks picks)
+    public static string Added(Campaign c, ChatPicks picks) =>
+        Parts(c, picks, "ADDED BY THE GM TO THIS CHAT, or named by them in it. Each part says how certain it is. Being added here doesn't make anything more certain.");
+
+    /// <summary>
+    /// The names of the pages that a brief says nothing about, with the keys to name them by. Without them an AI can't know that an item or a place exists.
+    /// </summary>
+    public static string Others(Campaign c, string brief)
+    {
+        var others = c.Threads.Where(t => t.Type != ThreadType.Taste).Select(t => (t.Key, Name: $"{t.Title} [{ThreadType.Label(t.Type).ToLowerInvariant()}]"))
+            .Concat(c.Named.OfType<Entry>().Where(e => e.State != FactState.Retired).Select(e => (e.Key, Name: Named(e))))
+            .Where(p => !brief.Contains($"- {p.Key}: ") && !brief.Contains($"- {p.Name}: ")).ToList();
+        if (others.Count == 0) return "";
+        return Links.Plain("\nEVERY OTHER PAGE IN THE CAMPAIGN: names only. If one matters and you can't look it up, say which one you need. The GM can name it, and then you see it.\n"
+            + string.Concat(others.Select(p => $"- {p.Key}: {p.Name}\n")));
+    }
+
+    /// <summary>What these pages say, under a heading.</summary>
+    internal static string Parts(Campaign c, ChatPicks picks, string heading)
     {
         var pieces = ChatContext.Added(c, picks);
         if (pieces.Count == 0) return "";
-        var b = new StringBuilder("\nADDED BY THE GM TO THIS CHAT. Each part says how certain it is. Being added here doesn't make anything more certain.\n");
+        var b = new StringBuilder($"\n{heading}\n");
         foreach (var t in pieces.Where(p => p.Label == ChatContext.About).Select(p => p.Page).OfType<CampaignThread>()) b.Append($"- {t.Key}: {Describe(t)} ({t.Status})\n");
         var entries = pieces.Select(p => p.Entry).OfType<Entry>().ToHashSet();
         if (entries.Any(e => e.State is FactState.Canon or FactState.Working)) Canon(b, c, c.Threads, entries.Contains);

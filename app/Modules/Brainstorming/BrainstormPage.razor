@@ -22,7 +22,7 @@
             else { <p class="quiet">@(campaign.Find(storm.StartedOn) is { } from ? $"Started on {from.Title}, but it can go anywhere." : "Write whatever comes up.") You put things in their place afterwards. It is saved once you add something.</p> }
             <JournalPanel Campaign="campaign" Page="storm" Open="@Entry" OnAsk="() => answers?.Ask() ?? Task.CompletedTask" OnAdded="Settle" Write="@(text => Brainstorms.Say(campaign, storm, text, "gm"))">
                 <Below>
-                    <Answers @ref="answers" Campaign="campaign" Of="@storm.Key" Step="brainstorm" Parts="() => storm.Parts()" Brief="() => StormBrief.Storm(campaign!, storm, picks)" GoOn="Keep going. What else do you see in this?" OnAnswer="Add" />
+                    <Answers @ref="answers" Campaign="campaign" Of="@storm.Key" Step="brainstorm" Parts="() => storm.Parts()" Brief="() => StormBrief.Storm(campaign!, storm, picks)" Picks="picks" GoOn="Keep going. What else do you see in this?" OnAnswer="Add" />
                 </Below>
             </JournalPanel>
         </div>

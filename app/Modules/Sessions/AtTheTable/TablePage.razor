@@ -26,11 +26,21 @@
             {
                 @if (Scene is { } scene)
                 {
+                    var plan = ScenePlan.Of(session);
+                    var at = plan.StepOf(scene);
                     <div class="scene-head">
-                        <div><h1>@scene.Title</h1><p class="quiet">Scene @(At + 1) of @session.Scenes.Count</p></div>
-                        <Btn Disabled="@(At == 0)" OnClick="() => Go(-1)">Previous</Btn>
-                        <MainBtn Disabled="@(At >= session.Scenes.Count - 1)" OnClick="() => Go(1)">Next</MainBtn>
+                        <div><h1>@scene.Title</h1><p class="quiet">@(at < 0 ? "Any time" : $"{(plan.Steps.Any(x => x.Scenes.Count > 1) ? "Step" : "Scene")} {at + 1} of {plan.Steps.Count}")</p></div>
+                        <Btn Disabled="@(Table.Next(session, -1, last) is null)" OnClick="() => Go(Table.Next(session, -1, last))">@(at < 0 ? "Back" : "Previous")</Btn>
+                        <MainBtn Disabled="@(Table.Next(session, 1, last) is null)" OnClick="() => Go(Table.Next(session, 1, last))">Next</MainBtn>
                     </div>
+                    @if (at >= 0 && plan.Steps[at] is { Scenes.Count: > 1 } shared)
+                    {
+                        <div class="jump" role="group" aria-label="Scenes in this step"><span class="quiet">@(shared.Together ? "At the same time" : "One or the other")</span>@foreach (var x in shared.Scenes) { <Choice On="@(x == scene)" OnClick="() => Go(x)">@x.Title</Choice> }</div>
+                    }
+                    @if (plan.AnyTime.Count > 0)
+                    {
+                        <div class="jump" role="group" aria-label="Scenes that can come at any time"><span class="quiet">Any time</span>@foreach (var x in plan.AnyTime) { <Choice On="@(x == scene)" OnClick="() => Go(x)">@x.Title</Choice> }</div>
+                    }
                     @if (!string.IsNullOrWhiteSpace(scene.ReadAloud)) { <blockquote class="aloud"><Rich Small="true" Lines="true" Campaign="campaign" Text="@scene.ReadAloud" Link="false" /></blockquote> }
                     @if (scene.Beats.Count > 0)
                     {
@@ -62,30 +72,27 @@
             else
             {
                 <h1>@tab</h1>
-                var pages = Table.Pages(campaign, session, Types);
-                @foreach (var t in pages)
+                var (here, rest) = Table.List(campaign, session, Types, Kinds);
+                @if (here.Count > 0) { <h2>In this session</h2> }
+                @foreach (var p in here) { @AtHand(p) }
+                @if (rest.Count > 0)
                 {
-                    <MudPaper Elevation="0" Class="@($"card person {(shown == t.Key ? "on" : "")} {Tints.Class(t, "tinted-card")}")" Style="@Tints.Style(t)" id="@($"at-{t.Name}")" @key="t.Key">
-                        <div class="person-head"><h3><Named Page="t" /></h3><span class="quiet">@t.Role</span><a href="@t.Url(campaign)">Full page</a><TalkButton Label="@($"Ask {Ai.Name} about {t.Title}")" OnClick="() => About(t.Title)" /></div>
-                        <PageBody Campaign="campaign" Thread="t" />
-                    </MudPaper>
+                    @if (here.Count == 0) { <p class="quiet">Nothing here is in this session's scenes or on the threads it uses.</p> }
+                    <div class="title-row"><h2>Everywhere else in the campaign</h2><button type="button" class="link" aria-expanded="@(showRest ? "true" : "false")" @onclick="() => showRest = !showRest">@(showRest ? "Hide" : $"Show {rest.Count}")</button></div>
+                    @if (showRest) { @foreach (var p in rest) { @AtHand(p) } }
                 }
-                var entries = Table.AtHand(campaign, session, Kinds);
-                @foreach (var e in entries)
-                {
-                    <MudPaper Elevation="0" Class="@($"card person {(shown == e.Id ? "on" : "")} {Tints.Class(e, "tinted-card")}")" Style="@Tints.Style(e)" id="@($"at-{e.Name}")" @key="e.Id">
-                        <div class="person-head"><h3><Named Page="e" /></h3><span class="quiet">@EntryKind.Label(e.Kind)@string.Concat(EntryPages.Of(campaign, e).Select(p => $" · {p.Title}"))</span><Slot At="Place.EntryTop" Campaign="campaign" Page="e" /><a href="@e.Url(campaign)">Open</a><TalkButton Label="@($"Ask {Ai.Name} about {e.Title}")" OnClick="() => About(e.Title!)" /></div>
-                        <Rich Campaign="campaign" Text="@(e.State is null ? Links.Remaining(e.Text) : e.Text)" From="e" />
-                    </MudPaper>
-                }
-                @if (pages.Count + entries.Count == 0) { <p class="quiet">None yet. <a href="@Urls.KindUrl(campaign, Types.Concat(Kinds).First())">Add one in the workspace</a></p> }
+                @if (here.Count + rest.Count == 0) { <p class="quiet">None yet. <a href="@Urls.KindUrl(campaign, Types.Concat(Kinds).First())">Add one in the workspace</a></p> }
             }
         </section>
         <section class="right">
             @if (Scene is { Cast.Count: > 0 } now)
             {
                 <h2>In this scene</h2>
-                @foreach (var (who, t) in now.Cast.Select(x => (x, campaign.Find(x.Thread))).Where(x => x.Item2 is not null))
+                var parts = Table.Parts(campaign, now);
+                @foreach (var (part, cast) in parts)
+                {
+                @if (parts.Count > 1) { <h3 class="part-name">@part</h3> }
+                @foreach (var (who, t) in cast.Where(x => x.Page is not null))
                 {
                     var block = t is CampaignThread p ? Table.StatBlock(campaign, p) : null;
                     var open = who.Thread == (person ?? now.Cast[0].Thread);
@@ -96,6 +103,11 @@
                             <TalkButton Label="@($"Ask {Ai.Name} about {t!.Title}")" OnClick="() => About(t!.Title)" />
                         </div>
                         @if (open && t is Entry it) { <Rich Small="true" Campaign="campaign" Text="@it.Text" Link="false" /> <a href="@it.Url(campaign)">Open</a> }
+                        else if (open && t is CampaignThread thing && !ThreadType.Living.Contains(thing.Type))
+                        {
+                            <PageBody Campaign="campaign" Thread="thing" />
+                            <a href="@t.Url(campaign)">Full page</a>
+                        }
                         else if (open && t is CampaignThread)
                         {
                             @foreach (var e in EntryPages.On(campaign, t).Where(e => e.Kind is null && e.State is FactState.Canon or FactState.Working or FactState.Prepped).OrderBy(e => Array.IndexOf(Order, e.State)).ThenByDescending(e => e.Written).Take(6))
@@ -106,6 +118,7 @@
                             <a href="@t.Url(campaign)">Full page</a>
                         }
                     </MudPaper>
+                }
                 }
             }
             <div class="title-row"><h2>Quick notes</h2><span class="quiet">Sorted out in the debrief</span></div>
@@ -124,6 +137,7 @@
                 <AiPicker />
                 <MudPaper Elevation="0" Class="card answer" id="answer" aria-live="polite">
                     @if (question is not null) { <p class="mine"><Mentioned Campaign="campaign" Text="@question" Link="false" /></p> }
+                    @if (looked.Count > 0 && question is not null) { <p class="quiet">Looked things up: @string.Join(", ", looked).</p> }
                     @if (busy && partial.Length == 0) { <p class="quiet">Thinking…</p> }
                     else if (Answer.Length > 0) { <Rich Campaign="campaign" Text="@Answer" Link="false" /> }
                     else if (question is null) { <p class="quiet">Ask below. @Ai.Name sees this scene, the threads it uses and tonight's notes.</p> }
@@ -146,7 +160,7 @@
                 <button type="button" class="@(ask ? "on" : "")" aria-pressed="@(ask ? "true" : "false")" @onclick="() => Mode(true)">✦ Ask @Ai.Name</button>
             </div>
         }
-        <input @ref="box" value="@text" @oninput="e => text = e.Value?.ToString() ?? string.Empty" placeholder="@(ask ? about is null ? $"Ask {Ai.Name} anything" : $"Ask {Ai.Name} about {about}" : "What just happened?")" aria-label="@(ask ? $"Question for {Ai.Name}" : "Quick note")" autocomplete="off" />
+        <input @ref="box" @bind="text" @bind:event="oninput" placeholder="@(ask ? about is null ? $"Ask {Ai.Name} anything" : $"Ask {Ai.Name} about {about}" : "What just happened?")" aria-label="@(ask ? $"Question for {Ai.Name}" : "Quick note")" autocomplete="off" />
         <MainBtn ButtonType="ButtonType.Submit" Disabled="@(ask && busy)">@(ask ? "Ask" : "Save")</MainBtn>
     </form>
 </div>
@@ -157,7 +171,8 @@
 
     private string tab = "Scene", text = "", partial = "", answer = "";
     private string? person, shown, about, question, error, scrollTo;
-    private bool ask, asking, busy, allNotes, used, focus;
+    private bool ask, asking, busy, allNotes, used, focus, showRest;
+    private readonly List<string> looked = [];
     private ElementReference box;
     private CancellationTokenSource? cancel;
 
@@ -170,7 +185,8 @@
     private string[] Types => tab switch { "NPCs" => [ThreadType.Npc], "Locations" => [ThreadType.Location, ThreadType.Map], "Creatures" => [ThreadType.StatBlock], "Rules" => [ThreadType.Rules], _ => [ThreadType.Loot, ThreadType.Handout] };
     private string[] Kinds => tab switch { "NPCs" => [], "Locations" => [EntryKind.Map], "Creatures" => [EntryKind.StatBlock], "Rules" => [EntryKind.Rules, EntryKind.Table], _ => [EntryKind.Handout] };
     private Scene? Scene => Table.Current(session!);
-    private int At => Math.Clamp(session!.SceneAt, 0, Math.Max(0, session.Scenes.Count - 1));
+    /// <summary>The step the GM was on before a scene that can come at any time.</summary>
+    private int? last;
     private string Answer => busy ? partial : answer;
     private string Chat => $"{session!.Id}-table";
 
@@ -185,12 +201,31 @@
             <button type="button" class="link" aria-pressed="@(Table.Logged(session!, e, NoteKind.Revealed) ? "true" : "false")" @onclick="() => Change(() => Table.Tap(campaign!, session!, e, NoteKind.Revealed))">Revealed</button></div>
     </MudPaper>;
 
+    private RenderFragment AtHand(IPage p) => @<MudPaper Elevation="0" Class="@($"card person {(shown == p.Key ? "on" : "")} {Tints.Class(p, "tinted-card")}")" Style="@Tints.Style(p)" id="@($"at-{NameOf(p)}")" @key="p.Key">
+        <div class="person-head"><h3><Named Page="p" /></h3><span class="quiet">@Where(p)</span>@if (p is Entry) { <Slot At="Place.EntryTop" Campaign="campaign" Page="p" /> }<a href="@p.Url(campaign!)">@(p is Entry ? "Open" : "Full page")</a><TalkButton Label="@($"Ask {Ai.Name} about {p.Title}")" OnClick="() => About(p.Title)" /></div>
+        @if (p is Entry e) { <Rich Campaign="campaign" Text="@(e.State is null ? Links.Remaining(e.Text) : e.Text)" From="e" /> }
+        else if (p is CampaignThread t) { <PageBody Campaign="campaign" Thread="t" /> }
+    </MudPaper>;
+
+    /// <summary>What it is, and the scenes it is in. Outside a scene, an entry names its pages instead.</summary>
+    private string Where(IPage p)
+    {
+        var scenes = Table.ScenesWith(campaign!, session!, p).Select(s => s.Title).ToList();
+        return string.Join(" · ", new[] { p is Entry e ? EntryKind.Label(e.Kind) : (p as CampaignThread)?.Role }
+            .Concat(scenes.Count > 0 ? scenes.Select(s => $"in {s}") : p is Entry on ? EntryPages.Of(campaign!, on).Select(x => x.Title) : []).Where(x => !string.IsNullOrWhiteSpace(x)));
+    }
+
+    private static string NameOf(IPage p) => p.Key[(p.Key.IndexOf('/') + 1)..];
+
     private static string Chat_(Entry e) => $"“{Links.ShortTitle(Links.Said(e.Text), 48)}”";
 
-    private void Go(int by)
+    private void Go(Scene? to)
     {
+        if (to is null) return;
         person = null;
-        Change(() => session!.SceneAt = Math.Clamp(At + by, 0, Math.Max(0, session.Scenes.Count - 1)));
+        if (Scene is { } from && ScenePlan.Of(session!).StepOf(from) is >= 0 and var step) last = step;
+        var name = ScenePlan.Names(session!.Scenes).GetValueOrDefault(to);
+        Change(() => { if (name is not null && ScenePlan.Find(session!, name) is { } scene) session!.SceneAt = session.Scenes.IndexOf(scene); });
     }
 
     private void Remove(TableNote n) => Change(() => Table.Remove(session!, n));
@@ -214,7 +249,7 @@
         (asking, ask, about, question, answer, error) = (false, false, null, null, "", null);
     }
 
-    private void ShowBlock(IPage block) => (tab, shown, scrollTo) = ("Creatures", block.Key, $"at-{block.Key[(block.Key.IndexOf('/') + 1)..]}");
+    private void ShowBlock(IPage block) => (tab, shown, scrollTo) = ("Creatures", block.Key, $"at-{NameOf(block)}");
 
     protected override async Task OnAfterRenderAsync(bool first)
     {
@@ -245,23 +280,27 @@
     {
         if (busy) return;
         (asking, busy, used, error, partial, question, scrollTo) = (true, true, false, null, "", what.Trim(), "answer");
+        looked.Clear();
         cancel = new();
         var token = cancel.Token;
         try
         {
             var chat = ChatLog.Load(campaign!.Folder, Chat);
-            var brief = SessionBrief.AtTable(campaign, session!, about);
-            await foreach (var e in Assistant.Send("table", campaign, brief, question, chat.Messages, chat.Kept, token))
+            ChatContext.Name(campaign, chat.Picks, $"{about}. {question}");
+            var brief = SessionBrief.AtTable(campaign, session!, about) + Brief.Added(campaign, chat.Picks);
+            brief += Brief.Others(campaign, brief);
+            await foreach (var e in Assistant.Send("table", campaign, brief, question, chat.Messages, chat.Kept, token, picks: chat.Picks))
             {
                 if (token.IsCancellationRequested) break;
                 switch (e)
                 {
                     case ChatText t: partial += t.Text; break;
+                    case ChatLooked l: looked.Add(l.What); break;
                     case ChatFailed f: error = f.Message; break;
                     case ChatDone d:
                         answer = d.Text.Trim();
                         chat.Kept = d.Kept;
-                        chat.Messages.AddRange([new("gm", about is null ? question : $"About {about}: {question}"), new("claude", answer, By: d.By)]);
+                        chat.Messages.AddRange([new("gm", about is null ? question : $"About {about}: {question}"), new("claude", answer, By: d.By) { Looked = looked.Count == 0 ? null : [.. looked] }]);
                         chat.Save(campaign.Folder, Chat);
                         break;
                 }

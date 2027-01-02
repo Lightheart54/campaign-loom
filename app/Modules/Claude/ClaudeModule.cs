@@ -14,6 +14,8 @@ public sealed class ClaudeModule : Module
     public override void Register(IServiceCollection services, Installed app)
     {
         services.AddSingleton(new ClaudeSetup(app.Settings, app.Config));
+        services.AddSingleton<LookupServer>();
+        services.AddSingleton<IHasAddresses>(s => s.GetRequiredService<LookupServer>());
         services.AddSingleton<ClaudeCode>();
         services.AddSingleton<IAi>(s => s.GetRequiredService<ClaudeCode>());
     }

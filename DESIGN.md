@@ -225,7 +225,7 @@ Rebuilt in January 2027, because the GM found the brainstorm far more intuitive 
 `Modules/Sessions/Debriefing/`. What is shared with Organize is in `Campaigns/PlacingList.cs`, `PlacedOn.razor` and `Answers.razor`.
 
 - **Telling it** is one stream: what was logged at the table, by scene, then the session's own journal. The GM writes in any order, and Claude answers there and asks about gaps
-  (`Steps/debrief.md`). The answers are saved as entries of the session. What was planned stands beside it as a reminder, with nothing to answer. This replaces the chat of this step.
+  (`Steps/debrief.md`). The answers are saved as entries of the session. What was planned stands beside it as a reminder, with nothing to answer. This replaces the chat of this step. The AI can look things up, as in the other chats.
 - **Sorting it out** shows that beside a list of what happened (`Sorting`). It is kept in `.studio/debrief/`, on this PC only. Accepting something is what makes it canon.
 - **The list starts filled**, without Claude: everything logged is on it. A ticked beat is matched with the prep that it is about by comparing words, so nothing is listed twice. The pages are those its words
   name. If it names none, it is the only page, or the only story thread, in the cast of its scene.
@@ -413,7 +413,28 @@ quick notes. Every tap and note goes in the session's `log`. Nothing there is ca
 and the GM accepts it there.
 
 Scenes come from the Scenes step (step 4). The GM writes them, or uses Claude's drafts one at a time. Claude can only name
-pages and secrets that exist.
+pages and secrets that exist. A new draft takes the place of one with the same title, and the others wait until the GM uses or dismisses them.
+
+- **This session's things are apart from the campaign's**, asked for by the GM on 2027-01-01. The tabs at the table show what is in the session's scenes or on a page it uses, with the scenes it is in. The rest
+  of the campaign is folded below. The code is `Table.List`.
+- **A scene lists who and what is in it in parts**: people and places, items, creatures, rules and tables (`Table.Parts`). It is still one list in the file. An item shows everything on its page there.
+  How many of a creature there are goes in its note, because a new field there would need a new format.
+- **Claude drafts items and creatures too**, asked for by the GM on 2027-01-01, in the same block as its scenes. They wait in `suggested_things` at the top of the session's file and are nothing in the
+  campaign until the GM uses one. Then an item gets a page with its words as prep, a creature becomes a stat block at hand, and either goes in its scene (`PlanProposals.Use`).
+- **Items and creatures are read and changed where the GM plans**, asked for on 2027-01-01. The Concept and Scenes steps both list those of the session (`ThingList`), and one in a scene opens there too
+  (`ThingView`). Changing the text changes the item itself, everywhere. What play established can only be read.
+- **One can belong to the session before it has a scene.** It waits in `things` at the top of the session's file, with its note, and the GM puts it in a scene later. The tabs at the table show it too.
+- **Claude can suggest new words for one the session has.** That waits in `suggested_things` with `changes` set to the key of the text, and is shown under the words it would replace. The GM uses it, edits it
+  first or dismisses it. Claude gets the keys of the session's texts only, without ideas and without what play established (`PlanProposals.Things`).
+- **Later, not now:** tracking hit points and the like for monsters and characters at the table. The GM said on 2027-01-01 that it will be wanted eventually.
+
+**Arranging scenes** by drag and drop was asked for by the GM on 2027-01-01, because not every session is one straight line. The GM chose the layout that goes down the page, so the chat stays beside it.
+
+- The plan is numbered steps. A scene dropped between two others gets a step of its own. Dropped onto a step, it shares it, and the GM says if that is *one or the other* or *at the same time*. Scenes with no set place go under *Any time*.
+- Scenes are folded until the GM clicks one, and one is open at a time, so there is always somewhere near to drop. The AI's drafts are folded too, and can be dragged straight into the plan. The menu of a scene does the same without dragging, for keyboards and touch screens.
+- At the table, Previous and Next go by step. Scenes that share the step, and those for any time, are one tap away. The AI is told which scenes are instead of each other, at the same time or at any time.
+- `scenes` in the file is still one list in order. `scene_groups` (the titles that share a step) and `any_time` are beside it at the top of the file, and only there when used. An older app shows the same scenes one after another, so the format number stays the same.
+- `Modules/Sessions/ScenePlan.cs` reads and writes all three. Anything that moves, adds, renames or removes a scene goes through it, because the plan knows scenes by their titles.
 
 Notes from before the journal stay in the file. The page shows them as "Earlier notes" until the GM moves or clears them.
 
@@ -787,12 +808,20 @@ there, and can talk it through with Claude.
 Inside the web app. The app runs the installed Claude Code in the background, one turn at a time,
 using the GM's own sign-in.
 
+- **A page the GM names in a message comes with it**, in every chat and at the table. Chosen by the GM on 2027-01-01, after preparing a session where the chat didn't know pages that the GM had named. It
+  brings canon, working canon, prep and what is at hand, without ideas and journal, and the items linked to a character. An item or place also brings its notes. The GM can take it out, and then it stays out.
+  The code is `ChatContext.Name`. Every other page is listed by name, so an AI can say which one it needs (`Brief.Others`).
 - Every session step's chat can also be given more by the GM, labeled the same way. What the step gets on its own
   doesn't change, and can't be taken out.
 - Each step has its own instructions (`app/Steps/<step>.md`) and its own conversation, so no step
   inherits another step's chatter.
 - Claude gets no file tools. If it could read the folder it would find retired ideas; if it could
   write, it could create canon. The app sends it a brief and takes back proposals the GM confirms.
+- **It can look things up**, chosen by the GM on 2027-01-02, because the brief can't foresee every question. There are two lookups, `search` and `read_page`, in `app/Chat/Lookups.cs`. They only read, and give what
+  naming a page gives: no ideas, journals or retired facts, and nothing the GM took out of the chat. An item or place also gives its notes. The GM sees under each answer what was looked up.
+  - Claude Code takes tools only from an MCP server, so the app is one while it answers (`Modules/Claude/LookupServer.cs`). Each answer has its own secret address, which stops working afterwards. Claude Code's own tools stay off.
+  - OpenRouter's models get them as tool calls, at most four rounds for a question, because the GM pays for the whole question again with each. A model that can't use tools answers from the brief.
+  - Models on the PC don't get them yet. No other program can use them: the campaign isn't open to Claude Desktop, for example.
 - Each person who runs the app uses the Claude Code on their own PC, unmodified, with their own sign-in. The app never
   asks for, stores or passes on a sign-in. Anthropic doesn't let an app offer claude.ai login itself or send other people's
   requests through one person's plan, so a hosted version would need API keys. Only what is behind
@@ -1172,6 +1201,8 @@ later is easier. The app was converted the same day.
 - **MudBlazor** 9.17 draws the controls. `Components/Theme.cs` holds the colors (see "Colors") and `Components/Controls.cs` the shared
   settings for buttons and boxes. New screens use these. The notes box stays a plain text box, because the browser
   owns the text while the GM types, so typing never waits for the app.
+- **A plain text box that follows typing** uses `@bind` with `@bind:event="oninput"`, never `value` with `@oninput`. With those, the
+  server's copy of the text comes back a moment later and wipes out the letters typed since. That broke the quick notes at the table.
 - **Aspire** 17.0 adds two small projects. `apphost/` describes what runs, and `defaults/` has the shared settings for
   health checks, logs and measurements. Those go only to the Aspire dashboard on the same PC.
 - To start everything, run `aspire run` in the app folder. To start only the app, run `dotnet run --project app`.

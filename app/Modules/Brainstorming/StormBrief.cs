@@ -47,7 +47,7 @@ public static class StormBrief
         Section(b, c, c.Threads, "PREPPED: the GM's current plan. Not established, may change.", (_, f) => f.State == FactState.Prepped && entries.Contains(f));
         Section(b, c, c.Threads, "IDEAS: only possibilities. They may contradict each other.", (_, f) => f.State == FactState.Idea && entries.Contains(f));
         Loose(b, c, pieces);
-        b.Append("\nEVERY OTHER PAGE IN THE CAMPAIGN: names only. If one matters, say that you can't see it, and the GM can add it.\n");
+        b.Append("\nEVERY OTHER PAGE IN THE CAMPAIGN: names only. If one matters and you can't look it up, say that you can't see it, and the GM can add it.\n");
         var others = c.Threads.Where(t => t.Type != ThreadType.Taste && !pages.Contains(t)).ToList();
         foreach (var t in others) b.Append($"- {t.Title} [{ThreadType.Label(t.Type).ToLowerInvariant()}]\n");
         if (others.Count == 0) b.Append("- none\n");
