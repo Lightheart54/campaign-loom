@@ -329,6 +329,13 @@ public class Scene
     public List<string> Secrets { get; set; } = [];
 }
 
+/// <summary>Scenes that share one step of the plan, by title. They are a choice, unless they happen together.</summary>
+public class SceneGroup
+{
+    public List<string> Scenes { get; set; } = [];
+    public bool Together { get; set; }
+}
+
 public static class NoteKind
 {
     public const string Note = "note", Happened = "happened", Hinted = "hinted", Revealed = "revealed", Used = "used";
@@ -369,6 +376,12 @@ public class Session : IPage
     public List<ThreadPick> Picks { get; set; } = [];
     public Concept? Concept { get; set; }
     public List<Scene> Scenes { get; set; } = [];
+    /// <summary>
+    /// The scenes that share a step, and the ones that can come at any time. ScenePlan reads and writes both.
+    /// They are up here and not with each scene for the same reason as <see cref="Ai"/>.
+    /// </summary>
+    public List<SceneGroup> SceneGroups { get; set; } = [];
+    public List<string> AnyTime { get; set; } = [];
     /// <summary>Claude's scenes, waiting for the GM to use or dismiss each one.</summary>
     public List<Scene> SuggestedScenes { get; set; } = [];
     /// <summary>The scene the GM is on, counted from 0.</summary>

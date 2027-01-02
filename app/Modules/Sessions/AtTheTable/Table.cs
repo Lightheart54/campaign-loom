@@ -7,6 +7,20 @@ public static class Table
 {
     public static Scene? Current(Session s) => s.Scenes.Count == 0 ? null : s.Scenes[Math.Clamp(s.SceneAt, 0, s.Scenes.Count - 1)];
 
+    /// <summary>
+    /// The scene to show for the next step or the one before. From a scene that can come at any time, back is the step the GM was on, and
+    /// next is the one after it. If that isn't known, it is the last step where something happened.
+    /// </summary>
+    public static Scene? Next(Session s, int by, int? last = null)
+    {
+        if (Current(s) is not { } now) return null;
+        var plan = ScenePlan.Of(s);
+        var at = plan.StepOf(now);
+        if (at >= 0) return plan.Steps.ElementAtOrDefault(at + by)?.Scenes[0];
+        var from = last ?? plan.Steps.FindLastIndex(x => x.Scenes.Any(y => y.Beats.Any(b => b.Happened)));
+        return plan.Steps.ElementAtOrDefault(by < 0 ? Math.Max(from, 0) : from + 1)?.Scenes[0];
+    }
+
     public static TableNote? Note(Session s, string? text, string kind = NoteKind.Note, Entry? about = null, string? thread = null)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;

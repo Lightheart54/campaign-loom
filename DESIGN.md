@@ -405,6 +405,14 @@ pages and secrets that exist. A new draft takes the place of one with the same t
 - **A scene lists who and what is in it in parts**: people and places, items, creatures, rules and tables (`Table.Parts`). It is still one list in the file. An item shows everything on its page there.
   How many of a creature there are goes in its note, because a new field there would need a new format.
 
+**Arranging scenes** by drag and drop was asked for by the GM on 2027-01-01, because not every session is one straight line. The GM chose the layout that goes down the page, so the chat stays beside it.
+
+- The plan is numbered steps. A scene dropped between two others gets a step of its own. Dropped onto a step, it shares it, and the GM says if that is *one or the other* or *at the same time*. Scenes with no set place go under *Any time*.
+- Scenes are folded until the GM clicks one, and one is open at a time, so there is always somewhere near to drop. The AI's drafts are folded too, and can be dragged straight into the plan. The menu of a scene does the same without dragging, for keyboards and touch screens.
+- At the table, Previous and Next go by step. Scenes that share the step, and those for any time, are one tap away. The AI is told which scenes are instead of each other, at the same time or at any time.
+- `scenes` in the file is still one list in order. `scene_groups` (the titles that share a step) and `any_time` are beside it at the top of the file, and only there when used. An older app shows the same scenes one after another, so the format number stays the same.
+- `Modules/Sessions/ScenePlan.cs` reads and writes all three. Anything that moves, adds, renames or removes a scene goes through it, because the plan knows scenes by their titles.
+
 Notes from before the journal stay in the file. The page shows them as "Earlier notes" until the GM moves or clears them.
 
 ## Colors

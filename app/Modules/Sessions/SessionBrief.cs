@@ -149,9 +149,12 @@ public static class SessionBrief
     private static void Scenes(StringBuilder b, Campaign c, Session session)
     {
         b.Append("\nPLANNED SCENES: a plan. None of it has happened unless it is marked.\n");
-        foreach (var x in session.Scenes)
+        var plan = ScenePlan.Of(session);
+        foreach (var x in plan.All)
         {
-            b.Append($"- {x.Title}\n");
+            var at = plan.StepOf(x);
+            var others = at < 0 ? [] : plan.Steps[at].Scenes.Where(o => o != x).Select(o => o.Title).ToList();
+            b.Append($"- {(at < 0 ? "Any time" : $"Step {at + 1}")}: {x.Title}{(others.Count == 0 ? "" : $" ({(plan.Steps[at].Together ? "at the same time as" : "or instead")}: {string.Join("; ", others)})")}\n");
             foreach (var beat in x.Beats) b.Append($"  - {(beat.Happened ? "[happened tonight] " : "")}{beat.Text}\n");
             if (x.Cast.Count > 0) b.Append($"  In it: {string.Join("; ", x.Cast.Select(p => $"{c.Find(p.Thread)?.Title ?? p.Thread}{(string.IsNullOrWhiteSpace(p.Note) ? "" : $" ({p.Note})")}"))}\n");
         }
