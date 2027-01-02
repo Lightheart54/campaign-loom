@@ -96,6 +96,8 @@ public static class SessionBrief
         foreach (var p in shown)
             b.Append($"- {p.Id} [{(p.Decision == Decision.Accepted ? "accepted by the GM" : "undecided")}] {p.Text} ({p.Thread ?? "no thread"})\n");
         if (shown.Count == 0) b.Append("- no pieces yet\n");
+        Things(b, c, session);
+        Drafted(b, session);
         return Links.Plain(b.ToString());
     }
 
@@ -120,11 +122,10 @@ public static class SessionBrief
         foreach (var e in secrets) b.Append($"- {e.Id}: {Lines(e.Text)} ({Knowledge.ForClaude(c, e)})\n");
         if (secrets.Count == 0) b.Append("- none\n");
         Scenes(b, c, session);
-        Things(b, c, session.Scenes);
+        Things(b, c, session);
         if (session.SuggestedScenes.Count > 0) b.Append("\nDRAFTS WAITING: scenes an AI drafted. The GM hasn't used or dismissed them yet.\n");
         foreach (var x in session.SuggestedScenes) b.Append($"- {x.Title}\n");
-        if (session.SuggestedThings.Count > 0) b.Append("\nDRAFTED ITEMS AND CREATURES WAITING: an AI made them up. The GM hasn't used or dismissed them yet.\n");
-        foreach (var x in session.SuggestedThings) b.Append($"- {x.Title} [{(x.Kind == EntryKind.StatBlock ? "creature" : "item")}], for {x.Scene ?? "no scene"}: {Lines(x.Text)}\n");
+        Drafted(b, session);
         return Links.Plain(b.ToString());
     }
 
@@ -162,11 +163,32 @@ public static class SessionBrief
         if (session.Scenes.Count == 0) b.Append("- none yet\n");
     }
 
+    private static void Drafted(StringBuilder b, Session session)
+    {
+        if (session.SuggestedThings.Count > 0) b.Append("\nDRAFTED ITEMS AND CREATURES WAITING: an AI made them up. The GM hasn't used or dismissed them yet.\n");
+        foreach (var x in session.SuggestedThings) b.Append($"- {x.Title} [{(x.Kind == EntryKind.StatBlock ? "creature" : "item")}], {(x.Changes is null ? $"for {(string.IsNullOrEmpty(x.Scene) ? "no scene" : x.Scene)}" : $"new words for {x.Changes}")}: {Lines(x.Text)}\n");
+    }
+
+    /// <summary>What is in the scenes, the items and creatures the session has besides, and the keys to change those by.</summary>
+    private static void Things(StringBuilder b, Campaign c, Session session)
+    {
+        var things = SessionThings.In(c, session);
+        Things(b, c, session.Scenes, things.Select(t => t.Key));
+        // Ideas aren't told about here, so they can't be changed from here either.
+        var texts = things.SelectMany(t => SessionThings.Texts(c, t).Where(x => SessionThings.CanChange(c, x) && SessionThings.Entry(c, x)?.State != FactState.Idea).Select(x => (Thing: t, Key: x))).ToList();
+        if (texts.Count > 0) b.Append("\nTEXTS THAT CAN BE CHANGED: the items and creatures of this session, each text with its key.\n");
+        foreach (var (thing, key) in texts)
+        {
+            var words = Links.Said(SessionThings.Words(c, key)).ReplaceLineEndings(" ");
+            b.Append($"- {key}: {thing.Title}, {(words.Length == 0 ? "nothing written yet" : $"\"{(words.Length > 60 ? words[..60] + "…" : words)}\"")}\n");
+        }
+    }
+
     /// <summary>What the places, items, stat blocks and rules in these scenes say. The people in them are told about apart.</summary>
-    private static void Things(StringBuilder b, Campaign c, IEnumerable<Scene> scenes)
+    private static void Things(StringBuilder b, Campaign c, IEnumerable<Scene> scenes, IEnumerable<string>? more = null)
     {
         var keys = scenes.SelectMany(s => s.Cast).Select(x => c.Find(x.Thread)).Where(p => p is Entry || p is CampaignThread t && !ThreadType.Living.Contains(t.Type))
-            .Select(p => p!.Key).Distinct().ToList();
+            .Select(p => p!.Key).Concat(more ?? []).Distinct().ToList();
         b.Append(Parts(c, new() { Named = keys }, "THINGS IN THE SCENES: places, items, creatures and rules. Each part says how certain it is."));
     }
 

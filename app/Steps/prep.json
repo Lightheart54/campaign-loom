@@ -83,6 +83,28 @@
               "note",
               "text"
             ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "make": {
+                "type": "string",
+                "enum": [
+                  "change"
+                ]
+              },
+              "changes": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "make",
+              "changes",
+              "text"
+            ]
           }
         ]
       }

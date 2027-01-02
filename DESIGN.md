@@ -406,6 +406,12 @@ pages and secrets that exist. A new draft takes the place of one with the same t
   How many of a creature there are goes in its note, because a new field there would need a new format.
 - **Claude drafts items and creatures too**, asked for by the GM on 2027-01-01, in the same block as its scenes. They wait in `suggested_things` at the top of the session's file and are nothing in the
   campaign until the GM uses one. Then an item gets a page with its words as prep, a creature becomes a stat block at hand, and either goes in its scene (`PlanProposals.Use`).
+- **Items and creatures are read and changed where the GM plans**, asked for on 2027-01-01. The Concept and Scenes steps both list those of the session (`ThingList`), and one in a scene opens there too
+  (`ThingView`). Changing the text changes the item itself, everywhere. What play established can only be read.
+- **One can belong to the session before it has a scene.** It waits in `things` at the top of the session's file, with its note, and the GM puts it in a scene later. The tabs at the table show it too.
+- **Claude can suggest new words for one the session has.** That waits in `suggested_things` with `changes` set to the key of the text, and is shown under the words it would replace. The GM uses it, edits it
+  first or dismisses it. Claude gets the keys of the session's texts only, without ideas and without what play established (`PlanProposals.Things`).
+- **Later, not now:** tracking hit points and the like for monsters and characters at the table. The GM said on 2027-01-01 that it will be wanted eventually.
 
 Notes from before the journal stay in the file. The page shows them as "Earlier notes" until the GM moves or clears them.
 
