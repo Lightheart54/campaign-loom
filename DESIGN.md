@@ -1252,6 +1252,9 @@ Asked for by the GM on 2026-12-29, for an in-person session: players take notes,
 - A browser gives such a page no camera and no way to open without the PC, and what it keeps belongs to that address. So **Take them along** moves a player's handouts and notes to campaignloom.net/play.
 - **A player's notes are what that player thinks**, and never canon. They become an entry of the session's journal, from the table and without a status. Links and HTML in them stay plain words.
   The phone calls them sent only once they are in the campaign's files.
+- **The laptop keeps a copy of what is on each phone** (`KeptNotes.cs`), after a player lost unsent notes in the session of 2027-01-01. A browser forgets them if its window was private or belonged to a camera app. It also has
+  other notes for another address, such as when the laptop gets a new one on the same hotspot. A phone without notes is offered what a phone that is gone had. Players at the table could take each other's that way, so it is
+  never offered while that phone is there, or to somebody with another name. The copy is only in memory, until the app stops. The GM sees who still has notes to send and how many, but not what is in them.
 - **A photo is a note of its own and saved at once**, because a phone can close the page while the camera is open. It is made smaller first, to 1800 pixels. The GM can also add photos on the page Players, such as ones from the chat.
 - **Phones get a new version of the page by themselves**, asked for by the GM on 2026-12-31. `site.yml` puts a number made from all files in `site/play/` in `sw.js`, and a phone that sees another number gets the page again
   the next time it opens with internet. The time after that, it shows the new one. Handouts and notes are kept apart from that, so they stay.

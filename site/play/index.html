@@ -21,6 +21,7 @@
 <section id="iphone" class="card" hidden><h2>Put this on your Home Screen first</h2><p>Tap Share, then Add to Home Screen, and open it from there. Otherwise your iPhone can delete your notes when you haven't opened this page for a week.</p></section>
 <p id="table" class="quiet" role="status" hidden>Looking for your GM's laptop…</p>
 <button id="news" class="main" hidden></button>
+<section id="lost" class="card" hidden><h2>Did you lose your notes?</h2><p>Your GM's laptop has a copy from a phone that isn't here any more. Only take your own.</p><div id="back"></div></section>
 <nav role="tablist"><button id="tab-handouts" role="tab" aria-controls="handouts">Handouts</button><button id="tab-notes" role="tab" aria-controls="notes">My notes</button></nav>
 
 <section id="handouts" role="tabpanel" aria-labelledby="tab-handouts">
@@ -31,6 +32,7 @@
 </section>
 
 <section id="notes" role="tabpanel" aria-labelledby="tab-notes" hidden>
+<div id="who" hidden></div>
 <label for="note">What do you want to remember?</label>
 <textarea id="note" rows="4"></textarea>
 <button id="add" class="main">Save the note</button>
@@ -44,7 +46,7 @@
 <p id="sent" class="quiet" role="status"></p>
 </div>
 <section id="home" class="card" hidden><h2>Before you leave the table</h2><p>This page is on your GM's laptop. Take your handouts and notes along to campaignloom.net, where you can open them later. They stay on this phone.</p><button id="take">Take them along</button></section>
-<p class="quiet">Notes stay on this phone until you send them. Nobody else sees them before that.</p>
+<p id="private" class="quiet">Notes stay on this phone until you send them. Nobody else sees them before that.</p>
 </section>
 <p id="ready" class="quiet" role="status">Getting ready to work without internet…</p>
 </main>
