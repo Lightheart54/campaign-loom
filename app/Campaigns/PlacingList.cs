@@ -69,7 +69,7 @@ public abstract partial class PlacingList<T> where T : Placing
     {
         if (!Directory.Exists(c.Folder)) return;
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, JsonSerializer.Serialize(this, GetType(), Json));
+        CampaignStore.Write(path, JsonSerializer.Serialize(this, GetType(), Json));
     }
 
     /// <summary>The pages something can go on.</summary>

@@ -12,6 +12,6 @@ public sealed class SessionsModule : Module
     {
         [Place.Opening] = typeof(NewestSession), [Place.Views] = typeof(Views), [Place.Now] = typeof(Now), [Place.FirstTopics] = typeof(SessionList),
     };
-    public override void Register(IServiceCollection services, Installed app) => services.AddSingleton(new Debriefing.DebriefLayout(app.Settings));
+    public override void Register(IServiceCollection services, Installed app) => services.AddSingleton(_ => new Debriefing.DebriefLayout(app.Settings));
     public override bool StartAt(CampaignStore store, string slug, string point) => StartingPoints.StartAt(store, slug, point);
 }

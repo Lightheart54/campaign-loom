@@ -3,7 +3,7 @@
 @inject CampaignStore Store
 @inject Assistant Assistant
 @inject ChosenAi Ai
-@inject Saves Saves
+@inject ISaving Saves
 
 @{
     var waiting = List.Waiting.ToList();
@@ -235,7 +235,7 @@
     {
         if (List.Waiting.Any() || List.NotUsed(Campaign, Session).Count > 0 || !Session.Items.Any(i => i.Codified)) return;
         var (c, title) = (Campaign, Session.Title);
-        if (await Task.Run(() => Saves.Snapshot(c, $"Debrief: {title}")) is null) note = "Everything is settled. A snapshot was saved on this PC.";
+        if (await Task.Run(() => Saves.Snapshot(c, $"Debrief: {title}")) is null) note = $"Everything is settled. {Saves.Said}";
     }
 
     private async Task Ask()

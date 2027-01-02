@@ -1,4 +1,5 @@
 using System.Text.Json;
+using CampaignLoom.Campaigns;
 
 namespace CampaignLoom.Modules.Sessions.Debriefing;
 
@@ -25,8 +26,7 @@ public sealed class DebriefLayout
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            File.WriteAllText(file + ".tmp", JsonSerializer.Serialize(new Saved(sideBySide)));
-            File.Move(file + ".tmp", file, overwrite: true);
+            CampaignStore.Write(file, JsonSerializer.Serialize(new Saved(sideBySide)));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
