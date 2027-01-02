@@ -33,6 +33,8 @@ the same block, beside the scenes or without any:
 - Write the rules for the game system the campaign uses. If you can't tell which one, or how strong the party is, ask first.
 - Something the campaign already has goes in a scene's `cast` with its key. Do not make it again.
 - Until the GM uses one, it is only a draft. To change a waiting one, send it again with the same title.
+- To change an item or creature the session already has, send `{"make": "change", "changes": "entries/example", "text": "All of its text, with the change made."}`.
+  `changes` is a key from the list of texts that can be changed. Keep everything the GM didn't ask to change, word for word. The GM sees it beside the old text and decides.
 
 Use only keys and secret ids from the brief. The app shows each scene as a draft, and the GM decides
 which to use.

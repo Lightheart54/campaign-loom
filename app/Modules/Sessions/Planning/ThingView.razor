@@ -1,0 +1,67 @@
+@inject ChosenAi Ai
+@* What an item or creature says, to read and change without leaving the plan. A change an AI suggests is under the words it would replace. *@
+<div class="thing">
+    @if (Thing is CampaignThread { Summary: { Length: > 0 } summary }) { <p class="quiet"><Mentioned Campaign="Campaign" Text="@summary" /></p> }
+    @foreach (var key in SessionThings.Texts(Campaign, Thing))
+    {
+        var entry = SessionThings.Entry(Campaign, key);
+        var draft = Session.SuggestedThings.FirstOrDefault(d => d.Changes == key);
+        <div class="thing-text" @key="key">
+            @if (entry?.State is not null) { <StateChip State="@entry.State" /> }
+            @if (editing == key)
+            {
+                <TextArea Lines="6" Immediate="true" AutoFocus="true" Label="@($"What {Thing.Title} says")" @bind-Value="text" />
+                @if (moved) { <p class="warn">These words changed somewhere else while you were writing. Saving again replaces them: @Links.Said(basis)</p> }
+                <div class="choices"><MainBtn Disabled="@string.IsNullOrWhiteSpace(text)" OnClick="() => Write(key)">Save</MainBtn><Btn OnClick="() => editing = null">Cancel</Btn></div>
+            }
+            else
+            {
+                @if (SessionThings.Words(Campaign, key) is { Length: > 0 } words) { <Rich Small="true" Campaign="Campaign" Text="@words" From="Thing" /> } else { <p class="quiet">Nothing written here yet.</p> }
+                @if (draft is not null)
+                {
+                    <div class="drafted">
+                        <strong>@(Session.WriterOf("things"))'s version</strong><Rich Small="true" Campaign="Campaign" Text="@draft.Text" From="Thing" />
+                        <div class="choices"><MainBtn OnClick="() => Use(draft)">Use this</MainBtn><Btn OnClick="() => Edit(key, draft.Text)">Edit it first</Btn><Btn OnClick="() => Dismiss(draft)">Dismiss</Btn></div>
+                    </div>
+                }
+                @if (SessionThings.CanChange(Campaign, key)) { <div><button type="button" class="link" @onclick="() => Edit(key, SessionThings.Words(Campaign, key))">Edit text</button></div> }
+                else { <p class="quiet">Established in play, so only a debrief can change it.</p> }
+            }
+        </div>
+    }
+    <a class="quiet" href="@Thing.Url(Campaign)">Open its page</a>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter, EditorRequired] public Session Session { get; set; } = null!;
+    [Parameter, EditorRequired] public IPage Thing { get; set; } = null!;
+    /// <summary>Makes a change to what is in the files now, and saves it. False if it wasn't saved.</summary>
+    [Parameter, EditorRequired] public Func<Func<Campaign, Session, IEnumerable<IPage>>, bool> OnChange { get; set; } = null!;
+
+    private string? editing, text;
+    /// <summary>The words the GM started from, so that newer ones aren't replaced unseen.</summary>
+    private string basis = "";
+    private bool moved;
+
+    private void Edit(string key, string words) => (editing, text, basis, moved) = (key, words, SessionThings.Words(Campaign, key), false);
+
+    /// <summary>The GM's own words settle it, so a version that was waiting is done with.</summary>
+    private void Write(string key)
+    {
+        var (words, newer) = (text, false);
+        // The words stay on the page if they couldn't be saved.
+        var saved = OnChange((c, s) =>
+        {
+            if (SessionThings.Words(c, key) is var now && now != basis) { (basis, newer) = (now, true); return []; }
+            s.SuggestedThings.RemoveAll(d => d.Changes == key);
+            return SessionThings.Change(c, key, words).ToList();
+        });
+        moved = newer;
+        if (saved && !newer) editing = null;
+    }
+
+    private void Use(ThingDraft shown) => OnChange((c, s) => s.SuggestedThings.FirstOrDefault(d => PlanProposals.Same(d, shown)) is { } d ? SessionThings.Use(c, s, d, s.Ai.GetValueOrDefault("things")) : []);
+
+    private void Dismiss(ThingDraft shown) => OnChange((_, s) => { s.SuggestedThings.RemoveAll(d => PlanProposals.Same(d, shown)); return []; });
+}
