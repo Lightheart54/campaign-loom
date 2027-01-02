@@ -52,23 +52,73 @@ public sealed class OpenRouterAnswers(OpenRouterAccount account) : IAi
         // A small model has to share its room between what it reads and what it writes.
         var longest = Math.Min(Longest, (model.Context ?? int.MaxValue) / 2);
         var room = Math.Min((model.Context ?? int.MaxValue) - longest, Most);
-        var body = new JsonObject
-        {
-            ["model"] = model.Id, ["messages"] = Conversation.Messages(q, q.Instructions, room), ["stream"] = true, ["max_tokens"] = longest,
-            // It may think first, but the GM only reads the answer.
-            ["reasoning"] = new JsonObject { ["exclude"] = true },
-            // Only companies that don't keep what they are sent to train on it.
-            ["provider"] = new JsonObject { ["data_collection"] = "deny" },
-        };
+        var looks = q.Lookups is not null && !without.ContainsKey(model.Id);
+        var messages = Conversation.Messages(q, q.Instructions + (looks ? Lookups.Instructions : ""), room);
         var text = new StringBuilder();
         string? stop = null, error = null;
-        await foreach (var (words, end, wrong) in Pieces(body, model.Short, cancel))
+        for (var round = 0; ; round++)
         {
-            (stop, error) = (end ?? stop, wrong);
-            if (error is not null) break;
-            if (words is not { Length: > 0 }) continue;
-            text.Append(words);
-            yield return new ChatText(words);
+            var body = new JsonObject
+            {
+                ["model"] = model.Id, ["messages"] = messages.DeepClone(), ["stream"] = true, ["max_tokens"] = longest,
+                // It may think first, but the GM only reads the answer. To go on after a lookup, some models need their own thoughts back.
+                ["reasoning"] = new JsonObject { ["exclude"] = !looks },
+                // Only companies that don't keep what they are sent to train on it.
+                ["provider"] = new JsonObject { ["data_collection"] = "deny" },
+            };
+            if (looks)
+            {
+                body["tools"] = new JsonArray([.. Lookups.Tools.Select(t => new JsonObject
+                {
+                    ["type"] = "function", ["function"] = new JsonObject { ["name"] = t.Name, ["description"] = t.About, ["parameters"] = t.Schema },
+                })]);
+                // The GM pays for all of it again with every round.
+                if (round == Rounds) body["tool_choice"] = "none";
+            }
+            (stop, error) = (null, null);
+            text.Clear();
+            var calls = new SortedDictionary<int, Call>();
+            var thoughts = new JsonArray();
+            var refused = false;
+            await foreach (var p in Pieces(body, model.Short, cancel))
+            {
+                (stop, error, refused) = (p.Stop ?? stop, p.Error, p.NoTools);
+                if (error is not null) break;
+                Collect(p.Delta, calls, thoughts);
+                if (p.Words is not { Length: > 0 } words) continue;
+                text.Append(words);
+                yield return new ChatText(words);
+            }
+            if (cancel.IsCancellationRequested) yield break;
+            if (refused && looks && round == 0)
+            {
+                // Not every model can use tools, or no company runs it with them. It then answers from the brief alone, as before.
+                without[model.Id] = true;
+                looks = false;
+                messages = Conversation.Messages(q, q.Instructions, room);
+                continue;
+            }
+            if (error is not null || !looks || calls.Count == 0 || round >= Rounds) break;
+
+            var asked = new JsonObject
+            {
+                ["role"] = "assistant", ["content"] = text.Length == 0 ? null : text.ToString(),
+                ["tool_calls"] = new JsonArray([.. calls.Values.Select(x => new JsonObject
+                {
+                    ["id"] = x.Id, ["type"] = "function", ["function"] = new JsonObject { ["name"] = x.Name, ["arguments"] = x.Input.Length == 0 ? "{}" : x.Input.ToString() },
+                })]),
+            };
+            if (thoughts.Count > 0) asked["reasoning_details"] = thoughts;
+            messages.Add(asked);
+            foreach (var x in calls.Values)
+            {
+                JsonNode? input = null;
+                try { input = JsonNode.Parse(x.Input.ToString()); }
+                catch (JsonException) { /* The lookup says that it got nothing to look for. */ }
+                yield return new ChatLooked(q.Lookups!.Say(x.Name, input));
+                messages.Add(new JsonObject { ["role"] = "tool", ["tool_call_id"] = x.Id, ["content"] = q.Lookups.Run(x.Name, input) });
+            }
+            if (text.Length > 0) yield return new ChatText("\n\n");
         }
         if (cancel.IsCancellationRequested) yield break;
         error ??= stop switch
@@ -82,26 +132,60 @@ public sealed class OpenRouterAnswers(OpenRouterAccount account) : IAi
         yield return error is null ? new ChatDone(text.ToString().Trim(), By: model.Short) : new ChatFailed(error);
     }
 
-    /// <summary>The answer as it comes: some of its words, why it stopped, or what went wrong.</summary>
-    private async IAsyncEnumerable<(string? Words, string? Stop, string? Error)> Pieces(JsonObject body, string name, [EnumeratorCancellation] CancellationToken cancel)
+    /// <summary>How often it can look things up before it has to answer.</summary>
+    private const int Rounds = 4;
+    /// <summary>The models that turned out not to take any tools, until the app stops.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> without = [];
+
+    /// <summary>One lookup that the model asks for. It comes in pieces.</summary>
+    private sealed class Call
+    {
+        public string Id = "", Name = "";
+        public readonly StringBuilder Input = new();
+    }
+
+    private static void Collect(JsonNode? delta, SortedDictionary<int, Call> calls, JsonArray thoughts)
+    {
+        foreach (var part in delta?["reasoning_details"] as JsonArray ?? []) thoughts.Add(part?.DeepClone());
+        foreach (var part in (delta?["tool_calls"] as JsonArray ?? []).OfType<JsonObject>())
+        {
+            var at = (int?)part["index"] ?? calls.Count;
+            if (!calls.TryGetValue(at, out var call)) calls[at] = call = new();
+            if ((string?)part["id"] is { Length: > 0 } id) call.Id = id;
+            if ((string?)part["function"]?["name"] is { Length: > 0 } name) call.Name = name;
+            call.Input.Append((string?)part["function"]?["arguments"]);
+        }
+    }
+
+    /// <summary>Some of the answer: its words, why it stopped, what went wrong, and all of it as OpenRouter sent it. NoTools is true if it may have failed because of the lookups.</summary>
+    private sealed record Piece(string? Words = null, string? Stop = null, string? Error = null, JsonNode? Delta = null, bool NoTools = false);
+
+    /// <summary>The answer as it comes.</summary>
+    private async IAsyncEnumerable<Piece> Pieces(JsonObject body, string name, [EnumeratorCancellation] CancellationToken cancel)
     {
         const string Lost = "The connection to OpenRouter was lost. Check your connection, then try again.";
         HttpResponseMessage? response = null;
         string? error = null;
+        var noTools = false;
         try
         {
             response = await account.Send(body, cancel);
-            if (!response.IsSuccessStatusCode) error = Plainly((int)response.StatusCode, Message(await response.Content.ReadAsStringAsync(cancel)), name);
+            if (!response.IsSuccessStatusCode)
+            {
+                var message = Message(await response.Content.ReadAsStringAsync(cancel));
+                noTools = response.StatusCode == System.Net.HttpStatusCode.NotFound || message.Contains("tool", StringComparison.OrdinalIgnoreCase);
+                error = Plainly((int)response.StatusCode, message, name);
+            }
         }
         catch (OperationCanceledException) { yield break; }
         catch (Exception e) when (e is HttpRequestException or IOException) { error = Lost; }
         using (response)
         {
-            if (error is not null) { yield return (null, null, error); yield break; }
+            if (error is not null) { yield return new(Error: error, NoTools: noTools); yield break; }
             using var lines = new StreamReader(await response!.Content.ReadAsStreamAsync(CancellationToken.None));
             while (true)
             {
-                (string?, string?, string?)? piece = null;
+                Piece? piece = null;
                 try
                 {
                     if (await lines.ReadLineAsync(cancel) is not { } line) yield break;
@@ -110,21 +194,21 @@ public sealed class OpenRouterAnswers(OpenRouterAccount account) : IAi
                     piece = Read(data, name);
                 }
                 catch (OperationCanceledException) { yield break; }
-                catch (Exception e) when (e is HttpRequestException or IOException) { piece = (null, null, Lost); }
-                catch (Exception e) when (e is JsonException or InvalidOperationException) { piece = (null, null, "OpenRouter's answer couldn't be read. Try again."); }
-                yield return piece.Value;
-                if (piece.Value.Item3 is not null) yield break;
+                catch (Exception e) when (e is HttpRequestException or IOException) { piece = new(Error: Lost); }
+                catch (Exception e) when (e is JsonException or InvalidOperationException) { piece = new(Error: "OpenRouter's answer couldn't be read. Try again."); }
+                yield return piece;
+                if (piece.Error is not null) yield break;
             }
         }
     }
 
-    private (string?, string?, string?) Read(string data, string name)
+    private Piece Read(string data, string name)
     {
         var part = JsonNode.Parse(data)!;
         // What goes wrong after the start comes in the answer itself.
-        if (part["error"] is { } wrong) return (null, null, Plainly(wrong is JsonObject o && o["code"] is JsonValue v && v.TryGetValue(out int code) ? code : 0, Message(data), name));
+        if (part["error"] is { } wrong) return new(Error: Plainly(wrong is JsonObject o && o["code"] is JsonValue v && v.TryGetValue(out int code) ? code : 0, Message(data), name));
         var choice = part["choices"] is JsonArray { Count: > 0 } c ? c[0] : null;
-        return ((string?)choice?["delta"]?["content"], (string?)choice?["finish_reason"], null);
+        return new((string?)choice?["delta"]?["content"], (string?)choice?["finish_reason"], Delta: choice?["delta"]);
     }
 
     private static string Message(string answer)

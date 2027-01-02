@@ -1,0 +1,112 @@
+@inject ChosenAi Ai
+@* The items and creatures of the session, beside its concept and its scenes: drafts first, then what it has. *@
+<section class="things" aria-label="Items and creatures">
+    <h2>Items and creatures</h2>
+    <p class="quiet">@(Ai.On ? $"Ask {Ai.Name} for one, or to change one. " : "")What you change here changes everywhere.</p>
+    @foreach (var d in Session.SuggestedThings.Where(d => d.Changes is null))
+    {
+        var home = PlanProposals.SceneFor(Session, d);
+        <MudPaper Elevation="0" Class="card draft" role="region" aria-label="@($"Draft of {d.Title}")" @key="d.Title">
+            <span class="quiet">@(Session.WriterOf("things"))'s draft of @(d.Kind == ThreadType.Loot ? "an item" : "a creature")@(home is not null ? $" for {home.Title}" : ", no scene yet")</span>
+            @if (editing == d.Title)
+            {
+                <TextBox Label="Name" Immediate="true" @bind-Value="name" />
+                <TextArea Lines="6" Immediate="true" Label="What it says" @bind-Value="text" />
+                <div class="choices"><MainBtn Disabled="@(string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(text))" OnClick="() => Write(d)">Save draft</MainBtn><Btn OnClick="() => editing = null">Cancel</Btn></div>
+            }
+            else
+            {
+                <h3>@d.Title</h3>
+                @if (!string.IsNullOrWhiteSpace(d.Note)) { <p class="quiet">@d.Note</p> }
+                <Rich Small="true" Campaign="Campaign" Text="@d.Text" />
+                @if (Named(d.Title) is { } same) { <p class="warn">You already have <Named Page="same" Href="@same.Url(Campaign)" />. Using this makes a second one.</p> }
+                <div class="choices"><MainBtn OnClick="() => Use(d)">@(home is null ? "Use it" : "Use it in the scene")</MainBtn><Btn OnClick="() => (editing, name, text) = (d.Title, d.Title, d.Text)">Edit it first</Btn><Btn OnClick="() => OnChange((_, s) => { s.SuggestedThings.RemoveAll(x => PlanProposals.Same(x, d)); return []; })">Dismiss</Btn></div>
+            }
+        </MudPaper>
+    }
+    @foreach (var t in Things)
+    {
+        var scenes = Table.ScenesWith(Campaign, Session, t).ToList();
+        var waiting = Session.SuggestedThings.Any(d => d.Changes is not null && SessionThings.Holding(Campaign, d.Changes) == t);
+        var shown = open.Contains(t.Key) || waiting;
+        <MudPaper Elevation="0" Class="@($"card thing-row {Tints.Class(t, "tinted-card")}")" Style="@Tints.Style(t)" role="region" aria-label="@t.Title" @key="t.Key">
+            <div class="thing-head">
+                <button type="button" class="who" aria-expanded="@(shown ? "true" : "false")" @onclick="() => { if (!open.Remove(t.Key)) open.Add(t.Key); }"><Named Page="t" /></button>
+                <span class="quiet">@(SessionThings.KindOf(t) == ThreadType.Loot ? "Item" : "Creature") · @(scenes.Count > 0 ? string.Join(", ", scenes.Select(s => s.Title)) : "no scene yet")@(waiting ? " · a change is waiting" : "")</span>
+            </div>
+            @if (shown)
+            {
+                <ThingView Campaign="Campaign" Session="Session" Thing="t" OnChange="OnChange" />
+                @if (Session.Scenes.Any(s => !scenes.Contains(s)))
+                {
+                    <Picker @key="@($"scene {scenes.Count}")" Label="@(scenes.Count == 0 ? "Put it in a scene" : "Put it in another scene")" Value="@("")" ValueChanged="@(v => Place(t, v))">
+                        @foreach (var title in Session.Scenes.Where(s => !scenes.Contains(s)).Select(s => s.Title).Distinct()) { <MudSelectItem T="string" Value="@title" @key="title">@title</MudSelectItem> }
+                    </Picker>
+                }
+                @if (Session.Things.Any(x => Campaign.Find(x.Thread) == t)) { <div><button type="button" class="link" @onclick="() => OnChange((c, s) => { s.Things.RemoveAll(x => x.Thread == t.Key); return []; })">Take it out of this session</button></div> }
+            }
+        </MudPaper>
+    }
+    @if (Things.Count == 0 && Session.SuggestedThings.Count == 0) { <p class="quiet">None yet.</p> }
+    <ThreadPicker @key="@($"have {Session.Things.Count} {Things.Count}")" Label="Bring in one the campaign has" ValueChanged="Bring"
+        Threads="Campaign.Threads.Concat<IPage>(Campaign.Entries.Where(e => e.State != FactState.Retired)).Where(p => SessionThings.Is(p) && !Things.Contains(p)).OrderBy(p => p.Title)" />
+    <form class="add" @onsubmit="@(() => Add(ThreadType.Loot))">
+        <TextBox Label="A new one of your own" Immediate="true" @bind-Value="own" />
+        <Btn ButtonType="ButtonType.Submit" Disabled="@string.IsNullOrWhiteSpace(own)">Add item</Btn>
+        <Btn Disabled="@string.IsNullOrWhiteSpace(own)" OnClick="() => Add(EntryKind.StatBlock)">Add creature</Btn>
+    </form>
+</section>
+
+@code {
+    [Inject] private ThemeStore Tints { get; set; } = null!;
+    [Parameter, EditorRequired] public Campaign Campaign { get; set; } = null!;
+    [Parameter, EditorRequired] public Session Session { get; set; } = null!;
+    /// <summary>Makes a change to what is in the files now, and saves it. False if it wasn't saved.</summary>
+    [Parameter, EditorRequired] public Func<Func<Campaign, Session, IEnumerable<IPage>>, bool> OnChange { get; set; } = null!;
+
+    private readonly HashSet<string> open = [];
+    private string? editing, name, text;
+    private string own = "";
+
+    private IReadOnlyList<IPage> Things { get; set; } = [];
+
+    protected override void OnParametersSet() => Things = SessionThings.In(Campaign, Session);
+
+    private IPage? Named(string title) => Campaign.Threads.Concat<IPage>(Campaign.Named).FirstOrDefault(p => p.Names.Contains(title, StringComparer.OrdinalIgnoreCase));
+
+    private static ThingDraft? Find(Session s, ThingDraft shown) => s.SuggestedThings.FirstOrDefault(d => PlanProposals.Same(d, shown));
+
+    private void Write(ThingDraft shown)
+    {
+        var (title, words) = (name!.Trim(), text!.Trim());
+        if (OnChange((_, s) => { if (Find(s, shown) is { } d) (d.Title, d.Text) = (title, words); return []; })) editing = null;
+    }
+
+    private void Use(ThingDraft shown) => OnChange((c, s) => Find(s, shown) is { } d ? SessionThings.Use(c, s, d, s.Ai.GetValueOrDefault("things")) : []);
+
+    private void Place(IPage thing, string? scene) => OnChange((c, s) =>
+    {
+        if (c.Find(thing.Key) is { } t && s.Scenes.FirstOrDefault(x => x.Title == scene) is { } at) SessionThings.Place(c, s, t, at);
+        return [];
+    });
+
+    private void Bring(string? key)
+    {
+        if (key is not null) OnChange((_, s) => { if (s.Things.All(x => x.Thread != key)) s.Things.Add(new() { Thread = key }); return []; });
+    }
+
+    /// <summary>The GM's own starts empty and open, ready to write in.</summary>
+    private void Add(string kind)
+    {
+        if (string.IsNullOrWhiteSpace(own)) return;
+        string? made = null;
+        if (!OnChange((c, s) =>
+        {
+            var home = SessionThings.Create(c, s, kind, own.Trim());
+            made = s.Things[^1].Thread;
+            return [home];
+        })) return;
+        own = "";
+        open.Add(made!);
+    }
+}

@@ -5,6 +5,8 @@ public class ChatPicks
 {
     /// <summary>Entries, threads and sessions the GM added. A thread or session brings everything live on it.</summary>
     public List<string> Added { get; set; } = [];
+    /// <summary>Pages that came in because the GM named them. They bring what is settled or planned, and not what was only thought about.</summary>
+    public List<string> Named { get; set; } = [];
     /// <summary>What the GM took out of what the chat starts with.</summary>
     public List<string> Hidden { get; set; } = [];
     /// <summary>The entry the chat is about, if it was started from one.</summary>
@@ -64,7 +66,7 @@ public static class ChatContext
     /// <summary>Takes a page and everything on it out of a chat that goes from page to page.</summary>
     public static void RemovePage(ChatPicks picks, IPage page, IEnumerable<Piece> pieces)
     {
-        foreach (var key in pieces.Select(p => p.Key).Append(page.Key)) picks.Added.Remove(key);
+        foreach (var key in pieces.Select(p => p.Key).Append(page.Key)) (_, _) = (picks.Added.Remove(key), picks.Named.Remove(key));
         if (!picks.Hidden.Contains(Whole + page.Key)) picks.Hidden.Add(Whole + page.Key);
     }
 
@@ -85,9 +87,37 @@ public static class ChatContext
             if (c.Sessions.FirstOrDefault(s => s.Key == key) is { } session)
                 found.AddRange([new(session.Key, Plan, $"The plan for {session.Title}", session), .. session.Entries.Where(e => e.State != FactState.Retired).SelectMany(e => Of(e, session)).Where(Kept), .. NotesOn(session).Where(Kept)]);
         }
+        foreach (var key in picks.Named.Where(Open)) found.AddRange(OfNamed(c, c.Find(key)).Where(Kept));
         return found.DistinctBy(Same).ToList();
 
+        bool Open(string key) => !picks.Hidden.Contains(key) && !picks.Hidden.Contains(Whole + key);
         bool Kept(Piece p) => !picks.Hidden.Contains(p.Key);
+    }
+
+    /// <summary>
+    /// What a page brings when the GM only names it. Its ideas stay out, because naming a page isn't choosing everything that was ever thought
+    /// about it. An item or place is often described only in its notes, so those come too, and so do the items that belong to a character.
+    /// </summary>
+    private static IEnumerable<Piece> OfNamed(Campaign c, IPage? page)
+    {
+        if (page is Entry e) return e.State == FactState.Retired ? [] : Of(e, EntryPages.Home(c, e)!);
+        if (page is not CampaignThread t) return [];
+        var items = ThreadType.Things.Contains(t.Type) ? [] : ThreadEditor.Related(c, t).Where(r => r.Type == ThreadType.Loot);
+        return items.Prepend(t).SelectMany(p =>
+        {
+            var thing = ThreadType.Things.Contains(p.Type);
+            var live = EntryPages.On(c, p).Where(x => x.State is FactState.Canon or FactState.Working or FactState.Prepped || x.State is null && (thing || x.Kind is not null));
+            return live.SelectMany(x => Of(x, p)).Prepend(Description(p)).Concat(thing ? NotesOn(p) : []);
+        });
+    }
+
+    /// <summary>Lets the chat see the pages that this text names. A name that several pages share is left alone. Returns the ones that are new.</summary>
+    public static IReadOnlyList<IPage> Name(Campaign c, ChatPicks picks, string? text)
+    {
+        var found = Mentions.In(c, text).Where(m => m.Pages.Count == 1).Select(m => m.Pages[0]).Distinct()
+            .Where(p => p is not CampaignThread { Type: ThreadType.Taste } && !picks.Named.Contains(p.Key) && !picks.Added.Contains(p.Key)).ToList();
+        picks.Named.AddRange(found.Select(p => p.Key));
+        return found;
     }
 
     /// <summary>An entry that shows on several pages is still one thing.</summary>
@@ -118,6 +148,7 @@ public static class ChatContext
         foreach (var key in keys.ToList())
         {
             picks.Added.Remove(key);
+            picks.Named.Remove(key);
             if (picks.Focus == key) picks.Focus = null;
             if (!picks.Hidden.Contains(key)) picks.Hidden.Add(key);
         }

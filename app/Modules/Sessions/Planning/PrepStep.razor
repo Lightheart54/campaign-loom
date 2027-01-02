@@ -8,8 +8,8 @@
     return;
 }
 <SessionSheet Campaign="campaign" Session="session" Current="prep" Entry="@Entry" Brief="() => SessionBrief.Prep(campaign, session)"
-    Intro="@($"{Ai.Name} can draft scenes from your concept. Each one waits here until you use it.")" StartLabel="Draft the scenes" StartPrompt="Draft the scenes for this session."
-    Placeholder="Ask about a scene" Added="The scenes are drafted for you to check." OnProposal="AddDrafts">
+    Intro="@($"{Ai.Name} can draft scenes from your concept, and items and enemies for them. Each one waits here until you use it.")" StartLabel="Draft the scenes" StartPrompt="Draft the scenes for this session."
+    Placeholder="Ask about a scene" Added="The drafts are beside this for you to check." OnProposal="AddDrafts">
     <p class="quiet">What you put here is what you see at the table. @(!Ai.On || session.Concept is { Approved: true } ? "" : $"{Ai.Name} drafts better once the concept is approved.")</p>
 
     @foreach (var s in session.SuggestedScenes)
@@ -25,6 +25,10 @@
         </MudPaper>
     }
 
+    @if (session.SuggestedScenes.Count > 1) { <p><Btn OnClick="() => Edit(session.SuggestedScenes.Clear)">Dismiss all @session.SuggestedScenes.Count drafts</Btn></p> }
+
+    <ThingList Campaign="campaign" Session="session" OnChange="change => Change(change)" />
+
     @for (var n = 0; n < session.Scenes.Count; n++)
     {
         var (scene, at) = (session.Scenes[n], n);
@@ -39,10 +43,17 @@
             <TextArea Label="Read aloud" Lines="2" Value="@scene.ReadAloud" ValueChanged="@(v => Edit(() => scene.ReadAloud = v?.Trim()))" />
             <TextArea Label="What might happen" HelperText="One per line" Lines="2" Value="@string.Join("\n", scene.Beats.Select(b => b.Text))" ValueChanged="@(v => Edit(() => SetBeats(scene, v)))" />
             <h4>In this scene</h4>
-            @foreach (var who in scene.Cast)
+            @{ var parts = Table.Parts(campaign, scene); }
+            @foreach (var (part, cast) in parts)
             {
-                <div class="@($"pair {Tints.Class(Thread(who.Thread), "tinted-field")}")" style="@Tints.Style(Thread(who.Thread))" @key="who.Thread"><TextBox Label="@(ThreadTitle(who.Thread) ?? who.Thread)" Placeholder="Where they are, or what they're doing" Value="@who.Note" ValueChanged="@(v => Edit(() => who.Note = v?.Trim()))" />
-                    <button type="button" class="link" @onclick="() => Edit(() => scene.Cast.Remove(who))">Remove</button></div>
+            @if (parts.Count > 1 || part != Table.People) { <h5>@part</h5> }
+            @foreach (var (who, _) in cast)
+            {
+                <div class="@($"pair {Tints.Class(Thread(who.Thread), "tinted-field")}")" style="@Tints.Style(Thread(who.Thread))" @key="who.Thread"><TextBox Label="@(ThreadTitle(who.Thread) ?? who.Thread)" Placeholder="@Hint(part)" Value="@who.Note" ValueChanged="@(v => Edit(() => who.Note = v?.Trim()))" />
+                    <span class="pair-do">@if (SessionThings.Is(Thread(who.Thread))) { <button type="button" class="link" aria-expanded="@(reading == (scene.Title, who.Thread) ? "true" : "false")" @onclick="() => reading = reading == (scene.Title, who.Thread) ? null : (scene.Title, who.Thread)">@(reading == (scene.Title, who.Thread) ? "Close" : "Read or edit")</button> }
+                    <button type="button" class="link" @onclick="() => Edit(() => scene.Cast.Remove(who))">Remove</button></span></div>
+                @if (reading == (scene.Title, who.Thread) && Thread(who.Thread) is { } thing && SessionThings.Is(thing)) { <ThingView Campaign="campaign" Session="session" Thing="thing" OnChange="change => Change(change)" /> }
+            }
             }
             <ThreadPicker @key="@($"cast {scene.Cast.Count}")" Label="Add someone or something" Threads="campaign.Threads.Where(t => t.Type is not (ThreadType.Taste or ThreadType.Pc)).Concat<IPage>(campaign.Named).Where(p => scene.Cast.All(c => campaign.Find(c.Thread) != p)).OrderBy(p => p.Title)"
                 ValueChanged="@(v => { if (v is not null) Edit(() => scene.Cast.Add(new() { Thread = v })); })" />
@@ -73,8 +84,15 @@
 
 @code {
     private string title = "";
+    /// <summary>The item or creature that is open in a scene, by the scene's title and its own key.</summary>
+    private (string Scene, string Thing)? reading;
 
     private IEnumerable<Entry> SecretsOf(Scene s) => s.Secrets.Select(id => campaign!.Entries.FirstOrDefault(e => e.Id == id)).OfType<Entry>().Where(e => e.State != FactState.Retired);
+
+    private static string Hint(string part) => part switch
+    {
+        Table.Items => "Where it is, or who it's for", Table.Creatures => "How many, and where", Table.Rules => "When you need it", _ => "Where they are, or what they're doing",
+    };
 
     private void Edit(Action change)
     {
@@ -94,10 +112,14 @@
 
     private int AddDrafts(string block, string? by)
     {
-        var scenes = PlanProposals.Scenes(campaign!, block);
-        if (scenes.Count == 0) return 0;
-        // The newest draft is the one being talked about, so it takes the place of the last one.
-        return Change(() => { session!.SuggestedScenes = scenes; session.Credit("scenes", by); }) ? scenes.Count : 0;
+        var (scenes, things) = (PlanProposals.Scenes(campaign!, block), PlanProposals.Things(campaign!, block));
+        if (scenes.Count + things.Count == 0) return 0;
+        return Change(() => { 
+            PlanProposals.AddDrafts(session!, scenes);
+            PlanProposals.AddDrafts(session!, things);
+            if (scenes.Count > 0) session!.Credit("scenes", by);
+            if (things.Count > 0) session!.Credit("things", by);
+        }) ? scenes.Count + things.Count : 0;
     }
 
     private void Use(Scene s)
