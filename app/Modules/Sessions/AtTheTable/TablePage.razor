@@ -100,6 +100,7 @@
                         <div class="person-head">
                             <button type="button" class="who" aria-expanded="@(open ? "true" : "false")" @onclick="@(() => person = open ? "" : who.Thread)"><Named Page="t!" /></button><span class="quiet">@who.Note</span>
                             @if (block is not null) { <button type="button" class="link" @onclick="() => ShowBlock(block)">Stat block</button> }
+                            <Slot At="Place.EntryTop" Campaign="campaign" Page="t" />
                             <TalkButton Label="@($"Ask {Ai.Name} about {t!.Title}")" OnClick="() => About(t!.Title)" />
                         </div>
                         @if (open && t is Entry it) { <Rich Small="true" Campaign="campaign" Text="@it.Text" Link="false" /> <a href="@it.Url(campaign)">Open</a> }
@@ -202,7 +203,7 @@
     </MudPaper>;
 
     private RenderFragment AtHand(IPage p) => @<MudPaper Elevation="0" Class="@($"card person {(shown == p.Key ? "on" : "")} {Tints.Class(p, "tinted-card")}")" Style="@Tints.Style(p)" id="@($"at-{NameOf(p)}")" @key="p.Key">
-        <div class="person-head"><h3><Named Page="p" /></h3><span class="quiet">@Where(p)</span>@if (p is Entry) { <Slot At="Place.EntryTop" Campaign="campaign" Page="p" /> }<a href="@p.Url(campaign!)">@(p is Entry ? "Open" : "Full page")</a><TalkButton Label="@($"Ask {Ai.Name} about {p.Title}")" OnClick="() => About(p.Title)" /></div>
+        <div class="person-head"><h3><Named Page="p" /></h3><span class="quiet">@Where(p)</span><Slot At="Place.EntryTop" Campaign="campaign" Page="p" /><a href="@p.Url(campaign!)">@(p is Entry ? "Open" : "Full page")</a><TalkButton Label="@($"Ask {Ai.Name} about {p.Title}")" OnClick="() => About(p.Title)" /></div>
         @if (p is Entry e) { <Rich Campaign="campaign" Text="@(e.State is null ? Links.Remaining(e.Text) : e.Text)" From="e" /> }
         else if (p is CampaignThread t) { <PageBody Campaign="campaign" Thread="t" /> }
     </MudPaper>;

@@ -1267,6 +1267,8 @@ Asked for by the GM on 2026-12-29, for an in-person session: players take notes,
 - **The second way can fail for reasons the app can't mend**, such as a phone's VPN, Windows Firewall, or Wi-Fi that keeps devices apart. So the first always has to work alone.
 - **Players only get words, plain formatting and pictures** (`Handout.cs`). Only the names of the tags are kept, so where a link leads, comments and what was taken over never leave the PC. The GM sees exactly what they
   get, and can change the name or leave something out just for them. The entry itself stays the same. Showing something doesn't mark it as known, because the GM may show it to one player. There is a button for that.
+- **Pages can be shown too, such as an item, a place or an NPC** (`Share.cs`), asked for by the GM on 2027-01-02, who couldn't share loot at the table. A page holds secrets next to what players may see. So the GM first
+  chooses which parts of it they get, on a screen only for the GM. Only what all players know already is chosen from the start. Story threads, player characters and what the table enjoys can't be shown.
 - **A small handout is a link in a still code.** What is after the `#` isn't sent to the site. A bigger one is a code that keeps moving, about 3.5 KB a second, so pictures are shrunk to about 45 KB. Any codes will do, in any
   order, a few more than there are pieces. The format is in `codes.js`, which is in the app and the page: a test compares them.
 - **The page trusts nothing it is given**, because anyone can make a link. It builds the text anew from a list of tags, and may only run its own files.
@@ -1275,6 +1277,9 @@ Asked for by the GM on 2026-12-29, for an in-person session: players take notes,
 - A browser gives such a page no camera and no way to open without the PC, and what it keeps belongs to that address. So **Take them along** moves a player's handouts and notes to campaignloom.net/play.
 - **A player's notes are what that player thinks**, and never canon. They become an entry of the session's journal, from the table and without a status. Links and HTML in them stay plain words.
   The phone calls them sent only once they are in the campaign's files.
+- **The laptop keeps a copy of what is on each phone** (`KeptNotes.cs`), after a player lost unsent notes in the session of 2027-01-01. A browser forgets them if its window was private or belonged to a camera app. It also has
+  other notes for another address, such as when the laptop gets a new one on the same hotspot. A phone without notes is offered what a phone that is gone had. Players at the table could take each other's that way, so it is
+  never offered while that phone is there, or to somebody with another name. The copy is only in memory, until the app stops. The GM sees who still has notes to send and how many, but not what is in them.
 - **A photo is a note of its own and saved at once**, because a phone can close the page while the camera is open. It is made smaller first, to 1800 pixels. The GM can also add photos on the page Players, such as ones from the chat.
 - **Phones get a new version of the page by themselves**, asked for by the GM on 2026-12-31. `site.yml` puts a number made from all files in `site/play/` in `sw.js`, and a phone that sees another number gets the page again
   the next time it opens with internet. The time after that, it shows the new one. Handouts and notes are kept apart from that, so they stay.
