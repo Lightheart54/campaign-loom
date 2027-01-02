@@ -411,6 +411,7 @@ pages and secrets that exist. A new draft takes the place of one with the same t
 - **One can belong to the session before it has a scene.** It waits in `things` at the top of the session's file, with its note, and the GM puts it in a scene later. The tabs at the table show it too.
 - **Claude can suggest new words for one the session has.** That waits in `suggested_things` with `changes` set to the key of the text, and is shown under the words it would replace. The GM uses it, edits it
   first or dismisses it. Claude gets the keys of the session's texts only, without ideas and without what play established (`PlanProposals.Things`).
+- **Later, not now:** tracking hit points and the like for monsters and characters at the table. The GM said on 2027-01-01 that it will be wanted eventually.
 
 Notes from before the journal stay in the file. The page shows them as "Earlier notes" until the GM moves or clears them.
 
