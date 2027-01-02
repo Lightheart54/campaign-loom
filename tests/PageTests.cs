@@ -92,6 +92,16 @@ public sealed class PageTests : IDisposable
     }
 
     [Fact]
+    public void A_box_that_follows_typing_never_gets_old_text_back()
+    {
+        var app = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!File.Exists(Path.Combine(app.FullName, "app", "CampaignLoom.csproj"))) app = app.Parent!;
+        // With value= and @oninput, Blazor sends each text back to the browser, over letters typed since. With @bind it doesn't.
+        foreach (var p in Directory.EnumerateFiles(Path.Combine(app.FullName, "app"), "*.razor", SearchOption.AllDirectories))
+            Assert.DoesNotMatch("""<(input|textarea)\b[^\n]*\s@oninput=""", File.ReadAllText(p));
+    }
+
+    [Fact]
     public async Task Organize_shows_the_list_beside_what_was_said()
     {
         var c = store.Load("my game")!;

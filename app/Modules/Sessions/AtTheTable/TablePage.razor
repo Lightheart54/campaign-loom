@@ -151,7 +151,7 @@
                 <button type="button" class="@(ask ? "on" : "")" aria-pressed="@(ask ? "true" : "false")" @onclick="() => Mode(true)">✦ Ask @Ai.Name</button>
             </div>
         }
-        <input @ref="box" value="@text" @oninput="e => text = e.Value?.ToString() ?? string.Empty" placeholder="@(ask ? about is null ? $"Ask {Ai.Name} anything" : $"Ask {Ai.Name} about {about}" : "What just happened?")" aria-label="@(ask ? $"Question for {Ai.Name}" : "Quick note")" autocomplete="off" />
+        <input @ref="box" @bind="text" @bind:event="oninput" placeholder="@(ask ? about is null ? $"Ask {Ai.Name} anything" : $"Ask {Ai.Name} about {about}" : "What just happened?")" aria-label="@(ask ? $"Question for {Ai.Name}" : "Quick note")" autocomplete="off" />
         <MainBtn ButtonType="ButtonType.Submit" Disabled="@(ask && busy)">@(ask ? "Ask" : "Save")</MainBtn>
     </form>
 </div>
