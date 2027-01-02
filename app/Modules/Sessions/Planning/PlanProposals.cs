@@ -7,7 +7,9 @@ namespace CampaignLoom.Modules.Sessions.Planning;
 public record DirectionProposal(string? Tone, List<string>? Goals, List<string>? MustHaves, List<string>? Spotlight, List<string>? Undecided);
 public record PieceProposal(string? Text, string? Thread, string? Replaces);
 public record CastProposal(string? Thread, string? Note);
-public record SceneProposal(string? Title, string? ReadAloud, List<string>? Beats, List<CastProposal>? Cast, List<string>? Secrets);
+public record SceneProposal(string? Title, string? ReadAloud, List<string>? Beats, List<CastProposal>? Cast, List<string>? Secrets, string? Make = null);
+/// <summary>An item or creature, in the same block as the scenes. Make says which, and a scene has none.</summary>
+public record ThingProposal(string? Make, string? Title, string? Text, string? Scene, string? Note);
 public record ConceptProposal(string? Title, string? Summary, List<PieceProposal>? Pieces);
 
 /// <summary>Reads what Claude drafts for a plan.</summary>
@@ -15,7 +17,7 @@ public static class PlanProposals
 {
     /// <summary>Scenes the app can use: only pages and secrets the campaign has.</summary>
     public static List<Scene> Scenes(Campaign c, string? block) => (Proposals.Read<List<SceneProposal>>(block) ?? [])
-        .Where(p => !string.IsNullOrWhiteSpace(p?.Title)).Select(p => new Scene
+        .Where(p => !string.IsNullOrWhiteSpace(p?.Title) && string.IsNullOrWhiteSpace(p.Make)).Select(p => new Scene
         {
             Title = p.Title!.Trim(), ReadAloud = p.ReadAloud?.Trim(),
             Beats = Proposals.Lines(p.Beats).Select(b => new SceneBeat { Text = b }).ToList(),
@@ -23,6 +25,47 @@ public static class PlanProposals
                 .Select(x => new SceneCast { Thread = x.Thread!, Note = x.Note?.Trim() }).ToList(),
             Secrets = (p.Secrets ?? []).Where(id => c.Entries.Any(e => e.Id == id && Table.IsSecret(e))).Distinct().ToList(),
         }).ToList();
+
+    /// <summary>The items and creatures among them.</summary>
+    public static List<ThingDraft> Things(string? block) => (Proposals.Read<List<ThingProposal>>(block) ?? [])
+        .Where(p => p?.Make is "item" or "creature" && !string.IsNullOrWhiteSpace(p.Title) && !string.IsNullOrWhiteSpace(p.Text))
+        .Select(p => new ThingDraft { Kind = p.Make == "item" ? ThreadType.Loot : EntryKind.StatBlock, Title = p.Title!.Trim(), Text = p.Text!.Trim(), Scene = p.Scene?.Trim(), Note = p.Note?.Trim() }).ToList();
+
+    public static void AddDrafts(Session s, IEnumerable<ThingDraft> drafts)
+    {
+        foreach (var d in drafts)
+            if (s.SuggestedThings.FindIndex(x => x.Title.Equals(d.Title, StringComparison.OrdinalIgnoreCase)) is >= 0 and var at) s.SuggestedThings[at] = d;
+            else s.SuggestedThings.Add(d);
+    }
+
+    /// <summary>The scene a drafted thing is for, planned or still a draft itself.</summary>
+    public static Scene? SceneFor(Session s, ThingDraft d) =>
+        s.Scenes.Concat(s.SuggestedScenes).FirstOrDefault(x => x.Title.Equals(d.Scene, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// The GM uses a drafted thing. An item gets a page with what it does as prep, and a creature becomes a stat block at hand. Either goes
+    /// in its scene. Returns what has to be saved with the session.
+    /// </summary>
+    public static IPage Use(Campaign c, Session s, ThingDraft d, string? ai)
+    {
+        IPage home, thing;
+        if (d.Kind == ThreadType.Loot)
+        {
+            var page = ThreadEditor.New(c, ThreadType.Loot, d.Title);
+            c.Threads.Add(page);
+            Entry.New(c, page, d.Text, "claude", FactState.Prepped).Ai = ai;
+            (home, thing) = (page, page);
+        }
+        else
+        {
+            var block = Entry.New(c, c.Unplaced, d.Text, "claude", null, d.Title);
+            (block.Kind, block.Ai) = (EntryKind.StatBlock, ai);
+            (home, thing) = (c.Unplaced, block);
+        }
+        SceneFor(s, d)?.Cast.Add(new() { Thread = thing.Key, Note = d.Note });
+        s.SuggestedThings.Remove(d);
+        return home;
+    }
 
     /// <summary>A new draft takes the place of one with the same title. The others wait until the GM uses or dismisses them.</summary>
     public static void AddDrafts(Session s, IEnumerable<Scene> drafts)

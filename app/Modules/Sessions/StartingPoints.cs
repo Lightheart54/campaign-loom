@@ -16,7 +16,7 @@ public static class StartingPoints
         {
             (s.Step, s.Concept) = ("interview", null);
             if (s.Direction is not null) s.Direction.Confirmed = false;
-            foreach (var picks in new System.Collections.IList[] { s.Picks, s.Scenes, s.SuggestedScenes }) picks.Clear();
+            foreach (var picks in new System.Collections.IList[] { s.Picks, s.Scenes, s.SuggestedScenes, s.SuggestedThings }) picks.Clear();
         }
         else
         {

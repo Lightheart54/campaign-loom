@@ -119,11 +119,40 @@ public sealed class TableTests : IDisposable
     public void A_new_draft_leaves_the_others_waiting()
     {
         var s = new Session { SuggestedScenes = [new() { Title = "The gate" }, new() { Title = "Camp", ReadAloud = "Old" }] };
-        PlanProposals.AddDrafts(s, [new() { Title = "camp", ReadAloud = "New" }, new() { Title = "Road" }]);
+        PlanProposals.AddDrafts(s, [new Scene { Title = "camp", ReadAloud = "New" }, new() { Title = "Road" }]);
         Assert.Equal(["The gate", "camp", "Road"], s.SuggestedScenes.Select(x => x.Title));
         Assert.Equal("New", s.SuggestedScenes[1].ReadAloud);
         var c = Load();
         c.Sessions[0].SuggestedScenes.AddRange(s.SuggestedScenes);
         Assert.Contains("DRAFTS WAITING", SessionBrief.Prep(c, c.Sessions[0]));
+    }
+
+    [Fact]
+    public void A_drafted_item_or_creature_is_nothing_in_the_campaign_until_the_gm_uses_it()
+    {
+        const string block = """[{"title":"Gate","beats":["x"]},{"make":"item","title":"Marsh Cloak","scene":"gate","note":"For Bran","text":"Advantage in reeds."},{"make":"creature","title":"Tide Wolf","scene":"Gate","note":"3, on the wall","text":"**AC** 12"},{"make":"castle","title":"No","text":"No"}]""";
+        var c = Load();
+        var s = c.Sessions[0];
+        s.Scenes.AddRange(PlanProposals.Scenes(c, block));
+        PlanProposals.AddDrafts(s, PlanProposals.Things(block));
+        store.Save(c, s);
+
+        c = Load();
+        s = c.Sessions[0];
+        Assert.Equal("Gate", Assert.Single(s.Scenes).Title);
+        Assert.Equal(["Marsh Cloak", "Tide Wolf"], s.SuggestedThings.Select(d => d.Title));
+        Assert.DoesNotContain(c.Threads, t => t.Title == "Marsh Cloak");
+        foreach (var d in s.SuggestedThings.ToList()) store.Save(c, PlanProposals.Use(c, s, d, "Gemma"), s);
+
+        c = Load();
+        s = c.Sessions[0];
+        Assert.Empty(s.SuggestedThings);
+        Assert.Equal([Table.Items, Table.Creatures], Table.Parts(c, s.Scenes[0]).Select(p => p.Part));
+        var cloak = c.Threads.Single(t => t.Title == "Marsh Cloak").Entries[0];
+        Assert.Equal((FactState.Prepped, "claude", "Gemma"), (cloak.State, cloak.Source, cloak.Ai));
+        Assert.Equal("3, on the wall", s.Scenes[0].Cast[1].Note);
+        var brief = SessionBrief.AtTable(c, s, null);
+        Assert.Contains("Advantage in reeds.", brief);
+        Assert.Contains("**AC** 12", brief);
     }
 }

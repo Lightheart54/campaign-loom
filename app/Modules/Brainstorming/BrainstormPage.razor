@@ -32,6 +32,7 @@
                             @if (t.Partial.Length == 0) { <span class="quiet">Thinking…</span> } else { <Rich Small="true" Campaign="campaign" Text="@t.Partial" /> }
                         </MudPaper>
                     }
+                    @if (looked.Count > 0) { <p class="quiet">Looked things up: @string.Join(", ", looked).</p> }
                     @if (error is not null) { <ClaudeProblem>@error Your words are saved here, so you can ask again.</ClaudeProblem> }
                     <div class="stream-end" @ref="end"></div>
                 </Below>
@@ -67,6 +68,8 @@
 
     private Brainstorm? storm, unsaved;
     private ChatPicks picks = new();
+    /// <summary>What was opened by itself for the newest answers.</summary>
+    private readonly List<string> looked = [];
     private string? startedFrom, picksOf, seen, error, problem;
     private sealed class Turn(string model, string? from, string about)
     {
@@ -95,6 +98,7 @@
         foreach (var t in turns) t.Cancel.Cancel();
         turns.Clear();
         (picksOf, error, problem) = (storm.Key, null, null);
+        looked.Clear();
         picks = ChatLog.Load(campaign.Folder, Brainstorms.Log(storm)).Picks;
     }
 
@@ -132,6 +136,7 @@
         if (storm is null) return;
         var asked = storm.Key;
         error = null;
+        looked.Clear();
         // Everything is sent again each time, so Claude always works from the parts as they are now, also after the GM changed or dropped one.
         var said = Brainstorms.Said(storm);
         var text = said is [.., { Role: "gm" } last] ? last.Text : "Keep going. What else do you see in this?";
@@ -141,13 +146,14 @@
         turns.Add(mine);
         try
         {
-            await foreach (var e in Assistant.Send("brainstorm", campaign!, brief, text, said, cancel: mine.Cancel.Token))
+            await foreach (var e in Assistant.Send("brainstorm", campaign!, brief, text, said, cancel: mine.Cancel.Token, picks: picks))
             {
                 // The GM may have left while this was on its way.
                 if (mine.Cancel.IsCancellationRequested) break;
                 switch (e)
                 {
                     case ChatText t: mine.Partial += t.Text; break;
+                    case ChatLooked l: looked.Add(l.What); break;
                     case ChatFailed f: error = f.Message; break;
                     case ChatDone d: turns.Remove(mine); Add(asked, d.Text, d.By); break;
                 }

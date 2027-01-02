@@ -404,6 +404,8 @@ pages and secrets that exist. A new draft takes the place of one with the same t
   of the campaign is folded below. The code is `Table.List`.
 - **A scene lists who and what is in it in parts**: people and places, items, creatures, rules and tables (`Table.Parts`). It is still one list in the file. An item shows everything on its page there.
   How many of a creature there are goes in its note, because a new field there would need a new format.
+- **Claude drafts items and creatures too**, asked for by the GM on 2027-01-01, in the same block as its scenes. They wait in `suggested_things` at the top of the session's file and are nothing in the
+  campaign until the GM uses one. Then an item gets a page with its words as prep, a creature becomes a stat block at hand, and either goes in its scene (`PlanProposals.Use`).
 
 **Arranging scenes** by drag and drop was asked for by the GM on 2027-01-01, because not every session is one straight line. The GM chose the layout that goes down the page, so the chat stays beside it.
 
@@ -785,12 +787,20 @@ there, and can talk it through with Claude.
 Inside the web app. The app runs the installed Claude Code in the background, one turn at a time,
 using the GM's own sign-in.
 
+- **A page the GM names in a message comes with it**, in every chat and at the table. Chosen by the GM on 2027-01-01, after preparing a session where the chat didn't know pages that the GM had named. It
+  brings canon, working canon, prep and what is at hand, without ideas and journal, and the items linked to a character. An item or place also brings its notes. The GM can take it out, and then it stays out.
+  The code is `ChatContext.Name`. Every other page is listed by name, so an AI can say which one it needs (`Brief.Others`).
 - Every session step's chat can also be given more by the GM, labeled the same way. What the step gets on its own
   doesn't change, and can't be taken out.
 - Each step has its own instructions (`app/Steps/<step>.md`) and its own conversation, so no step
   inherits another step's chatter.
 - Claude gets no file tools. If it could read the folder it would find retired ideas; if it could
   write, it could create canon. The app sends it a brief and takes back proposals the GM confirms.
+- **It can look things up**, chosen by the GM on 2027-01-02, because the brief can't foresee every question. There are two lookups, `search` and `read_page`, in `app/Chat/Lookups.cs`. They only read, and give what
+  naming a page gives: no ideas, journals or retired facts, and nothing the GM took out of the chat. An item or place also gives its notes. The GM sees under each answer what was looked up.
+  - Claude Code takes tools only from an MCP server, so the app is one while it answers (`Modules/Claude/LookupServer.cs`). Each answer has its own secret address, which stops working afterwards. Claude Code's own tools stay off.
+  - OpenRouter's models get them as tool calls, at most four rounds for a question, because the GM pays for the whole question again with each. A model that can't use tools answers from the brief.
+  - Models on the PC don't get them yet. No other program can use them: the campaign isn't open to Claude Desktop, for example.
 - Each person who runs the app uses the Claude Code on their own PC, unmodified, with their own sign-in. The app never
   asks for, stores or passes on a sign-in. Anthropic doesn't let an app offer claude.ai login itself or send other people's
   requests through one person's plan, so a hosted version would need API keys. Only what is behind

@@ -8,8 +8,8 @@
     return;
 }
 <SessionSheet Campaign="campaign" Session="session" Current="prep" Entry="@Entry" Brief="() => SessionBrief.Prep(campaign, session)"
-    Intro="@($"{Ai.Name} can draft scenes from your concept. Each one waits here until you use it.")" StartLabel="Draft the scenes" StartPrompt="Draft the scenes for this session."
-    Placeholder="Ask about a scene" Added="The scenes are drafted for you to check." OnProposal="AddDrafts">
+    Intro="@($"{Ai.Name} can draft scenes from your concept, and items and enemies for them. Each one waits here until you use it.")" StartLabel="Draft the scenes" StartPrompt="Draft the scenes for this session."
+    Placeholder="Ask about a scene" Added="The drafts are beside this for you to check." OnProposal="AddDrafts">
     <p class="quiet">What you put here is what you see at the table. @(!Ai.On || session.Concept is { Approved: true } ? "" : $"{Ai.Name} drafts better once the concept is approved.")</p>
 
     @{ var plan = ScenePlan.Of(session); names = ScenePlan.Names(session.Scenes); }
@@ -31,6 +31,18 @@
         </MudPaper>
     }
     @if (session.SuggestedScenes.Count > 1) { <p><Btn OnClick="() => Edit(session.SuggestedScenes.Clear)">Dismiss all @session.SuggestedScenes.Count drafts</Btn></p> }
+
+    @foreach (var d in session.SuggestedThings)
+    {
+        <MudPaper Elevation="0" Class="card draft" role="region" aria-label="@($"Draft of {d.Title}")" @key="d">
+            <span class="quiet">@(session.WriterOf("things"))'s draft of @(d.Kind == ThreadType.Loot ? "an item" : "a creature")@(PlanProposals.SceneFor(session, d) is { } home ? $" for {home.Title}" : ", not for one of these scenes")</span>
+            <h3>@d.Title</h3>
+            @if (!string.IsNullOrWhiteSpace(d.Note)) { <p class="quiet">@d.Note</p> }
+            <Rich Small="true" Campaign="campaign" Text="@d.Text" />
+            @if (campaign.Threads.Concat<IPage>(campaign.Named).FirstOrDefault(p => p.Names.Contains(d.Title, StringComparer.OrdinalIgnoreCase)) is { } same) { <p class="warn">You already have <Named Page="same" Href="@same.Url(campaign)" />. Using this makes a second one.</p> }
+            <div class="choices"><MainBtn OnClick="() => Use(d)">@(PlanProposals.SceneFor(session, d) is null ? "Use it" : "Use it in the scene")</MainBtn><Btn OnClick="() => Edit(() => session.SuggestedThings.Remove(d))">Dismiss</Btn></div>
+        </MudPaper>
+    }
 
     @if (session.Scenes.Count + session.SuggestedScenes.Count > 1) { <p class="quiet">Drag a scene between two others, or onto one to put them side by side. Click it to edit it.</p> }
     <div class="@($"plan {(dragged is null ? "" : "dragging")}")">
@@ -173,6 +185,8 @@
     {
         if (string.IsNullOrWhiteSpace(to)) return;
         var plan = ScenePlan.Of(session!);
+        // A drafted item or creature names its scene by title too.
+        foreach (var d in session!.SuggestedThings.Where(d => PlanProposals.SceneFor(session, d) == scene).ToList()) d.Scene = to.Trim();
         scene.Title = to.Trim();
         plan.SaveTo(session!);
         open = (ScenePlan.Names(session!.Scenes)[scene], false);
@@ -210,8 +224,20 @@
 
     private int AddDrafts(string block, string? by)
     {
-        var scenes = PlanProposals.Scenes(campaign!, block);
-        if (scenes.Count == 0) return 0;
-        return Change(() => { PlanProposals.AddDrafts(session!, scenes); session!.Credit("scenes", by); }) ? scenes.Count : 0;
+        var (scenes, things) = (PlanProposals.Scenes(campaign!, block), PlanProposals.Things(block));
+        if (scenes.Count + things.Count == 0) return 0;
+        return Change(() => { 
+            PlanProposals.AddDrafts(session!, scenes);
+            PlanProposals.AddDrafts(session!, things);
+            if (scenes.Count > 0) session!.Credit("scenes", by);
+            if (things.Count > 0) session!.Credit("things", by);
+        }) ? scenes.Count + things.Count : 0;
     }
+
+    private void Use(ThingDraft shown) => Store.Locked(() =>
+    {
+        Reload();
+        if (session?.SuggestedThings.FirstOrDefault(d => d.Title == shown.Title) is not { } d) return false;
+        return Saver.Save(campaign!, PlanProposals.Use(campaign!, session, d, session.Ai.GetValueOrDefault("things")), session);
+    });
 }
