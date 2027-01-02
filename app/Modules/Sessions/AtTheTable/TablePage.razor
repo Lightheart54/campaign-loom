@@ -269,7 +269,9 @@
         try
         {
             var chat = ChatLog.Load(campaign!.Folder, Chat);
-            var brief = SessionBrief.AtTable(campaign, session!, about);
+            ChatContext.Name(campaign, chat.Picks, $"{about}. {question}");
+            var brief = SessionBrief.AtTable(campaign, session!, about) + Brief.Added(campaign, chat.Picks);
+            brief += Brief.Others(campaign, brief);
             await foreach (var e in Assistant.Send("table", campaign, brief, question, chat.Messages, chat.Kept, token))
             {
                 if (token.IsCancellationRequested) break;

@@ -159,4 +159,27 @@ public class ChatContextTests
     [InlineData("Short", "Short")]
     [InlineData("What if the bell rings by itself at dusk?", "What if the bell rings by…")]
     public void A_chat_is_named_after_its_first_words(string text, string title) => Assert.Equal(title, Links.ShortTitle(text));
+
+    [Fact]
+    public void Naming_a_page_brings_what_is_settled_or_planned_and_not_what_was_only_thought_about()
+    {
+        var (c, home, far, s) = Setup();
+        var cloak = new CampaignThread { Key = "threads/cloak", Title = "Marsh Cloak", Type = ThreadType.Loot, Body = "CLOAK RULES", Links = [far.Key] };
+        c.Threads.Add(cloak);
+        var picks = new ChatPicks();
+        Assert.Contains("- threads/far: Faraway [", Brief.Others(c, ""));
+        Assert.Equal([far], ChatContext.Name(c, picks, "What would Faraway do?"));
+        Assert.Empty(ChatContext.Name(c, picks, "Faraway again"));
+
+        foreach (var brief in new[] { Brief.Ideation(c, home, picks), Brief.Added(c, picks) })
+        {
+            foreach (var part in new[] { "FAR SUMMARY", "FAR CANON", "FAR PREP", "Marsh Cloak", "CLOAK RULES" }) Assert.Contains(part, brief);
+            foreach (var part in new[] { "FAR IDEA", "FAR JOURNAL", "FAR NOTES", "FAR RETIRED" }) Assert.DoesNotContain(part, brief);
+            Assert.DoesNotContain("threads/far", Brief.Others(c, brief));
+        }
+        // What the GM takes out stays out, also when they name it again.
+        ChatContext.Remove(picks, [far.Key]);
+        ChatContext.Name(c, picks, "Faraway");
+        Assert.DoesNotContain("FAR CANON", Brief.Added(c, picks));
+    }
 }

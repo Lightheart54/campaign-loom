@@ -120,8 +120,11 @@ public static class SessionBrief
         foreach (var e in secrets) b.Append($"- {e.Id}: {Lines(e.Text)} ({Knowledge.ForClaude(c, e)})\n");
         if (secrets.Count == 0) b.Append("- none\n");
         Scenes(b, c, session);
+        Things(b, c, session.Scenes);
         if (session.SuggestedScenes.Count > 0) b.Append("\nDRAFTS WAITING: scenes an AI drafted. The GM hasn't used or dismissed them yet.\n");
         foreach (var x in session.SuggestedScenes) b.Append($"- {x.Title}\n");
+        if (session.SuggestedThings.Count > 0) b.Append("\nDRAFTED ITEMS AND CREATURES WAITING: an AI made them up. The GM hasn't used or dismissed them yet.\n");
+        foreach (var x in session.SuggestedThings) b.Append($"- {x.Title} [{(x.Kind == EntryKind.StatBlock ? "creature" : "item")}], for {x.Scene ?? "no scene"}: {Lines(x.Text)}\n");
         return Links.Plain(b.ToString());
     }
 
@@ -140,6 +143,7 @@ public static class SessionBrief
         Canon(b, c, near);
         Prepped(b, c, near);
         Scenes(b, c, session);
+        if (scene is not null) Things(b, c, [scene]);
         b.Append("\nLOG SO FAR TONIGHT: what the GM noted while playing. Not canon until the debrief.\n");
         foreach (var n in session.Log) b.Append($"- {n.At[(n.At.IndexOf('T') + 1)..]} [{n.Kind}] {n.Text}\n");
         if (session.Log.Count == 0) b.Append("- nothing yet\n");
@@ -156,6 +160,14 @@ public static class SessionBrief
             if (x.Cast.Count > 0) b.Append($"  In it: {string.Join("; ", x.Cast.Select(p => $"{c.Find(p.Thread)?.Title ?? p.Thread}{(string.IsNullOrWhiteSpace(p.Note) ? "" : $" ({p.Note})")}"))}\n");
         }
         if (session.Scenes.Count == 0) b.Append("- none yet\n");
+    }
+
+    /// <summary>What the places, items, stat blocks and rules in these scenes say. The people in them are told about apart.</summary>
+    private static void Things(StringBuilder b, Campaign c, IEnumerable<Scene> scenes)
+    {
+        var keys = scenes.SelectMany(s => s.Cast).Select(x => c.Find(x.Thread)).Where(p => p is Entry || p is CampaignThread t && !ThreadType.Living.Contains(t.Type))
+            .Select(p => p!.Key).Distinct().ToList();
+        b.Append(Parts(c, new() { Named = keys }, "THINGS IN THE SCENES: places, items, creatures and rules. Each part says how certain it is."));
     }
 
     private static StringBuilder Start(Campaign c, Session s) =>

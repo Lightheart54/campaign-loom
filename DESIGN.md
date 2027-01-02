@@ -404,6 +404,8 @@ pages and secrets that exist. A new draft takes the place of one with the same t
   of the campaign is folded below. The code is `Table.List`.
 - **A scene lists who and what is in it in parts**: people and places, items, creatures, rules and tables (`Table.Parts`). It is still one list in the file. An item shows everything on its page there.
   How many of a creature there are goes in its note, because a new field there would need a new format.
+- **Claude drafts items and creatures too**, asked for by the GM on 2027-01-01, in the same block as its scenes. They wait in `suggested_things` at the top of the session's file and are nothing in the
+  campaign until the GM uses one. Then an item gets a page with its words as prep, a creature becomes a stat block at hand, and either goes in its scene (`PlanProposals.Use`).
 
 Notes from before the journal stay in the file. The page shows them as "Earlier notes" until the GM moves or clears them.
 
@@ -777,6 +779,9 @@ there, and can talk it through with Claude.
 Inside the web app. The app runs the installed Claude Code in the background, one turn at a time,
 using the GM's own sign-in.
 
+- **A page the GM names in a message comes with it**, in every chat and at the table. Chosen by the GM on 2027-01-01, after preparing a session where the chat didn't know pages that the GM had named. It
+  brings canon, working canon, prep and what is at hand, without ideas and journal, and the items linked to a character. An item or place also brings its notes. The GM can take it out, and then it stays out.
+  The code is `ChatContext.Name`. Every other page is listed by name, so an AI can say which one it needs (`Brief.Others`).
 - Every session step's chat can also be given more by the GM, labeled the same way. What the step gets on its own
   doesn't change, and can't be taken out.
 - Each step has its own instructions (`app/Steps/<step>.md`) and its own conversation, so no step

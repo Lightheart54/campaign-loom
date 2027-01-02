@@ -59,7 +59,7 @@
     </div>
     @if (Used.Count > 0)
     {
-        <p class="mentions" role="status">Names you're using: @foreach (var t in Used) { <Named @key="t.Key" Page="t" /> @(" ") }</p>
+        <p class="mentions" role="status">Names you're using, which @Ai.Name will see: @foreach (var t in Used) { <Named @key="t.Key" Page="t" /> @(" ") }</p>
     }
     @if (Answering > 1) { <p class="quiet more-asked" role="status">@Answering answers are on their way. You can keep asking.</p> }
     <form class="ask" @onsubmit="Submit" onkeydown="studio.enterSends(event)">
@@ -193,12 +193,14 @@
         var turn = new Turn(text.Trim(), Ai.Label, Ai.Source, before.Count);
         foreach (var other in turns.Where(t => t.Problem is null)) turn.Alone = other.Alone = false;
         turns.Add(turn);
+        ChatContext.Name(Campaign, chat.Picks, text);
         var named = chat.Title == "New chat";
         if (named) chat.Title = Links.ShortTitle(text);
         Keep();
         if (named) await OnNamed.InvokeAsync();
 
         var brief = Thread is null ? Brief!() + Campaigns.Brief.Added(Campaign, chat.Picks) : Campaigns.Brief.Ideation(Campaign, Thread, chat.Picks);
+        brief += Campaigns.Brief.Others(Campaign, brief);
         try
         {
             await foreach (var e in Assistant.Send(Step, Campaign, brief, text, before, turn.Alone ? chat.Kept : null, turn.Cancel.Token))
